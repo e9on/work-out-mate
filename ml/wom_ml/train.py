@@ -10,7 +10,10 @@
 평가 오염 방지(가장 중요)
 - 학습(`fit`)·`train_model`은 test 분할을 읽지 않는다. test는 `final_eval`에서만 읽는다.
 - fit은 train·val 메타를 다시 검사해, 본인 녹화(source="own")나 EC3D 피험자 4가 섞여 있으면 ValueError.
-- 조기 종료·체크포인트 선택은 val 손실로만. 임계값은 0.5 고정(고르지 않음).
+- 조기 종료·체크포인트 선택은 val로만. cfg["select"]="loss"(기본, 1차)는 val 손실, "auc"(2차)는 val에서 양성·음성이
+  모두 있는 칸의 AUC 평균. 임계값은 loss면 0.5 고정, auc면 학습 뒤 칸마다 val F1이 가장 높은 값(tune_thresholds,
+  val 메타를 다시 검사해 test 샘플이면 ValueError). 결과의 thresholds를 evaluate·final_eval이 쓴다.
+- cfg["use_feature_cache"]=True(probe 전용)면 고정 몸통 특징(feature_cache)을 한 번 계산해 두고 머리만 학습한다.
 
 조기 종료(컨트롤러 R9): 한 번의 train_model 호출은 운동 하나(cfg["exercise"])의 머리를 학습한다.
 그 운동의 val 샘플이 있으면(스쿼트: Zenodo val) val 손실로 조기 종료하고 가장 좋은 epoch의 가중치를 쓴다.
@@ -68,6 +71,11 @@ DEFAULT_CFG: dict = {
     "pos_weight": "auto",
     # 선택: callable(model) -> 옵티마이저 파라미터 그룹(방식 B에서 층별 학습률 등). 없으면 requires_grad 전부.
     "param_groups": None,
+    # 2차(Task 3). 기본값은 1차와 같은 동작.
+    "select": "loss",            # "loss" | "auc": epoch 고르는 기준(auc면 칸별 임계값도 val F1로 정함)
+    "head": None,                # 기록·확인용. 값을 주면 model.head와 같아야 한다(모델 머리는 모델을 만들 때 정함)
+    "use_feature_cache": False,  # True면 probe 모델의 고정 몸통 특징을 캐시해 머리만 학습
+    "feature_cache_dir": None,   # None이면 ml/data/interim/feat_cache
 }
 
 
@@ -83,15 +91,20 @@ def set_seed(seed: int) -> None:
 
 
 # ---------------------------------------------------------------- 데이터 고르기
-def select(split, exercise: str):
-    """(X, Y, meta) -> 그 운동 샘플만 (X, y (n,칸), meta). split이 None이면 빈 것."""
+def _select_rows(split, exercise: str):
+    """select와 같고 고른 행 번호(분할 안의 위치)도 돌려준다."""
     k = len(HEAD_LABELS[exercise])
     if split is None:
-        return np.zeros((0, 64, 17, 3), np.float32), np.zeros((0, k), np.int8), []
+        return np.zeros((0, 64, 17, 3), np.float32), np.zeros((0, k), np.int8), [], np.zeros(0, np.int64)
     X, Y, meta = split
     y = np.asarray(Y[exercise])
     rows = np.flatnonzero((y >= 0).any(axis=1))
-    return np.asarray(X)[rows].astype(np.float32), y[rows], [meta[i] for i in rows]
+    return np.asarray(X)[rows].astype(np.float32), y[rows], [meta[i] for i in rows], rows
+
+
+def select(split, exercise: str):
+    """(X, Y, meta) -> 그 운동 샘플만 (X, y (n,칸), meta). split이 None이면 빈 것."""
+    return _select_rows(split, exercise)[:3]
 
 
 def _v2_test_people(split_json=None) -> set[tuple[str, str]]:
@@ -117,22 +130,88 @@ def assert_not_test(meta: list[dict], name: str, split_json=None) -> None:
             raise ValueError(f"{name}에 평가 전용 샘플이 있음(source={m.get('source')}, subject={m.get('subject')})")
 
 
-def _masked_bce(logits, y, pos_weight=None):
+def _masked_bce(logits, y, pos_weight=None, weight=None):
+    """-1(모름) 칸을 가린 BCE 평균. weight(행별 가중치, (B,))를 주면 가중 평균(가린 칸 제외)."""
     mask = (y >= 0).float()
+    if weight is not None:
+        mask = mask * weight.to(mask.dtype).reshape(-1, 1)
     loss = nn.functional.binary_cross_entropy_with_logits(
         logits, y.clamp(min=0).float(), reduction="none", pos_weight=pos_weight)
-    return (loss * mask).sum() / mask.sum().clamp(min=1)
+    if weight is None:
+        return (loss * mask).sum() / mask.sum().clamp(min=1)
+    return (loss * mask).sum() / mask.sum().clamp(min=1e-12)
+
+
+def _binarize(prob: np.ndarray, thresholds: dict, names: list[str]) -> np.ndarray:
+    th = np.asarray([float(thresholds[c]) for c in names], dtype=np.float64)
+    return (prob >= th).astype(np.int8)
 
 
 @torch.no_grad()
-def predict(model, X: np.ndarray, exercise: str, device, batch_size: int = 256) -> np.ndarray:
-    """확률 (n, 칸)."""
+def predict(model, X: np.ndarray, exercise: str, device, batch_size: int = 256, thresholds: dict | None = None):
+    """확률 (n, 칸). thresholds({칸: 값})를 주면 칸별 임계값 이상을 1로 한 0/1(int8)."""
     model.eval()
     out = []
     for i in range(0, len(X), batch_size):
         xb = torch.as_tensor(X[i:i + batch_size], device=device)
         out.append(torch.sigmoid(model(xb, exercise)).float().cpu().numpy())
-    return np.concatenate(out) if out else np.zeros((0, len(HEAD_LABELS[exercise])), np.float32)
+    prob = np.concatenate(out) if out else np.zeros((0, len(HEAD_LABELS[exercise])), np.float32)
+    if thresholds is None:
+        return prob
+    return _binarize(prob, thresholds, HEAD_LABELS[exercise])
+
+
+# ---------------------------------------------------------------- AUC·임계값(val만)
+def mean_auc(y: np.ndarray, prob: np.ndarray) -> float | None:
+    """양성·음성이 모두 있는 칸(-1 제외)의 ROC AUC 평균. 그런 칸이 없으면 None. 동점은 sklearn 방식(반씩 셈)."""
+    from sklearn.metrics import roc_auc_score
+
+    y, prob = np.asarray(y), np.asarray(prob)
+    vals = []
+    for j in range(y.shape[1]):
+        ok = y[:, j] >= 0
+        t = y[ok, j]
+        if (t == 1).any() and (t == 0).any():
+            vals.append(float(roc_auc_score(t, prob[ok, j])))
+    return float(np.mean(vals)) if vals else None
+
+
+def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: list[dict]) -> dict[str, float]:
+    """칸마다 F1이 가장 높은 임계값(예측 = 확률 >= 임계값). val에서만 부른다.
+
+    후보는 그 칸 확률의 고유값. F1 동점이면 0.5에 가까운 값(그래도 같으면 작은 값).
+    그 칸에 양성이나 음성이 없으면 0.5. meta에 평가 전용 샘플이 있으면 ValueError(test로 고르지 않게).
+    """
+    assert_not_test(meta, "임계값 데이터")
+    y, prob = np.asarray(y), np.asarray(prob, dtype=np.float64)
+    out: dict[str, float] = {}
+    for j, c in enumerate(names):
+        ok = y[:, j] >= 0
+        t, p = y[ok, j] == 1, prob[ok, j]
+        if not t.any() or t.all():
+            out[c] = THRESHOLD
+            continue
+        best_key, best_th = None, THRESHOLD
+        for th in np.unique(p):
+            pr = p >= th
+            tp, fp, fn = int((t & pr).sum()), int((~t & pr).sum()), int((t & ~pr).sum())
+            f1 = 2 * tp / (2 * tp + fp + fn)
+            key = (f1, -abs(th - 0.5), -th)
+            if best_key is None or key > best_key:
+                best_key, best_th = key, float(th)
+        out[c] = best_th
+    return out
+
+
+class _HeadOnly(nn.Module):
+    """특징 캐시 학습용: 입력이 몸통 특징 (B,17,512)이고 모델의 머리만 계산한다."""
+
+    def __init__(self, model):
+        super().__init__()
+        self.m = model
+
+    def forward(self, f, exercise):
+        return self.m.head_logits(f, exercise)
 
 
 @torch.no_grad()
@@ -149,25 +228,57 @@ def _loss_on(model, X, y, exercise, device, batch_size=256) -> float:
 
 
 # ---------------------------------------------------------------- 학습
-def fit(model, train, val, cfg: dict, seed: int, out_dir: Path) -> dict:
-    """train으로 학습, val 손실로 조기 종료(val이 없으면 고정 epoch). test 분할은 받지 않는다.
+def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=None) -> dict:
+    """train으로 학습, val로 epoch 선택·조기 종료(val이 없으면 고정 epoch). test 분할은 받지 않는다.
 
-    끝나면 model에 고른 가중치를 올리고 out_dir/model.pt로 저장. 학습 정보 dict 반환.
+    cfg["select"]: "loss"(val 손실) | "auc"(val AUC 평균; 고른 뒤 칸별 임계값을 val F1로 정함).
+    sample_weight: 선택. train 분할 행마다 가중치 (len(train X),). 손실 가중에만 쓴다(기본 없음 = 모두 1).
+    끝나면 model에 고른 가중치를 올리고 out_dir/model.pt로 저장. 학습 정보 dict 반환(thresholds 포함).
     """
     cfg = {**DEFAULT_CFG, **cfg}
     ex, device = cfg["exercise"], torch.device(cfg["device"])
+    names = HEAD_LABELS[ex]
+    sel = cfg["select"]
+    if sel not in ("loss", "auc"):
+        raise ValueError(f"select는 loss/auc 중 하나: {sel}")
+    if cfg["head"] is not None and getattr(model, "head", cfg["head"]) != cfg["head"]:
+        raise ValueError(f"cfg head({cfg['head']})와 모델 머리({model.head})가 다름")
     # 그 운동 행만이 아니라 분할의 모든 메타를 검사(리뷰 Minor)
     assert_not_test(train[2], "train")
     if val is not None:
         assert_not_test(val[2], "val")
-    Xtr, ytr, mtr = select(train, ex)
+    Xtr, ytr, mtr, rows = _select_rows(train, ex)
     Xva, yva, mva = select(val, ex)
     if len(Xtr) == 0:
         raise ValueError(f"train에 {ex} 샘플이 없음")
+    w_t = None
+    if sample_weight is not None:
+        sw = np.asarray(sample_weight, dtype=np.float32).reshape(-1)
+        if len(sw) != len(train[0]):
+            raise ValueError(f"sample_weight 길이 {len(sw)} != train 행 수 {len(train[0])}")
+        if (sw < 0).any() or not np.isfinite(sw).all():
+            raise ValueError("sample_weight는 0 이상 유한값")
+        w_t = torch.as_tensor(sw[rows], device=device)
     has_val = len(Xva) > 0
     epochs = cfg["max_epochs"] if has_val else int(cfg["fixed_epochs"][ex])
 
     model.to(device)
+    net = model
+    cache_seconds = None
+    if cfg["use_feature_cache"]:
+        from wom_ml import feature_cache as fc
+
+        if getattr(model, "freeze", None) != "probe" or not hasattr(model, "head_logits"):
+            raise ValueError("use_feature_cache는 몸통이 고정된 probe MotionBertClassifier만")
+        tc = time.time()
+        Xtr = fc.cached_features(model, Xtr, fc.feature_key(model, Xtr), device=device,
+                                 cache_dir=cfg["feature_cache_dir"])
+        if has_val:
+            Xva = fc.cached_features(model, Xva, fc.feature_key(model, Xva), device=device,
+                                     cache_dir=cfg["feature_cache_dir"])
+        cache_seconds = round(time.time() - tc, 1)
+        net = _HeadOnly(model)  # 이후 학습·val 계산은 캐시 특징 위에서 머리만
+    has_bn = any(isinstance(m, nn.modules.batchnorm._BatchNorm) for m in model.modules())
     Xtr_t, ytr_t = torch.as_tensor(Xtr, device=device), torch.as_tensor(ytr, device=device)
     pos_weight = None
     if cfg["pos_weight"] == "auto":
@@ -180,26 +291,39 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path) -> dict:
     gen = torch.Generator().manual_seed(seed)
 
     t0 = time.time()
-    history, best, best_epoch, best_state, bad = [], float("inf"), 0, None, 0
+    # select_used: auc를 골랐어도 val에 양성·음성이 모두 있는 칸이 하나도 없으면 손실로 대신 고른다(기록에 남김)
+    select_used = sel
+    if sel == "auc" and has_val and mean_auc(yva, np.full(yva.shape, 0.5)) is None:
+        select_used = "loss"
+    # score는 클수록 좋게: loss면 -val손실, auc면 val AUC 평균. min_delta 넘게 좋아질 때만 갱신(동점이면 앞 epoch).
+    history, best, best_epoch, best_state, bad = [], -float("inf"), 0, None, 0
+    best_loss, best_auc = None, None
     stopped_by = "max_epochs" if has_val else "fixed_epochs"
     epoch = 0
     for epoch in range(1, epochs + 1):
-        model.train()
+        net.train()
         perm = torch.randperm(len(Xtr), generator=gen).to(device)
         tl, nb = 0.0, 0
         for i in range(0, len(perm), cfg["batch_size"]):
             idx = perm[i:i + cfg["batch_size"]]
+            if has_bn and len(idx) < 2:  # BatchNorm은 학습 중 크기 1 배치를 받지 못한다
+                continue
             opt.zero_grad(set_to_none=True)
-            loss = _masked_bce(model(Xtr_t[idx], ex), ytr_t[idx], pos_weight)
+            loss = _masked_bce(net(Xtr_t[idx], ex), ytr_t[idx], pos_weight,
+                               None if w_t is None else w_t[idx])
             loss.backward()
             opt.step()
             tl, nb = tl + loss.item(), nb + 1
-        rec = {"epoch": epoch, "train_loss": tl / nb}
+        rec = {"epoch": epoch, "train_loss": tl / max(nb, 1)}
         if has_val:
-            vl = _loss_on(model, Xva, yva, ex, device)
+            vl = _loss_on(net, Xva, yva, ex, device)
             rec["val_loss"] = vl
-            if vl < best - cfg["min_delta"]:
-                best, best_epoch, bad = vl, epoch, 0
+            if sel == "auc":
+                rec["val_auc"] = mean_auc(yva, predict(net, Xva, ex, device))
+            score = -vl if select_used == "loss" else rec["val_auc"]
+            if score is not None and np.isfinite(score) and score > best + cfg["min_delta"]:
+                best, best_epoch, bad = score, epoch, 0
+                best_loss, best_auc = vl, rec.get("val_auc")
                 best_state = copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()})
             else:
                 bad += 1
@@ -209,18 +333,27 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path) -> dict:
             break
     if has_val:
         if best_state is None:
+            what = "검증 손실" if select_used == "loss" else "검증 AUC"
             raise RuntimeError(
-                "검증 손실이 한 번도 좋아지지 않아(값이 NaN이거나 계속 무한대) 저장할 최적 상태가 없습니다. "
-                "학습률·데이터·검증 손실 계산을 확인하세요.")
+                f"{what}이 한 번도 좋아지지 않아(값이 NaN이거나 계속 무한대) 저장할 최적 상태가 없습니다. "
+                "학습률·데이터·검증 계산을 확인하세요.")
         model.load_state_dict(best_state)
     else:
         best_epoch = epoch
+    # 임계값: auc 선택이면 고른 가중치로 val 확률을 내 칸별 F1 최대값(val만). 그 밖은 0.5 고정(1차와 같음).
+    thresholds = {c: THRESHOLD for c in names}
+    if sel == "auc" and has_val:
+        thresholds = tune_thresholds(yva, predict(net, Xva, ex, device), names, mva)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), out_dir / "model.pt")
     return {"epochs_run": epoch, "best_epoch": best_epoch, "stopped_by": stopped_by,
-            "val_loss": best if has_val else None, "n_train": int(len(Xtr)), "n_val": int(len(Xva)),
-            "seconds": round(time.time() - t0, 1), "history": history}
+            "val_loss": best_loss if has_val else None, "n_train": int(len(Xtr)), "n_val": int(len(Xva)),
+            "seconds": round(time.time() - t0, 1), "history": history,
+            "select": sel, "select_used": select_used if has_val else None,
+            "val_auc": best_auc if has_val else None, "thresholds": thresholds,
+            "feature_cache": bool(cfg["use_feature_cache"]), "feature_cache_seconds": cache_seconds,
+            "head": getattr(model, "head", None), "sample_weight": sample_weight is not None}
 
 
 # ---------------------------------------------------------------- 평가(학습이 끝난 뒤에만)
@@ -232,15 +365,19 @@ def _scores(y, pred, names, ex) -> dict:
     return out
 
 
-def evaluate(model, split, cfg: dict) -> dict | None:
-    """한 분할의 집계 지표. 그 운동 샘플이 없으면 None. EC3D처럼 yaw가 있으면 yaw별도 함께."""
+def evaluate(model, split, cfg: dict, thresholds: dict | None = None) -> dict | None:
+    """한 분할의 집계 지표. 그 운동 샘플이 없으면 None. EC3D처럼 yaw가 있으면 yaw별도 함께.
+
+    thresholds({칸: 값}, train_model 결과의 thresholds)를 쓴다. 없으면 모든 칸 0.5.
+    """
     cfg = {**DEFAULT_CFG, **cfg}
     ex, names = cfg["exercise"], HEAD_LABELS[cfg["exercise"]]
     X, y, meta = select(split, ex)
     if len(X) == 0:
         return None
     device = torch.device(cfg["device"])
-    pred = (predict(model, X, ex, device) >= THRESHOLD).astype(np.int8)
+    th = thresholds if thresholds is not None else {c: THRESHOLD for c in names}
+    pred = predict(model, X, ex, device, thresholds=th)
     res = _scores(y, pred, names, ex)
     res["loss"] = _loss_on(model, X, y, ex, device)
     yaws = [m.get("yaw") for m in meta]
@@ -252,18 +389,19 @@ def evaluate(model, split, cfg: dict) -> dict | None:
     return res
 
 
-def train_model(model, data: dict, cfg: dict, seed: int, out_dir: Path) -> dict:
+def train_model(model, data: dict, cfg: dict, seed: int, out_dir: Path, sample_weight=None) -> dict:
     """학습(fit: train·val만) → val만 평가 → out_dir/val_metrics.json. test 분할은 읽지 않는다(R15).
 
-    반환: {exercise, seed, threshold, train_info, val}. 하이퍼파라미터 선택 실행은 이것만 쓴다.
+    반환: {exercise, seed, threshold, thresholds, train_info, val}. 하이퍼파라미터 선택 실행은 이것만 쓴다.
+    threshold는 1차 기록 호환용(0.5), 실제로 쓰는 값은 thresholds({칸: 값}).
     test 지표는 학습이 다 끝난 뒤 final_eval로 한 번만, 파일에만 남긴다.
     모델 초기값을 시드로 정하려면 모델을 만들기 전에 set_seed(seed)를 부른다(여기선 학습 순서만 고정).
     """
     cfg = {**DEFAULT_CFG, **cfg}
     set_seed(seed)
-    info = fit(model, data["train"], data.get("val"), cfg, seed, out_dir)
-    res = {"exercise": cfg["exercise"], "seed": seed, "threshold": THRESHOLD, "train_info": info,
-           "val": evaluate(model, data.get("val"), cfg)}
+    info = fit(model, data["train"], data.get("val"), cfg, seed, out_dir, sample_weight=sample_weight)
+    res = {"exercise": cfg["exercise"], "seed": seed, "threshold": THRESHOLD, "thresholds": info["thresholds"],
+           "train_info": info, "val": evaluate(model, data.get("val"), cfg, info["thresholds"])}
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / "val_metrics.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
     return res
@@ -273,12 +411,14 @@ def final_eval(model, data: dict, cfg: dict, train_result: dict, out_dir: Path) 
     """최종 평가(학습·선택이 모두 끝난 뒤 한 번만): test_ec3d·test_own 지표를 out_dir/metrics.json에 쓴다.
 
     test 지표는 반환하지 않고 파일 경로만 돌려준다(터미널에 test 숫자를 찍지 않게 — R15).
-    metrics.json = train_result(val 포함) + test_ec3d + test_own.
+    metrics.json = train_result(val 포함) + test_ec3d + test_own + data에 있는 그 밖의 test_*(version=2).
+    임계값은 train_result["thresholds"](val에서 정한 값). 없으면(1차 결과) 0.5.
     """
     cfg = {**DEFAULT_CFG, **cfg}
-    res = {**train_result,
-           "test_ec3d": evaluate(model, data.get("test_ec3d"), cfg),
-           "test_own": evaluate(model, data.get("test_own"), cfg)}
+    th = train_result.get("thresholds")
+    tests = ["test_ec3d", "test_own"] + sorted(k for k in data if k.startswith("test_")
+                                               and k not in ("test_ec3d", "test_own"))
+    res = {**train_result, **{k: evaluate(model, data.get(k), cfg, th) for k in tests}}
     out = Path(out_dir) / "metrics.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")

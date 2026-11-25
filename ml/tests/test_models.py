@@ -104,7 +104,7 @@ def test_train_model_never_touches_test_splits(tmp_path):
     traps = [TrapSplit(data[k]) for k in ("test_ec3d", "test_own")]
     data["test_ec3d"], data["test_own"] = traps
     res = tr.train_model(SmallGRU(HEADS, hidden=16), data, CFG, seed=0, out_dir=tmp_path)
-    assert set(res) == {"exercise", "seed", "threshold", "train_info", "val"}
+    assert set(res) == {"exercise", "seed", "threshold", "thresholds", "train_info", "val"}
     assert not (tmp_path / "metrics.json").exists()
     saved = json.loads((tmp_path / "val_metrics.json").read_text(encoding="utf8"))
     assert "test_ec3d" not in saved and "test_own" not in saved

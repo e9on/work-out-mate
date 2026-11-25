@@ -1,7 +1,11 @@
 """방식 B: 사전학습 MotionBERT-Lite(DSTformer) 몸통 + 운동별 선형 머리.
 
 입력 (B,T,17,3) [x,y,conf] (H36M 17점, crop_scale 정규화, conf 0~1) -> DSTformer 표현 (B,T,17,512)
--> 시간·관절 평균 풀링 (B,512) -> 운동별 선형 머리 (B, 오류 칸 수) 로짓.
+-> 머리 (B, 오류 칸 수) 로짓. 머리는 둘 중 하나(`head`):
+- mean_linear(기본, 1차): 시간·관절 평균 (B,512) -> 운동별 Linear.
+- joint_mlp(2차): 시간만 평균 (B,17,512) -> 펴서 Linear(17*512->2048)->BatchNorm1d->ReLU->Dropout(0.5)
+  ->Linear(2048->칸 수). 업스트림 ActionHeadClassification과 같은 크기(그쪽은 dropout을 입력 특징에 건다;
+  여기는 설계 문서 순서대로 숨은층 뒤에 둔다). 관절 평균이 무릎 모임·발 넓이 정보를 지워서(설계 2절 D1) 바꿨다.
 T=64는 DSTformer maxlen(243) 이하라 그대로 들어간다(temp_embed 앞 64칸을 쓴다).
 
 고정 모드
@@ -42,6 +46,9 @@ LITE_CFG = {"dim_feat": 256, "dim_rep": 512, "depth": 5, "num_heads": 8,
             "mlp_ratio": 4, "maxlen": 243, "num_joints": 17}
 
 FreezeMode = Literal["probe", "partial", "full"]
+HeadKind = Literal["mean_linear", "joint_mlp"]
+JOINT_MLP_HIDDEN = 2048
+JOINT_MLP_DROPOUT = 0.5
 BACKBONE_LR_RATIO = 0.1  # full 모드 몸통 학습률 = 머리 × 0.1
 
 _DST_MODULE = None
@@ -135,11 +142,14 @@ def load_backbone_weights(backbone: nn.Module, path: Path) -> dict:
 
 class MotionBertClassifier(nn.Module):
     def __init__(self, heads: dict[str, int], weights: Path | None, freeze: FreezeMode,
-                 partial_blocks: int = 2):
+                 partial_blocks: int = 2, head: HeadKind = "mean_linear"):
         """weights=None은 테스트·메모리 측정 전용 무작위 초기화. 실험은 반드시 가중치 경로를 준다."""
         super().__init__()
         if freeze not in ("probe", "partial", "full"):
             raise ValueError(f"freeze는 probe/partial/full 중 하나: {freeze}")
+        if head not in ("mean_linear", "joint_mlp"):
+            raise ValueError(f"head는 mean_linear/joint_mlp 중 하나: {head}")
+        self.head = head
         if not 0 <= partial_blocks <= LITE_CFG["depth"]:
             raise ValueError(f"partial_blocks는 0~{LITE_CFG['depth']}: {partial_blocks}")
         if weights is not None and not Path(weights).is_file():
@@ -151,11 +161,28 @@ class MotionBertClassifier(nn.Module):
         # 체크포인트의 head.* 두 키가 unexpected로 드러나게 한다.
         self.backbone.head = nn.Identity()
         self.load_report = None
+        self.weights_path = None if weights is None else Path(weights)
         if weights is not None:
             self.load_report = load_backbone_weights(self.backbone, Path(weights))
+        # 특징 캐시(feature_cache)가 '가중치 파일 해시'를 키로 쓰므로, 읽은 직후 몸통 지문을 남겨
+        # 나중에 몸통이 바뀌었으면(다른 체크포인트를 덮어씀 등) 캐시를 쓰지 않게 한다.
+        self.loaded_fingerprint = self.backbone_fingerprint()
         dim_rep = LITE_CFG["dim_rep"]
-        self.heads = nn.ModuleDict({ex: nn.Linear(dim_rep, n) for ex, n in heads.items()})
+        if head == "mean_linear":
+            self.heads = nn.ModuleDict({ex: nn.Linear(dim_rep, n) for ex, n in heads.items()})
+        else:
+            self.heads = nn.ModuleDict({ex: _joint_mlp(dim_rep, n) for ex, n in heads.items()})
         self._apply_freeze()
+
+    def backbone_fingerprint(self) -> str:
+        """몸통 파라미터·버퍼 값의 sha256(16자). 이름 순서로 이어 붙인다."""
+        import hashlib
+
+        h = hashlib.sha256()
+        for k, v in sorted(self.backbone.state_dict().items()):
+            h.update(k.encode("utf8"))
+            h.update(v.detach().cpu().contiguous().numpy().tobytes())
+        return h.hexdigest()[:16]
 
     # ------------------------------------------------------------ 고정
     def _backbone_trainable_modules(self) -> list[nn.Module]:
@@ -203,8 +230,8 @@ class MotionBertClassifier(nn.Module):
         return self
 
     # ------------------------------------------------------------ 계산
-    def features(self, x: torch.Tensor) -> torch.Tensor:
-        """(B,T,17,3) -> (B, dim_rep) 시간·관절 평균."""
+    def _rep(self, x: torch.Tensor) -> torch.Tensor:
+        """(B,T,17,3) -> 몸통 표현 (B,T,17,dim_rep). probe면 활성값을 저장하지 않는다."""
         if x.dim() != 4 or x.shape[2:] != (17, 3):
             raise ValueError(f"입력은 (B,T,17,3)이어야 함: {tuple(x.shape)}")
         if x.shape[1] > LITE_CFG["maxlen"]:
@@ -214,9 +241,37 @@ class MotionBertClassifier(nn.Module):
                 rep = self.backbone(x, return_rep=True)
         else:
             rep = self.backbone(x, return_rep=True)
-        return rep.mean(dim=(1, 2))
+        return rep
+
+    def features(self, x: torch.Tensor) -> torch.Tensor:
+        """(B,T,17,3) -> (B, dim_rep) 시간·관절 평균(1차 mean_linear 머리 입력)."""
+        return self._rep(x).mean(dim=(1, 2))
+
+    def features_joint(self, x: torch.Tensor) -> torch.Tensor:
+        """(B,T,17,3) -> (B,17,dim_rep) 시간만 평균(joint_mlp 머리 입력, 특징 캐시가 저장하는 값)."""
+        return self._rep(x).mean(dim=1)
+
+    def head_logits(self, feat: torch.Tensor, exercise: str) -> torch.Tensor:
+        """특징 -> 로짓. feat는 features_joint 출력 (B,17,dim_rep). mean_linear는 (B,dim_rep)도 받는다.
+
+        특징 캐시 위에서 머리만 학습할 때 쓴다(forward = head_logits(몸통 특징)).
+        """
+        if exercise not in self.heads:
+            raise KeyError(f"머리가 없는 운동: {exercise}")
+        if self.head == "mean_linear" and feat.dim() == 3:
+            feat = feat.mean(dim=1)
+        return self.heads[exercise](feat)
 
     def forward(self, x: torch.Tensor, exercise: str) -> torch.Tensor:
         if exercise not in self.heads:
             raise KeyError(f"머리가 없는 운동: {exercise}")
-        return self.heads[exercise](self.features(x))
+        if self.head == "mean_linear":
+            return self.heads[exercise](self.features(x))
+        return self.heads[exercise](self.features_joint(x))
+
+
+def _joint_mlp(dim_rep: int, n_out: int) -> nn.Sequential:
+    """(B,17,dim_rep) -> (B,n_out). 설계 3절 #1: 숨은층 2048, BatchNorm, dropout 0.5."""
+    nj = LITE_CFG["num_joints"]
+    return nn.Sequential(nn.Flatten(1), nn.Linear(nj * dim_rep, JOINT_MLP_HIDDEN), nn.BatchNorm1d(JOINT_MLP_HIDDEN),
+                         nn.ReLU(), nn.Dropout(JOINT_MLP_DROPOUT), nn.Linear(JOINT_MLP_HIDDEN, n_out))
