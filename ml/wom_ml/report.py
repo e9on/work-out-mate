@@ -122,7 +122,7 @@ def mean_std(vals) -> tuple[float, float]:
 
 
 def fmt_ms(vals, pct: bool = False) -> str:
-    vals = list(vals)
+    vals = [v for v in vals if v is not None]  # None = 판단 불가(분모 0)
     if not vals:
         return "—"
     m, s = mean_std(vals)
@@ -213,7 +213,7 @@ def _table_own(runs: Path, status: dict, ds: dict | None = None) -> list[str]:
     rp = Path(runs) / "rules" / "metrics.json"
     if rp.is_file():
         r = _read(rp)
-        rows.append([STAGE_NAMES["rules"], f"{r['per_error']['kneeIn']['f1']:.2f}", f"{r['per_error']['shallow']['f1']:.2f}",
+        rows.append([STAGE_NAMES["rules"], fmt_ms([r['per_error']['kneeIn']['f1']]), fmt_ms([r['per_error']['shallow']['f1']]),
                      _count(r["app_style"], "caught"), _count(r["app_style"], "flagged"), "— (규칙은 두 칸만 판정)"])
     else:
         rows.append([STAGE_NAMES["rules"], NOT_RUN, "", "", "", ""])
@@ -245,7 +245,7 @@ def _table_rules_extra(runs: Path) -> list[str]:
     pe, a = j["per_error"], j["app_style"]
     out += ["", *_table(["규칙 판정, 판정한 반복만", "반복 수", "kneeIn F1", "shallow F1", "일부러 만든 오류 잡음",
                           "오류 없는 반복 잘못 지적"],
-                         [["판정한 반복만", j["n_judged"], f"{pe['kneeIn']['f1']:.2f}", f"{pe['shallow']['f1']:.2f}",
+                         [["판정한 반복만", j["n_judged"], fmt_ms([pe['kneeIn']['f1']]), fmt_ms([pe['shallow']['f1']]),
                            _count(a, "caught"), _count(a, "flagged")]])]
     return out
 
@@ -295,9 +295,12 @@ def _table_ec3d(runs: Path, status: dict, ds: dict | None) -> list[str]:
                 if not yb:
                     cells.append("—")
                     continue
-                macro = [float(np.mean([v["per_error"][c]["f1"] for c in HEAD_LABELS[ex]])) for v in yb]
-                flag = float(np.mean([v["app_style"]["clean_flagged_rate"] for v in yb]))
-                cells.append(f"{fmt_ms(macro)} / {flag * 100:.0f}%")
+                macro = [float(np.mean([f for c in HEAD_LABELS[ex] if (f := v["per_error"][c]["f1"]) is not None] or [np.nan]))
+                         for v in yb]
+                macro = [m for m in macro if not np.isnan(m)]
+                flags = [f for v in yb if (f := v["app_style"]["clean_flagged_rate"]) is not None]
+                flag = f"{float(np.mean(flags)) * 100:.0f}%" if flags else "—"
+                cells.append(f"{fmt_ms(macro)} / {flag}")
             rows.append([title, STAGE_NAMES[st], *cells])
     out += _table(["운동", "방법", *[f"{y}°" for y in YAWS]], rows)
     return out

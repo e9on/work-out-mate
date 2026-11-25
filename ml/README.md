@@ -83,6 +83,8 @@ OneDrive가 자동 다운로드를 막는다(403). 브라우저로 직접 받아
 설정: `ml/configs/experiments.yaml`(단계별 학습률·배치·고정 epoch과 근거). 단계 순서:
 `rules → small → mb_probe → mb_partial → mb_full → mb_full_lunge_plank`, 시드 0·1·2.
 
+- **주의(1차 결과 재현)**: 1차 결과(`ml/runs/{rules,small,mb_*}`)는 anyError 추가 전 커밋(a173727 이전) 기준이며, 지금 코드로
+  1차 명령을 다시 돌리면 anyError 칸 때문에 값이 달라진다. 1차 재현은 해당 커밋을 체크아웃해서 한다.
 - 미리 보기: `python ml/scripts/run_all.py --dry-run` — 단계별 시작점과 학습·선택·평가 분할을 출력(아무것도 만들지 않음)
 - 실행: `python ml/scripts/run_all.py` (일부만: `--stages small mb_probe`). 이미 끝난 단계·시드(`done.json`)는 건너뛴다.
 - 가중치(`ml/weights/motionbert_lite.bin`)가 없으면 mb_* 단계는 무작위 몸통으로 돌지 않고 받는 법을 출력한 뒤

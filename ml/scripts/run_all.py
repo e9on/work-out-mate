@@ -267,7 +267,7 @@ def _val_line(stage, seed, ex, r) -> str:
     i, v = r["train_info"], r["val"]
     line = f"[{stage}] seed {seed} {ex}: epochs {i['epochs_run']} best {i['best_epoch']} ({i['stopped_by']}, {i['seconds']}s)"
     if v is not None:
-        line += f" | val loss {v['loss']:.4f} F1 " + " ".join(f"{c}={m['f1']:.3f}" for c, m in v["per_error"].items())
+        line += f" | val loss {v['loss']:.4f} F1 " + " ".join(f"{c}={'n/a' if m['f1'] is None else format(m['f1'], '.3f')}" for c, m in v["per_error"].items())
     return line
 
 

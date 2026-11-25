@@ -1,6 +1,10 @@
 """모델에 독립적인 학습·평가 루프(방식 A 작은 GRU, 방식 B MotionBERT 분류기 공용).
 
 모델 약속: `model(x (B,T,17,3) float, exercise: str) -> (B, len(HEAD_LABELS[exercise]))` 로짓.
+주의(1차 결과 재현): 1차 결과(ml/runs/{rules,small,mb_*})는 anyError 추가 전 커밋(a173727 이전) 기준이다.
+지금 코드로 1차 명령(train.main, run_all)을 다시 돌리면 HEAD_LABELS에 anyError 칸이 있어 손실·조기 종료·
+런지/플랭크 app_style 값이 달라진다. 1차 재현은 해당 커밋을 체크아웃해서 한다.
+
 데이터 약속: data = {"train", "val", "test_ec3d", "test_own"}(version=2는 test_own2·test_mendeley·test_rehab 추가) 각 값은 dataset.build_arrays의 (X, Y, meta).
 
 평가 오염 방지(가장 중요)
@@ -90,11 +94,26 @@ def select(split, exercise: str):
     return np.asarray(X)[rows].astype(np.float32), y[rows], [meta[i] for i in rows]
 
 
-def assert_not_test(meta: list[dict], name: str) -> None:
-    """학습·검증 데이터에 평가 전용 샘플 표식이 있으면 ValueError."""
+def _v2_test_people(split_json=None) -> set[tuple[str, str]]:
+    """split_v2 배정 파일의 test 사람 {(소스, 피험자)}. 파일이 없으면 빈 집합(source 규칙만 적용)."""
+    path = Path(split_json) if split_json is not None else paths.SPLIT_V2_JSON
+    if not path.is_file():
+        return set()
+    doc = json.loads(path.read_text(encoding="utf8"))
+    return {(src, str(n)) for src in ("mendeley", "rehab") for n in doc.get(src, {}).get("test", [])}
+
+
+def assert_not_test(meta: list[dict], name: str, split_json=None) -> None:
+    """학습·검증 데이터에 평가 전용 샘플 표식이 있으면 ValueError.
+
+    1차 규칙: source가 own, EC3D 피험자 4, split이 test*. 2차에서 더한 규칙: source가 own2, 그리고
+    배정 파일(ml/data/interim/split_v2.json)의 test 사람(Mendeley·REHAB)이면 예외. 파일이 없으면 source 규칙만.
+    """
+    test_people = _v2_test_people(split_json)
     for m in meta:
-        if (m.get("source") == "own" or (m.get("source") == "ec3d" and str(m.get("subject")) == "4")
-                or str(m.get("split", "")).startswith("test")):
+        if (m.get("source") in ("own", "own2") or (m.get("source") == "ec3d" and str(m.get("subject")) == "4")
+                or str(m.get("split", "")).startswith("test")
+                or (m.get("source"), str(m.get("subject"))) in test_people):
             raise ValueError(f"{name}에 평가 전용 샘플이 있음(source={m.get('source')}, subject={m.get('subject')})")
 
 
@@ -270,6 +289,9 @@ def final_eval(model, data: dict, cfg: dict, train_result: dict, out_dir: Path) 
 def build_data(data_seed: int = 0, version: int = 2) -> dict:
     """실제 데이터 → {분할: (X, Y, meta)}. 증강 시드는 data_seed로 고정(모델 시드와 별개).
 
+    주의: version=1도 HEAD_LABELS의 anyError 칸이 들어간다. 1차 결과(ml/runs/{rules,small,mb_*})는 anyError 추가 전
+    커밋(a173727 이전) 기준이라 지금 코드로 다시 돌리면 값이 달라진다. 1차 재현은 그 커밋을 체크아웃해서 한다.
+
     version=1: 1차 실험(EC3D·Zenodo·본인, ds.split, 분할 4개). version=2: 새 소스(Mendeley·REHAB24-6·본인2)까지
     포함한 ds.split_v2(분할 7개, 사람 배정은 ml/data/interim/split_v2.json에 기록). Mendeley·REHAB의 종류 칸은 -1(모름).
     """
@@ -292,9 +314,15 @@ def build_data(data_seed: int = 0, version: int = 2) -> dict:
     return out
 
 
+def _fmt(x) -> str:
+    return "n/a" if x is None else f"{x:.3f}"
+
+
 def _mean_std(vals):
-    a = np.asarray(vals, dtype=np.float64)
-    return {"mean": float(a.mean()), "std": float(a.std(ddof=0)), "values": [float(v) for v in a]}
+    """시드별 값 → 평균·표준편차. None(판단 불가)은 평균에서 빼고 values에는 None으로 남긴다. 전부 None이면 평균·표준편차도 None."""
+    ok = np.asarray([v for v in vals if v is not None], dtype=np.float64)
+    return {"mean": float(ok.mean()) if len(ok) else None, "std": float(ok.std(ddof=0)) if len(ok) else None,
+            "values": [None if v is None else float(v) for v in vals]}
 
 
 def summarize(results: list[dict]) -> dict:
@@ -337,7 +365,7 @@ def main(argv=None):
         i, v = r["train_info"], r["val"]
         line = f"seed {seed}: epochs {i['epochs_run']} best {i['best_epoch']} ({i['stopped_by']}, {i['seconds']}s)"
         if v is not None:
-            f1 = " ".join(f"{c}={m['f1']:.3f}" for c, m in v["per_error"].items())
+            f1 = " ".join(f"{c}={_fmt(m['f1'])}" for c, m in v["per_error"].items())
             line += f" | val loss {v['loss']:.4f} F1 {f1}"
         print(line)  # 터미널에는 val만. test 지표는 metrics.json·summary.json 파일에만(R15).
     s = summarize(finals)

@@ -173,3 +173,21 @@ def test_metrics는_모름_칸을_뺀다():
     pe = mt.per_error(y, p, ["a", "anyError"])
     assert pe["a"]["tp"] == 1 and pe["a"]["fp"] == 0          # -1인 두 행은 a에서 빠짐
     assert pe["anyError"]["tp"] == 1 and pe["anyError"]["fn"] == 1
+
+
+def test_assert_not_test는_v2_평가_전용을_막는다(tmp_path):
+    from wom_ml import train as tr
+    js = tmp_path / "s.json"
+    js.write_text(json.dumps({"seed": 0, "mendeley": {"test": ["m005"]}, "rehab": {"test": ["r5"]}}), encoding="utf8")
+    ok = [{"source": "mendeley", "subject": "m001"}, {"source": "rehab", "subject": "r1"},
+          {"source": "ec3d", "subject": "3"}, {"source": "zenodo", "subject": "p03"}]
+    tr.assert_not_test(ok, "train", js)
+    for bad in ({"source": "own2", "subject": "own2"}, {"source": "own", "subject": "own"},
+                {"source": "mendeley", "subject": "m005"}, {"source": "rehab", "subject": "r5"},
+                {"source": "ec3d", "subject": "4"}):
+        with pytest.raises(ValueError):
+            tr.assert_not_test(ok + [bad], "val", js)
+    # 배정 파일이 없으면 source 규칙만
+    tr.assert_not_test([{"source": "mendeley", "subject": "m005"}], "train", tmp_path / "없음.json")
+    with pytest.raises(ValueError):
+        tr.assert_not_test([{"source": "own2", "subject": "own2"}], "train", tmp_path / "없음.json")

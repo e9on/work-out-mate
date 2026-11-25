@@ -31,10 +31,11 @@ def test_per_error_hand_computed():
 
 
 def test_per_error_no_positives_no_division_by_zero():
+    # 분모 0이면 0.0이 아니라 None(판단 불가)
     yt = np.zeros((4, 2), dtype=int)
     r = mt.per_error(yt, yt.copy(), NAMES)
     for n in NAMES:
-        assert r[n]["precision"] == 0.0 and r[n]["recall"] == 0.0 and r[n]["f1"] == 0.0
+        assert r[n]["precision"] is None and r[n]["recall"] is None and r[n]["f1"] is None
         assert r[n]["tp"] == r[n]["fp"] == r[n]["fn"] == 0
 
 
@@ -64,7 +65,7 @@ def test_app_style():
 
 def test_app_style_empty_groups():
     a = mt.app_style(np.zeros((2, 2), dtype=int), np.zeros((2, 2), dtype=int), NAMES)
-    assert a["errors_total"] == 0 and a["errors_caught_rate"] == 0.0
+    assert a["errors_total"] == 0 and a["errors_caught_rate"] is None
     assert a["clean_total"] == 2 and a["clean_flagged_rate"] == 0.0
 
 
@@ -153,3 +154,25 @@ def test_make_metrics_from_synthetic_output(tmp_path):
     out["sets"][0]["reps"].pop()
     with pytest.raises(ValueError):
         rb.make_metrics(reps, out)
+
+
+def test_분모_0은_None_이고_0과_구분된다():
+    yt = np.array([[1, 0], [1, 0]])
+    yp = np.array([[0, 0], [0, 0]])  # 정답 양성이 있는데 하나도 못 잡음
+    r = mt.per_error(yt, yp, NAMES)
+    assert r["kneeIn"]["recall"] == 0.0 and r["kneeIn"]["precision"] is None and r["kneeIn"]["f1"] is None
+    yp2 = np.array([[0, 0], [1, 0]])
+    yt2 = np.array([[1, 0], [0, 0]])  # 지적은 했지만 틀림: precision 0, recall 0, f1 0.0
+    r2 = mt.per_error(yt2, yp2, NAMES)
+    assert r2["kneeIn"]["precision"] == 0.0 and r2["kneeIn"]["recall"] == 0.0 and r2["kneeIn"]["f1"] == 0.0
+    a = mt.app_style(np.zeros((2, 2), dtype=int), np.zeros((2, 2), dtype=int), NAMES)
+    assert a["errors_caught_rate"] is None and a["clean_flagged_rate"] == 0.0
+
+
+def test_None을_쓰는_곳이_견딘다():
+    from wom_ml import report as rp, train as tr
+    assert rp.fmt_ms([None, None]) == "—" and rp.fmt_ms([None, 0.5]) == "0.50"
+    s = tr._mean_std([None, 0.5, 1.0])
+    assert s["mean"] == 0.75 and s["values"] == [None, 0.5, 1.0]
+    assert tr._mean_std([None, None])["mean"] is None
+    assert tr._fmt(None) == "n/a"

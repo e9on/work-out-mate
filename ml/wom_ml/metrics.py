@@ -1,15 +1,16 @@
 """오류 칸별 지표와 앱 방식 지표.
 
 y_true·y_pred는 (N, 칸 수) 0/1 배열. y_true가 음수(-1)인 칸은 "그 샘플엔 해당 없음"이라 지표에서 뺀다.
-나눗셈의 분모가 0이면 그 값은 0.0으로 둔다(예외·NaN을 내지 않는다).
+나눗셈의 분모가 0이면 그 값은 None(판단 불가)이다. 0.0("있었는데 하나도 못 잡음")과 구분하기 위해서다.
+f1은 precision·recall 중 하나라도 None이면 None, 둘 다 값이 있고 합이 0이면 0.0.
 """
 from __future__ import annotations
 
 import numpy as np
 
 
-def _div(a: float, b: float) -> float:
-    return float(a / b) if b else 0.0
+def _div(a: float, b: float) -> float | None:
+    return float(a / b) if b else None
 
 
 def _check(y_true, y_pred, names):
@@ -28,7 +29,7 @@ def per_error(y_true: np.ndarray, y_pred: np.ndarray, names: list[str]) -> dict[
         t, p = yt[ok, j] == 1, yp[ok, j] == 1
         tp, fp, fn = int((t & p).sum()), int((~t & p).sum()), int((t & ~p).sum())
         prec, rec = _div(tp, tp + fp), _div(tp, tp + fn)
-        out[name] = {"precision": prec, "recall": rec, "f1": _div(2 * prec * rec, prec + rec),
+        out[name] = {"precision": prec, "recall": rec, "f1": (None if prec is None or rec is None else _div(2 * prec * rec, prec + rec) or 0.0),
                      "tp": tp, "fp": fp, "fn": fn}
     return out
 
