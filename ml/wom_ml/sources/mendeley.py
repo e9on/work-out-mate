@@ -13,8 +13,8 @@ good/bad 비율이 시점마다 달라지는 편향이 생기므로 쓰지 않�
 - 4초(MAX_REP_SEC, 영상 fps와 stride에서 프레임 수로 환산)보다 긴 반복은 제외하고 영상별 개수를 기록한다.
 - 영상별 반복 수가 10 미만 또는 20 초과면 요약에 needs_check 표시.
 
-라벨: good → {"anyError": 0}, bad → {"anyError": 1}. 반복 단위 라벨이 아니라 영상 단위 라벨이다
-(bad 영상 안의 반복이 전부 나쁘다고 가정). HEAD_LABELS 칸으로 펼치는 건 Task 2.
+라벨: good → binary_labels("squat", 0), bad → binary_labels("squat", 1)(종류 칸 -1, anyError만 값). 반복 단위 라벨이 아니라 영상 단위 라벨이다
+(bad 영상 안의 반복이 전부 나쁘다고 가정).
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from wom_ml import skeleton as sk
-from wom_ml.sources import Rep
+from wom_ml.sources import Rep, binary_labels
 from wom_ml.sources.own import _median5
 
 _I = {n: i for i, n in enumerate(sk.H36M)}
@@ -133,7 +133,7 @@ def load_mendeley_report(pose_dir: Path, raw_dir: Path) -> tuple[list[Rep], list
             continue
         for n, (s, e) in enumerate(kept, start=1):
             reps.append(Rep(source="mendeley", exercise="squat", subject=subject, seq=seq[s:e + 1],
-                            labels={"anyError": 1 if quality == "bad" else 0},
+                            labels=binary_labels("squat", 1 if quality == "bad" else 0),
                             meta={"file": v.name, "view": view, "quality": quality, "rep": n}))
         info["videos"][v.name] = {"n_reps": len(kept), "n_too_long": n_long,
                                   "needs_check": not CHECK_RANGE[0] <= len(kept) <= CHECK_RANGE[1]}

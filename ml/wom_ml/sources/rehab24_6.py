@@ -10,7 +10,7 @@ Left/RightUpLeg→hip, Left/RightLeg→knee, Left/RightFoot→ankle, Left/RightA
 Left/RightForeArm→elbow, Left/RightHand→wrist. conf는 모두 1(모캡 값, R14). 좌표가 NaN이면 그 관절만 conf 0.
 
 카메라마다 Rep 하나씩(같은 동작의 다른 시점). mocap_erroneous=1인 반복은 뺀다.
-라벨: correctness 1 → {"anyError": 0}, 0 → {"anyError": 1}. HEAD_LABELS 칸으로 펼치는 건 Task 2.
+라벨: correctness 1 → {"anyError": 0}, 0 → {"anyError": 1}. 종류 칸은 -1(모름).
 orientation: Segmentation의 cam17_orientation. c18은 직교 카메라라 front↔profile, half-profile은 그대로.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from wom_ml import skeleton as sk
-from wom_ml.sources import Rep
+from wom_ml.sources import Rep, binary_labels
 
 EXERCISES = {6: "squat", 5: "lunge"}
 CAMS = ("c17", "c18")
@@ -82,7 +82,7 @@ def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
                 out.append(Rep(
                     source="rehab", exercise=EXERCISES[ex], subject=f"r{int(r['person_id'])}",
                     seq=to_h36m(arr[a:e + 1]),
-                    labels={"anyError": 1 - int(r["correctness"])},
+                    labels=binary_labels(EXERCISES[ex], 1 - int(r["correctness"])),
                     meta={"video_id": r["video_id"], "cam": cam, "rep": int(r["repetition_number"]),
                           "orientation": ori if cam == "c17" else _C18_ORIENT[ori],
                           "mocap_erroneous": int(r["mocap_erroneous"])}))

@@ -16,6 +16,8 @@
 좌우 반전(정규화 뒤, FLIP_PAIRS 교환). 반전은 같은 증강 사본을 뒤집은 짝으로 넣는다(라벨 그대로 —
 모든 오류 칸이 좌우 대칭인 개념이라 반전해도 라벨이 바뀌지 않는다).
 
+2차(v2): split_v2·check_split_v2·SPLITS_V2(설계 7.2절). `--summary --version 2`는 runs/v2/dataset_summary.json.
+
 실행: `python -m wom_ml.dataset --summary` (ml 폴더에서) — 개수·라벨 분포만 출력하고
 `runs/dataset_summary.json`에 저장. 개인 녹화의 좌표·수치는 출력하지 않는다.
 """
@@ -32,13 +34,25 @@ from wom_ml import paths
 from wom_ml import skeleton as sk
 from wom_ml.sources import HEAD_LABELS, Rep, empty_labels, make_labels  # noqa: F401 (다시 내보냄)
 from wom_ml.sources.ec3d import load_ec3d
+from wom_ml.sources.mendeley import load_mendeley
 from wom_ml.sources.own import load_own
+from wom_ml.sources.own2 import load_own2
+from wom_ml.sources.rehab24_6 import load_rehab
 from wom_ml.sources.zenodo import load_zenodo
 
 __all__ = ["HEAD_LABELS", "Rep", "load_ec3d", "load_zenodo", "load_own", "resample", "crop_scale",
-           "split", "check_split", "build_arrays"]
+           "load_mendeley", "load_own2", "load_rehab",
+           "split", "check_split", "split_v2", "check_split_v2", "build_arrays"]
 
 SPLITS = ("train", "val", "test_ec3d", "test_own")
+# 2차 실험(설계 7.2절). 1차 SPLITS와 split은 바꾸지 않는다.
+SPLITS_V2 = ("train", "val", "test_ec3d", "test_own", "test_own2", "test_mendeley", "test_rehab")
+EC3D_V2_TRAIN, EC3D_V2_VAL = {"1", "2"}, {"3"}
+ZENODO_V2_VAL = {"p03"}
+# 소스 → (train, val, test) 사람 수. REHAB24-6은 스쿼트·런지 기록이 있는 사람이 9명뿐이라
+# 설계의 6/2/2를 5/2/2로 맞췄다. 사람 수가 합과 다르면 split_v2가 ValueError(조용히 다른 분할이 되지 않게).
+V2_PERSON_COUNTS = {"mendeley": (17, 4, 4), "rehab": (5, 2, 2)}
+V2_TEST_OF_SOURCE = {"own": "test_own", "own2": "test_own2", "mendeley": "test_mendeley", "rehab": "test_rehab"}
 EC3D_TEST_SUBJECT = "4"
 EC3D_TRAIN_SUBJECTS = {"1", "2", "3"}
 DEFAULT_YAWS = (0, 30, 45, 60, 90)
@@ -224,6 +238,89 @@ def split(reps: list[Rep], val_frac: float = 0.2, seed: int = 0) -> dict[str, li
     return out
 
 
+def check_split_v2(sp: dict[str, list[Rep]]) -> None:
+    """2차 분할의 평가 오염 검사. 어긋나면 ValueError.
+
+    - 키가 SPLITS_V2와 같다.
+    - test_own/own2/mendeley/rehab에는 각자 소스만, test_ec3d에는 EC3D 피험자 4만 있다.
+    - train·val에는 본인·본인2 녹화와 EC3D 피험자 4가 없다.
+    - 같은 사람((소스, 피험자))이 서로 다른 분할에 걸치지 않는다(test끼리도).
+    - 같은 반복 객체가 두 분할에 있지 않다.
+    """
+    if set(sp) != set(SPLITS_V2):
+        raise ValueError(f"분할 키가 다름: {sorted(sp)}")
+    for src, key in V2_TEST_OF_SOURCE.items():
+        if any(r.source != src for r in sp[key]):
+            raise ValueError(f"{key}에 {src}가 아닌 것이 있음")
+    if any(r.source != "ec3d" or r.subject != EC3D_TEST_SUBJECT for r in sp["test_ec3d"]):
+        raise ValueError("test_ec3d에 EC3D 피험자 4가 아닌 것이 있음")
+    for k in ("train", "val"):
+        for r in sp[k]:
+            if r.source in ("own", "own2") or (r.source == "ec3d" and r.subject == EC3D_TEST_SUBJECT):
+                raise ValueError(f"평가 전용 데이터가 {k}에 들어감: {r.source}/{r.subject}")
+    where: dict[tuple[str, str], str] = {}
+    for k in SPLITS_V2:
+        for p in {_person(r) for r in sp[k]}:
+            if p in where and where[p] != k:
+                raise ValueError(f"같은 사람 {p}이 {where[p]}와 {k}에 걸침")
+            where[p] = k
+    seen: dict[int, str] = {}
+    for k in SPLITS_V2:
+        for r in sp[k]:
+            if id(r) in seen and seen[id(r)] != k:
+                raise ValueError(f"같은 반복이 {seen[id(r)]}와 {k}에 함께 있음")
+            seen[id(r)] = k
+
+
+def split_v2(reps: list[Rep], seed: int = 0, save_to=paths.SPLIT_V2_JSON) -> dict[str, list[Rep]]:
+    """2차 분할(설계 7.2절). 키는 SPLITS_V2.
+
+    EC3D 피험자 1·2 train / 3 val / 4 test_ec3d, Zenodo p03 val·나머지 train, 본인 → test_own, 본인2 → test_own2.
+    Mendeley·REHAB24-6는 사람 단위로 seed 고정 무작위 배정(V2_PERSON_COUNTS), 사람 수가 설계와 다르면 ValueError.
+    배정 결과는 save_to(JSON)에 쓴다. None이면 쓰지 않는다.
+    """
+    out: dict[str, list[Rep]] = {k: [] for k in SPLITS_V2}
+    rng = np.random.default_rng(seed)
+    assign: dict[str, dict[str, list[str]]] = {}
+    where: dict[tuple[str, str], str] = {}
+    for src, (n_train, n_val, n_test) in V2_PERSON_COUNTS.items():
+        people = sorted({r.subject for r in reps if r.source == src})
+        if len(people) != n_train + n_val + n_test:
+            raise ValueError(f"{src}: 사람이 {len(people)}명인데 {n_train}/{n_val}/{n_test}({n_train + n_val + n_test}명)로 나눠야 함")
+        perm = [people[i] for i in rng.permutation(len(people))]
+        parts = {"test": sorted(perm[:n_test]), "val": sorted(perm[n_test:n_test + n_val]),
+                 "train": sorted(perm[n_test + n_val:])}
+        assign[src] = parts
+        for part, names in parts.items():
+            for n in names:
+                where[(src, n)] = {"test": V2_TEST_OF_SOURCE[src], "val": "val", "train": "train"}[part]
+    for r in reps:
+        if r.source in ("own", "own2"):
+            k = V2_TEST_OF_SOURCE[r.source]
+        elif r.source == "ec3d":
+            if r.subject == EC3D_TEST_SUBJECT:
+                k = "test_ec3d"
+            elif r.subject in EC3D_V2_VAL:
+                k = "val"
+            elif r.subject in EC3D_V2_TRAIN:
+                k = "train"
+            else:
+                raise ValueError(f"알 수 없는 EC3D 피험자: {r.subject}")
+        elif r.source == "zenodo":
+            k = "val" if r.subject in ZENODO_V2_VAL else "train"
+        elif r.source in V2_PERSON_COUNTS:
+            k = where[_person(r)]
+        else:
+            raise ValueError(f"알 수 없는 소스: {r.source}")
+        out[k].append(r)
+    check_split_v2(out)
+    if save_to is not None:
+        save_to = Path(save_to)
+        save_to.parent.mkdir(parents=True, exist_ok=True)
+        save_to.write_text(json.dumps({"seed": seed, **assign}, ensure_ascii=False, indent=2), encoding="utf8")
+    return out
+
+
 # ---------------------------------------------------------------- 배열 만들기
 def build_arrays(reps: list[Rep], train: bool, yaws=DEFAULT_YAWS, seed: int = 0, T: int = 64
                  ) -> tuple[np.ndarray, dict[str, np.ndarray], list[dict]]:
@@ -279,9 +376,49 @@ def _label_dist(reps: list[Rep]) -> dict:
     for ex, cols in HEAD_LABELS.items():
         rs = [r for r in reps if r.exercise == ex]
         if rs:
-            out[ex] = {"n": len(rs), "none": sum(1 for r in rs if not any(r.labels.values())),
-                       **{c: sum(r.labels[c] for r in rs) for c in cols}}
+            out[ex] = {"n": len(rs), "none": sum(1 for r in rs if not any(v == 1 for v in r.labels.values())),
+                       **{c: sum(1 for r in rs if r.labels[c] == 1) for c in cols}}
     return out
+
+
+def label_counts(reps: list[Rep]) -> dict:
+    """운동별 {n, 칸: {pos, neg, unknown}} (1·0·-1 개수)."""
+    out = {}
+    for ex, cols in HEAD_LABELS.items():
+        rs = [r for r in reps if r.exercise == ex]
+        if rs:
+            out[ex] = {"n": len(rs), **{c: {"pos": sum(1 for r in rs if r.labels[c] == 1),
+                                            "neg": sum(1 for r in rs if r.labels[c] == 0),
+                                            "unknown": sum(1 for r in rs if r.labels[c] < 0)} for c in cols}}
+    return out
+
+
+def summary_v2(write: bool = True) -> dict:
+    """2차 분할 요약: 분할·소스·운동별 반복 수, 칸별 양성/음성/모름, 사람 목록. runs/v2/dataset_summary.json."""
+    ec3d_root = paths.DATA_RAW / "ec3d"
+    reps = (load_ec3d(ec3d_root) + load_zenodo(paths.DATA_RAW / "zenodo") + load_own(paths.PRIVATE_OWN)
+            + load_own2(paths.PRIVATE_DEPTH3D) + load_mendeley(paths.MENDELEY_POSE, paths.MENDELEY_RAW)
+            + load_rehab(paths.REHAB_RAW))
+    sp = split_v2(reps)
+    res: dict = {"splits": {}, "all": {"reps": dict(sorted(collections.Counter(
+        f"{r.source}/{r.exercise}" for r in reps).items())), "labels": label_counts(reps)}}
+    for k in SPLITS_V2:
+        rs = sp[k]
+        entry = {"reps": dict(sorted(collections.Counter(f"{r.source}/{r.exercise}" for r in rs).items())),
+                 "labels": label_counts(rs),
+                 "labels_by_source": {src: label_counts([r for r in rs if r.source == src])
+                                      for src in sorted({r.source for r in rs})},
+                 "people": {src: sorted({r.subject for r in rs if r.source == src})
+                            for src in sorted({r.source for r in rs}) if src in ("zenodo", "mendeley", "rehab", "ec3d")}}
+        X, Y, meta = build_arrays(rs, train=(k == "train"))
+        entry["samples"] = int(len(X))
+        entry["samples_by_exercise"] = dict(collections.Counter(m["exercise"] for m in meta))
+        res["splits"][k] = entry
+    if write:
+        out = paths.RUNS / "v2"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "dataset_summary.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
+    return res
 
 
 def summary(write: bool = True) -> dict:
@@ -329,9 +466,10 @@ def summary(write: bool = True) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(description="반복 샘플 데이터 요약")
     ap.add_argument("--summary", action="store_true", help="개수·라벨 분포 출력 및 runs/dataset_summary.json 저장")
+    ap.add_argument("--version", type=int, choices=(1, 2), default=1, help="1: 1차(기본), 2: 2차 분할 요약(runs/v2/)")
     a = ap.parse_args(argv)
     if a.summary:
-        print(json.dumps(summary(), ensure_ascii=False, indent=2))
+        print(json.dumps(summary_v2() if a.version == 2 else summary(), ensure_ascii=False, indent=2))
     else:
         ap.print_help()
 

@@ -9,7 +9,7 @@ import pytest
 from wom_ml import paths
 from wom_ml import skeleton as sk
 from wom_ml.sources import mendeley as mend
-from wom_ml.sources import own2
+from wom_ml.sources import binary_labels, own2
 from wom_ml.sources import rehab24_6 as reh
 import importlib.util
 from pathlib import Path
@@ -63,7 +63,7 @@ def test_mendeley_세_번_스쿼트는_반복_3개(tmp_path):
     r = reps[0]
     assert r.source == "mendeley" and r.exercise == "squat" and r.subject == "m005"
     assert r.seq.shape[1:] == (17, 3)
-    assert r.labels == {"anyError": 1}
+    assert r.labels == binary_labels("squat", 1)
     assert r.meta["file"] == "subject_005_squat_bad_side.mp4"
     assert r.meta["view"] == "side" and r.meta["quality"] == "bad"
     assert [x.meta["rep"] for x in reps] == [1, 2, 3]
@@ -77,7 +77,7 @@ def test_mendeley_good은_라벨_0_반복_0회와_포즈_없는_영상은_제외
         "subject_003_squat_good_front.mp4": None,
     })
     reps, excluded = mend.load_mendeley_with_excluded(pose, raw)
-    assert len(reps) == 3 and all(r.labels == {"anyError": 0} for r in reps)
+    assert len(reps) == 3 and all(r.labels == binary_labels("squat", 0) for r in reps)
     ex = {e["file"]: e["reason"] for e in excluded}
     assert set(ex) == {"subject_002_squat_good_front.mp4", "subject_003_squat_good_front.mp4"}
     assert "움직임 없음" in ex["subject_002_squat_good_front.mp4"]
@@ -171,10 +171,10 @@ def test_rehab_30fps_두_카메라만_읽고_120fps는_무시(tmp_path):
     r = [x for x in reps if x.meta["cam"] == "c17" and x.meta["rep"] == 1][0]
     assert r.seq.shape == (50, 17, 3)  # 10~59 프레임 포함
     assert r.meta["video_id"] == "PM_008" and r.meta["orientation"] == "front"
-    assert r.meta["mocap_erroneous"] == 0 and r.labels == {"anyError": 0}
+    assert r.meta["mocap_erroneous"] == 0 and r.labels == binary_labels(r.exercise, 0)
     assert r.seq[..., :2].max() < 200  # 120fps 값(500~)이 섞이지 않았다
     bad = [x for x in reps if x.meta["rep"] == 2]
-    assert all(x.labels == {"anyError": 1} for x in bad) and len(bad[0].seq) == 61
+    assert all(x.labels == binary_labels(x.exercise, 1) for x in bad) and len(bad[0].seq) == 61
     # c18은 직교 카메라: front -> profile, profile -> front
     assert {x.meta["orientation"] for x in reps if x.meta["cam"] == "c18"} == {"profile", "front"}
 

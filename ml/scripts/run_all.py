@@ -180,7 +180,7 @@ def train_cfg(cfg: dict, scfg: dict, ex: str, fixed: dict) -> dict:
 
 # ---------------------------------------------------------------- 실행 보조
 def load_data(cfg: dict) -> dict:
-    return tr.build_data(cfg.get("data_seed", 0))
+    return tr.build_data(cfg.get("data_seed", 0), version=1)  # run_all은 1차 실험 경로
 
 
 def _load_rules_baseline():

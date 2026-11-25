@@ -146,7 +146,8 @@ def test_make_metrics_from_synthetic_output(tmp_path):
     out = {"sets": [{"file": f, "reps": v} for f, v in sets.items()]}
     m = rb.make_metrics(reps, out)
     assert m["n_reps"] == 44 and m["columns_with_rules"] == ["kneeIn", "shallow"]
-    assert set(m["columns_without_rules"]) == {"feetWide", "trunkLean"}
+    # Task 2: HEAD_LABELS에 anyError가 늘었지만 1차 기준선의 RULE_COLUMNS는 그대로라 규칙 없는 칸에 들어간다.
+    assert set(m["columns_without_rules"]) == {"feetWide", "trunkLean", "anyError"}
     assert m["per_error"]["kneeIn"]["fp"] == 1 and m["per_error"]["kneeIn"]["fn"] == 0
     assert m["app_style"]["clean_flagged"] == 1
     out["sets"][0]["reps"].pop()

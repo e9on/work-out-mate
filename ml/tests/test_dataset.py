@@ -7,7 +7,7 @@ import pytest
 
 from wom_ml import dataset as ds
 from wom_ml import skeleton as sk
-from wom_ml.sources import Rep, empty_labels
+from wom_ml.sources import Rep, empty_labels, fill_any_error
 from wom_ml.sources import ec3d as ec3d_src
 from wom_ml.sources import own as own_src
 from wom_ml.sources import zenodo as zen_src
@@ -35,6 +35,7 @@ def person2d(F=30, shift=0.0):
 def rep(source, subject, exercise="squat", F=30, **lab):
     labels = empty_labels(exercise)
     labels.update(lab)
+    labels = fill_any_error(exercise, labels)  # anyError = 종류 칸의 OR
     seq = person2d(F)
     if source == "ec3d":  # 3D(투영 전) (F,17,4)
         seq = np.concatenate([seq[..., :2], np.zeros((F, 17, 1)), seq[..., 2:]], axis=-1)
@@ -54,9 +55,10 @@ def mixed_reps():
 # ---------------------------------------------------------------- 라벨 칸 순서
 def test_head_labels_order_fixed():
     assert list(ds.HEAD_LABELS) == ["squat", "lunge", "plank"]
-    assert ds.HEAD_LABELS == {"squat": ["kneeIn", "shallow", "feetWide", "trunkLean"],
-                              "lunge": ["shallow", "kneeOverToe"],
-                              "plank": ["archedBack", "hunchBack"]}
+    # 2차 실험(Task 2): 각 운동 마지막에 anyError 칸이 더해졌다.
+    assert ds.HEAD_LABELS == {"squat": ["kneeIn", "shallow", "feetWide", "trunkLean", "anyError"],
+                              "lunge": ["shallow", "kneeOverToe", "anyError"],
+                              "plank": ["archedBack", "hunchBack", "anyError"]}
     assert list(empty_labels("squat")) == ds.HEAD_LABELS["squat"]
 
 
@@ -166,7 +168,7 @@ def test_flip_augmentation_keeps_labels_and_swaps_pairs():
     assert np.allclose(X[f][:, I["r_knee"], 0], -X[o][:, I["l_knee"], 0])
     assert np.allclose(X[f][:, I["l_wrist"], 1], X[o][:, I["r_wrist"], 1])
     assert (Y["squat"][o] == Y["squat"][f]).all()
-    assert list(Y["squat"][f]) == [1, 0, 0, 1]
+    assert list(Y["squat"][f]) == [1, 0, 0, 1, 1]  # 마지막은 anyError
 
 
 def test_build_arrays_eval_no_augmentation_and_label_masks():
@@ -176,9 +178,9 @@ def test_build_arrays_eval_no_augmentation_and_label_masks():
     assert [m["yaw"] for m in meta] == [None, 0, 45, 90]
     assert not any(m["flip"] for m in meta)
     assert np.abs(X[..., :2]).max() <= 1
-    assert list(Y["squat"][0]) == [0, 1, 0, 0]
+    assert list(Y["squat"][0]) == [0, 1, 0, 0, 1]  # 마지막은 anyError
     assert (Y["squat"][1:] == -1).all()  # 다른 운동 샘플은 -1(가림)
-    assert (Y["lunge"][1:] == [0, 1]).all() and (Y["lunge"][0] == -1).all()
+    assert (Y["lunge"][1:] == [0, 1, 1]).all() and (Y["lunge"][0] == -1).all()
     assert (Y["plank"] == -1).all()
     # 같은 입력이면 같은 결과(평가에는 무작위가 없다)
     X2, _, _ = ds.build_arrays(reps, train=False, yaws=(0, 45, 90), seed=99)
@@ -225,11 +227,12 @@ def test_load_ec3d_labels_subjects_and_excludes_class10(tmp_path):
     reps = ec3d_src.load_ec3d(tmp_path, verify=False)
     assert len(reps) == 5  # 클래스 10은 빠짐
     by = {(r.exercise, r.subject): r for r in reps}
-    assert by[("squat", "1")].labels == {"kneeIn": 0, "shallow": 0, "feetWide": 0, "trunkLean": 0}
+    # Task 2: 라벨에 anyError(종류 칸의 OR)가 더해졌다.
+    assert by[("squat", "1")].labels == {"kneeIn": 0, "shallow": 0, "feetWide": 0, "trunkLean": 0, "anyError": 0}
     assert by[("squat", "4")].labels["kneeIn"] == 1
-    assert by[("lunge", "2")].labels == {"shallow": 0, "kneeOverToe": 1}
-    assert by[("plank", "3")].labels == {"archedBack": 1, "hunchBack": 0}
-    assert by[("plank", "4")].labels == {"archedBack": 0, "hunchBack": 1}
+    assert by[("lunge", "2")].labels == {"shallow": 0, "kneeOverToe": 1, "anyError": 1}
+    assert by[("plank", "3")].labels == {"archedBack": 1, "hunchBack": 0, "anyError": 1}
+    assert by[("plank", "4")].labels == {"archedBack": 0, "hunchBack": 1, "anyError": 1}
     assert by[("squat", "4")].seq.shape == (6, 17, 4)
     assert by[("squat", "4")].meta["name"] == "Vidit"
 
@@ -273,7 +276,7 @@ def test_load_zenodo_dedups_by_content_and_labels(tmp_path):
     reps = zen_src.load_zenodo(tmp_path)
     assert len(reps) == 3
     by = {r.subject: r for r in reps}
-    assert by["p01"].labels == {"kneeIn": 0, "shallow": 0, "feetWide": 0, "trunkLean": 0}
+    assert by["p01"].labels == {"kneeIn": 0, "shallow": 0, "feetWide": 0, "trunkLean": 0, "anyError": 0}
     assert by["p02"].labels["shallow"] == 1
     assert by["p03"].labels["trunkLean"] == 1
     assert by["p01"].seq.shape == (10, 17, 3)

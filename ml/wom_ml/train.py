@@ -1,7 +1,7 @@
 """모델에 독립적인 학습·평가 루프(방식 A 작은 GRU, 방식 B MotionBERT 분류기 공용).
 
 모델 약속: `model(x (B,T,17,3) float, exercise: str) -> (B, len(HEAD_LABELS[exercise]))` 로짓.
-데이터 약속: data = {"train", "val", "test_ec3d", "test_own"} 각 값은 dataset.build_arrays의 (X, Y, meta).
+데이터 약속: data = {"train", "val", "test_ec3d", "test_own"}(version=2는 test_own2·test_mendeley·test_rehab 추가) 각 값은 dataset.build_arrays의 (X, Y, meta).
 
 평가 오염 방지(가장 중요)
 - 학습(`fit`)·`train_model`은 test 분할을 읽지 않는다. test는 `final_eval`에서만 읽는다.
@@ -267,15 +267,26 @@ def final_eval(model, data: dict, cfg: dict, train_result: dict, out_dir: Path) 
 
 
 # ---------------------------------------------------------------- 실제 데이터 실행
-def build_data(data_seed: int = 0) -> dict:
-    """실제 데이터 → {분할: (X, Y, meta)}. 증강 시드는 data_seed로 고정(모델 시드와 별개)."""
+def build_data(data_seed: int = 0, version: int = 2) -> dict:
+    """실제 데이터 → {분할: (X, Y, meta)}. 증강 시드는 data_seed로 고정(모델 시드와 별개).
+
+    version=1: 1차 실험(EC3D·Zenodo·본인, ds.split, 분할 4개). version=2: 새 소스(Mendeley·REHAB24-6·본인2)까지
+    포함한 ds.split_v2(분할 7개, 사람 배정은 ml/data/interim/split_v2.json에 기록). Mendeley·REHAB의 종류 칸은 -1(모름).
+    """
     from wom_ml import dataset as ds
 
     reps = (ds.load_ec3d(paths.DATA_RAW / "ec3d") + ds.load_zenodo(paths.DATA_RAW / "zenodo")
             + ds.load_own(paths.PRIVATE_OWN))
-    sp = ds.split(reps)
+    if version == 1:
+        sp, names = ds.split(reps), ds.SPLITS
+    elif version == 2:
+        reps += (ds.load_own2(paths.PRIVATE_DEPTH3D) + ds.load_mendeley(paths.MENDELEY_POSE, paths.MENDELEY_RAW)
+                 + ds.load_rehab(paths.REHAB_RAW))
+        sp, names = ds.split_v2(reps), ds.SPLITS_V2
+    else:
+        raise ValueError(f"version은 1 또는 2: {version}")
     out = {}
-    for k in ds.SPLITS:
+    for k in names:
         X, Y, meta = ds.build_arrays(sp[k], train=(k == "train"), seed=data_seed)
         out[k] = (X.astype(np.float32), Y, meta)
     return out
@@ -313,7 +324,7 @@ def main(argv=None):
 
     from wom_ml.models.small import SmallGRU
 
-    data = build_data()
+    data = build_data(version=1)  # CLI는 1차 실험 경로(분할 4개)
     heads = {ex: len(c) for ex, c in HEAD_LABELS.items()}
     cfg = {**DEFAULT_CFG, "exercise": a.exercise}
     finals = []
