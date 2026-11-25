@@ -121,11 +121,31 @@ def test_tune_thresholds_best_f1_and_fallbacks():
 
 
 def test_tune_thresholds_tie_prefers_near_half():
-    # 후보 0.1(전부 양성)과 0.4(마지막만 양성)의 F1이 둘 다 2/3 → 0.5에 더 가까운 0.4
+    # 후보: 0.05(최저값 아래, 전부 양성)·0.15·0.25·0.35(중점)·0.7(최고값 위).
+    # 0.05와 0.35(마지막만 양성)의 F1이 둘 다 2/3 → 0.5에 더 가까운 0.35
     p = np.array([[0.1], [0.2], [0.3], [0.4]])
     y = np.array([[1], [0], [0], [1]])
     th = tr.tune_thresholds(y, p, ["a"], [{"source": "zenodo", "subject": "p03"}] * 4)
-    assert th["a"] == pytest.approx(0.4)
+    assert th["a"] == pytest.approx(0.35)
+
+
+def test_tune_thresholds_uses_midpoints_not_sample_values():
+    """임계값이 val 샘플 확률에 딱 붙지 않는다(1e-6 계산 차이로 경계 샘플이 뒤집히지 않게)."""
+    p = np.array([[0.9], [0.7], [0.6], [0.2]])
+    y = np.array([[1], [1], [0], [0]])
+    th = tr.tune_thresholds(y, p, ["a"], [{"source": "zenodo", "subject": "p03"}] * 4)["a"]
+    assert th == pytest.approx(0.65)
+    assert np.min(np.abs(p - th)) > 1e-3
+    pred = lambda q: (q >= th).astype(int).ravel().tolist()  # noqa: E731
+    assert pred(p) == pred(p + 1e-6) == pred(p - 1e-6) == [1, 1, 0, 0]
+
+
+def test_threshold_candidates_cover_all_positive_and_all_negative():
+    c = tr._threshold_candidates(np.array([0.2, 0.4, 0.4, 1.0]))
+    assert c[0] < 0.2 and c[-1] > 1.0
+    assert c[1:-1].tolist() == pytest.approx([0.3, 0.7])
+    c0 = tr._threshold_candidates(np.array([0.0, 0.5]))
+    assert c0[0] < 0.0
 
 
 @pytest.mark.parametrize("bad", [{"source": "own", "subject": "x"}, {"source": "zenodo", "split": "test_ec3d"},
@@ -252,6 +272,31 @@ def test_feature_cache_requires_probe(tmp_path):
     with pytest.raises(ValueError):
         tr.fit(m, _split(X, y), None, {**CFG, "fixed_epochs": {"squat": 1}, "use_feature_cache": True,
                                        "feature_cache_dir": tmp_path}, 0, tmp_path)
+
+
+def test_bn_head_all_batches_skipped_raises(tmp_path):
+    """BN 머리에서 train이 1개뿐이라 모든 배치를 건너뛰면 조용히 넘어가지 않고 ValueError."""
+    from wom_ml.models.motionbert import MotionBertClassifier
+
+    X, y = _scripted_data(4)
+    m = MotionBertClassifier(HEADS, weights=None, freeze="probe", head="joint_mlp")
+    with pytest.raises(ValueError, match="학습한 배치가 없음"):
+        tr.fit(m, _split(X[:1], y[:1]), None, {**CFG, "fixed_epochs": {"squat": 1}, "use_feature_cache": True,
+                                               "feature_cache_dir": tmp_path / "c"}, 0, tmp_path)
+
+
+def test_select_fallback_recorded(tmp_path):
+    X, y = _scripted_data()
+    info = tr.fit(ScriptedModel(), _split(X, y), None, {**CFG, "select": "auc", "fixed_epochs": {"squat": 1}},
+                  0, tmp_path / "a")
+    assert info["select_fallback"] == "no_val" and info["thresholds"] == {c: 0.5 for c in HEAD_LABELS["squat"]}
+    yv = np.zeros_like(y)  # val에 양성이 없음 → AUC 칸 없음 → 손실 기준
+    info2 = tr.fit(ScriptedModel(), _split(X, y), _split(X, yv, subject="p03"), {**CFG, "select": "auc"}, 0,
+                   tmp_path / "b")
+    assert info2["select_fallback"] == "no_auc_columns" and info2["select_used"] == "loss"
+    info3 = tr.fit(ScriptedModel(), _split(X, y), _split(X, y, subject="p03"), {**CFG, "select": "auc"}, 0,
+                   tmp_path / "c")
+    assert info3["select_fallback"] is None
 
 
 def test_bn_head_skips_single_sample_batch(tmp_path):

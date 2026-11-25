@@ -120,6 +120,26 @@ def test_feature_key_depends_on_input_and_weights(joint_probe):
     assert feature_key(other, X) != k1
 
 
+def test_cache_key_follows_loaded_backbone_not_file(tmp_path):
+    """모델을 만든 뒤 가중치 파일이 바뀌어도 키는 모델이 실제로 읽은 몸통을 따른다."""
+    from wom_ml.models.motionbert import build_backbone
+
+    def save(seed, path):
+        torch.manual_seed(seed)
+        sd = {"module." + k: v.clone() for k, v in build_backbone().state_dict().items()}
+        torch.save({"model_pos": sd}, path)
+
+    ck = tmp_path / "w.bin"
+    save(10, ck)
+    m = MotionBertClassifier(HEADS, weights=ck, freeze="probe", head="joint_mlp")
+    X = _x(2).numpy()
+    k1 = feature_key(m, X)
+    save(11, ck)  # 같은 경로의 파일을 다른 가중치로 덮어씀
+    assert feature_key(m, X) == k1
+    m2 = MotionBertClassifier(HEADS, weights=ck, freeze="probe", head="joint_mlp")
+    assert feature_key(m2, X) != k1
+
+
 def test_cache_refuses_changed_backbone(tmp_path):
     """가중치를 읽은 뒤 몸통이 바뀌면(예: 다른 체크포인트를 덮어씀) 가중치 파일 해시 키가 틀리므로 거부."""
     torch.manual_seed(2)

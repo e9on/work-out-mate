@@ -4,14 +4,16 @@ probe 단계는 몸통이 바뀌지 않으므로 몸통 출력(시간 평균, �
 ml/data/interim/feat_cache/<key>.npy(git 밖)에 두고 다시 쓴다. 증강은 build_arrays가 미리 만든 고정 배열이라
 같은 입력 배열이면 같은 특징이다.
 
-key = <가중치 해시 16자>_<입력 배열 해시 16자>_joint
-- 가중치 해시: 가중치 파일의 sha256 앞 16자(weights=None인 테스트 모델은 몸통 값의 sha256).
-  모델이 읽은 뒤 몸통이 바뀌었으면(지문이 다르면) 파일 해시가 몸통을 대표하지 못하므로 ValueError.
+key = <몸통 해시 16자>_<입력 배열 해시 16자>_joint
+- 몸통 해시: 모델이 실제로 읽은 몸통 값의 지문(loaded_fingerprint) + LITE_CFG + 몸통 dtype의 sha256 앞 16자.
+  가중치 파일 해시를 쓰지 않으므로 모델을 만든 뒤 파일이 바뀌어도 어긋난 캐시가 생기지 않는다.
+  모델이 읽은 뒤 몸통이 바뀌었으면(지금 지문이 다르면) 캐시가 그 몸통을 대표하지 못하므로 ValueError.
 - 입력 해시: 배열 모양·dtype·바이트의 sha256 앞 16자.
 """
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -21,19 +23,6 @@ import torch
 from wom_ml import paths
 
 CACHE_DIR = paths.DATA_INTERIM / "feat_cache"
-_FILE_SHA: dict[tuple[str, int, int], str] = {}  # (경로, 크기, 수정 시각) -> sha256 16자
-
-
-def _file_sha16(path: Path) -> str:
-    st = path.stat()
-    k = (str(path.resolve()), st.st_size, st.st_mtime_ns)
-    if k not in _FILE_SHA:
-        h = hashlib.sha256()
-        with open(path, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 20), b""):
-                h.update(chunk)
-        _FILE_SHA[k] = h.hexdigest()[:16]
-    return _FILE_SHA[k]
 
 
 def array_sha16(X: np.ndarray) -> str:
@@ -45,12 +34,14 @@ def array_sha16(X: np.ndarray) -> str:
 
 
 def weights_sha16(model) -> str:
-    """가중치 해시. 읽은 뒤 몸통이 바뀌었으면 ValueError(캐시가 다른 몸통의 특징을 돌려주지 않게)."""
+    """몸통 해시(읽은 몸통 지문 + LITE_CFG + dtype). 읽은 뒤 몸통이 바뀌었으면 ValueError."""
+    from wom_ml.models.motionbert import LITE_CFG
+
     if model.backbone_fingerprint() != model.loaded_fingerprint:
-        raise ValueError("가중치를 읽은 뒤 몸통 값이 바뀌어 가중치 파일 해시로 특징 캐시를 쓸 수 없음")
-    if model.weights_path is None:
-        return model.loaded_fingerprint
-    return _file_sha16(Path(model.weights_path))
+        raise ValueError("가중치를 읽은 뒤 몸통 값이 바뀌어 특징 캐시를 쓸 수 없음")
+    dtype = str(next(model.backbone.parameters()).dtype)
+    doc = json.dumps({"fp": model.loaded_fingerprint, "cfg": LITE_CFG, "dtype": dtype}, sort_keys=True)
+    return hashlib.sha256(doc.encode("utf8")).hexdigest()[:16]
 
 
 def feature_key(model, X: np.ndarray) -> str:

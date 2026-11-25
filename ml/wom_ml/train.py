@@ -179,7 +179,9 @@ def mean_auc(y: np.ndarray, prob: np.ndarray) -> float | None:
 def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: list[dict]) -> dict[str, float]:
     """칸마다 F1이 가장 높은 임계값(예측 = 확률 >= 임계값). val에서만 부른다.
 
-    후보는 그 칸 확률의 고유값. F1 동점이면 0.5에 가까운 값(그래도 같으면 작은 값).
+    후보는 정렬한 고유 확률의 인접 중점, 그리고 최저값 아래(전부 양성)·최고값 위(전부 음성) 값.
+    고유값 그대로를 쓰면 경계 샘플 확률에 딱 붙어 1e-6 수준 계산 차이(캐시 머리 vs 전체 모델)로 그 샘플이
+    뒤집힐 수 있어서 중점을 쓴다. F1 동점이면 0.5에 가까운 값(그래도 같으면 작은 값).
     그 칸에 양성이나 음성이 없으면 0.5. meta에 평가 전용 샘플이 있으면 ValueError(test로 고르지 않게).
     """
     assert_not_test(meta, "임계값 데이터")
@@ -192,7 +194,7 @@ def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: lis
             out[c] = THRESHOLD
             continue
         best_key, best_th = None, THRESHOLD
-        for th in np.unique(p):
+        for th in _threshold_candidates(p):
             pr = p >= th
             tp, fp, fn = int((t & pr).sum()), int((~t & pr).sum()), int((t & ~pr).sum())
             f1 = 2 * tp / (2 * tp + fp + fn)
@@ -201,6 +203,18 @@ def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: lis
                 best_key, best_th = key, float(th)
         out[c] = best_th
     return out
+
+
+def _threshold_candidates(p: np.ndarray) -> np.ndarray:
+    """고유값 u의 인접 중점 + 최저값 아래(u0/2) + 최고값 위((u_max+1)/2, u_max가 1이면 1보다 조금 큰 값)."""
+    u = np.unique(p)
+    lo = u[0] / 2.0
+    hi = (u[-1] + 1.0) / 2.0 if u[-1] < 1.0 else float(np.nextafter(1.0, 2.0))
+    if hi <= u[-1]:  # u_max가 1 바로 아래라 중점이 같아지는 경우
+        hi = float(np.nextafter(u[-1], np.inf))
+    if lo >= u[0]:  # u0 = 0
+        lo = float(np.nextafter(u[0], -np.inf))
+    return np.concatenate([[lo], (u[:-1] + u[1:]) / 2.0, [hi]])
 
 
 class _HeadOnly(nn.Module):
@@ -233,6 +247,7 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=No
 
     cfg["select"]: "loss"(val 손실) | "auc"(val AUC 평균; 고른 뒤 칸별 임계값을 val F1로 정함).
     sample_weight: 선택. train 분할 행마다 가중치 (len(train X),). 손실 가중에만 쓴다(기본 없음 = 모두 1).
+        BN 머리(joint_mlp)에서는 가중치 0 행도 배치 통계(BatchNorm 평균·분산)에는 들어간다.
     끝나면 model에 고른 가중치를 올리고 out_dir/model.pt로 저장. 학습 정보 dict 반환(thresholds 포함).
     """
     cfg = {**DEFAULT_CFG, **cfg}
@@ -295,6 +310,12 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=No
     select_used = sel
     if sel == "auc" and has_val and mean_auc(yva, np.full(yva.shape, 0.5)) is None:
         select_used = "loss"
+    # auc를 골랐는데 그대로 쓰지 못한 경우를 명시: val이 없으면 고정 epoch·임계값 0.5, AUC 칸이 없으면 손실 기준
+    select_fallback = None
+    if sel == "auc" and not has_val:
+        select_fallback = "no_val"
+    elif sel == "auc" and select_used == "loss":
+        select_fallback = "no_auc_columns"
     # score는 클수록 좋게: loss면 -val손실, auc면 val AUC 평균. min_delta 넘게 좋아질 때만 갱신(동점이면 앞 epoch).
     history, best, best_epoch, best_state, bad = [], -float("inf"), 0, None, 0
     best_loss, best_auc = None, None
@@ -314,7 +335,10 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=No
             loss.backward()
             opt.step()
             tl, nb = tl + loss.item(), nb + 1
-        rec = {"epoch": epoch, "train_loss": tl / max(nb, 1)}
+        if nb == 0:
+            raise ValueError(f"학습한 배치가 없음(BatchNorm 머리는 크기 1 배치를 건너뜀; train {len(Xtr)}개, "
+                             f"batch_size {cfg['batch_size']})")
+        rec = {"epoch": epoch, "train_loss": tl / nb}
         if has_val:
             vl = _loss_on(net, Xva, yva, ex, device)
             rec["val_loss"] = vl
@@ -350,7 +374,7 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=No
     return {"epochs_run": epoch, "best_epoch": best_epoch, "stopped_by": stopped_by,
             "val_loss": best_loss if has_val else None, "n_train": int(len(Xtr)), "n_val": int(len(Xva)),
             "seconds": round(time.time() - t0, 1), "history": history,
-            "select": sel, "select_used": select_used if has_val else None,
+            "select": sel, "select_used": select_used if has_val else None, "select_fallback": select_fallback,
             "val_auc": best_auc if has_val else None, "thresholds": thresholds,
             "feature_cache": bool(cfg["use_feature_cache"]), "feature_cache_seconds": cache_seconds,
             "head": getattr(model, "head", None), "sample_weight": sample_weight is not None}
