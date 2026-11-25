@@ -7,7 +7,8 @@
 개인 데이터: 결과 파일에서 **정해진 집계 키만** 골라 읽는다(F1, tp/fp/fn, 잡음·오탐 수, 반복 수, 판정 못 한 이유).
 좌표·프레임·시각 같은 다른 필드는 읽지도 옮기지도 않는다. 규칙 입력(rules/input.json, 원본 프레임)은 열지 않는다.
 
-실행(ml 폴더에서): python -m wom_ml.report            → docs/finetune-experiment-results.md 갱신
+실행(ml 폴더에서): python -m wom_ml.report            → docs/finetune-experiment-results.md의 2차 절(report-v2 표식)만 갱신
+                  python -m wom_ml.report --version 1 → 1차 절(report 표식)만 갱신(예전 기본)
                   python -m wom_ml.report --stdout   → 화면에만
 """
 from __future__ import annotations
@@ -397,20 +398,290 @@ def update_doc(doc: str | None, generated: str) -> str:
     return doc[:i] + block + doc[j + len(END):]
 
 
+# ================================================================ 2차 실험 절(report-v2 표식)
+# 1차 절(START~END)은 건드리지 않는다. 2차 절은 별도 표식 START_V2~END_V2 사이만 다시 쓴다.
+# 읽는 파일: runs/v2/<단계>/seed<k>/metrics.json(done.json 있는 것만), runs/v2/rules/metrics.json,
+#            runs/v2/run_all_status.json, 붕괴 비교용 1차 runs/<단계>/seed<k>/metrics.json의 test_own 앱 방식 값.
+START_V2 = "<!-- report-v2:start — 이 아래 2차 표는 `python -m wom_ml.report`가 자동으로 다시 쓴다. 손으로 고치지 말 것 -->"
+END_V2 = "<!-- report-v2:end -->"
+RUNS_V2 = paths.RUNS / "v2"
+V2_MODEL_STAGES = ("small", "raw_lr", "mb2_probe", "mb2_full")
+STAGE_NAMES_V2 = {
+    "rules": "규칙 판정(지금 앱)",
+    "small": "작은 GRU(처음부터)",
+    "raw_lr": "원본 좌표 + 로지스틱 회귀",
+    "mb2_probe": "MotionBERT ① 고정 몸통 + 관절 MLP 머리",
+    "mb2_full": "MotionBERT ② 전체 학습(①에서 시작)",
+}
+V1_COMPARE = ("small", "mb_probe", "mb_partial", "mb_full")
+TEST_V2 = ("test_ec3d", "test_own", "test_own2", "test_mendeley", "test_rehab")
+TEST_V2_NAMES = {
+    "test_ec3d": "EC3D 피험자 4 (test_ec3d, 3D 투영 5방향)",
+    "test_own": "본인 녹화 1차 44회 (test_own)",
+    "test_own2": "본인 폰 녹화 2차 20회 (test_own2)",
+    "test_mendeley": "Mendeley 4명 (test_mendeley, RTMPose, 영상 단위 약한 라벨)",
+    "test_rehab": "REHAB24-6 2명 (test_rehab, 모캡 투영 2D)",
+}
+EX_NAMES = {"squat": "스쿼트", "lunge": "런지", "plank": "플랭크"}
+
+
+def collapse(app: dict | None) -> str:
+    """앱 방식 두 비율로 붕괴 판정(설계 5절). 전부 지적 / 아무것도 지적 안 함 / 경계(0%·100%가 하나라도) / 정상."""
+    if not app:
+        return "판단 불가"
+    c, f = app.get("errors_caught_rate"), app.get("clean_flagged_rate")
+    if c is None or f is None:
+        return "판단 불가"
+    if c >= 1.0 and f >= 1.0:
+        return "전부 지적"
+    if c <= 0.0 and f <= 0.0:
+        return "아무것도 지적 안 함"
+    if c in (0.0, 1.0) or f in (0.0, 1.0):
+        return "경계(0%·100% 있음)"
+    return "정상"
+
+
+def _status_v2(runs: Path) -> dict:
+    p = Path(runs) / "run_all_status.json"
+    return _read(p) if p.is_file() else {}
+
+
+def _missing_v2(stage: str, status: dict) -> str:
+    st = (status.get(stage) or {}).get("status")
+    if st is None:
+        return NOT_RUN
+    if st == "skipped_no_weights":
+        return PENDING
+    return f"결과 없음(실행 상태: {st})"
+
+
+def _v2_blocks(runs: Path, stage: str, ex: str, split: str) -> list[dict]:
+    return _blocks(load_seeds(runs, stage), ex, split)
+
+
+def _rules_v2(runs: Path) -> dict:
+    p = Path(runs) / "rules" / "metrics.json"
+    return {k: v for k, v in _read(p).items() if not k.startswith("_")} if p.is_file() else {}
+
+
+def _ae_cells(ae: list[dict]) -> list[str]:
+    """anyError 칸들: AUC, F1, 잡은 오류, 오지적(시드 평균±표준편차, 괄호는 시드별 n/d)."""
+    wrap = [{"x": a} for a in ae]
+    return [fmt_ms([a["auc"] for a in ae]), fmt_ms([a["f1"] for a in ae]),
+            _app_seeds(wrap, "x", "caught"), _app_seeds(wrap, "x", "flagged")]
+
+
+def _table_v2_any(runs: Path, status: dict) -> list[str]:
+    rules = _rules_v2(runs)
+    out = ["### 2-표 1. anyError(오류 있음) — test 분할·소스별", "",
+           "anyError = 그 반복에 오류가 하나라도 있음. 규칙은 kneeIn 또는 shallow 지적이면 1(점수가 없어 AUC 없음). "
+           "Mendeley는 영상 단위 good/bad 라벨(나쁜 영상의 반복을 모두 '오류'로 둔 약한 라벨), REHAB24-6은 반복 단위 바름/틀림이다. "
+           "모델 행은 시드 평균±표준편차(원본 좌표 로지스틱 회귀는 결정적이라 시드 1개). 잡은 오류·오지적 괄호는 시드별 n/d. "
+           + NOTE_STD, ""]
+    rows = []
+    for ex in ("squat", "lunge", "plank"):
+        for split in TEST_V2:
+            if ex == "squat" and split in rules:
+                r = rules[split]["any_error"]
+                rows.append([EX_NAMES[ex], TEST_V2_NAMES[split], STAGE_NAMES_V2["rules"], f"{r['n_pos']}/{r['n_neg']}",
+                             "—", fmt_ms([r["f1"]]), _count(r, "caught"), _count(r, "flagged")])
+            for st in V2_MODEL_STAGES:
+                b = [x["any_error"] for x in _v2_blocks(runs, st, ex, split) if x.get("any_error")]
+                if b:
+                    rows.append([EX_NAMES[ex], TEST_V2_NAMES[split], STAGE_NAMES_V2[st],
+                                 f"{b[0]['n_pos']}/{b[0]['n_neg']}", *_ae_cells(b)])
+    if not rows:
+        out.append("(아직 결과 없음)")
+    else:
+        out += _table(["운동", "test 분할(소스)", "방법", "양성/음성", "AUC", "F1", "잡은 오류", "오지적"], rows)
+    vrows = []
+    for st in V2_MODEL_STAGES:
+        seeds = load_seeds(runs, st)
+        for ex in ("squat", "lunge", "plank"):
+            vb = _blocks(seeds, ex, "val")
+            if not vb or not vb[0].get("any_error_by_source"):
+                continue
+            for src in sorted(vb[0]["any_error_by_source"]):
+                bb = [x["any_error_by_source"][src] for x in vb if src in x.get("any_error_by_source", {})]
+                vrows.append([STAGE_NAMES_V2[st], EX_NAMES[ex], src, *_ae_cells(bb)])
+    if vrows:
+        out += ["", "#### 2-표 1-1. 참고: val(선택에 쓴 분할)의 소스별 anyError", "",
+                "val은 epoch·C·임계값을 고르는 데 썼으므로 낙관적이다. 소스별로 어디서 맞고 틀리는지만 본다.", ""]
+        out += _table(["방법", "운동", "소스", "AUC", "F1", "잡은 오류", "오지적"], vrows)
+    return out
+
+
+def _table_v2_own(runs: Path, status: dict) -> list[str]:
+    rules = _rules_v2(runs)
+    out = ["", "### 2-표 2. 스쿼트 — 본인 녹화에서 앱 규칙과 비교", "",
+           "1차 표 1과 같은 모양(kneeIn·shallow 두 칸 기준). 본인 폰 녹화 2차(test_own2)는 정상 10 + 하프(shallow) 10이라 "
+           "kneeIn 양성이 없다(F1 '—'). '모든 칸'은 feetWide·trunkLean·anyError 지적까지 오지적으로 센 값. " + NOTE_STD, ""]
+    header = ["test 분할", "방법", "kneeIn F1", "shallow F1", "일부러 만든 오류 잡음", "오류 없는 반복 잘못 지적",
+              "잘못 지적(모든 칸)"]
+    rows = []
+    for split in ("test_own", "test_own2"):
+        name = TEST_V2_NAMES[split]
+        r = rules.get(split)
+        if r and r.get("per_error"):
+            rows.append([name, STAGE_NAMES_V2["rules"], fmt_ms([r["per_error"]["kneeIn"]["f1"]]),
+                         fmt_ms([r["per_error"]["shallow"]["f1"]]), _count(r["app_style_rule_columns"], "caught"),
+                         _count(r["app_style_rule_columns"], "flagged"), "— (규칙은 두 칸만 판정)"])
+        else:
+            rows.append([name, STAGE_NAMES_V2["rules"], _missing_v2("rules", status), "", "", "", ""])
+        for st in V2_MODEL_STAGES:
+            b = _v2_blocks(runs, st, "squat", split)
+            if not b:
+                rows.append([name, STAGE_NAMES_V2[st], _missing_v2(st, status), "", "", "", ""])
+                continue
+            rows.append([name, STAGE_NAMES_V2[st], _f1(b, "kneeIn"), _f1(b, "shallow"),
+                         _app_seeds(b, "app_style_rule_columns", "caught"),
+                         _app_seeds(b, "app_style_rule_columns", "flagged"), _app_seeds(b, "app_style", "flagged")])
+    return out + _table(header, rows)
+
+
+def _table_v2_ec3d(runs: Path, status: dict) -> list[str]:
+    out = ["", "### 2-표 3. EC3D 피험자 4(test_ec3d) — 오류 종류 칸 F1", "",
+           "5방향 투영 전체. 칸마다 val F1로 정한 임계값을 쓴다. " + NOTE_STD, ""]
+    for ex in ("squat", "lunge", "plank"):
+        cols = HEAD_LABELS[ex]
+        rows = []
+        for st in V2_MODEL_STAGES:
+            b = _v2_blocks(runs, st, ex, "test_ec3d")
+            if not b:
+                rows.append([STAGE_NAMES_V2[st], _missing_v2(st, status), *[""] * len(cols)])
+                continue
+            rows.append([STAGE_NAMES_V2[st], *[_f1(b, c) for c in cols], _app_seeds(b, "app_style", "flagged")])
+        out += [f"#### {EX_NAMES[ex]}", ""]
+        out += _table(["방법", *[f"{c} F1" for c in cols], "오류 없는데 지적"], rows)
+        out.append("")
+    return out
+
+
+def _table_v2_stages(runs: Path, status: dict) -> list[str]:
+    out = ["### 2-표 4. 단계 실행 상태", ""]
+    r = status.get("rules") or {}
+    rows = [[STAGE_NAMES_V2["rules"], "끝남" if (Path(runs) / "rules" / "metrics.json").is_file() else
+             _missing_v2("rules", status), "—", "—", r.get("seconds", ""), "—", "—", "—"]]
+    for st in V2_MODEL_STAGES:
+        seeds = load_seeds(runs, st)
+        if not seeds:
+            rows.append([STAGE_NAMES_V2[st], _missing_v2(st, status), "", "", "", "", "", ""])
+            continue
+        batch = ", ".join("—" if b is None else str(b) for b in sorted({m.get("batch_size") for m in seeds}, key=str))
+        oom = [o for m in seeds for o in m.get("oom_retries") or []]
+        if oom:
+            batch += " (OOM " + ", ".join(f"{o['from']}→{o['to']}" for o in oom) + ")"
+        secs = sum(m.get("seconds") or 0 for m in seeds)
+        vram = max([(m.get("vram") or {}).get("peak_allocated_gib") or 0 for m in seeds]) or "—"
+        ep, sel = [], set()
+        for ex in ("squat", "lunge", "plank"):
+            tis = [t for t in ((m.get("exercises", {}).get(ex) or {}).get("train_info") for m in seeds) if t]
+            if not tis:
+                continue
+            if st == "raw_lr":
+                ep.append(f"{EX_NAMES[ex]} C={'·'.join(str(t.get('C')) for t in tis)}")
+            else:
+                ep.append(f"{EX_NAMES[ex]} {'·'.join(str(t.get('best_epoch')) for t in tis)}")
+            for t in tis:
+                sel.add(f"{t.get('select_used')}" + (f"/대체 {t['select_fallback']}" if t.get("select_fallback") else ""))
+        smoke = " (smoke)" if any(m.get("smoke") for m in seeds) else ""
+        rows.append([STAGE_NAMES_V2[st], "끝남" + smoke, ", ".join(str(m.get("seed")) for m in seeds), batch,
+                     round(secs, 1), vram, "; ".join(ep), ", ".join(sorted(sel))])
+    out += _table(["단계", "상태", "시드", "배치", "시간(초, 시드 합)", "VRAM 최대(GiB)", "고른 epoch(시드별)/C",
+                   "select_used/대체"], rows)
+    out += ["", "고른 epoch: val AUC 평균(양성·음성이 있는 칸)이 가장 높은 epoch. select_used가 loss면 AUC를 낼 칸이 없어 "
+            "val 손실로 대신 고른 것(대체 no_auc_columns), 대체 no_val은 val이 없어 고정 epoch."]
+    return out
+
+
+def _collapse_cell(blocks: list[dict]) -> str:
+    if not blocks:
+        return "—"
+    j = [collapse(b.get("app_style_rule_columns")) for b in blocks]
+    bad = [f"{k + 1}번째 시드 {v}" for k, v in enumerate(j) if v != "정상"]
+    return f"정상 {j.count('정상')}/{len(j)}" + (f" — {', '.join(bad)}" if bad else "")
+
+
+def _table_v2_collapse(runs: Path, runs_v1: Path) -> list[str]:
+    out = ["", "### 2-표 5. 본인 녹화에서 붕괴했는가(1차 대비)", "",
+           "설계 5절 성공 기준: 본인 녹화에서 '전부 지적'(잡은 오류·오지적 모두 100%)이나 '아무것도 지적 안 함'(둘 다 0%)으로 "
+           "무너지지 않아야 한다. kneeIn·shallow 두 칸 기준 앱 방식 값으로 시드마다 판정한다. "
+           "'경계'는 붕괴는 아니지만 두 비율 중 하나가 0%나 100%인 경우(성공 기준 미달). "
+           "1차 모델은 본인 폰 녹화 2차(test_own2)로 평가하지 않았다(—).", ""]
+    rows = []
+    for st in V1_COMPARE:
+        b = _blocks(load_seeds(runs_v1, st), "squat", "test_own")
+        if b:
+            rows.append(["1차", STAGE_NAMES.get(st, st), _collapse_cell(b), "—"])
+    rules = _rules_v2(runs)
+    if rules:
+        rows.append(["2차", STAGE_NAMES_V2["rules"],
+                     collapse((rules.get("test_own") or {}).get("app_style_rule_columns")),
+                     collapse((rules.get("test_own2") or {}).get("app_style_rule_columns"))])
+    for st in V2_MODEL_STAGES:
+        b1 = _v2_blocks(runs, st, "squat", "test_own")
+        b2 = _v2_blocks(runs, st, "squat", "test_own2")
+        if b1 or b2:
+            rows.append(["2차", STAGE_NAMES_V2[st], _collapse_cell(b1), _collapse_cell(b2)])
+    if not rows:
+        return out + ["(아직 결과 없음)"]
+    return out + _table(["차수", "방법", "본인 녹화 1차 44회(test_own)", "본인 폰 녹화 2차(test_own2)"], rows)
+
+
+def render_report_v2(runs_v2: Path, runs_v1: Path | None = None) -> str:
+    """runs/v2 집계 결과 → 2차 절 마크다운. runs_v1(1차 결과)은 붕괴 비교 표에만 읽는다."""
+    runs = Path(runs_v2)
+    runs_v1 = Path(runs_v1) if runs_v1 is not None else paths.RUNS
+    status = _status_v2(runs)
+    smoke = any((status.get(s) or {}).get("smoke") for s in V2_MODEL_STAGES)
+    lines = ["> 이 절은 `ml/runs/v2/`의 집계 결과로 자동 생성된다(`python -m wom_ml.report`). 1차 절은 위에 그대로 있다.",
+             "> test 분할은 학습·epoch·임계값·C 선택에 쓰지 않았다(학습은 train, 선택은 val)."]
+    if smoke:
+        lines.append("> **주의: smoke(연기 시험, epoch을 크게 줄인 실행) 결과다. 성능 해석에 쓰지 말 것.**")
+    lines.append("")
+    lines += _table_v2_any(runs, status)
+    lines += _table_v2_own(runs, status)
+    lines += _table_v2_ec3d(runs, status)
+    lines += _table_v2_stages(runs, status)
+    lines += _table_v2_collapse(runs, runs_v1)
+    return "\n".join(lines) + "\n"
+
+
+def update_doc_v2(doc: str | None, generated: str) -> str:
+    """START_V2~END_V2 사이만 바꾼다. 표식이 없으면 문서 끝에 새 절로 붙인다(1차 절·사람 글은 그대로).
+
+    표식이 반쪽이거나 순서가 뒤집혔으면 ValueError(사람 글을 덮지 않게).
+    """
+    block = f"{START_V2}\n\n{generated.strip()}\n\n{END_V2}"
+    if doc is None:
+        return f"# 파인튜닝 실험 결과\n\n## 2차 실험 결과(자동 생성)\n\n{block}\n"
+    i, j = doc.find(START_V2), doc.find(END_V2)
+    if i < 0 and j < 0:
+        return doc.rstrip("\n") + f"\n\n## 2차 실험 결과(자동 생성)\n\n{block}\n"
+    if i < 0 or j < 0 or j < i:
+        raise ValueError("보고서의 2차 표식(START_V2/END_V2)이 반쪽이거나 순서가 틀림 — 사람 글을 덮지 않으려고 멈춤")
+    return doc[:i] + block + doc[j + len(END_V2):]
+
+
 def main(argv=None) -> int:
+    """기본은 2차 절(report-v2 표식)만 다시 쓴다. --version 1이면 1차 절(report 표식)만(예전 동작)."""
     ap = argparse.ArgumentParser(description="실험 결과 보고서 표 생성")
-    ap.add_argument("--runs", type=Path, default=paths.RUNS)
+    ap.add_argument("--version", type=int, choices=(1, 2), default=2, help="2(기본): 2차 절만, 1: 1차 절만")
+    ap.add_argument("--runs", type=Path, default=paths.RUNS, help="1차 결과 폴더(2차 붕괴 비교에도 읽음)")
+    ap.add_argument("--runs-v2", type=Path, default=RUNS_V2, help="2차 결과 폴더")
     ap.add_argument("--doc", type=Path, default=DOC)
     ap.add_argument("--stdout", action="store_true", help="파일을 고치지 않고 화면에만")
     a = ap.parse_args(argv)
-    gen = render_report(a.runs)
-    sys.stdout.reconfigure(encoding="utf-8")  # 윈도우 콘솔(cp949)에서 한글이 깨지지 않게
+    gen = render_report(a.runs) if a.version == 1 else render_report_v2(a.runs_v2, a.runs)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # 윈도우 콘솔(cp949)에서 한글이 깨지지 않게
     if a.stdout:
         print(gen)
         return 0
     old = a.doc.read_text(encoding="utf8") if a.doc.is_file() else None
-    a.doc.write_text(update_doc(old, gen), encoding="utf8")
-    print(f"갱신: {a.doc}")
+    new = update_doc(old, gen) if a.version == 1 else update_doc_v2(old, gen)
+    a.doc.write_text(new, encoding="utf8")
+    print(f"갱신({a.version}차 절): {a.doc}")
     return 0
 
 

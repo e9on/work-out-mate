@@ -45,6 +45,7 @@ from torch import nn  # noqa: E402
 
 from wom_ml import metrics as mt  # noqa: E402
 from wom_ml import paths  # noqa: E402
+from wom_ml.sources import ANY as ANY_COL  # noqa: E402
 from wom_ml.sources import HEAD_LABELS  # noqa: E402
 
 THRESHOLD = 0.5
@@ -128,6 +129,25 @@ def assert_not_test(meta: list[dict], name: str, split_json=None) -> None:
                 or str(m.get("split", "")).startswith("test")
                 or (m.get("source"), str(m.get("subject"))) in test_people):
             raise ValueError(f"{name}에 평가 전용 샘플이 있음(source={m.get('source')}, subject={m.get('subject')})")
+
+
+def balance_source_weights(split, exercise: str) -> np.ndarray:
+    """분할 행마다 손실 가중치(2차, 설정 balance_sources). 그 운동 행 안에서 **소스별 가중치 합이 같도록** 한다.
+
+    소스 s 행의 가중치 = n / (소스 수 × n_s) (n = 그 운동 행 수, n_s = 그 운동의 소스 s 행 수) → 그 운동 행 평균 1.
+    그 운동이 아닌 행은 0(fit이 어차피 쓰지 않는다). 행 수는 샘플(증강·반전·EC3D 5방향 포함) 기준.
+    근거: 스쿼트 train의 약 72%가 Mendeley라 손실이 한 소스(약한 영상 단위 라벨)에 끌려가지 않게.
+    """
+    X, Y, meta = split
+    rows = np.flatnonzero((np.asarray(Y[exercise]) >= 0).any(axis=1))
+    w = np.zeros(len(meta), dtype=np.float64)
+    if len(rows) == 0:
+        return w
+    src = np.asarray([str(meta[i].get("source")) for i in rows])
+    names, counts = np.unique(src, return_counts=True)
+    per = {n: len(rows) / (len(names) * c) for n, c in zip(names, counts)}
+    w[rows] = [per[s] for s in src]
+    return w
 
 
 def _masked_bce(logits, y, pos_weight=None, weight=None):
@@ -389,8 +409,33 @@ def _scores(y, pred, names, ex) -> dict:
     return out
 
 
+def score_split(y: np.ndarray, prob: np.ndarray, meta: list[dict], ex: str, thresholds: dict) -> dict:
+    """확률·정답 → 한 분할의 집계 지표(모델 공용: 신경망 evaluate, raw_lr). 손실은 넣지 않는다.
+
+    per_error·app_style(알려진 칸 기준)·app_style_rule_columns(스쿼트) + 2차 지표:
+    auc(칸별, 양성·음성이 모두 있는 칸만 값), any_error(anyError 칸 AUC·F1·잡은 오류·오지적),
+    any_error_by_source(소스별 분해). yaw가 있으면(EC3D) by_yaw도.
+    """
+    names = HEAD_LABELS[ex]
+    pred = _binarize(prob, thresholds, names)
+    res = _scores(y, pred, names, ex)
+    res["auc"] = {c: mt.auc(y[:, j], prob[:, j]) for j, c in enumerate(names)}
+    if ANY_COL in names:
+        j = names.index(ANY_COL)
+        res["any_error"] = mt.any_error(y[:, j], prob[:, j], pred[:, j])
+        res["any_error_by_source"] = mt.any_error_by(y[:, j], prob[:, j], pred[:, j],
+                                                     [m.get("source") for m in meta])
+    yaws = [m.get("yaw") for m in meta]
+    if any(v is not None for v in yaws):
+        res["by_yaw"] = {}
+        for v in sorted({v for v in yaws if v is not None}):
+            idx = [i for i, w in enumerate(yaws) if w == v]
+            res["by_yaw"][str(v)] = _scores(y[idx], pred[idx], names, ex)
+    return res
+
+
 def evaluate(model, split, cfg: dict, thresholds: dict | None = None) -> dict | None:
-    """한 분할의 집계 지표. 그 운동 샘플이 없으면 None. EC3D처럼 yaw가 있으면 yaw별도 함께.
+    """한 분할의 집계 지표(score_split + 손실). 그 운동 샘플이 없으면 None.
 
     thresholds({칸: 값}, train_model 결과의 thresholds)를 쓴다. 없으면 모든 칸 0.5.
     """
@@ -401,15 +446,9 @@ def evaluate(model, split, cfg: dict, thresholds: dict | None = None) -> dict | 
         return None
     device = torch.device(cfg["device"])
     th = thresholds if thresholds is not None else {c: THRESHOLD for c in names}
-    pred = predict(model, X, ex, device, thresholds=th)
-    res = _scores(y, pred, names, ex)
+    prob = predict(model, X, ex, device)
+    res = score_split(y, prob, meta, ex, th)
     res["loss"] = _loss_on(model, X, y, ex, device)
-    yaws = [m.get("yaw") for m in meta]
-    if any(v is not None for v in yaws):
-        res["by_yaw"] = {}
-        for v in sorted({v for v in yaws if v is not None}):
-            idx = [i for i, w in enumerate(yaws) if w == v]
-            res["by_yaw"][str(v)] = _scores(y[idx], pred[idx], names, ex)
     return res
 
 

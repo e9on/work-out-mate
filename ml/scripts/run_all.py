@@ -1,5 +1,8 @@
 """단계별 실험 실행: rules → small → mb_probe → mb_partial → mb_full → mb_full_lunge_plank.
 
+2차(--config configs/experiments_v2.yaml, version: 2): rules → small → raw_lr → mb2_probe → mb2_full, 결과는 runs/v2/.
+아래 '2차 실험' 절 참고. 아래 설명은 1차.
+
 설정은 configs/experiments.yaml. 실행(저장소 루트에서): python ml/scripts/run_all.py [--dry-run] [--stages ...]
 결과(git 제외, 집계 지표만):
   runs/rules/metrics.json
@@ -52,8 +55,12 @@ EXIT_NO_WEIGHTS = 2
 
 # ---------------------------------------------------------------- 설정
 def load_config(path: Path) -> dict:
+    """설정 읽기 + 검사. version: 2(experiments_v2.yaml)면 2차 검사(validate_v2), 없으면 1차."""
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf8"))
-    validate(cfg)
+    if cfg.get("version", 1) == 2:
+        validate_v2(cfg)
+    else:
+        validate(cfg)
     return cfg
 
 
@@ -364,15 +371,26 @@ def _no_weights_message(weights: Path) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="단계별 파인튜닝 실험 실행")
     ap.add_argument("--config", type=Path, default=CONFIG)
-    ap.add_argument("--runs", type=Path, default=paths.RUNS)
-    ap.add_argument("--stages", nargs="+", choices=STAGES, default=list(STAGES))
+    ap.add_argument("--runs", type=Path, default=None, help="결과 폴더(기본: 1차 runs/, 2차는 설정의 runs_dir)")
+    ap.add_argument("--stages", nargs="+", choices=sorted(set(STAGES) | set(STAGES_V2)), default=None)
     ap.add_argument("--seeds", type=int, nargs="+", default=None)
     ap.add_argument("--dry-run", action="store_true", help="단계와 각 단계가 읽는 분할만 출력")
+    ap.add_argument("--smoke", action="store_true",
+                    help="2차 전용 연기 시험: 설정 smoke의 max_epochs·patience로 덮어쓰고 기본 결과 폴더를 runs/v2_smoke로")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config)
     if a.seeds is not None:
         cfg["seeds"] = a.seeds
+    if cfg.get("version", 1) == 2:
+        return main_v2(a, cfg)
+    if a.smoke:
+        ap.error("--smoke는 2차 설정(version: 2)에서만")
+    bad = [x for x in (a.stages or []) if x not in STAGES]
+    if bad:
+        ap.error(f"1차 설정에 없는 단계: {bad}")
+    a.stages = a.stages or list(STAGES)
+    a.runs = a.runs or paths.RUNS
     weights = Path(cfg["weights"])
     weights = weights if weights.is_absolute() else paths.ML_ROOT / weights
     stages = [s for s in STAGES if s in a.stages]
@@ -430,6 +448,455 @@ def main(argv=None) -> int:
                         "seconds_total": round(sum(v["seconds"] for v in seeds_info.values()), 1),
                         "vram_peak_allocated_gib": max([v["vram"]["peak_allocated_gib"] for v in seeds_info.values()
                                                         if v.get("vram")] or [None], key=lambda x: x or 0)}
+        _write(status_path, status)
+    return code
+
+
+# ================================================================ 2차 실험(설계 3절·7절, configs/experiments_v2.yaml)
+# 실행: python ml/scripts/run_all.py --config ml/configs/experiments_v2.yaml [--dry-run] [--stages ...] [--smoke]
+# 결과: runs/v2/<단계>/seed<k>/<운동>/{model.pt, val_metrics.json, metrics.json}, seed<k>/{metrics.json, done.json},
+#       runs/v2/<단계>/summary.json, runs/v2/rules/metrics.json(분할별), runs/v2/run_all_status.json.
+# 1차 결과(runs/{rules,small,mb_*})는 읽지도 쓰지도 않는다.
+#
+# 평가 오염 방지(1차와 같은 원칙)
+# - 학습은 train, epoch·C·임계값 선택은 val로만. 설정에 test_* 문자열이 학습 단계 어디에든 있으면 validate_v2가 ValueError.
+# - train_model·raw_lr.train_model에는 {"train", "val"}만 넘긴다. test_*는 학습이 끝난 뒤 final_eval에만, 결과는 파일에만.
+#   터미널에는 val 값만 찍는다(R15).
+STAGES_V2 = ("rules", "small", "raw_lr", "mb2_probe", "mb2_full")
+TEST_SPLITS_V2 = ("test_ec3d", "test_own", "test_own2", "test_mendeley", "test_rehab")
+HEADS_V2 = ("mean_linear", "joint_mlp")
+RUNS_V2 = "runs/v2"
+RUNS_V2_SMOKE = "runs/v2_smoke"
+
+
+def _strings(obj):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _strings(k)
+            yield from _strings(v)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            yield from _strings(v)
+
+
+def validate_v2(cfg: dict) -> None:
+    """2차 설정 검사. 문제가 있으면 ValueError."""
+    from wom_ml import rules_v2
+
+    if cfg.get("version") != 2:
+        raise ValueError("2차 설정은 version: 2")
+    stages = cfg.get("stages", {})
+    if set(stages) != set(STAGES_V2):
+        raise ValueError(f"stages는 정확히 {STAGES_V2}: {sorted(stages)}")
+    for i, name in enumerate(STAGES_V2):
+        s = stages[name]
+        kind = s.get("kind")
+        if kind not in ("rules", "small", "raw_lr", "mb") or (name == "rules") != (kind == "rules"):
+            raise ValueError(f"{name}: kind가 맞지 않음({kind})")
+        if kind == "rules":
+            sp = s.get("splits") or []
+            if not sp or any(x not in rules_v2.SPLITS for x in sp):
+                raise ValueError(f"rules: splits는 {rules_v2.SPLITS} 중에서: {sp}")
+            continue
+        bad = [x for x in _strings(s) if x.startswith("test")]
+        if bad:  # test 분할은 학습·선택 어디에도 쓰지 않는다(R9)
+            raise ValueError(f"{name}: test 분할을 학습·선택에 쓸 수 없음: {bad}")
+        if s.get("train_split", "train") != "train" or s.get("select_split", "val") != "val":
+            raise ValueError(f"{name}: 학습은 train, 선택은 val만")
+        exs = s.get("exercises") or []
+        if not exs or any(ex not in HEAD_LABELS for ex in exs):
+            raise ValueError(f"{name}: exercises가 비었거나 모르는 운동: {exs}")
+        sel = s.get("select", (cfg.get("common") or {}).get("select", "auc"))
+        if sel not in ("auc", "loss"):
+            raise ValueError(f"{name}: select는 auc/loss({sel})")
+        if not isinstance(s.get("balance_sources", False), bool):
+            raise ValueError(f"{name}: balance_sources는 true/false")
+        if kind == "raw_lr":
+            grid = s.get("C_grid")
+            if not grid or any(not isinstance(c, (int, float)) or c <= 0 for c in grid):
+                raise ValueError(f"raw_lr: C_grid는 양수 목록({grid})")
+            continue
+        if not (s.get("lr", 0) > 0 and isinstance(s.get("batch_size"), int) and s["batch_size"] > 0):
+            raise ValueError(f"{name}: lr·batch_size가 필요")
+        if kind == "small":
+            continue
+        fr = s.get("freeze")
+        if fr not in ("probe", "full"):
+            raise ValueError(f"{name}: 2차 freeze는 probe/full")
+        if s.get("head") not in HEADS_V2:
+            raise ValueError(f"{name}: head는 {HEADS_V2}")
+        if fr == "full":
+            if s["batch_size"] > BATCH_CAP["full"]:
+                raise ValueError(f"{name}: full 배치는 {BATCH_CAP['full']} 이하(R17)")
+            if s.get("body_lr_ratio") != BODY_LR_RATIO:
+                raise ValueError(f"{name}: full은 body_lr_ratio {BODY_LR_RATIO}가 필요")
+            init = s.get("init_from")
+            if init not in STAGES_V2[:i] or stages[init].get("kind") != "mb" or stages[init].get("freeze") != "probe" \
+                    or stages[init].get("head") != s["head"]:
+                raise ValueError(f"{name}: init_from은 앞선 같은 머리의 probe 단계({init})")
+            fb = s.get("oom_fallback_batch")
+            if fb is not None and not (isinstance(fb, int) and 0 < fb < s["batch_size"]):
+                raise ValueError(f"{name}: oom_fallback_batch는 batch_size보다 작은 양의 정수")
+        elif s.get("oom_fallback_batch") is not None or s.get("init_from") is not None:
+            raise ValueError(f"{name}: probe는 init_from·oom_fallback_batch를 쓰지 않음(한 모델을 운동마다 이어 씀)")
+
+
+def stage_seeds(cfg: dict, scfg: dict) -> list[int]:
+    """단계 시드. single_seed(결정적인 raw_lr)면 첫 시드 하나."""
+    return [cfg["seeds"][0]] if scfg.get("single_seed") else list(cfg["seeds"])
+
+
+def plan_v2(cfg: dict, stages=None) -> list[dict]:
+    out = []
+    for name in STAGES_V2:
+        if stages is not None and name not in stages:
+            continue
+        s = cfg["stages"][name]
+        p = {"stage": name, "kind": s["kind"], "freeze": s.get("freeze"), "head": s.get("head"),
+             "init_from": s.get("init_from"), "needs_weights": s["kind"] == "mb",
+             "seeds": None if s["kind"] == "rules" else stage_seeds(cfg, s)}
+        if s["kind"] == "rules":
+            p["exercises"] = [{"exercise": "squat", "train": None, "select": None, "eval": list(s["splits"])}]
+        else:
+            sel = s.get("select", (cfg.get("common") or {}).get("select", "auc"))
+            p["exercises"] = [{"exercise": ex, "train": "train", "select": f"val_{sel}",
+                               "balance_sources": bool(s.get("balance_sources", False)),
+                               "eval": ["val", *TEST_SPLITS_V2]} for ex in s["exercises"]]
+        out.append(p)
+    return out
+
+
+def apply_smoke(cfg: dict) -> dict:
+    """연기 시험용 복사본: 학습 단계의 max_epochs·patience를 설정 smoke 값으로 덮어쓴다(원본은 그대로)."""
+    import copy
+
+    sm = copy.deepcopy(cfg)
+    o = cfg.get("smoke") or {"max_epochs": 2, "patience": 1}
+    for s in sm["stages"].values():
+        if s["kind"] in ("small", "mb"):
+            s["max_epochs"], s["patience"] = int(o["max_epochs"]), int(o["patience"])
+    sm["_smoke"] = True
+    return sm
+
+
+def resolve_runs(cfg: dict, runs: Path | None, smoke: bool) -> Path:
+    if runs is not None:
+        return Path(runs)
+    return paths.ML_ROOT / (RUNS_V2_SMOKE if smoke else cfg.get("runs_dir", RUNS_V2))
+
+
+def load_data_v2(cfg: dict) -> dict:
+    return tr.build_data(cfg.get("data_seed", 0), version=2)
+
+
+def make_model_v2(scfg: dict, heads: dict, weights: Path | None):
+    if scfg["kind"] == "small":
+        from wom_ml.models.small import SmallGRU
+        return SmallGRU(heads, hidden=scfg.get("hidden", 128))
+    from wom_ml.models.motionbert import MotionBertClassifier
+    if weights is None or not Path(weights).is_file():
+        raise FileNotFoundError(f"MotionBERT 가중치 없음: {weights}")
+    return MotionBertClassifier(heads, Path(weights), scfg["freeze"], head=scfg["head"])
+
+
+def train_cfg_v2(cfg: dict, scfg: dict, ex: str) -> dict:
+    common = cfg.get("common") or {}
+    t = {**tr.DEFAULT_CFG, **common, "exercise": ex, "lr": scfg["lr"], "batch_size": scfg["batch_size"],
+         "select": scfg.get("select", common.get("select", "auc"))}
+    if cfg.get("device"):
+        t["device"] = cfg["device"]
+    for k in ("weight_decay", "max_epochs", "patience", "min_delta", "pos_weight"):
+        if k in scfg:
+            t[k] = scfg[k]
+    lr = scfg["lr"]
+    if scfg["kind"] == "mb":
+        t["head"] = scfg["head"]
+        t["use_feature_cache"] = bool(scfg.get("use_feature_cache", False))
+        if scfg["freeze"] == "probe":  # 그 운동 머리만(몸통 고정)
+            t["param_groups"] = lambda m, ex=ex, lr=lr: [{"params": list(m.heads[ex].parameters()), "lr": lr}]
+        else:  # full: 머리 lr, 몸통 lr × 0.1
+            t["param_groups"] = lambda m, lr=lr: m.param_groups(lr)
+    return t
+
+
+def _sample_weight(scfg: dict, data: dict, ex: str):
+    return tr.balance_source_weights(data["train"], ex) if scfg.get("balance_sources") else None
+
+
+def _val_line_v2(stage, seed, ex, r) -> str:
+    i, v = r["train_info"], r["val"]
+    if i.get("epochs_run") is None:
+        line = f"[{stage}] seed {seed} {ex}: C {i.get('C')} ({i['seconds']}s)"
+    else:
+        line = (f"[{stage}] seed {seed} {ex}: epochs {i['epochs_run']} best {i['best_epoch']} ({i['stopped_by']}, "
+                f"{i['seconds']}s, 선택 {i.get('select_used')}{'' if not i.get('select_fallback') else ' 대체 ' + i['select_fallback']})")
+    if v is not None:
+        ae = (v.get("any_error") or {}).get("auc")
+        line += f" | val AUC 평균 {tr._fmt(i.get('val_auc'))} anyError AUC {tr._fmt(ae)}"
+    return line
+
+
+def run_seed_v2(name: str, cfg: dict, seed: int, data: dict, runs: Path, weights: Path, wfile: dict | None) -> dict:
+    """2차 한 단계·한 시드. 운동마다 학습(train·val만) → final_eval(test는 파일에만)."""
+    import gc
+
+    from wom_ml import raw_lr
+
+    scfg = cfg["stages"][name]
+    kind = scfg["kind"]
+    out = runs / name / f"seed{seed}"
+    heads = {ex: len(c) for ex, c in HEAD_LABELS.items()}
+    cuda = _is_cuda(cfg)
+    if cuda:
+        torch.cuda.reset_peak_memory_stats()
+    t0 = time.time()
+    batch = scfg.get("batch_size")
+    rec = {"stage": name, "seed": seed, "kind": kind, "freeze": scfg.get("freeze"), "head": scfg.get("head"),
+           "lr": scfg.get("lr"), "batch_size": batch, "balance_sources": bool(scfg.get("balance_sources")),
+           "init_from": None, "oom_retries": [], "smoke": bool(cfg.get("_smoke")), "exercises": {},
+           "vram_cap": cfg.get("_vram_cap")}
+    if scfg.get("freeze") == "full":
+        rec["body_lr"] = scfg["lr"] * scfg["body_lr_ratio"]
+    tdata = {"train": data["train"], "val": data["val"]}  # 학습·선택에는 이것만(R9)
+    tests = {k: data[k] for k in TEST_SPLITS_V2 if k in data}
+    model = None
+    for ex in scfg["exercises"]:
+        sw = _sample_weight(scfg, data, ex)
+        if kind == "raw_lr":
+            r = raw_lr.train_model(tdata, {"exercise": ex, "C_grid": scfg["C_grid"],
+                                           "max_iter": scfg.get("max_iter", raw_lr.MAX_ITER)}, seed, out / ex,
+                                   sample_weight=sw)
+            rec["exercises"][ex] = _read(raw_lr.final_eval(tests, r, out / ex))
+            print(_val_line_v2(name, seed, ex, r), flush=True)
+            continue
+        while True:
+            try:
+                if kind == "small" or scfg.get("freeze") == "full" or model is None:
+                    # small·full은 운동마다 새 모델, probe는 한 모델(운동별 머리)을 이어 쓴다
+                    tr.set_seed(seed)
+                    model = make_model_v2(scfg, heads, weights)
+                    if kind == "mb":
+                        rec["pretrained"] = check_pretrained(model)
+                        rec["weights"] = wfile
+                    if scfg.get("init_from"):
+                        prev = cfg["stages"][scfg["init_from"]]
+                        src = runs / scfg["init_from"] / f"seed{seed}" / prev["exercises"][-1] / "model.pt"
+                        if not src.exists():
+                            raise FileNotFoundError(f"{name} seed{seed}가 시작할 체크포인트가 없음: {src}")
+                        model.load_state_dict(torch.load(src, map_location="cpu", weights_only=True))
+                        rec["init_from"] = str(src)
+                tcfg = train_cfg_v2(cfg, scfg, ex)
+                tcfg["batch_size"] = batch
+                check_param_groups(model, tcfg, scfg.get("body_lr_ratio"))
+                r = tr.train_model(model, tdata, tcfg, seed, out / ex, sample_weight=sw)
+                break
+            except torch.OutOfMemoryError:
+                fb = scfg.get("oom_fallback_batch")
+                if not fb or batch <= fb:
+                    raise
+                rec["oom_retries"].append({"exercise": ex, "from": batch, "to": fb})
+                print(f"[{name}] seed {seed} {ex}: 배치 {batch}에서 OOM → 배치 {fb}로 다시 학습", flush=True)
+                batch, model = fb, None
+                gc.collect()
+                if cuda:
+                    torch.cuda.empty_cache()
+        rec["exercises"][ex] = _read(tr.final_eval(model, tests, tcfg, r, out / ex))
+        print(_val_line_v2(name, seed, ex, r), flush=True)
+    rec["batch_size"] = batch
+    rec["seconds"] = round(time.time() - t0, 1)
+    rec["vram"] = ({"peak_allocated_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+                    "peak_reserved_gib": round(torch.cuda.max_memory_reserved() / 2**30, 2)} if cuda else None)
+    _write(out / "metrics.json", rec)
+    done = {"stage": name, "seed": seed, "seconds": rec["seconds"], "vram": rec["vram"], "batch_size": batch,
+            "oom_retries": rec["oom_retries"]}
+    _write(out / "done.json", done)
+    return done
+
+
+def summarize_v2(name: str, cfg: dict, runs: Path) -> Path:
+    """시드 평균·편차(test 포함, 파일에만)."""
+    scfg = cfg["stages"][name]
+    seeds = stage_seeds(cfg, scfg)
+    s = {}
+    for ex in scfg["exercises"]:
+        res = [_read(runs / name / f"seed{k}" / ex / "metrics.json") for k in seeds]
+        names = HEAD_LABELS[ex]
+        e = {"seeds": seeds, "best_epoch": [r["train_info"].get("best_epoch") for r in res],
+             "select_used": [r["train_info"].get("select_used") for r in res]}
+        for split in ("val", *TEST_SPLITS_V2):
+            if res[0].get(split) is None:
+                continue
+            b = [r[split] for r in res]
+            d = {f"{c}_f1": tr._mean_std([x["per_error"][c]["f1"] for x in b]) for c in names}
+            d.update({f"{c}_auc": tr._mean_std([(x.get("auc") or {}).get(c) for x in b]) for c in names})
+            for m in ("auc", "f1", "errors_caught_rate", "clean_flagged_rate"):
+                d[f"any_error.{m}"] = tr._mean_std([x["any_error"][m] for x in b])
+            for key in ("app_style", "app_style_rule_columns"):
+                if key in b[0]:
+                    for m in ("errors_caught_rate", "clean_flagged_rate"):
+                        d[f"{key}.{m}"] = tr._mean_std([x[key][m] for x in b])
+            e[split] = d
+        s[ex] = e
+    p = runs / name / "summary.json"
+    _write(p, s)
+    return p
+
+
+def run_rules_v2(runs: Path, data: dict, cfg: dict) -> None:
+    """2차 규칙 기준선: 분할별 입력 → run_rules.ts 한 번 → runs/v2/rules/metrics.json(분할별 집계)."""
+    import zipfile
+
+    from wom_ml import rules_v2 as rv
+    from wom_ml.sources import mendeley as mend
+    from wom_ml.sources import rehab24_6 as reh
+
+    rb = _load_rules_baseline()
+    d = runs / "rules"
+    d.mkdir(parents=True, exist_ok=True)
+    splits = cfg["stages"]["rules"]["splits"]
+    inputs, info = {}, {"extra_reps_not_in_data": {}}
+
+    def _check(split, keys, data_keys):
+        # 규칙 반복 집합 ⊇ 모델 평가 반복 집합(build_arrays는 3프레임 미만 반복만 뺀다)
+        if not data_keys <= keys:
+            raise ValueError(f"{split}: 규칙 입력에 모델 평가 반복이 빠짐 {len(data_keys - keys)}개")
+        info["extra_reps_not_in_data"][split] = len(keys - data_keys)
+
+    if "test_own" in splits:
+        inputs["test_own"] = rv.own_inputs(paths.PRIVATE_OWN)
+    if "test_own2" in splits:
+        inputs["test_own2"] = rv.own2_inputs(paths.PRIVATE_DEPTH3D)
+    if "test_mendeley" in splits:
+        meta = data["test_mendeley"][2]
+        people = {m["subject"] for m in meta}
+        reps = [r for r in mend.load_mendeley(paths.MENDELEY_POSE, paths.MENDELEY_RAW) if r.subject in people]
+        _check("test_mendeley", {(r.meta["file"], r.meta["rep"]) for r in reps}, {(m["file"], m["rep"]) for m in meta})
+        inputs["test_mendeley"] = (rv.mendeley_sets(reps, paths.MENDELEY_POSE),
+                                   [((r.meta["file"], r.meta["rep"]), r.labels) for r in reps])
+    if "test_rehab" in splits:
+        meta = [m for m in data["test_rehab"][2] if m["exercise"] == "squat"]
+        people = {m["subject"] for m in data["test_rehab"][2]}
+        reps = [r for r in reh.load_rehab(paths.REHAB_RAW) if r.subject in people and r.exercise == "squat"]
+        _check("test_rehab", {(rv.rehab_set_name(r.meta), r.meta["rep"]) for r in reps},
+               {(rv.rehab_set_name(m), m["rep"]) for m in meta})
+        with zipfile.ZipFile(paths.REHAB_RAW / "2d_joints.zip") as z:
+            sets = rv.rehab_sets(reps, rv.rehab_loader(z))
+        inputs["test_rehab"] = (sets, [((rv.rehab_set_name(r.meta), r.meta["rep"]), r.labels) for r in reps])
+    inp, out = d / "input.json", d / "output.json"
+    inp.write_text(json.dumps(rv.combined_input(inputs)), encoding="utf8")
+    rb.run_node(inp, out, bundle=d / "run_rules.cjs")  # 1차 runs/rules는 건드리지 않는다
+    res = rv.collect(inputs, json.loads(out.read_text(encoding="utf8")))
+    res["_info"] = {**info, "n_reps": {k: len(v[1]) for k, v in inputs.items()},
+                    "note": "규칙 anyError = kneeIn 또는 shallow 지적. REHAB은 발 점이 없어 뒤꿈치 판정 안 함(규칙 출력에도 없음)."}
+    _write(d / "metrics.json", res)
+
+
+def _print_plan_v2(cfg, stages, runs, weights) -> None:
+    print(f"2차 설정, 시드 {cfg['seeds']}, 결과 폴더 {runs}, 가중치 {weights} ({'있음' if weights.is_file() else '없음'})"
+          + (" [smoke]" if cfg.get("_smoke") else ""))
+    for p in plan_v2(cfg, stages):
+        name = p["stage"]
+        s = cfg["stages"][name]
+        if p["kind"] == "rules":
+            st = "완료" if (runs / name / "done.json").exists() else "미완료"
+            print(f"[{name}] 앱 규칙 판정(학습 없음, anyError = kneeIn 또는 shallow) 상태: {st}")
+            print(f"  squat: 평가: {', '.join(p['exercises'][0]['eval'])}")
+            continue
+        done = sum((runs / name / f"seed{k}" / "done.json").exists() for k in p["seeds"])
+        if p["kind"] == "raw_lr":
+            desc = f"원본 좌표 표준화 + 로지스틱 회귀(칸마다, class_weight balanced), C 후보 {s['C_grid']}"
+        elif p["kind"] == "small":
+            desc = f"작은 GRU 처음부터, lr {s['lr']}, 배치 {s['batch_size']}"
+        else:
+            init = f"{p['init_from']}/seed<k>/{cfg['stages'][p['init_from']]['exercises'][-1]} 체크포인트(운동마다 새로)" \
+                if p["init_from"] else "사전학습 가중치(한 모델, 운동별 머리)"
+            desc = (f"MotionBERT freeze={p['freeze']} head={p['head']}, 시작: {init}, lr {s['lr']}"
+                    + (f"(몸통 {s['lr'] * s['body_lr_ratio']:g})" if p["freeze"] == "full" else "")
+                    + f", 배치 {s['batch_size']}" + (f"(OOM이면 {s['oom_fallback_batch']})" if s.get("oom_fallback_batch") else "")
+                    + (", 고정 몸통 특징 캐시" if s.get("use_feature_cache") else ""))
+        ep = "" if p["kind"] == "raw_lr" else \
+            f", 최대 {train_cfg_v2(cfg, s, 'squat')['max_epochs']} epoch, patience {train_cfg_v2(cfg, s, 'squat')['patience']}"
+        print(f"[{name}] {desc}{ep} 시드 {p['seeds']} 상태: 완료 {done}/{len(p['seeds'])}")
+        for e in p["exercises"]:
+            sel = "val AUC 평균(양성·음성 있는 칸) + 임계값 val F1" if e["select"] == "val_auc" else "val 손실"
+            what = "C" if p["kind"] == "raw_lr" else "epoch"
+            bal = " | 소스 균형 가중치(소스별 합 같게)" if e["balance_sources"] else ""
+            print(f"  {e['exercise']}: 학습: {e['train']} | 선택({what}): {sel}{bal} | "
+                  f"최종 평가(학습 뒤 한 번, 파일에만): {', '.join(e['eval'])}")
+
+
+def main_v2(a, cfg: dict) -> int:
+    bad = [x for x in (a.stages or []) if x not in STAGES_V2]
+    if bad:
+        raise SystemExit(f"2차 설정에 없는 단계: {bad}")
+    stages = [s for s in STAGES_V2 if a.stages is None or s in a.stages]
+    if a.smoke:
+        cfg = apply_smoke(cfg)
+    runs = resolve_runs(cfg, a.runs, a.smoke)
+    weights = Path(cfg["weights"])
+    weights = weights if weights.is_absolute() else paths.ML_ROOT / weights
+    if a.dry_run:
+        _print_plan_v2(cfg, stages, runs, weights)
+        return 0
+    runs.mkdir(parents=True, exist_ok=True)
+    status_path = runs / "run_all_status.json"
+    status = _read(status_path) if status_path.exists() else {}
+    if _is_cuda(cfg):
+        status["vram_cap"] = cfg["_vram_cap"] = set_vram_cap(cfg)  # R17
+        print(f"VRAM 상한 {status['vram_cap']['cap_gib']}GiB (남은 {status['vram_cap']['free_gib']}GiB - 여유 "
+              f"{status['vram_cap']['margin_gib']}GiB)")
+    _write(status_path, status)
+    data, wfile, code, warned = None, None, 0, False
+    for name in stages:
+        scfg = cfg["stages"][name]
+        if scfg["kind"] == "rules":
+            if (runs / "rules" / "done.json").exists():
+                print("[rules] 이미 끝남 — 건너뜀")
+            else:
+                t0 = time.time()
+                data = data if data is not None else load_data_v2(cfg)
+                run_rules_v2(runs, data, cfg)
+                _write(runs / "rules" / "done.json", {"stage": "rules", "seconds": round(time.time() - t0, 1)})
+                print(f"[rules] 규칙 판정 끝, 지표는 파일에만: {runs / 'rules' / 'metrics.json'}")
+            status["rules"] = {"status": "done", **_read(runs / "rules" / "done.json")}
+            _write(status_path, status)
+            continue
+        seeds = stage_seeds(cfg, scfg)
+        todo = [k for k in seeds if not (runs / name / f"seed{k}" / "done.json").exists()]
+        if todo and scfg["kind"] == "mb" and not weights.is_file():
+            if not warned:
+                print(_no_weights_message(weights))
+                warned = True
+            status[name] = {"status": "skipped_no_weights"}
+            _write(status_path, status)
+            code = EXIT_NO_WEIGHTS
+            continue
+        seeds_info = {}
+        for k in seeds:
+            done_p = runs / name / f"seed{k}" / "done.json"
+            if done_p.exists():
+                print(f"[{name}] seed {k} 이미 끝남 — 건너뜀")
+            else:
+                data = data if data is not None else load_data_v2(cfg)
+                if scfg["kind"] == "mb" and wfile is None:
+                    wfile = _file_info(weights)
+                try:
+                    run_seed_v2(name, cfg, k, data, runs, weights, wfile)
+                except Exception as e:  # 실패를 상태에 남기고 멈춘다(보고서가 '실패'로 표시)
+                    status[name] = {"status": "failed", "seed": k, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+                    _write(status_path, status)
+                    raise
+            seeds_info[str(k)] = _read(done_p)
+        summ = summarize_v2(name, cfg, runs)
+        print(f"[{name}] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): {summ}")
+        peaks = [v["vram"]["peak_allocated_gib"] for v in seeds_info.values() if v.get("vram")]
+        status[name] = {"status": "done", "seeds": seeds_info, "smoke": bool(cfg.get("_smoke")),
+                        "vram_cap_gib": (status.get("vram_cap") or {}).get("cap_gib"),
+                        "seconds_total": round(sum(v["seconds"] for v in seeds_info.values()), 1),
+                        "vram_peak_allocated_gib": max(peaks) if peaks else None,
+                        "batch_sizes": sorted({v.get("batch_size") for v in seeds_info.values()}, key=str)}
         _write(status_path, status)
     return code
 

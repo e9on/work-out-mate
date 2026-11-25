@@ -13,6 +13,8 @@ good/bad 비율이 시점마다 달라지는 편향이 생기므로 쓰지 않�
 - 4초(MAX_REP_SEC, 영상 fps와 stride에서 프레임 수로 환산)보다 긴 반복은 제외하고 영상별 개수를 기록한다.
 - 영상별 반복 수가 10 미만 또는 20 초과면 요약에 needs_check 표시.
 
+meta: file, view, quality, rep, start·end·bottom(포즈 JSON 프레임 번호, bottom = 평활 골반이 가장 낮은 프레임).
+
 라벨: good → binary_labels("squat", 0), bad → binary_labels("squat", 1)(종류 칸 -1, anyError만 값). 반복 단위 라벨이 아니라 영상 단위 라벨이다
 (bad 영상 안의 반복이 전부 나쁘다고 가정).
 """
@@ -131,10 +133,13 @@ def load_mendeley_report(pose_dir: Path, raw_dir: Path) -> tuple[list[Rep], list
             excluded.append({"file": v.name, "reason": f"반복 0회(찾은 {len(segs)}개 모두 {MAX_REP_SEC}초 초과)"
                              if segs else "반복 0회"})
             continue
+        hs = _median5(np.asarray(h, dtype=np.float64))
         for n, (s, e) in enumerate(kept, start=1):
+            # start·end·bottom: 포즈 JSON frames의 번호(끝 포함). 규칙 기준선(rules_v2)이 같은 경계를 쓰려고 남긴다.
             reps.append(Rep(source="mendeley", exercise="squat", subject=subject, seq=seq[s:e + 1],
                             labels=binary_labels("squat", 1 if quality == "bad" else 0),
-                            meta={"file": v.name, "view": view, "quality": quality, "rep": n}))
+                            meta={"file": v.name, "view": view, "quality": quality, "rep": n,
+                                  "start": int(s), "end": int(e), "bottom": int(s + np.argmax(hs[s:e + 1]))}))
         info["videos"][v.name] = {"n_reps": len(kept), "n_too_long": n_long,
                                   "needs_check": not CHECK_RANGE[0] <= len(kept) <= CHECK_RANGE[1]}
         info["n_too_long"] += n_long

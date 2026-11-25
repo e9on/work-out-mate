@@ -176,3 +176,59 @@ def test_None을_쓰는_곳이_견딘다():
     assert s["mean"] == 0.75 and s["values"] == [None, 0.5, 1.0]
     assert tr._mean_std([None, None])["mean"] is None
     assert tr._fmt(None) == "n/a"
+
+
+# ---------------------------------------------------------------- 2차: 행 일부 칸 -1, anyError 지표
+def test_app_style_행_일부_칸이_모름이어도_알려진_칸으로_센다():
+    names = ["kneeIn", "shallow", "anyError"]
+    yt = np.array([[-1, -1, 1],    # Mendeley 나쁜 반복: anyError만 앎 → 오류 있는 반복
+                   [-1, -1, 0],    # Mendeley 좋은 반복 → 오류 없는 반복
+                   [-1, -1, 1],    # 놓침
+                   [1, 0, 1],      # 전부 아는 반복: 잡음
+                   [-1, -1, -1]])  # 다른 운동(전부 모름) → 뺀다
+    yp = np.array([[0, 0, 1],
+                   [1, 0, 0],      # 모르는 칸(kneeIn)만 지적 → 알려진 칸 기준으로 오지적 아님
+                   [1, 0, 0],      # 모르는 칸만 지적 → 잡은 것 아님
+                   [1, 0, 0],
+                   [1, 1, 1]])
+    a = mt.app_style(yt, yp, names)
+    assert a["errors_total"] == 3 and a["errors_caught"] == 2
+    assert a["clean_total"] == 1 and a["clean_flagged"] == 0
+
+
+def test_app_style_예전_결과는_그대로():
+    # 전부 아는 행만 있으면 1차와 같은 값(1차 표가 바뀌지 않는다)
+    yt = np.array([[1, 0], [0, 1], [1, 0], [0, 0], [0, 0], [0, 0], [-1, -1]])
+    yp = np.array([[1, 0], [1, 0], [0, 0], [0, 0], [0, 1], [0, 0], [1, 1]])
+    a = mt.app_style(yt, yp, NAMES)
+    assert (a["errors_total"], a["errors_caught"], a["clean_total"], a["clean_flagged"]) == (3, 1, 3, 1)
+
+
+def test_any_error_손으로_계산한_값():
+    y = np.array([1, 1, 0, 0, 0, -1])
+    prob = np.array([0.9, 0.2, 0.3, 0.1, 0.8, 0.5])
+    pred = (prob >= 0.5).astype(int)
+    r = mt.any_error(y, prob, pred)
+    assert r["n"] == 5 and r["n_pos"] == 2 and r["n_neg"] == 3
+    assert r["tp"] == 1 and r["fp"] == 1 and r["fn"] == 1
+    assert r["f1"] == pytest.approx(0.5)
+    # AUC: 양성(0.9,0.2) vs 음성(0.3,0.1,0.8) 쌍 6개 중 0.9>0.3,0.1,0.8 / 0.2>0.1 → 4/6
+    assert r["auc"] == pytest.approx(4 / 6)
+    assert r["errors_caught"] == 1 and r["errors_caught_rate"] == pytest.approx(0.5)
+    assert r["clean_flagged"] == 1 and r["clean_flagged_rate"] == pytest.approx(1 / 3)
+
+
+def test_any_error_점수가_없거나_한쪽만_있으면_AUC_None():
+    r = mt.any_error(np.array([1, 0]), None, np.array([1, 1]))
+    assert r["auc"] is None and r["clean_flagged_rate"] == 1.0
+    r2 = mt.any_error(np.array([0, 0]), np.array([0.1, 0.2]), np.array([0, 0]))
+    assert r2["auc"] is None and r2["errors_caught_rate"] is None and r2["f1"] is None
+
+
+def test_any_error_by_소스별():
+    y = np.array([1, 0, 1, 0])
+    pred = np.array([1, 0, 0, 1])
+    r = mt.any_error_by(y, None, pred, ["mendeley", "mendeley", "rehab", "rehab"])
+    assert set(r) == {"mendeley", "rehab"}
+    assert r["mendeley"]["errors_caught"] == 1 and r["mendeley"]["clean_flagged"] == 0
+    assert r["rehab"]["errors_caught"] == 0 and r["rehab"]["clean_flagged"] == 1

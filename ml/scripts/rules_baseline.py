@@ -60,12 +60,13 @@ def make_metrics(reps, output: dict) -> dict:
     }
 
 
-def run_node(inp: Path, out: Path) -> None:
+def run_node(inp: Path, out: Path, bundle: Path | None = None) -> None:
+    """esbuild로 run_rules.ts를 bundle(기본 runs/rules/run_rules.cjs)에 묶고 node로 실행."""
     npx = shutil.which("npx") or shutil.which("npx.cmd")
     node = shutil.which("node")
     if not npx or not node:
         raise RuntimeError("node/npx가 필요함")
-    bundle = RULES_DIR / "run_rules.cjs"
+    bundle = Path(bundle) if bundle is not None else RULES_DIR / "run_rules.cjs"
     subprocess.run([npx, "esbuild", str(paths.ML_ROOT / "rules" / "run_rules.ts"), "--bundle",
                     "--platform=node", f"--outfile={bundle}"], cwd=paths.REPO_ROOT, check=True)
     subprocess.run([node, str(bundle), str(inp), str(out)], check=True)

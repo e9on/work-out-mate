@@ -9,6 +9,7 @@
 Left/RightUpLeg→hip, Left/RightLeg→knee, Left/RightFoot→ankle, Left/RightArm→shoulder,
 Left/RightForeArm→elbow, Left/RightHand→wrist. conf는 모두 1(모캡 값, R14). 좌표가 NaN이면 그 관절만 conf 0.
 
+meta의 start·end·bottom은 30fps 프레임 번호(끝 포함, 규칙 기준선용).
 카메라마다 Rep 하나씩(같은 동작의 다른 시점). mocap_erroneous=1인 반복은 뺀다.
 라벨: correctness 1 → {"anyError": 0}, 0 → {"anyError": 1}. 종류 칸은 -1(모름).
 orientation: Segmentation의 cam17_orientation. c18은 직교 카메라라 front↔profile, half-profile은 그대로.
@@ -79,13 +80,17 @@ def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
                     continue
                 e = min(b, len(arr) - 1)
                 ori = r["cam17_orientation"]
+                # 바닥 = 양 엉덩이 y 평균이 가장 큰(화면 아래) 프레임. 규칙 기준선(rules_v2)이 쓴다.
+                hip_y = np.nanmean(arr[a:e + 1][:, [_SRC["l_hip"], _SRC["r_hip"]], 1], axis=1)                     if np.isfinite(arr[a:e + 1][:, [_SRC["l_hip"], _SRC["r_hip"]], 1]).any() else None
+                bottom = a + (int(np.nanargmax(hip_y)) if hip_y is not None else (e - a) // 2)
                 out.append(Rep(
                     source="rehab", exercise=EXERCISES[ex], subject=f"r{int(r['person_id'])}",
                     seq=to_h36m(arr[a:e + 1]),
                     labels=binary_labels(EXERCISES[ex], 1 - int(r["correctness"])),
                     meta={"video_id": r["video_id"], "cam": cam, "rep": int(r["repetition_number"]),
                           "orientation": ori if cam == "c17" else _C18_ORIENT[ori],
-                          "mocap_erroneous": int(r["mocap_erroneous"])}))
+                          "mocap_erroneous": int(r["mocap_erroneous"]),
+                          "start": a, "end": e, "bottom": int(bottom)}))
     return out, skipped
 
 

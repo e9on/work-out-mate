@@ -173,6 +173,18 @@ def _video_reps(path: Path) -> list[Rep]:
     return out
 
 
+def lite_raw_set(name: str, frames, px, vis, knee, segs) -> dict:
+    """_lite_load 결과 → 규칙 판정용 세트 하나(mediapipe 33점, 반복 번호는 segs 순서대로 1부터, 바닥 = 무릎 각도 최소)."""
+    t = [float(f["t"]) for f in frames]
+    fr = [{"t": t[i], "kps": [[float(px[i, j, 0]), float(px[i, j, 1]), float(vis[i, j])]
+                              for j in range(33)]} for i in range(len(frames))]
+    reps = []
+    for n, (s, e) in enumerate(segs, start=1):
+        b = s + int(np.argmin(knee[s:e + 1]))
+        reps.append({"index": n, "startT": t[s], "bottomT": t[b], "endT": t[e]})
+    return {"file": name, "kind": "mediapipe", "frames": fr, "reps": reps}
+
+
 def raw_sets(private_dir: Path, files: list[str] | None = None) -> list[dict]:
     """규칙 판정용 정규화 전 원본 프레임. load_own과 같은 파일·같은 반복 경계(같은 함수로 구함).
 
@@ -186,14 +198,7 @@ def raw_sets(private_dir: Path, files: list[str] | None = None) -> list[dict]:
     for name in files:
         if name in LITE_FILES:
             frames, px, vis, knee, segs = _lite_load(private_dir / name, LITE_FILES[name])
-            t = [float(f["t"]) for f in frames]
-            fr = [{"t": t[i], "kps": [[float(px[i, j, 0]), float(px[i, j, 1]), float(vis[i, j])]
-                                      for j in range(33)]} for i in range(len(frames))]
-            reps = []
-            for n, (s, e) in enumerate(segs, start=1):
-                b = s + int(np.argmin(knee[s:e + 1]))
-                reps.append({"index": n, "startT": t[s], "bottomT": t[b], "endT": t[e]})
-            out.append({"file": name, "kind": "mediapipe", "frames": fr, "reps": reps})
+            out.append(lite_raw_set(name, frames, px, vis, knee, segs))
         elif name == VIDEO_FILE:
             frames, t, _ = _video_windows(private_dir / name)
             fr = [{"t": float(f["t"]), "kps": None if f["k"] is None or f["s"] is None else
