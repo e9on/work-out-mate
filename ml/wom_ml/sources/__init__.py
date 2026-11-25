@@ -23,12 +23,12 @@ class Rep:
     """반복 1회.
 
     seq: 정규화 전 좌표.
-      - zenodo·own: (F,17,3) [x, y, conf] 2D. 화소 비율(가로:세로)이 실제와 같게 맞춘 좌표.
+      - zenodo·own·own2·mendeley·rehab: (F,17,3) [x, y, conf] 2D. 화소 비율(가로:세로)이 실제와 같게 맞춘 좌표.
       - ec3d: (F,17,4) [x, y, z, conf] 카메라식 3D(투영 전). yaw 투영은 dataset.build_arrays가 한다.
     labels: 그 운동 머리의 오류 칸 전부(HEAD_LABELS 순서), 값 0/1.
     meta: 소스별 부가 정보(own: file, index, group / ec3d: name, cls, rep / zenodo: file).
     """
-    source: Literal["ec3d", "zenodo", "own"]
+    source: Literal["ec3d", "zenodo", "own", "mendeley", "rehab", "own2"]
     exercise: Literal["squat", "lunge", "plank"]
     subject: str
     seq: np.ndarray
