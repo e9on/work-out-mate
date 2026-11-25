@@ -1,4 +1,4 @@
-"""본인 녹화 2차(depth3d 앱, MediaPipe lite 33점) → Rep. 평가가 아니라 학습 보강용.
+"""본인 녹화 2차(depth3d 앱, MediaPipe lite 33점) → Rep. 평가 전용(test_own2).
 
 파일(`paths.PRIVATE_DEPTH3D`, git 밖): wom-squat-lite-20261125-{161243,161325,161410}.json (+mp4, 480×640).
 - 161243: 정상 11회 → 라벨 전부 0

@@ -5,7 +5,7 @@
 - 2d_joints.zip: `Ex{N}/{video_id}-c17-30fps.npy`, `...-c18-30fps.npy`. (F,26,2) 화소 좌표(y 아래).
   120fps 파일은 구간 프레임이 30fps 기준이라 쓰지 않는다.
 
-26점(joints_names.txt) → H36M 17점: Hips→pelvis, Spine1→spine, Neck→neck, Head→nose·head(눈이 없어 둘 다 Head),
+26점(joints_names.txt) → H36M 17점: Hips→pelvis, Spine1→spine, Neck→neck, Head→nose, Head_end→head(눈이 없어 코는 Head, 머리는 머리 끝),
 Left/RightUpLeg→hip, Left/RightLeg→knee, Left/RightFoot→ankle, Left/RightArm→shoulder,
 Left/RightForeArm→elbow, Left/RightHand→wrist. conf는 모두 1(모캡 값, R14). 좌표가 NaN이면 그 관절만 conf 0.
 
@@ -29,7 +29,7 @@ EXERCISES = {6: "squat", 5: "lunge"}
 CAMS = ("c17", "c18")
 # H36M 각 칸에 해당하는 REHAB24-6 26점 인덱스
 _SRC = {"pelvis": 0, "r_hip": 21, "r_knee": 22, "r_ankle": 23, "l_hip": 16, "l_knee": 17, "l_ankle": 18,
-        "spine": 2, "neck": 3, "nose": 4, "head": 4,
+        "spine": 2, "neck": 3, "nose": 4, "head": 5,
         "l_shoulder": 7, "l_elbow": 8, "l_wrist": 9, "r_shoulder": 12, "r_elbow": 13, "r_wrist": 14}
 _C18_ORIENT = {"front": "profile", "profile": "front", "half-profile": "half-profile"}
 
@@ -42,8 +42,10 @@ def to_h36m(joints26: np.ndarray) -> np.ndarray:
     return np.concatenate([np.where(ok[..., None], sel, 0.0), ok[..., None].astype(np.float64)], axis=-1)
 
 
-def load_rehab(raw_dir: Path) -> list[Rep]:
+def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
+    """(Rep 목록, 건너뛴 (반복, 카메라) 목록[{video_id, rep, cam, reason}]). 모캡 오류·다른 운동은 건너뜀에 넣지 않는다."""
     raw_dir = Path(raw_dir)
+    skipped: list[dict] = []
     with open(raw_dir / "Segmentation.csv", encoding="utf8", newline="") as f:
         rows = list(csv.DictReader(f, delimiter=";"))
     cache: dict = {}
@@ -66,14 +68,27 @@ def load_rehab(raw_dir: Path) -> list[Rep]:
             a, b = int(r["first_frame"]), int(r["last_frame"])
             for cam in CAMS:
                 arr = joints(ex, r["video_id"], cam)
-                if arr is None or b >= len(arr):
-                    continue  # 파일이 없거나 구간이 길이를 넘으면 그 카메라는 건너뜀
+                why = None
+                if arr is None:
+                    why = "30fps 파일 없음"
+                elif b > len(arr):  # 마지막 프레임이 길이보다 1 큰 경우(b == len)는 끝 프레임을 잘라 쓴다
+                    why = f"구간 끝 {b}이 길이 {len(arr)}를 넘음"
+                if why:
+                    skipped.append({"video_id": r["video_id"], "rep": int(r["repetition_number"]),
+                                    "cam": cam, "reason": why})
+                    continue
+                e = min(b, len(arr) - 1)
                 ori = r["cam17_orientation"]
                 out.append(Rep(
                     source="rehab", exercise=EXERCISES[ex], subject=f"r{int(r['person_id'])}",
-                    seq=to_h36m(arr[a:b + 1]),
+                    seq=to_h36m(arr[a:e + 1]),
                     labels={"anyError": 1 - int(r["correctness"])},
                     meta={"video_id": r["video_id"], "cam": cam, "rep": int(r["repetition_number"]),
                           "orientation": ori if cam == "c17" else _C18_ORIENT[ori],
                           "mocap_erroneous": int(r["mocap_erroneous"])}))
-    return out
+    return out, skipped
+
+
+def load_rehab(raw_dir: Path) -> list[Rep]:
+    """load_rehab_with_skipped의 Rep만."""
+    return load_rehab_with_skipped(raw_dir)[0]
