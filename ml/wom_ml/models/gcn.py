@@ -11,8 +11,9 @@
 - ST-GCN: yysijie/st-gcn (BSD-2-Clause)의 net/st_gcn.py·net/utils/tgcn.py 구조를 따라 옮겼다.
   Copyright (c) 2018, Multimedia Laboratary, The Chinese University of Hong Kong. All rights reserved.
   소스 재배포 조건에 따라 이 고지문을 유지하고, 라이선스 전문은 `third_party/st-gcn/LICENSE`에 둔다.
-- CTR-GCN: 원 저장소(Uason-Chen/CTR-GCN)가 CC BY-NC 4.0(비상업)이라 코드를 보지도 옮기지도 않았다.
-  논문(Chen et al., ICCV 2021)의 수식 기반 독자 구현이고, 층 구성·시간 합성곱은 이 파일의 ST-GCN 것을 재사용한다.
+- CTR-GCN: 원 저장소(Uason-Chen/CTR-GCN, CC BY-NC 4.0 비상업)의 코드는 복사하지 않았다. 처음 구현이 원 코드와
+  식별자·구성이 겹쳐 리뷰에서 지적되어, 논문(Chen et al., ICCV 2021) 수식만 근거로 이름·연산·층 구성을 다시 썼다
+  (층 구성·시간 합성곱은 이 파일의 ST-GCN 재사용).
 - EfficientGCN: 원 저장소(yfsong0709/EfficientGCNv1)에 코드·라이선스가 없어(README만 있음) 복사하지 않고
   논문(Song et al., TPAMI 2022)의 구조(3갈래 입력, 분리형 블록, ST-JointAtt)를 보고 직접 짰다.
   채널 수·깊이는 논문 B0 표를 그대로 옮긴 것이 아니라 8GB GPU용으로 정한 근사값이다.
