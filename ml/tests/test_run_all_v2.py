@@ -538,6 +538,10 @@ def test_retune은_Youden_주_지표와_F1_보조를_같은_폴더에_쓴다(tmp
             assert y["thresholds_youden"] == pytest.approx(old["thresholds"])
             assert y["thresholds_f1"] == pytest.approx(old["train_info"]["thresholds_f1"])
             assert y["retune"]["f1_threshold_max_diff_vs_original"] < 1e-9
+            # m1: 학습 때 임계값은 train_info 밖의 이름 밝힌 키로(판정 임계값 thresholds와 헷갈리지 않게)
+            assert "thresholds" not in y["train_info"] and "thresholds_f1" not in y["train_info"]
+            assert y["train_time_thresholds"]["thresholds_f1"] == old["train_info"]["thresholds_f1"]
+            assert y["train_info"]["best_epoch" if st == "small" else "C"] == old["train_info"]["best_epoch" if st == "small" else "C"]
             for t in TESTS:
                 assert t in y and t in f
             assert set(y["val_auc_by_column"]) == set(HEAD_LABELS[ex])

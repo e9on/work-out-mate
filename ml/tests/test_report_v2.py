@@ -203,6 +203,23 @@ def test_v2_판별력_없음_표시(runs):
     assert f"{rp.STAGE_NAMES_V2['small']} [{rp.NO_DISC}]" in md
 
 
+def test_v2_종류_칸_판별력_없음은_칸_F1에_표시(runs):
+    v2, v1 = runs
+    _youden_files(v2, "small", (0, 1, 2), _ae(0.8, 0.6, 2, 4, 1, 6), _ae(0.8, 0.6, 2, 4, 1, 6), nd=("trunkLean", "kneeIn"))
+    md = rp.render_report_v2(v2, v1)
+    ec3d = md.split("2-표 3")[1].split("#### 런지")[0]
+    row = next(line for line in ec3d.splitlines() if line.startswith(f"| {rp.STAGE_NAMES_V2['small']} |"))
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    # 스쿼트 칸 순서: kneeIn, shallow, feetWide, trunkLean, anyError
+    assert cells[1].endswith(f"[{rp.NO_DISC}]") and cells[4].endswith(f"[{rp.NO_DISC}]")
+    assert rp.NO_DISC not in cells[2] and rp.NO_DISC not in cells[0]  # anyError는 판별력 있음 → 이름에 표시 없음
+    own = md.split("2-표 2")[1].split("2-표 3")[0]
+    own_row = next(line for line in own.splitlines() if f"| {rp.STAGE_NAMES_V2['small']} |" in line)
+    assert f"[{rp.NO_DISC}]" in own_row.split("|")[3]  # kneeIn F1 칸
+    # 다른 단계(재조정 파일 없음)에는 표시 없음
+    assert all(rp.NO_DISC not in line for line in ec3d.splitlines() if rp.STAGE_NAMES_V2["mb2_probe"] in line)
+
+
 def _v1_ae(v2, stage, seeds, own_app, own2_app):
     for s in seeds:
         blocks = {}
@@ -247,3 +264,15 @@ def test_v2_표5_1은_4개_분할을_시드별로(runs):
 def test_note_std는_실제_시드_수():
     assert "시드 3개" in rp.note_std(3) and "시드 2개" in rp.note_std(2)
     assert "±" not in rp.note_std(1).split("없다")[0].replace("±(표준편차)", "")
+
+
+def test_f1_v2는_양성이_있는데_지적이_없는_시드를_0으로():
+    def blk(tp, fp, fn, f1):
+        return {"per_error": {"shallow": {"tp": tp, "fp": fp, "fn": fn, "f1": f1}}}
+    # 시드 3개 중 2개는 양성 4개를 하나도 못 지적(f1=None) → 0으로 센다
+    assert rp._f1_v2([blk(4, 0, 0, 1.0), blk(0, 0, 4, None), blk(0, 0, 4, None)], "shallow") == "0.33±0.47"
+    # 양성이 없으면(정상만) 판단 불가 그대로
+    assert rp._f1_v2([blk(0, 3, 0, None), blk(0, 0, 0, None)], "shallow") == "—"
+    # 1차 _f1은 그대로(None 제외)
+    assert rp._f1([blk(4, 0, 0, 1.0), blk(0, 0, 4, None)], "shallow") == "1.00"
+

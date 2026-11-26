@@ -501,6 +501,33 @@ def _v2_blocks(runs: Path, stage: str, ex: str, split: str, rule: str = "youden"
     return _blocks(seeds, ex, split), fb, nd
 
 
+def _nd_cols(runs: Path, stage: str, ex: str) -> set[str]:
+    """val AUC가 0.55 미만이라 '판별력 없음'인 칸(한 시드라도). 사후 재임계값 파일(Youden)의 no_discrimination 기준."""
+    return {c for m in load_seeds_v2(runs, stage, "youden")
+            for c in (m["exercises"].get(ex) or {}).get("no_discrimination", [])}
+
+
+def _f1_v2(blocks: list[dict], col: str) -> str:
+    """2차 표의 칸 F1. 양성이 있는데 하나도 지적하지 않은 시드(tp+fp=0 → 정밀도 분모 0이라 f1=None)는 0으로 센다.
+
+    None을 빼고 평균하면 '하나도 못 잡은 시드'가 사라져 F1이 부풀려 보인다. 양성이 없으면(tp+fn=0) 그대로 '판단 불가'.
+    """
+    vals = []
+    for b in blocks:
+        e = b["per_error"][col]
+        f = e.get("f1")
+        if f is None and e.get("tp", 0) + e.get("fp", 0) == 0 and e.get("tp", 0) + e.get("fn", 0) > 0:
+            f = 0.0
+        vals.append(f)
+    return fmt_ms(vals)
+
+
+def _f1_nd(blocks: list[dict], col: str, nd: set[str]) -> str:
+    """종류 칸 F1(_f1_v2), 그 칸이 val에서 판별력 없음이면 표시를 붙인다(m3)."""
+    cell = _f1_v2(blocks, col)
+    return f"{cell} [{NO_DISC}]" if col in nd else cell
+
+
 def _label(stage: str, fb: bool, nd: bool = False) -> str:
     return STAGE_NAMES_V2[stage] + (" [F1 규칙 — Youden 재조정 전]" if fb else "") + (f" [{NO_DISC}]" if nd else "")
 
@@ -613,7 +640,9 @@ def _table_v2_own(runs: Path, status: dict) -> list[str]:
     out = ["", "### 2-표 2. 스쿼트 — 본인 녹화에서 앱 규칙과 비교", "",
            "1차 표 1과 같은 모양(kneeIn·shallow 두 칸 기준, 종류 칸 임계값은 val F1). 본인 폰 녹화 2차(test_own2)는 정상 10 + "
            "하프(shallow) 10이라 kneeIn 양성이 없다(F1 '—'). '모든 칸'은 feetWide·trunkLean·anyError 지적까지 오지적으로 센 값"
-           "(1차 모델은 anyError 칸이 없어 종류 칸 4개). " + note_std(_n_seeds(runs)), ""]
+           "(1차 모델은 anyError 칸이 없어 종류 칸 4개). "
+           f"칸 F1 옆 [{NO_DISC}]은 그 칸의 val AUC가 0.55 미만(한 시드라도)이라는 뜻이다. "
+           "모델 행의 칸 F1은 양성이 있는데 하나도 지적하지 않은 시드를 0으로 센다(그런 시드를 빼고 평균하지 않음). " + note_std(_n_seeds(runs)), ""]
     header = ["test 분할", "방법", "kneeIn F1", "shallow F1", "일부러 만든 오류 잡음", "오류 없는 반복 잘못 지적",
               "잘못 지적(모든 칸)"]
     rows = []
@@ -630,7 +659,7 @@ def _table_v2_own(runs: Path, status: dict) -> list[str]:
             b = [m["exercises"]["squat"][split] for m in load_v1_anyerror(runs, st)
                  if (m.get("exercises", {}).get("squat") or {}).get(split)]
             if b:
-                rows.append([name, V1_NAMES[st] + " (임계값 0.5)", _f1(b, "kneeIn"), _f1(b, "shallow"),
+                rows.append([name, V1_NAMES[st] + " (임계값 0.5)", _f1_v2(b, "kneeIn"), _f1_v2(b, "shallow"),
                              _app_seeds(b, "app_style_rule_columns", "caught"),
                              _app_seeds(b, "app_style_rule_columns", "flagged"), _app_seeds(b, "app_style", "flagged")])
         for st in V2_MODEL_STAGES:
@@ -638,7 +667,8 @@ def _table_v2_own(runs: Path, status: dict) -> list[str]:
             if not b:
                 rows.append([name, STAGE_NAMES_V2[st], _missing_v2(st, status), "", "", "", ""])
                 continue
-            rows.append([name, _label(st, fb), _f1(b, "kneeIn"), _f1(b, "shallow"),
+            nd = _nd_cols(runs, st, "squat")
+            rows.append([name, _label(st, fb), _f1_nd(b, "kneeIn", nd), _f1_nd(b, "shallow", nd),
                          _app_seeds(b, "app_style_rule_columns", "caught"),
                          _app_seeds(b, "app_style_rule_columns", "flagged"), _app_seeds(b, "app_style", "flagged")])
     return out + _table(header, rows)
@@ -646,7 +676,9 @@ def _table_v2_own(runs: Path, status: dict) -> list[str]:
 
 def _table_v2_ec3d(runs: Path, status: dict) -> list[str]:
     out = ["", "### 2-표 3. EC3D 피험자 4(test_ec3d) — 오류 종류 칸 F1", "",
-           "5방향 투영 전체. 종류 칸은 val F1, anyError는 소스 균형 Youden 임계값. " + note_std(_n_seeds(runs)), ""]
+           "5방향 투영 전체. 종류 칸은 val F1, anyError는 소스 균형 Youden 임계값. "
+           f"칸 F1 옆 [{NO_DISC}]은 그 칸의 val AUC가 0.55 미만(한 시드라도). 방법 이름 옆 [{NO_DISC}]은 anyError 칸. "
+           "해당하는 칸이 없으면 표시도 없다. 칸 F1은 양성이 있는데 하나도 지적하지 않은 시드를 0으로 센다. " + note_std(_n_seeds(runs)), ""]
     for ex in ("squat", "lunge", "plank"):
         cols = HEAD_LABELS[ex]
         rows = []
@@ -655,7 +687,8 @@ def _table_v2_ec3d(runs: Path, status: dict) -> list[str]:
             if not b:
                 rows.append([_label(st, False), _missing_v2(st, status), *[""] * len(cols)])
                 continue
-            rows.append([_label(st, fb, nd), *[_f1(b, c) for c in cols], _app_seeds(b, "app_style", "flagged")])
+            ndc = _nd_cols(runs, st, ex)
+            rows.append([_label(st, fb, nd), *[_f1_nd(b, c, ndc) for c in cols], _app_seeds(b, "app_style", "flagged")])
         out += [f"#### {EX_NAMES[ex]}", ""]
         out += _table(["방법", *[f"{c} F1" for c in cols], "오류 없는데 지적"], rows)
         out.append("")

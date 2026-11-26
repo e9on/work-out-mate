@@ -8,6 +8,7 @@ epoch 선택은 임계값과 무관한 val AUC라 다시 학습하지 않는다.
    raw_lr은 model.npz(없으면 기록된 C로 같은 데이터·가중치로 다시 맞춘다 — lbfgs는 결정적).
 2. val 확률 → 임계값 두 벌: thresholds_youden(anyError만 소스 균형 Youden, 종류 칸 F1 — 주 지표),
    thresholds_f1(모든 칸 F1 — 미리 정한 보조 지표, 기존 metrics.json과 같은 규칙).
+   학습 때 기록한 임계값은 train_info에서 빼서 train_time_thresholds로 옮긴다(판정 임계값 thresholds와 헷갈리지 않게).
 3. val 칸별 AUC가 0.55 미만(또는 계산 불가)이면 no_discrimination에 넣는다('판별력 없음').
 4. final_eval을 다시 돌려 같은 폴더에 metrics_youden.json(주)·metrics_f1.json(보조, 같은 확률로 다시 계산)을 쓴다.
    기존 metrics.json은 그대로 둔다. 단계마다 summary_youden.json·summary_f1.json.
@@ -81,7 +82,14 @@ def retune_one(stage: str, scfg: dict, ex_dir: Path, ex: str, data: dict, weight
     no_disc = [c for c, a in val_auc.items() if a is None or a < NO_DISCRIMINATION_AUC]
     orig_f1 = old["train_info"].get("thresholds_f1") or old.get("thresholds") or {}
     diff = max([abs(th_f[c] - orig_f1[c]) for c in names if c in orig_f1] or [0.0])
-    base = {k: v for k, v in old.items() if k not in TEST_KEYS and k != "val"}
+    base = {k: v for k, v in old.items() if k not in TEST_KEYS and k not in ("val", "train_info")}
+    # m1: 학습 때 기록한 임계값(train_info.thresholds·thresholds_f1)은 이 파일의 판정 임계값(thresholds)과 다를 수 있어
+    # 헷갈린다. train_info에서 빼서 이름을 밝힌 키로 옮긴다(판정에는 쓰지 않음, 기록용).
+    ti = dict(old.get("train_info") or {})
+    base["train_info"] = ti
+    base["train_time_thresholds"] = {k: ti.pop(k) for k in ("thresholds", "thresholds_f1") if k in ti}
+    base["train_time_thresholds_note"] = ("학습 때 metrics.json에 기록한 임계값(그 시점 코드의 규칙). 이 파일의 판정에는 "
+                                          "쓰지 않는다. 이 파일의 판정 임계값은 thresholds(= threshold_rule_applied 규칙).")
     common = {"thresholds_youden": th_y, "thresholds_f1": th_f, "val_auc_by_column": val_auc,
               "no_discrimination": no_disc, "no_discrimination_auc": NO_DISCRIMINATION_AUC,
               "retune": {"model_from": how, "device": device, "source_metrics": "metrics.json",

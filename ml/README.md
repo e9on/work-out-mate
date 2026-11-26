@@ -106,3 +106,34 @@ OneDrive가 자동 다운로드를 막는다(403). 브라우저로 직접 받아
 | mb_partial | 1035.6초 | 5.24GiB (5.54GiB) |
 | mb_full (배치 12, R21) | 1612.8초 | 4.91GiB (6.21GiB) |
 | mb_full_lunge_plank | 4007.0초 | 2.28GiB (5.77GiB) |
+
+## 2차 실험(v2) 실행 순서
+
+설계: `docs/specs/2026-11-25-finetune-v2-design.md`(3절·7절, anyError 판정 기준값 규칙은 7.4절 사전 등록) / 결과: `docs/finetune-experiment-results.md`의 '2차 실험 결과(자동 생성)'와 '2차 해석'.
+설정: `ml/configs/experiments_v2.yaml`. 결과는 `ml/runs/v2/`(1차 `ml/runs/{rules,small,mb_*}`와 섞지 않음).
+
+- 데이터 위치: `ml/data`·`ml/runs`·`ml/weights`는 `D:\work-out-mate-data\{ml-data,ml-runs,ml-weights}`로 옮겼고, 원래 경로는 그쪽을 가리키는 junction이다(명령·경로는 그대로 쓴다).
+
+| 순서 | 할 일 | 명령(저장소 루트, 4만 `ml` 폴더) | 확인 |
+|---|---|---|---|
+| 1 | 단계 학습·평가(rules·small·raw_lr·mb2_probe·mb2_full) | `python ml/scripts/run_all.py --config ml/configs/experiments_v2.yaml` (먼저 `--dry-run`, 빠른 확인은 `--smoke` → `ml/runs/v2_smoke`) | `ml/runs/v2/run_all_status.json`의 단계가 모두 `done` |
+| 2 | anyError 임계값 사후 재조정(소스 균형 Youden, 다시 학습하지 않음) | `python ml/scripts/retune_v2.py --device cuda` (기본 cpu) | 운동 폴더마다 `metrics_youden.json`(주)·`metrics_f1.json`(보조), 단계마다 `summary_youden.json`·`summary_f1.json` |
+| 3 | 1차 체크포인트를 2차 본인 녹화 test로 평가(1차 대비 비교) | `python ml/scripts/v1_anyerror.py --device cpu` | `ml/runs/v2/v1_anyerror/<단계>/seed<k>.json` |
+| 4 | 보고서 2차 절 다시 만들기 | `cd ml; python -m wom_ml.report; cd ..` | 보고서의 `<!-- report-v2:start ... -->`~`<!-- report-v2:end -->` 사이만 바뀜(1차 절·사람 글은 그대로) |
+
+- 2·3은 이미 결과 파일이 있으면 건너뛴다(retune은 `--force`로 다시). 기존 결과를 덮지 않으려면 `--runs`로 다른 폴더를 준다.
+- `retune_v2.py`가 쓰는 `metrics_youden.json`·`metrics_f1.json`에서 판정 임계값은 `thresholds`(= `threshold_rule_applied` 규칙)다. 학습 때 기록한 임계값은 `train_time_thresholds`로 따로 둔다(2026-11-26 이후 실행부터. 그 전에 만든 파일은 `train_info.thresholds`에 학습 때 값이 남아 있으니 판정 임계값으로 읽지 말 것).
+- test 분할은 학습·epoch·C·임계값 선택에 쓰지 않는다. 터미널에는 val만 찍고 test는 파일에만 쓴다.
+
+### 2차 실행 시간과 VRAM 최대치 (RTX 4060 Ti 8GB, 2026-11-26, `ml/runs/v2/run_all_status.json`)
+
+VRAM 상한은 6.41GiB(시작 때 남은 6.91GiB - 0.5GiB). 시간은 시드 합계(학습·평가). VRAM은 `torch.cuda.max_memory_allocated`(괄호는 reserved, 시드 중 최대).
+
+| 단계 | 시드 | 시간(시드 합계) | VRAM 최대 | 배치 |
+|---|---|---|---|---|
+| rules | — | 10.7초(node 규칙 판정) | — (GPU 안 씀) | — |
+| small (스쿼트·런지·플랭크) | 0·1·2 | 63.0초 | 0.38GiB (0.73GiB) | 64 |
+| raw_lr (원본 좌표 + 로지스틱 회귀, 결정적) | 0 | 7.1초 | 0.06GiB (0.73GiB) | — |
+| mb2_probe (고정 몸통 + 관절 MLP 머리, 특징 캐시) | 0·1·2 | 221.0초 | 3.85GiB (5.90GiB) | 64 |
+| mb2_full (전체 학습, ①에서 시작) | 0·1·2 | 9167.8초(약 2시간 33분) | 5.28GiB (6.14GiB) | 12. 시드 0은 런지에서 OOM이 나 12→8로 낮췄고 그 뒤 런지·플랭크를 8로 학습(스쿼트는 12) |
+| retune_v2.py (`--device cuda`) | 30개(단계·시드·운동) | 7분 15초(Task 4 기록) | 기록 없음 | — |
