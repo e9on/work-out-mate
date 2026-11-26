@@ -311,3 +311,50 @@ def test_bn_head_skips_single_sample_batch(tmp_path):
                                           "use_feature_cache": True, "feature_cache_dir": tmp_path / "c"},
                   0, tmp_path)
     assert info["epochs_run"] == 1
+
+
+# ---------------------------------------------------------------- 7.4절: anyError만 소스 균형 Youden J
+def test_anyError_임계값은_소스_균형_Youden이고_종류_칸은_F1():
+    # 소스 A: 양성 0.9·0.85·0.8, 음성 0.6 / 소스 B: 양성 0.4·0.4, 음성 0.1.
+    # 후보 0.25: A J=0, B J=1 → 평균 0.5 / 0.7: A J=1, B J=0 → 0.5 / 0.5: 둘 다 0.
+    # 동점 0.25·0.7 중 0.5에 가까운 0.7. 묶은 F1은 0.25(10/11)가 0.7(6/8)보다 높다.
+    p_any = np.array([0.9, 0.85, 0.8, 0.6, 0.4, 0.4, 0.1])
+    y_any = np.array([1, 1, 1, 0, 1, 1, 0])
+    src = ["A", "A", "A", "A", "B", "B", "B"]
+    names = ["k", "anyError"]
+    y, p = np.stack([y_any, y_any], axis=1), np.stack([p_any, p_any], axis=1)
+    meta = [{"source": s, "subject": "x"} for s in src]
+    th = tr.tune_thresholds(y, p, names, meta)
+    f1 = tr.tune_thresholds(y, p, names, meta, any_rule="f1")
+    assert th["anyError"] == pytest.approx(0.7) and f1["anyError"] == pytest.approx(0.25)
+    assert tr.balanced_youden(y_any, p_any, src, 0.7) == pytest.approx(0.5)
+    assert th["k"] == pytest.approx(0.25) == f1["k"]  # 종류 칸은 F1 그대로
+
+
+def test_youden은_전부_양성을_고르지_않는다():
+    # 양성 80%: F1은 전부 양성(임계값 최저값 아래)을 고르고, Youden은 판별 지점을 고른다
+    p = np.array([0.30, 0.32, 0.34, 0.36, 0.38, 0.40, 0.42, 0.44, 0.37, 0.41])
+    y = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0])
+    meta = [{"source": "s", "subject": "x"}] * 10
+    f1 = tr.tune_thresholds(y[:, None], p[:, None], ["anyError"], meta, any_rule="f1")["anyError"]
+    yd = tr.tune_thresholds(y[:, None], p[:, None], ["anyError"], meta)["anyError"]
+    assert f1 < 0.2  # 전부 양성
+    assert yd > 0.2
+    assert tr.balanced_youden(y, p, ["s"] * 10, f1) == pytest.approx(0.0)
+
+
+def test_youden_동점은_0점5에_가깝게_한쪽_소스만_있는_소스는_뺀다():
+    p = np.array([0.1, 0.2, 0.8, 0.9, 0.95])
+    y = np.array([0, 0, 1, 1, 1])
+    src = ["a", "a", "a", "a", "only_pos"]  # only_pos는 음성이 없어 J 평균에서 뺀다
+    th = tr.tune_thresholds(y[:, None], p[:, None], ["anyError"], [{"source": s} for s in src])["anyError"]
+    assert th == pytest.approx(0.5)  # 0.2와 0.8의 중점(완벽 분리 구간 중 0.5에 가장 가까운 후보)
+
+
+def test_fit은_F1_규칙_임계값도_기록(tmp_path):
+    X, y = _scripted_data()
+    data = {"train": _split(X, y), "val": _split(X, y, subject="p03")}
+    r = tr.train_model(ScriptedModel(), data, {**CFG, "select": "auc"}, 0, tmp_path)
+    info = r["train_info"]
+    assert set(info["thresholds_f1"]) == set(r["thresholds"])
+    assert info["threshold_rule"]["anyError"] == "youden_source_balanced"

@@ -715,13 +715,14 @@ def run_seed_v2(name: str, cfg: dict, seed: int, data: dict, runs: Path, weights
     return done
 
 
-def summarize_v2(name: str, cfg: dict, runs: Path) -> Path:
-    """시드 평균·편차(test 포함, 파일에만)."""
+def summarize_v2(name: str, cfg: dict, runs: Path, metrics_name: str = "metrics.json",
+                 out_name: str = "summary.json") -> Path:
+    """시드 평균·편차(test 포함, 파일에만). metrics_name·out_name으로 사후 재임계값 결과(metrics_youden.json)도 요약."""
     scfg = cfg["stages"][name]
     seeds = stage_seeds(cfg, scfg)
     s = {}
     for ex in scfg["exercises"]:
-        res = [_read(runs / name / f"seed{k}" / ex / "metrics.json") for k in seeds]
+        res = [_read(runs / name / f"seed{k}" / ex / metrics_name) for k in seeds]
         names = HEAD_LABELS[ex]
         e = {"seeds": seeds, "best_epoch": [r["train_info"].get("best_epoch") for r in res],
              "select_used": [r["train_info"].get("select_used") for r in res]}
@@ -739,7 +740,7 @@ def summarize_v2(name: str, cfg: dict, runs: Path) -> Path:
                         d[f"{key}.{m}"] = tr._mean_std([x[key][m] for x in b])
             e[split] = d
         s[ex] = e
-    p = runs / name / "summary.json"
+    p = runs / name / out_name
     _write(p, s)
     return p
 

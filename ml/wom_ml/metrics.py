@@ -42,6 +42,9 @@ def app_style(y_true: np.ndarray, y_pred: np.ndarray, names: list[str]) -> dict:
     모르는 칸(-1)의 지적은 잡은 것도 오지적도 아니다. 알려진 칸이 하나도 없는 반복(다른 운동)은 뺀다.
     1차(Task 3 이전)는 -1이 하나라도 있는 행을 통째로 뺐다. 1차 데이터는 행 일부만 -1인 경우가 없어 값이 같다.
     2차의 Mendeley·REHAB 행(종류 칸 -1, anyError만 앎)은 이 규칙으로 anyError 한 칸으로 계산된다.
+    2차(HEAD_LABELS 끝에 anyError가 있음)에서 names에 모든 칸을 주면 anyError도 '알려진 칸'이다. 그래서
+    '오류 없는 반복을 잘못 지적(모든 칸)'에는 anyError만 켠 경우도 오지적으로 들어가고, 오류 반복은 anyError만
+    지적해도 '잡음'이 된다. 종류 칸만의 값이 필요하면 그 칸만 잘라 넘긴다(train._scores의 app_style_rule_columns).
     """
     yt, yp = _check(y_true, y_pred, names)
     known = yt >= 0

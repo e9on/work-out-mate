@@ -196,16 +196,49 @@ def mean_auc(y: np.ndarray, prob: np.ndarray) -> float | None:
     return float(np.mean(vals)) if vals else None
 
 
-def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: list[dict]) -> dict[str, float]:
-    """칸마다 F1이 가장 높은 임계값(예측 = 확률 >= 임계값). val에서만 부른다.
+def balanced_youden(y, p, sources, th: float) -> float | None:
+    """소스 균형 Youden J(설계 7.4절): 양성·음성이 모두 있는 소스마다 TPR−FPR를 구해 평균. 그런 소스가 없으면 None."""
+    y, p, g = np.asarray(y).reshape(-1), np.asarray(p, dtype=np.float64).reshape(-1), np.asarray(sources)
+    vals = []
+    for s_ in sorted(set(g.tolist())):
+        m = (g == s_) & (y >= 0)
+        t, q = y[m] == 1, p[m] >= th
+        if t.any() and (~t).any():
+            vals.append(float((t & q).sum() / t.sum() - (~t & q).sum() / (~t).sum()))
+    return float(np.mean(vals)) if vals else None
 
+
+def _best_threshold(p: np.ndarray, score) -> float:
+    """후보(_threshold_candidates) 중 score(th)가 가장 큰 값. 동점이면 0.5에 가까운 값, 그래도 같으면 작은 값."""
+    best_key, best_th = None, THRESHOLD
+    for th in _threshold_candidates(p):
+        sc = score(th)
+        if sc is None:
+            continue
+        key = (sc, -abs(th - 0.5), -th)
+        if best_key is None or key > best_key:
+            best_key, best_th = key, float(th)
+    return best_th
+
+
+def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: list[dict],
+                    any_rule: str = "youden") -> dict[str, float]:
+    """칸마다 임계값(예측 = 확률 >= 임계값). val에서만 부른다.
+
+    - 종류 칸: val F1 최대(설계 3절 #3).
+    - anyError 칸(설계 7.4절, 사전 등록): any_rule="youden"(기본)이면 val의 **소스 균형 Youden J**
+      (balanced_youden: 소스마다 TPR−FPR 평균) 최대. '전부 양성'의 J는 0이라 붕괴점을 고르지 않는다.
+      양성·음성이 모두 있는 소스가 하나도 없으면 F1로 대신한다. any_rule="f1"이면 1차·Task 3과 같은 F1(보조 지표용).
     후보는 정렬한 고유 확률의 인접 중점, 그리고 최저값 아래(전부 양성)·최고값 위(전부 음성) 값.
     고유값 그대로를 쓰면 경계 샘플 확률에 딱 붙어 1e-6 수준 계산 차이(캐시 머리 vs 전체 모델)로 그 샘플이
-    뒤집힐 수 있어서 중점을 쓴다. F1 동점이면 0.5에 가까운 값(그래도 같으면 작은 값).
+    뒤집힐 수 있어서 중점을 쓴다. 동점이면 0.5에 가까운 값(그래도 같으면 작은 값).
     그 칸에 양성이나 음성이 없으면 0.5. meta에 평가 전용 샘플이 있으면 ValueError(test로 고르지 않게).
     """
+    if any_rule not in ("youden", "f1"):
+        raise ValueError(f"any_rule은 youden/f1: {any_rule}")
     assert_not_test(meta, "임계값 데이터")
     y, prob = np.asarray(y), np.asarray(prob, dtype=np.float64)
+    src = np.asarray([str(m.get("source")) for m in meta])
     out: dict[str, float] = {}
     for j, c in enumerate(names):
         ok = y[:, j] >= 0
@@ -213,15 +246,16 @@ def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: lis
         if not t.any() or t.all():
             out[c] = THRESHOLD
             continue
-        best_key, best_th = None, THRESHOLD
-        for th in _threshold_candidates(p):
+
+        def f1(th, t=t, p=p):
             pr = p >= th
             tp, fp, fn = int((t & pr).sum()), int((~t & pr).sum()), int((t & ~pr).sum())
-            f1 = 2 * tp / (2 * tp + fp + fn)
-            key = (f1, -abs(th - 0.5), -th)
-            if best_key is None or key > best_key:
-                best_key, best_th = key, float(th)
-        out[c] = best_th
+            return 2 * tp / (2 * tp + fp + fn)
+
+        if c == ANY_COL and any_rule == "youden" and balanced_youden(t.astype(int), p, src[ok], 0.5) is not None:
+            out[c] = _best_threshold(p, lambda th, t=t, p=p, g=src[ok]: balanced_youden(t.astype(int), p, g, th))
+        else:
+            out[c] = _best_threshold(p, f1)
     return out
 
 
@@ -386,8 +420,11 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=No
         best_epoch = epoch
     # 임계값: auc 선택이면 고른 가중치로 val 확률을 내 칸별 F1 최대값(val만). 그 밖은 0.5 고정(1차와 같음).
     thresholds = {c: THRESHOLD for c in names}
+    thresholds_f1 = dict(thresholds)
     if sel == "auc" and has_val:
-        thresholds = tune_thresholds(yva, predict(net, Xva, ex, device), names, mva)
+        pva = predict(net, Xva, ex, device)
+        thresholds = tune_thresholds(yva, pva, names, mva)
+        thresholds_f1 = tune_thresholds(yva, pva, names, mva, any_rule="f1")  # 7.4절 보조 지표
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), out_dir / "model.pt")
@@ -395,7 +432,9 @@ def fit(model, train, val, cfg: dict, seed: int, out_dir: Path, sample_weight=No
             "val_loss": best_loss if has_val else None, "n_train": int(len(Xtr)), "n_val": int(len(Xva)),
             "seconds": round(time.time() - t0, 1), "history": history,
             "select": sel, "select_used": select_used if has_val else None, "select_fallback": select_fallback,
-            "val_auc": best_auc if has_val else None, "thresholds": thresholds,
+            "val_auc": best_auc if has_val else None, "thresholds": thresholds, "thresholds_f1": thresholds_f1,
+            "threshold_rule": {c: ("youden_source_balanced" if c == ANY_COL and sel == "auc" and has_val else
+                                   ("f1" if sel == "auc" and has_val else "fixed_0.5")) for c in names},
             "feature_cache": bool(cfg["use_feature_cache"]), "feature_cache_seconds": cache_seconds,
             "head": getattr(model, "head", None), "sample_weight": sample_weight is not None}
 
@@ -414,7 +453,7 @@ def score_split(y: np.ndarray, prob: np.ndarray, meta: list[dict], ex: str, thre
 
     per_error·app_style(알려진 칸 기준)·app_style_rule_columns(스쿼트) + 2차 지표:
     auc(칸별, 양성·음성이 모두 있는 칸만 값), any_error(anyError 칸 AUC·F1·잡은 오류·오지적),
-    any_error_by_source(소스별 분해). yaw가 있으면(EC3D) by_yaw도.
+    any_error_by_source(소스별 분해), any_error_by_view(Mendeley view·REHAB orientation이 있으면 '소스/시점'별). yaw가 있으면(EC3D) by_yaw도.
     """
     names = HEAD_LABELS[ex]
     pred = _binarize(prob, thresholds, names)
@@ -425,6 +464,10 @@ def score_split(y: np.ndarray, prob: np.ndarray, meta: list[dict], ex: str, thre
         res["any_error"] = mt.any_error(y[:, j], prob[:, j], pred[:, j])
         res["any_error_by_source"] = mt.any_error_by(y[:, j], prob[:, j], pred[:, j],
                                                      [m.get("source") for m in meta])
+        views = [m.get("view") or m.get("orientation") for m in meta]  # Mendeley view, REHAB orientation
+        if any(v is not None for v in views):
+            res["any_error_by_view"] = mt.any_error_by(y[:, j], prob[:, j], pred[:, j],
+                                                       [f"{m.get('source')}/{v}" for m, v in zip(meta, views)])
     yaws = [m.get("yaw") for m in meta]
     if any(v is not None for v in yaws):
         res["by_yaw"] = {}
@@ -470,7 +513,7 @@ def train_model(model, data: dict, cfg: dict, seed: int, out_dir: Path, sample_w
     return res
 
 
-def final_eval(model, data: dict, cfg: dict, train_result: dict, out_dir: Path) -> Path:
+def final_eval(model, data: dict, cfg: dict, train_result: dict, out_dir: Path, name: str = "metrics.json") -> Path:
     """최종 평가(학습·선택이 모두 끝난 뒤 한 번만): test_ec3d·test_own 지표를 out_dir/metrics.json에 쓴다.
 
     test 지표는 반환하지 않고 파일 경로만 돌려준다(터미널에 test 숫자를 찍지 않게 — R15).
@@ -482,7 +525,7 @@ def final_eval(model, data: dict, cfg: dict, train_result: dict, out_dir: Path) 
     tests = ["test_ec3d", "test_own"] + sorted(k for k in data if k.startswith("test_")
                                                and k not in ("test_ec3d", "test_own"))
     res = {**train_result, **{k: evaluate(model, data.get(k), cfg, th) for k in tests}}
-    out = Path(out_dir) / "metrics.json"
+    out = Path(out_dir) / name
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
     return out

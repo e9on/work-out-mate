@@ -6,7 +6,8 @@ sklearn LogisticRegression(class_weight="balanced")을 **운동·칸마다 따�
 선택(val만, test는 보지 않는다)
 - C는 C_grid(기본 0.01/0.1/1) 중 val AUC 평균(양성·음성이 모두 있는 칸, train.mean_auc)이 가장 높은 값.
   운동마다 하나(그 운동의 모든 칸이 같은 C). 동점이면 작은 C(규제가 센 쪽).
-- 임계값은 고른 C의 val 확률로 칸마다 val F1 최대(train.tune_thresholds, 신경망 auc 선택과 같은 규칙).
+- 임계값은 고른 C의 val 확률로 train.tune_thresholds(신경망과 같은 규칙: 종류 칸 val F1 최대, anyError는 소스 균형
+  Youden J, 설계 7.4절). F1 규칙 값은 thresholds_f1(보조). 모델(표준화·계수)은 out_dir/model.npz.
 - val이 없거나 AUC를 낼 칸이 없으면 C_grid 가운데 값·임계값 0.5(select_fallback에 기록).
 - train에서 한 클래스뿐인 칸은 학습하지 않고 그 클래스의 상수 확률(constant_columns에 기록).
 sample_weight(설정 balance_sources)는 fit의 sample_weight로 넘긴다(class_weight와 곱해진다).
@@ -34,32 +35,45 @@ def flatten(X: np.ndarray) -> np.ndarray:
 
 
 def _fit_columns(Xs, y, sw, C, max_iter):
-    """칸마다 LogisticRegression. 반환 [(모델 또는 상수 확률)], 상수 칸 이름."""
+    """칸마다 LogisticRegression → (coef (k,D), intercept (k,), const (k,) — 상수 칸이면 그 확률, 학습한 칸은 NaN), n_iter."""
     from sklearn.exceptions import ConvergenceWarning
     from sklearn.linear_model import LogisticRegression
 
-    models, n_iter = [], []
-    for j in range(y.shape[1]):
+    k, D = y.shape[1], Xs.shape[1]
+    coef, icpt, const = np.zeros((k, D)), np.zeros(k), np.full(k, np.nan)
+    n_iter = []
+    for j in range(k):
         ok = y[:, j] >= 0
         t = y[ok, j]
         if len(t) == 0 or t.min() == t.max():
-            models.append(float(t[0]) if len(t) else 0.5)
+            const[j] = float(t[0]) if len(t) else 0.5
             continue
         m = LogisticRegression(C=C, class_weight="balanced", max_iter=max_iter)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", ConvergenceWarning)
             m.fit(Xs[ok], t, sample_weight=None if sw is None else sw[ok])
-        models.append(m)
+        coef[j], icpt[j] = m.coef_[0], m.intercept_[0]
         n_iter.append(int(np.max(m.n_iter_)))
-    return models, n_iter
+    return {"coef": coef, "intercept": icpt, "const": const}, n_iter
 
 
 def predict_proba(model: dict, X: np.ndarray) -> np.ndarray:
-    Xs = model["scaler"].transform(flatten(X))
-    cols = []
-    for m in model["columns"]:
-        cols.append(np.full(len(Xs), m) if isinstance(m, float) else m.predict_proba(Xs)[:, 1])
-    return np.stack(cols, axis=1) if cols else np.zeros((len(Xs), 0))
+    """model = {mean, scale, coef, intercept, const}(모두 배열). 확률 = sigmoid(표준화 X · coef + intercept), 상수 칸은 const."""
+    Xs = (flatten(X) - model["mean"]) / model["scale"]
+    z = Xs @ model["coef"].T + model["intercept"]
+    prob = 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
+    const = model["const"]
+    return np.where(np.isnan(const)[None, :], prob, np.nan_to_num(const)[None, :])
+
+
+def save_model(model: dict, path: Path) -> None:
+    """사후 재임계값(scripts/retune_v2.py)용: 표준화 평균·배율과 칸별 계수를 npz로(설계 7.4절 적용)."""
+    np.savez(path, **{k: np.asarray(v) for k, v in model.items()})
+
+
+def load_model(path: Path) -> dict:
+    with np.load(path) as z:
+        return {k: z[k] for k in ("mean", "scale", "coef", "intercept", "const")}
 
 
 def _bce(y: np.ndarray, prob: np.ndarray) -> float:
@@ -105,14 +119,15 @@ def train_model(data: dict, cfg: dict, seed: int, out_dir: Path, sample_weight=N
         sw = sw_all[rows]
     t0 = time.time()
     scaler = StandardScaler().fit(flatten(Xtr))
+    norm = {"mean": scaler.mean_, "scale": scaler.scale_}
     Xs = scaler.transform(flatten(Xtr))
     has_val = len(Xva) > 0
     by_c, fits = {}, {}
     for C in grid:
         cols, n_iter = _fit_columns(Xs, ytr, sw, C, max_iter)
-        fits[C] = (cols, n_iter)
+        fits[C] = ({**norm, **cols}, n_iter)
         if has_val:
-            by_c[C] = tr.mean_auc(yva, predict_proba({"scaler": scaler, "columns": cols}, Xva))
+            by_c[C] = tr.mean_auc(yva, predict_proba(fits[C][0], Xva))
     usable = {C: v for C, v in by_c.items() if v is not None}
     fallback = None
     if usable:
@@ -120,14 +135,19 @@ def train_model(data: dict, cfg: dict, seed: int, out_dir: Path, sample_weight=N
     else:
         C = grid[len(grid) // 2]
         fallback = "no_val" if not has_val else "no_auc_columns"
-    cols, n_iter = fits[C]
-    model = {"scaler": scaler, "columns": cols}
+    model, n_iter = fits[C]
     thresholds = {c: tr.THRESHOLD for c in names}
+    thresholds_f1 = dict(thresholds)
     if usable:
-        thresholds = tr.tune_thresholds(yva, predict_proba(model, Xva), names, mva)
+        pva = predict_proba(model, Xva)
+        thresholds = tr.tune_thresholds(yva, pva, names, mva)  # anyError는 소스 균형 Youden(7.4절)
+        thresholds_f1 = tr.tune_thresholds(yva, pva, names, mva, any_rule="f1")
     info = {"C": C, "val_auc_by_C": {str(c): by_c.get(c) for c in grid}, "val_auc": usable.get(C),
             "select": "auc", "select_used": "auc" if usable else None, "select_fallback": fallback,
-            "constant_columns": [c for c, m in zip(names, cols) if isinstance(m, float)],
+            "constant_columns": [c for c, v in zip(names, model["const"]) if not np.isnan(v)],
+            "thresholds_f1": thresholds_f1,
+            "threshold_rule": {c: ("youden_source_balanced" if c == "anyError" else "f1") if usable else "fixed_0.5"
+                               for c in names},
             "max_n_iter": max(n_iter) if n_iter else 0, "max_iter": max_iter,
             "n_train": int(len(Xtr)), "n_val": int(len(Xva)), "seconds": round(time.time() - t0, 1),
             "best_epoch": None, "epochs_run": None, "stopped_by": "lbfgs", "thresholds": thresholds,
@@ -136,18 +156,19 @@ def train_model(data: dict, cfg: dict, seed: int, out_dir: Path, sample_weight=N
            "val": evaluate(model, val, ex, thresholds) if has_val else None, "_model": model}
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    save_model(model, out_dir / "model.npz")
     (out_dir / "val_metrics.json").write_text(
         json.dumps({k: v for k, v in res.items() if k != "_model"}, ensure_ascii=False, indent=2), encoding="utf8")
     return res
 
 
-def final_eval(data: dict, train_result: dict, out_dir: Path) -> Path:
+def final_eval(data: dict, train_result: dict, out_dir: Path, name: str = "metrics.json") -> Path:
     """학습·선택이 끝난 뒤 test_* 지표를 out_dir/metrics.json에만 쓴다(반환은 경로뿐, R15)."""
     model, ex, th = train_result["_model"], train_result["exercise"], train_result["thresholds"]
     base = {k: v for k, v in train_result.items() if k != "_model"}
     tests = sorted(k for k in data if k.startswith("test_"))
     res = {**base, **{k: evaluate(model, data[k], ex, th) for k in tests}}
-    out = Path(out_dir) / "metrics.json"
+    out = Path(out_dir) / name
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
     return out

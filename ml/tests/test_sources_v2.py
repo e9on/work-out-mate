@@ -256,3 +256,15 @@ def test_추출_box_from_keypoints는_여유를_두고_화면_안으로_자르�
     assert ex.box_from_keypoints(kp, np.full(26, 0.9) * (np.arange(26) < 5), 1000, 1000) is None
     clip = ex.box_from_keypoints(kp, np.full(26, 0.9) * (np.arange(26) < 10), 195, 300)
     assert clip[0, 2] == 194 and clip[0, 3] == 299
+
+
+def test_rehab_바닥_프레임은_엉덩이가_가장_낮은_곳이고_NaN을_견딘다():
+    import warnings
+    seg = np.zeros((5, 26, 2))
+    seg[:, 16, 1] = [1, 2, 9, 3, 1]
+    seg[:, 21, 1] = [1, 2, np.nan, 3, 1]  # 한쪽만 있으면 그쪽 값
+    seg[4, [16, 21], 1] = np.nan          # 전부 NaN인 프레임은 뺀다
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert reh._bottom_offset(seg) == 2
+        assert reh._bottom_offset(np.full((7, 26, 2), np.nan)) == 3

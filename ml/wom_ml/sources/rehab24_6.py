@@ -43,6 +43,20 @@ def to_h36m(joints26: np.ndarray) -> np.ndarray:
     return np.concatenate([np.where(ok[..., None], sel, 0.0), ok[..., None].astype(np.float64)], axis=-1)
 
 
+def _bottom_offset(seg: np.ndarray) -> int:
+    """구간 (F,26,2) 안의 바닥 프레임 번호: 양 엉덩이 y 평균이 가장 큰(화면 아래) 프레임. 규칙 기준선(rules_v2)이 쓴다.
+
+    엉덩이 좌표가 NaN인 프레임은 빼고, 한쪽만 있으면 그쪽 값. 모든 프레임이 NaN이면 구간 가운데(경고 없이).
+    """
+    y = np.asarray(seg, dtype=np.float64)[:, [_SRC["l_hip"], _SRC["r_hip"]], 1]
+    ok = np.isfinite(y)
+    cnt = ok.sum(axis=1)
+    if not cnt.any():
+        return (len(seg) - 1) // 2
+    mean = np.where(cnt > 0, np.where(ok, y, 0.0).sum(axis=1) / np.maximum(cnt, 1), -np.inf)
+    return int(np.argmax(mean))
+
+
 def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
     """(Rep 목록, 건너뛴 (반복, 카메라) 목록[{video_id, rep, cam, reason}]). 모캡 오류·다른 운동은 건너뜀에 넣지 않는다."""
     raw_dir = Path(raw_dir)
@@ -80,9 +94,7 @@ def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
                     continue
                 e = min(b, len(arr) - 1)
                 ori = r["cam17_orientation"]
-                # 바닥 = 양 엉덩이 y 평균이 가장 큰(화면 아래) 프레임. 규칙 기준선(rules_v2)이 쓴다.
-                hip_y = np.nanmean(arr[a:e + 1][:, [_SRC["l_hip"], _SRC["r_hip"]], 1], axis=1)                     if np.isfinite(arr[a:e + 1][:, [_SRC["l_hip"], _SRC["r_hip"]], 1]).any() else None
-                bottom = a + (int(np.nanargmax(hip_y)) if hip_y is not None else (e - a) // 2)
+                bottom = a + _bottom_offset(arr[a:e + 1])
                 out.append(Rep(
                     source="rehab", exercise=EXERCISES[ex], subject=f"r{int(r['person_id'])}",
                     seq=to_h36m(arr[a:e + 1]),

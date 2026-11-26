@@ -164,3 +164,86 @@ def test_main_기본은_v2_절만_고친다(runs, tmp_path):
     text = doc.read_text(encoding="utf8")
     assert "1차 표 그대로" in text and "사람이 쓴 1차 해석" in text and rp.START_V2 in text
     assert text.index(rp.END) < text.index(rp.START_V2)
+
+
+# ---------------------------------------------------------------- 수정 1회차: Youden 주 지표, 1차 anyError, 4분할 붕괴, 시점별
+def _youden_files(v2, stage, seeds, ae_main, ae_aux, nd=()):
+    for s in seeds:
+        for ex in ("squat", "lunge", "plank"):
+            base = json.loads((v2 / stage / f"seed{s}" / "metrics.json").read_text(encoding="utf8"))["exercises"][ex]
+            for name, ae in (("metrics_youden.json", ae_main), ("metrics_f1.json", ae_aux)):
+                blk = json.loads(json.dumps(base))
+                for t in TESTS:
+                    if blk.get(t):
+                        blk[t]["any_error"] = ae
+                        if t == "test_rehab":
+                            blk[t]["any_error_by_view"] = {"rehab/front": ae, "rehab/profile": ae}
+                blk["no_discrimination"] = list(nd)
+                _w(v2 / stage / f"seed{s}" / ex / name, blk)
+
+
+def test_v2_주_지표는_Youden_파일이고_F1은_보조_표(runs):
+    v2, v1 = runs
+    _youden_files(v2, "small", (0, 1, 2), _ae(0.91, 0.66, 1, 4, 0, 6), _ae(0.92, 0.77, 4, 4, 6, 6))
+    md = rp.render_report_v2(v2, v1)
+    main, aux = md.split("2-표 1-2")[0], md.split("2-표 1-2")[1].split("2-표 1-1")[0]
+    assert "0.91±0.00" in main and "0.66±0.00" in main  # 주 지표 = metrics_youden.json
+    assert "0.77±0.00" in aux  # 보조 = metrics_f1.json
+    # 재조정 결과가 없는 단계는 표시
+    assert "Youden 재조정 전" in md  # raw_lr·mb2_probe는 youden 파일 없음
+    assert f"{rp.STAGE_NAMES_V2['small']} [F1" not in md
+    # 시점별 표(M4)
+    assert "2-표 1-3" in md and "rehab/front" in md
+
+
+def test_v2_판별력_없음_표시(runs):
+    v2, v1 = runs
+    _youden_files(v2, "small", (0, 1, 2), _ae(0.51, 0.5, 2, 4, 3, 6), _ae(0.51, 0.5, 2, 4, 3, 6), nd=("anyError",))
+    md = rp.render_report_v2(v2, v1)
+    assert f"{rp.STAGE_NAMES_V2['small']} [{rp.NO_DISC}]" in md
+
+
+def _v1_ae(v2, stage, seeds, own_app, own2_app):
+    for s in seeds:
+        blocks = {}
+        for t, app in (("test_own", own_app), ("test_own2", own2_app)):
+            blocks[t] = {"n": 10, "per_error": _pe(["kneeIn", "shallow", "feetWide", "trunkLean"], 0.3),
+                         "app_style": app, "app_style_rule_columns": app,
+                         "any_error": _ae(0.6, 0.3, app["errors_caught"], app["errors_total"],
+                                          app["clean_flagged"], app["clean_total"])}
+        _w(v2 / "v1_anyerror" / stage / f"seed{s}.json", {"stage": stage, "seed": s, "exercises": {"squat": blocks}})
+
+
+def test_v2_1차_anyError_행이_표_1·2·5에(runs):
+    v2, v1 = runs
+    _v1_ae(v2, "mb_full", (0, 1, 2), _app(1, 16, 4, 28), _app(0, 10, 0, 10))
+    md = rp.render_report_v2(v2, v1)
+    name = rp.V1_NAMES["mb_full"]
+    t1 = md.split("2-표 1-2")[0]
+    assert f"{name} (임계값 0.5, 종류 칸 OR)" in t1
+    t2 = md.split("2-표 2.")[1].split("2-표 3.")[0]
+    assert f"{name} (임계값 0.5)" in t2
+    t51 = md.split("2-표 5-1")[1].split("2-표 5-2")[0]
+    row = next(l for l in t51.splitlines() if l.startswith(f"| 1차 | {name}"))
+    # test_own 정상(1/16, 4/28), test_own2 아무것도 지적 안 함, Mendeley·REHAB은 1차 평가 없음(—)
+    assert "정상 3/3" in row and "아무것도 지적 안 함" in row and row.rstrip(" |").endswith("—")
+
+
+def test_v2_표5_1은_4개_분할을_시드별로(runs):
+    v2, v1 = runs
+    # small: Mendeley에서 anyError '전부 지적'
+    _youden_files(v2, "small", (0, 1, 2), _ae(0.6, 0.6, 4, 4, 6, 6), _ae(0.6, 0.6, 4, 4, 6, 6))
+    md = rp.render_report_v2(v2, v1)
+    t51 = md.split("2-표 5-1")[1].split("2-표 5-2")[0]
+    header = next(l for l in t51.splitlines() if l.startswith("| 차수"))
+    for t in ("test_own", "test_own2", "test_mendeley", "test_rehab"):
+        assert t in header
+    row = next(l for l in t51.splitlines() if l.startswith(f"| 2차 | {rp.STAGE_NAMES_V2['small']}"))
+    assert row.count("1번째 시드 전부 지적") == 4
+    rules = next(l for l in t51.splitlines() if l.startswith(f"| 2차 | {rp.STAGE_NAMES_V2['rules']}"))
+    assert rules.count("정상") == 4
+
+
+def test_note_std는_실제_시드_수():
+    assert "시드 3개" in rp.note_std(3) and "시드 2개" in rp.note_std(2)
+    assert "±" not in rp.note_std(1).split("없다")[0].replace("±(표준편차)", "")

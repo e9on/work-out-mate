@@ -490,3 +490,96 @@ def test_규칙_실행기가_REHAB_발_점_없는_입력을_판정한다(tmp_pat
     subprocess.run(["node", str(bundle), str(inp), str(out)], check=True, capture_output=True)
     r = json.loads(out.read_text())["sets"][0]["reps"][0]
     assert r["skipped"] is None and r["shallow"] == 0 and r["kneeIn"] == 0
+
+
+def test_raw_lr_모델은_npz로_저장되고_읽어도_같은_확률(tmp_path):
+    from sklearn.linear_model import LogisticRegression
+    data = _data()
+    r = raw_lr.train_model({"train": data["train"], "val": data["val"]}, {"exercise": "squat", "C_grid": [0.1]}, 0,
+                           tmp_path / "s")
+    m = raw_lr.load_model(tmp_path / "s" / "model.npz")
+    X = data["test_mendeley"][0]
+    assert np.allclose(raw_lr.predict_proba(m, X), raw_lr.predict_proba(r["_model"], X))
+    # sklearn predict_proba와 같은 값(배열 표현이 맞는지)
+    Xtr, ytr, _ = tr.select(data["train"], "squat")
+    Xs = (raw_lr.flatten(Xtr) - m["mean"]) / m["scale"]
+    j = HEAD_LABELS["squat"].index("anyError")
+    ok = ytr[:, j] >= 0
+    sk = LogisticRegression(C=0.1, class_weight="balanced", max_iter=2000).fit(Xs[ok], ytr[ok, j])
+    Xt = (raw_lr.flatten(X) - m["mean"]) / m["scale"]
+    assert np.allclose(sk.predict_proba(Xt)[:, 1], raw_lr.predict_proba(m, X)[:, j], atol=1e-4)
+    assert r["train_info"]["threshold_rule"]["anyError"] == "youden_source_balanced"
+
+
+# ---------------------------------------------------------------- 사후 재임계값(retune_v2, 설계 7.4절)
+def test_retune은_Youden_주_지표와_F1_보조를_같은_폴더에_쓴다(tmp_path, fake, capsys, monkeypatch):
+    import retune_v2 as rt
+    data, calls = fake
+    cfg = _cfg(tmp_path)
+    code, _ = _run(tmp_path, cfg, ["small", "raw_lr"], capsys, extra=["--seeds", "0"])
+    assert code == 0
+    runs = tmp_path / "runs"
+    os_npz = runs / "raw_lr" / "seed0" / "lunge" / "model.npz"
+    os_npz.unlink()  # npz 없는 예전 결과 → 기록된 C로 다시 맞춘다
+    # retune이 쓰는 모델 만들기: small은 학습 때와 같은 가짜 구성으로
+    monkeypatch.setattr(rt.ra, "make_model_v2", lambda scfg, heads, w: TinySmall(heads))
+    assert rt.main(["--config", str(cfg), "--runs", str(runs), "--stages", "small", "raw_lr"]) == 0
+    out = capsys.readouterr().out
+    for t in TESTS:
+        assert t not in out  # 터미널엔 val만
+    for st in ("small", "raw_lr"):
+        for ex in ("squat", "lunge", "plank"):
+            d = runs / st / "seed0" / ex
+            old = json.loads((d / "metrics.json").read_text(encoding="utf8"))
+            y = json.loads((d / "metrics_youden.json").read_text(encoding="utf8"))
+            f = json.loads((d / "metrics_f1.json").read_text(encoding="utf8"))
+            assert y["thresholds"] == y["thresholds_youden"] and f["thresholds"] == y["thresholds_f1"]
+            # 학습 때 기록과 같다(같은 val 확률 → 같은 임계값)
+            assert y["thresholds_youden"] == pytest.approx(old["thresholds"])
+            assert y["thresholds_f1"] == pytest.approx(old["train_info"]["thresholds_f1"])
+            assert y["retune"]["f1_threshold_max_diff_vs_original"] < 1e-9
+            for t in TESTS:
+                assert t in y and t in f
+            assert set(y["val_auc_by_column"]) == set(HEAD_LABELS[ex])
+            assert all((a is None or a < 0.55) == (c in y["no_discrimination"])
+                       for c, a in y["val_auc_by_column"].items())
+    assert json.loads((runs / "raw_lr" / "seed0" / "lunge" / "metrics_youden.json").read_text(
+        encoding="utf8"))["retune"]["model_from"].startswith("다시 맞춤")
+    assert (runs / "small" / "summary_youden.json").exists() and (runs / "raw_lr" / "summary_f1.json").exists()
+    # 다시 돌리면 건너뜀
+    rt.main(["--config", str(cfg), "--runs", str(runs), "--stages", "small"])
+    assert "건너뜀" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- 1차 체크포인트 anyError 평가(v1_anyerror)
+def test_v1_anyerror는_칸_4개_체크포인트를_읽고_anyError는_종류_칸_OR(tmp_path, monkeypatch):
+    import v1_anyerror as va
+    from wom_ml.models.small import SmallGRU
+    cfg = yaml.safe_load((paths.ML_ROOT / "configs" / "experiments.yaml").read_text(encoding="utf8"))
+    cfg["stages"]["small"]["hidden"] = 8
+    cfg["weights"] = str(tmp_path / "none.bin")
+    cp = tmp_path / "exp.yaml"
+    cp.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf8")
+    runs_v1 = tmp_path / "v1"
+    torch.manual_seed(0)
+    m = SmallGRU(va.V1_HEADS, hidden=8)
+    (runs_v1 / "small" / "seed0" / "squat").mkdir(parents=True)
+    torch.save(m.state_dict(), runs_v1 / "small" / "seed0" / "squat" / "model.pt")
+    (runs_v1 / "small" / "seed0" / "done.json").write_text("{}", encoding="utf8")
+    data = _data()
+    monkeypatch.setattr(va, "load_test_arrays", lambda: {k: data[k] for k in ("test_own", "test_own2")})
+    out = tmp_path / "out"
+    assert va.main(["--config", str(cp), "--runs-v1", str(runs_v1), "--out", str(out)]) == 0
+    r = json.loads((out / "small" / "seed0.json").read_text(encoding="utf8"))["exercises"]["squat"]
+    X, y, _ = tr.select(data["test_own"], "squat")
+    prob = tr.predict(m.eval(), X, "squat", torch.device("cpu"))
+    assert prob.shape[1] == 4
+    pred_any = (prob >= 0.5).any(axis=1).astype(int)
+    a = r["test_own"]["any_error"]
+    assert a["tp"] == int(((y[:, 4] == 1) & (pred_any == 1)).sum())
+    assert a["fp"] == int(((y[:, 4] == 0) & (pred_any == 1)).sum())
+    assert set(r["test_own"]["per_error"]) == set(va.V1_SQUAT) and "test_own2" in r
+    # 칸 수가 다른 체크포인트(지금 HEAD_LABELS 5칸)는 strict 로딩에서 예외
+    torch.save(SmallGRU(HEADS, hidden=8).state_dict(), runs_v1 / "small" / "seed0" / "squat" / "model.pt")
+    with pytest.raises(RuntimeError):
+        va.main(["--config", str(cp), "--runs-v1", str(runs_v1), "--out", str(out)])
