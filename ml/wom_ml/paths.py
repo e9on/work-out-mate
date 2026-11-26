@@ -28,3 +28,4 @@ FMS_RAW = DATA_RAW / "fms_kinect"
 ATTENTIVESKEL_ROOT = DATA_RAW / "kaggle" / "bangaji__attentiveskel3d-weighttraining-dataset-per-frame"
 CACHE_MS = DATA_INTERIM / "cache_ms"
 RUNS_MS = RUNS / "ms"
+SPLIT_MS_JSON = ML_ROOT / "configs" / "split_ms.json"  # 고정 분할(git 추적). `data_ms --summary --freeze`로만 쓴다

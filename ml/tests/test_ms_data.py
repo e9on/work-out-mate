@@ -47,6 +47,12 @@ def _world():
     return out
 
 
+@pytest.fixture(autouse=True)
+def _no_real_split_file(tmp_path, monkeypatch):
+    """실제 고정 파일(configs/split_ms.json)과 무관하게 돈다."""
+    monkeypatch.setattr(data_ms.paths, "SPLIT_MS_JSON", tmp_path / "none" / "split_ms.json")
+
+
 def _build(**kw):
     return data_ms.build_data_ms(reps=_world(), **kw)
 
@@ -168,10 +174,64 @@ def test_n_samples_matches_build_arrays():
         assert data_ms.n_samples(reps + tiny, train) == len(X)
 
 
-def test_does_not_write_split_json_by_default(tmp_path, monkeypatch):
-    monkeypatch.setattr(data_ms.paths, "DATA_INTERIM", tmp_path)
-    _build()
-    assert not list(tmp_path.glob("**/split_ms.json"))
+def _freeze_file(tmp_path, reps=None):
+    reps = _world() if reps is None else reps
+    f = tmp_path / "fixed.json"
+    data_ms.split_ms(reps, save_to=f)
+    return f
+
+
+def test_warns_and_does_not_write_without_fixed_file(tmp_path):
+    with pytest.warns(UserWarning, match="고정 분할 파일이 없어"):
+        _build()
+    assert not data_ms.paths.SPLIT_MS_JSON.exists()
+
+
+def test_data_seed_does_not_change_split():
+    a, b = _build(data_seed=0, include_final=True), _build(data_seed=7, include_final=True)
+    for k in ("train", "val", "test", "final"):
+        assert _subjects(a[k][2]) == _subjects(b[k][2]), k
+    assert not np.array_equal(a["train"][0], b["train"][0])        # 증강만 달라진다
+
+
+def test_uses_fixed_file_assignment(tmp_path):
+    import warnings
+    f = _freeze_file(tmp_path)
+    js = json.loads(f.read_text(encoding="utf8"))
+    fin = js["assign"]["zenodo"]["final"]
+    js["assign"]["zenodo"]["train"] = js["assign"]["zenodo"].get("train", []) + fin   # 손으로 바꿔 final을 없앤다
+    js["assign"]["zenodo"].pop("final")
+    f.write_text(json.dumps(js), encoding="utf8")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                              # 파일이 있으면 경고도 없다
+        d = _build(include_final=True, split_file=f)
+    assert not _subjects(d["final"][2], "zenodo")
+    assert {("zenodo", s) for s in fin} <= _subjects(d["train"][2], "zenodo")
+
+
+def test_new_person_raises(tmp_path):
+    f = _freeze_file(tmp_path)
+    reps = _world() + [_rep("zenodo", "squat", "p99", make_labels("squat"))]
+    with pytest.raises(ValueError, match="p99"):
+        data_ms.build_data_ms(reps=reps, split_file=f)
+
+
+def test_missing_person_raises(tmp_path):
+    f = _freeze_file(tmp_path)
+    reps = [r for r in _world() if not (r.source == "zenodo" and r.subject == "p01")]
+    with pytest.raises(ValueError, match="p01"):
+        data_ms.build_data_ms(reps=reps, split_file=f)
+
+
+def test_freeze_refuses_overwrite(tmp_path):
+    js = {"assign": {"a": {"train": ["x"]}}}
+    t = tmp_path / "c" / "split_ms.json"
+    assert data_ms.freeze_split(js, t) is True
+    assert data_ms.freeze_split(js, t) is False                     # 같으면 그대로
+    with pytest.raises(ValueError, match="--force"):
+        data_ms.freeze_split({"assign": {"a": {"val": ["x"]}}}, t)
+    assert json.loads(t.read_text(encoding="utf8")) == js
+    assert data_ms.freeze_split({"assign": {"a": {"val": ["x"]}}}, t, force=True) is True
 
 
 # ---------------------------------------------------------------- load_all_ms 캐시
@@ -278,6 +338,10 @@ def test_summary_and_cli(tmp_path, monkeypatch):
     monkeypatch.setattr(data_ms, "load_all_ms", lambda *a, **k: (reps, excluded))
     out, sp = tmp_path / "runs" / "ds.json", tmp_path / "sp" / "split_ms.json"
     data_ms.main(["--summary", "--out", str(out), "--split-out", str(sp)])
+    assert not data_ms.paths.SPLIT_MS_JSON.exists()                 # --freeze 없이는 고정 파일을 쓰지 않는다
+    data_ms.main(["--summary", "--out", str(out), "--freeze"])
+    assert data_ms.paths.SPLIT_MS_JSON.exists()
+    data_ms.main(["--summary", "--out", str(out), "--freeze"])      # 같은 내용이면 다시 해도 된다
     js = json.loads(out.read_text(encoding="utf8"))
     assert sp.exists() and json.loads(sp.read_text(encoding="utf8"))["seed"] == 0
     assert set(js["splits"]) == set(data_ms.SPLITS_MS)

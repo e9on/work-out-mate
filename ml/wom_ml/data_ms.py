@@ -21,6 +21,8 @@ import hashlib
 import json
 import os
 import pickle
+import tempfile
+import warnings
 from pathlib import Path
 from typing import Callable
 
@@ -29,11 +31,12 @@ import numpy as np
 from wom_ml import paths
 from wom_ml.dataset import DEFAULT_YAWS, build_arrays
 from wom_ml.sources import ALL_HEAD_LABELS, Rep
-from wom_ml.split_ms import SPLITS_MS, is_scorable, is_train_only, split_ms
+from wom_ml.split_ms import SPLITS_MS, check_split_ms, is_scorable, is_train_only, split_ms
 
 CACHE_VERSION = 1  # 캐시 형식을 바꾸면 올린다
 # build_arrays가 meta에 직접 넣는 키 + 여기서 넣는 키. Rep.meta가 같은 키를 쓰면 덮어써 정체가 바뀌므로 거부한다.
 RESERVED_META = frozenset({"source", "exercise", "subject", "yaw", "flip", "aug_id", "scorable"})
+SPLIT_SEED = 0  # 분할 시드는 상수. data_seed(증강 시드)와 분리해 시드마다 final이 달라지지 않게 한다
 KNOWN_SOURCES = ("ec3d", "zenodo", "own", "own2", "mendeley", "mydeadlift", "mohamad", "physiovision",
                  "fms", "rehab", "attentiveskel")
 LOADER_CODE_DIRS = (Path(__file__).parent / "sources",)
@@ -210,10 +213,38 @@ def _arrays(reps: list[Rep], train: bool, seed: int):
     return build_arrays(reps, train=train, seed=seed, heads=ALL_HEAD_LABELS)
 
 
+def split_fixed(reps: list[Rep], assign: dict[str, dict[str, list[str]]]) -> dict[str, list[Rep]]:
+    """고정 분할 파일의 사람 배정(assign: 소스 → 분할 → [subject])을 그대로 적용한다. 조건 탐색은 다시 하지 않는다.
+
+    지금 데이터의 (source, subject) 집합이 배정과 다르면 ValueError(새 사람·사라진 사람 목록 포함).
+    """
+    where: dict[tuple[str, str], str] = {}
+    for src, parts in assign.items():
+        for k, names in parts.items():
+            if k not in SPLITS_MS:
+                raise ValueError(f"고정 분할 파일에 알 수 없는 분할 이름: {k}")
+            for n in names:
+                where[(src, n)] = k
+    have = {(r.source, r.subject) for r in reps}
+    new, gone = sorted(have - where.keys()), sorted(where.keys() - have)
+    if new or gone:
+        raise ValueError(f"데이터가 고정 분할과 다름. 고정 파일에 없는 새 사람 {len(new)}명: {new[:20]}, "
+                         f"데이터에 없는 고정 파일의 사람 {len(gone)}명: {gone[:20]}")
+    out: dict[str, list[Rep]] = {k: [] for k in SPLITS_MS}
+    for r in reps:
+        out[where[(r.source, r.subject)]].append(r)
+    check_split_ms(out)
+    return out
+
+
 def build_data_ms(data_seed: int = 0, sources_out: set[str] | frozenset[str] = frozenset(), refit: bool = False,
                   include_final: bool = False, reps: list[Rep] | None = None,
-                  split_save_to: Path | None = None) -> dict[str, tuple[np.ndarray, dict[str, np.ndarray], list[dict]]]:
-    """분할(split_ms, 시드 data_seed) → {분할: (X, Y, meta)}. Y는 ALL_HEAD_LABELS 19개 운동 전부.
+                  split_file: Path | None = None) -> dict[str, tuple[np.ndarray, dict[str, np.ndarray], list[dict]]]:
+    """분할 → {분할: (X, Y, meta)}. Y는 ALL_HEAD_LABELS 19개 운동 전부.
+
+    분할: split_file(기본 paths.SPLIT_MS_JSON, 고정 파일)이 있으면 그 사람 배정을 그대로 쓰고 데이터와 어긋나면
+    ValueError. 없으면 split_ms(시드 SPLIT_SEED=0)로 계산하고 warnings.warn을 낸다. 분할 JSON은 여기서 쓰지 않는다.
+    **data_seed는 build_arrays의 증강 시드로만 쓰이고 분할에는 영향이 없다**(final이 시드마다 달라지지 않는다).
 
     기본 키: train(증강), val, test. include_final=True면 final, test_own, test_own2도(Task 21 전에는 쓰지 않는다).
     - sources_out: 그 소스의 train·val·test 사람은 학습에서 빠져 `loso_test` 키로 간다(증강 없음). 그 소스의 final은
@@ -221,8 +252,7 @@ def build_data_ms(data_seed: int = 0, sources_out: set[str] | frozenset[str] = f
     - refit=True: train에 val·test를 합친다(최종 관문용). **val·test 키는 결과에서 빠진다**(빈 배열이 아니라 키 자체가 없음).
       final·본인 녹화는 합치지 않는다. sources_out과 같이 쓰면 그 소스는 먼저 loso_test로 빠진 뒤에 합친다.
     - meta: 기존 키(source, exercise, subject, yaw, flip, aug_id)+Rep.meta(view 등)+scorable(bool).
-    reps를 주지 않으면 load_all_ms()로 읽는다. 분할 JSON은 split_save_to를 줄 때만 쓴다(기본은 쓰지 않음 —
-    고정된 split_ms.json을 실험 도중 덮어쓰지 않게).
+    reps를 주지 않으면 load_all_ms()로 읽는다.
     """
     reps = load_all_ms()[0] if reps is None else reps
     check_meta(reps)
@@ -233,7 +263,12 @@ def build_data_ms(data_seed: int = 0, sources_out: set[str] | frozenset[str] = f
     if sources_out & {"own", "own2"}:
         raise ValueError("본인 녹화(own, own2)는 학습·LOSO에 쓰지 않는다")
     flagged = [dataclasses.replace(r, meta={**r.meta, "scorable": is_scorable_rep(r)}) for r in reps]
-    sp = split_ms(flagged, seed=data_seed, save_to=split_save_to)
+    split_file = Path(paths.SPLIT_MS_JSON if split_file is None else split_file)
+    if split_file.exists():
+        sp = split_fixed(flagged, json.loads(split_file.read_text(encoding="utf8"))["assign"])
+    else:
+        warnings.warn(f"고정 분할 파일이 없어 분할을 새로 계산한다(시드 {SPLIT_SEED}): {split_file}", stacklevel=2)
+        sp = split_ms(flagged, seed=SPLIT_SEED, save_to=None)
 
     parts = {k: [r for r in sp[k] if r.source not in sources_out] for k in ("train", "val", "test")}
     loso = [r for k in ("train", "val", "test") for r in sp[k] if r.source in sources_out]
@@ -265,11 +300,18 @@ def _by_ex(reps: list[Rep]) -> dict:
     return dict(sorted(collections.Counter(f"{r.source}/{r.exercise}" for r in reps).items()))
 
 
-def summarize_ms(reps: list[Rep], excluded: list[dict], split_out: Path, seed: int = 0) -> dict:
-    """분할(split_out에 split_ms.json 기록)·소스·운동별 개수와 라벨 분포. 좌표·개인 녹화 사람 이름은 넣지 않는다."""
-    split_out = Path(split_out)
-    sp = split_ms(reps, seed=seed, save_to=split_out)
-    split_js = json.loads(split_out.read_text(encoding="utf8"))
+def summarize_ms(reps: list[Rep], excluded: list[dict], split_out: Path | None = None, seed: int = SPLIT_SEED) -> dict:
+    """새로 계산한 분할(split_out을 주면 JSON도 기록)·소스·운동별 개수와 라벨 분포. 좌표·개인 녹화 사람 이름은 넣지 않는다.
+
+    결과의 "split_json"에 분할 JSON 내용 전체가 들어간다(--freeze가 이것을 쓴다)."""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / "split_ms.json"
+        sp = split_ms(reps, seed=seed, save_to=tmp)
+        split_js = json.loads(tmp.read_text(encoding="utf8"))
+    if split_out is not None:
+        split_out = Path(split_out)
+        split_out.parent.mkdir(parents=True, exist_ok=True)
+        split_out.write_text(json.dumps(split_js, ensure_ascii=False, indent=2), encoding="utf8")
     private = {"own", "own2"}
     res: dict = {
         "seed": seed,
@@ -285,6 +327,7 @@ def summarize_ms(reps: list[Rep], excluded: list[dict], split_out: Path, seed: i
         "split_attempts": split_js["attempts"],
         "splits": {},
     }
+    res["split_json"] = split_js
     for k in SPLITS_MS:
         rs = sp[k]
         train = k == "train"
@@ -309,24 +352,43 @@ def summarize_ms(reps: list[Rep], excluded: list[dict], split_out: Path, seed: i
     return res
 
 
+def freeze_split(split_js: dict, target: Path, force: bool = False) -> bool:
+    """분할 JSON을 고정 파일(target)에 쓴다. 이미 있고 내용이 다르면 force 없이는 ValueError. 썼으면 True, 같아서 그대로면 False."""
+    target = Path(target)
+    if target.exists():
+        if json.loads(target.read_text(encoding="utf8")) == split_js:
+            return False
+        if not force:
+            raise ValueError(f"{target}에 다른 고정 분할이 이미 있다. 덮어쓰려면 --force")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(split_js, ensure_ascii=False, indent=2), encoding="utf8")
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="모델 선정 데이터 묶기·요약")
-    ap.add_argument("--summary", action="store_true", help="분할 확정 + 개수·라벨 분포를 --out에 저장")
+    ap.add_argument("--summary", action="store_true", help="개수·라벨 분포를 --out에 저장(분할 파일은 쓰지 않음)")
     ap.add_argument("--out", type=Path, default=paths.RUNS_MS / "dataset_summary.json")
-    ap.add_argument("--split-out", type=Path, default=paths.DATA_INTERIM / "split_ms.json",
-                    help="분할 JSON 경로(기본: 고정 파일 split_ms.json). 시험할 때는 임시 경로를 준다")
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--split-out", type=Path, default=None, help="새로 계산한 분할을 시험용으로 이 경로에 저장(선택)")
+    ap.add_argument("--freeze", action="store_true", help="분할을 고정 파일(configs/split_ms.json)에 쓴다")
+    ap.add_argument("--force", action="store_true", help="--freeze가 내용이 다른 기존 고정 파일을 덮어쓰게 한다")
     ap.add_argument("--no-cache", action="store_true", help="로더 캐시를 쓰지 않는다")
     a = ap.parse_args(argv)
     if not a.summary:
         ap.print_help()
         return
     reps, excluded = load_all_ms(use_cache=not a.no_cache)
-    res = summarize_ms(reps, excluded, a.split_out, seed=a.seed)
+    res = summarize_ms(reps, excluded, a.split_out)
+    wrote = [str(a.out)]
+    if a.freeze and freeze_split(res["split_json"], paths.SPLIT_MS_JSON, force=a.force):
+        wrote.append(str(paths.SPLIT_MS_JSON))
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
+    summary = {k: v for k, v in res.items() if k != "split_json"}  # 사람 배정 전체는 요약에 넣지 않는다
+    a.out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf8")
+    if a.split_out:
+        wrote.append(str(a.split_out))
     print(json.dumps({"n_reps": res["n_reps"], "sources": res["sources"], "final_by_exercise": res["final_by_exercise"],
-                      "unmet": res["unmet"], "wrote": [str(a.out), str(a.split_out)]}, ensure_ascii=False, indent=2))
+                      "unmet": res["unmet"], "wrote": wrote}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
