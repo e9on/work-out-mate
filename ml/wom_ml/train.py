@@ -241,7 +241,7 @@ def _best_threshold(p: np.ndarray, score) -> float:
 
 
 def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: list[dict],
-                    any_rule: str = "youden") -> dict[str, float]:
+                    any_rule: str = "youden", guard=None) -> dict[str, float]:
     """칸마다 임계값(예측 = 확률 >= 임계값). val에서만 부른다.
 
     - 종류 칸: val F1 최대(설계 3절 #3).
@@ -252,10 +252,12 @@ def tune_thresholds(y: np.ndarray, prob: np.ndarray, names: list[str], meta: lis
     고유값 그대로를 쓰면 경계 샘플 확률에 딱 붙어 1e-6 수준 계산 차이(캐시 머리 vs 전체 모델)로 그 샘플이
     뒤집힐 수 있어서 중점을 쓴다. 동점이면 0.5에 가까운 값(그래도 같으면 작은 값).
     그 칸에 양성이나 음성이 없으면 0.5. meta에 평가 전용 샘플이 있으면 ValueError(test로 고르지 않게).
+    guard: 평가 전용 샘플 검사 함수 guard(meta, 이름). 없으면 v2 규칙(assert_not_test). 모델 선정 분할은 사람 배정이
+    v2와 달라 select_train.assert_not_eval_ms를 넘긴다(v2 동작은 그대로).
     """
     if any_rule not in ("youden", "f1"):
         raise ValueError(f"any_rule은 youden/f1: {any_rule}")
-    assert_not_test(meta, "임계값 데이터")
+    (assert_not_test if guard is None else guard)(meta, "임계값 데이터")
     y, prob = np.asarray(y), np.asarray(prob, dtype=np.float64)
     src = np.asarray([str(m.get("source")) for m in meta])
     out: dict[str, float] = {}
