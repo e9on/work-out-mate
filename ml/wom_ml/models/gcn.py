@@ -11,8 +11,8 @@
 - ST-GCN: yysijie/st-gcn (BSD-2-Clause)의 net/st_gcn.py·net/utils/tgcn.py 구조를 따라 옮겼다.
   Copyright (c) 2018, Multimedia Laboratary, The Chinese University of Hong Kong. All rights reserved.
   소스 재배포 조건에 따라 이 고지문을 유지하고, 라이선스 전문은 `third_party/st-gcn/LICENSE`에 둔다.
-- CTR-GCN: 원 저장소(Uason-Chen/CTR-GCN)가 CC BY-NC 4.0(비상업)이라 코드를 복사하지 않고
-  논문(Chen et al., ICCV 2021)의 구조 설명만 보고 직접 짰다.
+- CTR-GCN: 원 저장소(Uason-Chen/CTR-GCN)가 CC BY-NC 4.0(비상업)이라 코드를 보지도 옮기지도 않았다.
+  논문(Chen et al., ICCV 2021)의 수식 기반 독자 구현이고, 층 구성·시간 합성곱은 이 파일의 ST-GCN 것을 재사용한다.
 - EfficientGCN: 원 저장소(yfsong0709/EfficientGCNv1)에 코드·라이선스가 없어(README만 있음) 복사하지 않고
   논문(Song et al., TPAMI 2022)의 구조(3갈래 입력, 분리형 블록, ST-JointAtt)를 보고 직접 짰다.
   채널 수·깊이는 논문 B0 표를 그대로 옮긴 것이 아니라 8GB GPU용으로 정한 근사값이다.
@@ -46,7 +46,7 @@ class Graph:
     num_nodes: int
     adjacency: np.ndarray  # (V,V) bool, 자기 연결 없음, 대칭
     hop: np.ndarray        # (V,) 중심 관절까지의 홉 거리
-    A: np.ndarray          # (3,V,V) float32: 자기 / 중심 쪽(centripetal) / 바깥쪽(centrifugal), 열 정규화
+    A: np.ndarray          # (3,V,V) float32: 자기 / 중심 쪽(centripetal) / 바깥쪽(centrifugal), 열 정규화(세 부분집합을 더하면 열 합 1)
     parent: np.ndarray     # (V,) 뿌리(pelvis)에서 본 부모 인덱스, 뿌리는 자기 자신
 
 
@@ -69,11 +69,11 @@ def h36m_graph() -> Graph:
         return d
 
     hop = bfs(_IDX[CENTER])
-    # 자기 연결 포함 인접행렬을 열 차수로 정규화(원 ST-GCN의 normalize_digraph)
+    # 자기 연결 포함 인접행렬을 열 차수로 정규화(원 ST-GCN의 A·D^-1). 자기 연결 부분도 같은 정규화를 거친다
     a_hat = adj.astype(np.float64) + np.eye(V)
     a_norm = a_hat / a_hat.sum(0, keepdims=True)
     A = np.zeros((3, V, V))
-    A[0] = np.eye(V)
+    A[0] = np.diag(np.diag(a_norm))
     for i in range(V):
         for j in np.where(adj[:, i])[0]:  # i로 들어오는 이웃 j
             A[1 if hop[j] < hop[i] else 2][j, i] = a_norm[j, i]
@@ -128,9 +128,9 @@ class _GraphConv(nn.Module):
 
 class _STGCNBlock(nn.Module):
     def __init__(self, cin: int, cout: int, k_spatial: int, stride: int = 1, dropout: float = 0.0,
-                 residual: bool = True, k_temporal: int = 9):
+                 residual: bool = True, k_temporal: int = 9, gcn: nn.Module | None = None):
         super().__init__()
-        self.gcn = _GraphConv(cin, cout, k_spatial)
+        self.gcn = gcn if gcn is not None else _GraphConv(cin, cout, k_spatial)
         self.tcn = nn.Sequential(
             nn.BatchNorm2d(cout), nn.ReLU(inplace=True),
             nn.Conv2d(cout, cout, (k_temporal, 1), (stride, 1), ((k_temporal - 1) // 2, 0)),
@@ -180,96 +180,66 @@ class STGCN(_GCNBase):
 
 
 # --------------------------------------------------------------------------- CTR-GCN
-class _CTRGC(nn.Module):
-    """채널별 위상 정련 그래프 합성곱(논문 식): 관절 쌍마다 채널별 상관 R = W4(tanh(W1 x_u - W2 x_v))를
-    학습형 위상 A에 alpha 비율로 더해 채널마다 다른 그래프를 만든다."""
+class ChannelTopologyRefine(nn.Module):
+    """채널별 위상 정제 그래프 합성곱 한 부분집합분(Chen et al., ICCV 2021 논문 수식 기반 독자 구현).
 
-    def __init__(self, cin: int, cout: int):
+    논문 식: 관절 i, j의 특징을 phi, psi로 줄인 뒤 차이에 비선형(tanh)을 걸고 lift로 출력 채널 수로 올려
+    채널마다 다른 상관 Q[c,i,j]를 만든다. 정제 위상 R = shared_topology + refine_scale * Q 이고,
+    출력 z[c,t,i] = sum_j R[c,i,j] * value(x)[c,t,j]. refine_scale은 0에서 시작하는 학습 스칼라(논문의 alpha).
+    shared_topology는 호출 때 받은 고정 위상 A_k(방향은 [출발, 도착])에 학습 보정량을 더한 것이다.
+    """
+
+    def __init__(self, cin: int, cout: int, reduced: int | None = None):
         super().__init__()
-        rel = 8 if cin <= 9 else max(cin // 8, 8)
-        self.conv1 = nn.Conv2d(cin, rel, 1)
-        self.conv2 = nn.Conv2d(cin, rel, 1)
-        self.conv3 = nn.Conv2d(cin, cout, 1)
-        self.conv4 = nn.Conv2d(rel, cout, 1)
-        self.alpha = nn.Parameter(torch.zeros(1))
+        r = reduced or max(cin // 4, 4)
+        self.phi = nn.Conv2d(cin, r, 1)
+        self.psi = nn.Conv2d(cin, r, 1)
+        self.lift = nn.Conv2d(r, cout, 1)
+        self.value = nn.Conv2d(cin, cout, 1)
+        self.refine_scale = nn.Parameter(torch.zeros(1))
+
+    def forward(self, x: torch.Tensor, shared_topology: torch.Tensor) -> torch.Tensor:
+        a = self.phi(x).mean(2)  # (N,r,V) 시간 평균
+        b = self.psi(x).mean(2)
+        # q[n,c,i,j]: 도착 관절 i, 출발 관절 j
+        q = self.lift(torch.tanh(a.unsqueeze(-1) - b.unsqueeze(-2)))
+        # shared_topology는 [출발,도착]이므로 (도착,출발)로 뒤집어 더한 뒤, 행렬곱 v @ R^T로 합산한다
+        r = self.refine_scale * q + shared_topology.transpose(-1, -2)
+        return torch.matmul(self.value(x), r.transpose(-1, -2))  # (N,C,T,V)
+
+
+class _ChannelTopologyGraphConv(nn.Module):
+    """_GraphConv와 같은 호출 형태(x, A) -> (N,C,T,V). 부분집합마다 ChannelTopologyRefine을 쓰고 합한다."""
+
+    def __init__(self, cin: int, cout: int, k: int, num_nodes: int = 17):
+        super().__init__()
+        self.refines = nn.ModuleList([ChannelTopologyRefine(cin, cout) for _ in range(k)])
+        self.shared_delta = nn.Parameter(torch.zeros(k, num_nodes, num_nodes))  # 위상 학습 보정량
 
     def forward(self, x: torch.Tensor, A: torch.Tensor) -> torch.Tensor:
-        x1, x2 = self.conv1(x).mean(-2), self.conv2(x).mean(-2)  # (N,rel,V)
-        rel = self.conv4(torch.tanh(x1.unsqueeze(-1) - x2.unsqueeze(-2)))  # (N,cout,V,V)
-        rel = rel * self.alpha + A  # A: (V,V)
-        return torch.einsum("ncuv,nctv->nctu", rel, self.conv3(x))
-
-
-class _CTRUnitGCN(nn.Module):
-    def __init__(self, cin: int, cout: int, A: torch.Tensor):
-        super().__init__()
-        self.PA = nn.Parameter(A.clone())  # 학습형 위상, 초기값은 정규화 인접행렬
-        self.convs = nn.ModuleList([_CTRGC(cin, cout) for _ in range(A.shape[0])])
-        self.bn = nn.BatchNorm2d(cout)
-        self.down = nn.Identity() if cin == cout else nn.Sequential(nn.Conv2d(cin, cout, 1), nn.BatchNorm2d(cout))
-        self.relu = nn.ReLU(inplace=True)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        y = sum(conv(x, self.PA[i]) for i, conv in enumerate(self.convs))
-        return self.relu(self.bn(y) + self.down(x))
-
-
-class _MultiScaleTCN(nn.Module):
-    """다중 규모 시간 합성곱: (k5, 팽창 1) / (k5, 팽창 2) / (최대 풀링) / (1x1) 네 갈래를 이어 붙인다."""
-
-    def __init__(self, cin: int, cout: int, stride: int = 1, k: int = 5):
-        super().__init__()
-        if cout % 4:
-            raise ValueError("출력 채널은 4의 배수여야 한다")
-        b = cout // 4
-
-        def branch(d: int) -> nn.Sequential:
-            return nn.Sequential(
-                nn.Conv2d(cin, b, 1), nn.BatchNorm2d(b), nn.ReLU(inplace=True),
-                nn.Conv2d(b, b, (k, 1), (stride, 1), (d * (k - 1) // 2, 0), dilation=(d, 1)), nn.BatchNorm2d(b))
-
-        self.b1, self.b2 = branch(1), branch(2)
-        self.b3 = nn.Sequential(nn.Conv2d(cin, b, 1), nn.BatchNorm2d(b), nn.ReLU(inplace=True),
-                                nn.MaxPool2d((3, 1), (stride, 1), (1, 0)), nn.BatchNorm2d(b))
-        self.b4 = nn.Sequential(nn.Conv2d(cin, b, 1, (stride, 1)), nn.BatchNorm2d(b))
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return torch.cat([self.b1(x), self.b2(x), self.b3(x), self.b4(x)], dim=1)
-
-
-class _CTRBlock(nn.Module):
-    def __init__(self, cin: int, cout: int, A: torch.Tensor, stride: int = 1, residual: bool = True):
-        super().__init__()
-        self.gcn = _CTRUnitGCN(cin, cout, A)
-        self.tcn = _MultiScaleTCN(cout, cout, stride)
-        if not residual:
-            self.res = None
-        elif cin == cout and stride == 1:
-            self.res = nn.Identity()
-        else:
-            self.res = nn.Sequential(nn.Conv2d(cin, cout, 1, (stride, 1)), nn.BatchNorm2d(cout))
-        self.relu = nn.ReLU(inplace=True)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        r = 0 if self.res is None else self.res(x)
-        return self.relu(self.tcn(self.gcn(x)) + r)
+        topo = A + self.shared_delta
+        return sum(m(x, topo[i]) for i, m in enumerate(self.refines))
 
 
 class CTRGCN(_GCNBase):
-    """CTR-GCN(Chen et al., ICCV 2021) 구조: 10층(5·8번째 층에서 시간 1/2), 층마다 채널별 위상 정련
-    그래프 합성곱 + 다중 규모 시간 합성곱. base는 4의 배수(64가 원 논문 크기)."""
+    """CTR-GCN 변형: 우리 ST-GCN과 같은 10층·채널 계획·시간 합성곱·잔차·머리를 쓰고,
+    그래프 합성곱만 채널별 위상 정제(ChannelTopologyRefine)로 바꾼다.
+    논문 수식 기반 독자 구현이며 원 저장소 코드는 쓰지 않았다(원 CTR-GCN의 다중 규모 TCN 등은 포함하지 않는다)."""
 
     def __init__(self, heads: dict[str, int], base: int = 64, dropout: float = 0.1, in_channels: int = 3):
         super().__init__()
         self._setup(heads, 4 * base)
+        K = self.A.shape[0]
         self.data_bn = nn.BatchNorm1d(in_channels * 17)
-        self.blocks = nn.ModuleList([_CTRBlock(a, b, self.A, s, r) for a, b, s, r in _layer_cfg(in_channels, base)])
+        self.blocks = nn.ModuleList([
+            _STGCNBlock(a, b, K, s, dropout if r else 0.0, r, gcn=_ChannelTopologyGraphConv(a, b, K))
+            for a, b, s, r in _layer_cfg(in_channels, base)])
         self.drop = nn.Dropout(dropout)
 
     def forward(self, x: torch.Tensor, exercise: str) -> torch.Tensor:
         h = _data_bn(self.data_bn, self._check(x, exercise))
         for blk in self.blocks:
-            h = blk(h)
+            h = blk(h, self.A)
         return self.heads[exercise](self.drop(h.mean((2, 3))))
 
 
