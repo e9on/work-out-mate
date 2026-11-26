@@ -98,13 +98,29 @@ def test_deadlift_ignores_bad_hash_and_missing_pose(tmp_path):
     assert [e["file"] for e in excl] == ["GB_S01_R05.mp4"] and "포즈 JSON 없음" in excl[0]["reason"]
 
 
-def test_deadlift_still_video_excluded(tmp_path):
+def test_deadlift_whole_clip_is_one_rep(tmp_path):
     raw, pose = tmp_path / "raw", tmp_path / "pose"
-    still = [dict(f) for f in _deadlift_frames(60)]
-    still = [still[0]] * 60
-    _put_dl(raw, pose, "Gerakan Benar", "GB_S01_R01.mp4", still)
+    fr = _deadlift_frames(120)
+    for f in fr[:5] + fr[-3:]:          # 앞 5·뒤 3프레임은 관절 미검출
+        f["s"] = [0.0] * 26
+    _put_dl(raw, pose, "Gerakan Benar", "GB_S01_R01.mp4", fr)
     reps, excl = dl.load_mydeadlift(pose, raw)
-    assert reps == [] and len(excl) == 1 and "반복 0회" in excl[0]["reason"]
+    assert excl == [] and len(reps) == 1
+    r = reps[0]
+    assert (r.meta["start"], r.meta["end"]) == (5, 116) and len(r.seq) == 112
+    assert r.meta["segmented"] is False and r.meta["n_hyst_reps"] == 1 and r.meta["rep"] == 1
+    s = dl.summarize(reps, excl)
+    assert s["n_hyst_reps_hist"] == {"1": 1}
+
+
+def test_deadlift_no_valid_joints_excluded(tmp_path):
+    raw, pose = tmp_path / "raw", tmp_path / "pose"
+    fr = _deadlift_frames(60)
+    for f in fr:
+        f["s"] = [0.0] * 26
+    _put_dl(raw, pose, "Gerakan Benar", "GB_S01_R01.mp4", fr)
+    reps, excl = dl.load_mydeadlift(pose, raw)
+    assert reps == [] and len(excl) == 1 and "신호를 못 구함" in excl[0]["reason"]
 
 
 def test_mohamad_no_person_flag(tmp_path):
