@@ -10,3 +10,16 @@ PyYAML==6.0.3
 einops==0.8.2
 timm==1.0.31
 lightgbm==4.7.0
+# Task 18 영상 모델(후보 13~15). pytorchvideo는 의존성(av 등) 때문에 --no-deps로 설치했다(torch 보호).
+pytorchvideo==0.1.5
+fvcore==0.1.5.post20221221
+iopath==0.1.10
+parameterized==0.9.0
+portalocker==4.4.2
+yacs==0.1.8
+tabulate==0.10.0
+termcolor==3.3.0
+transformers==5.24.1
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
