@@ -203,6 +203,21 @@ def needs_check(n_reps: int) -> bool:
     return not NEEDS_CHECK_RANGE[0] <= n_reps <= NEEDS_CHECK_RANGE[1]
 
 
+def cut_reps(seq: np.ndarray, signal_name: str, sign: int = 1) -> tuple[list[tuple[int, int, int]], str | None]:
+    """관절 (F,17,3)을 signal_name 신호의 히스테리시스로 자른다. ([(start, end, extreme)], 제외 사유|None).
+
+    sign=-1이면 신호 부호를 뒤집는다(굽힌 채 시작하는 클립처럼 쉬는 쪽이 신호의 큰 쪽일 때). 최소 움직임 폭은
+    MIN_RANGE_BY_SIGNAL을 쓴다. 사유는 신호를 못 구했거나 반복이 0회일 때만 있고, 정상이면 None이다.
+    새 소스(MyDeadlift, mohamad)가 쓴다. load_mendeley_all은 이 함수를 쓰지 않고 기존 코드를 그대로 둔다."""
+    sig = sign * sg.signal_of(signal_name, seq)
+    if np.isfinite(sig).sum() < 2:
+        return [], f"{signal_name} 신호를 못 구함(관절 미검출)"
+    segs = sg.hysteresis_reps(sig, min_range=MIN_RANGE_BY_SIGNAL[signal_name])
+    if not segs:
+        return [], (f"반복 0회(또는 {signal_name} 변화가 {MIN_RANGE_BY_SIGNAL[signal_name]} 미만으로 움직임 없음)")
+    return segs, None
+
+
 def _parse_video(p: Path, raw_dir: Path) -> tuple[str, str, str, str]:
     """raw_dir/<폴더>/<품질>/<시점>/subject_XXX_*.mp4 -> (운동 키, subject "mXXX", 품질, 시점)."""
     folder, quality, view = p.relative_to(raw_dir).parts[:3]
