@@ -15,3 +15,16 @@ MENDELEY_POSE = ML_ROOT / "data" / "interim" / "mendeley_pose"  # = DATA_INTERIM
 REHAB_RAW = DATA_RAW / "rehab24_6"
 DATA_INTERIM = ML_ROOT / "data" / "interim"
 SPLIT_V2_JSON = DATA_INTERIM / "split_v2.json"
+# 모델 선정(ms) 데이터 묶기가 쓰는 경로
+POSE_DIR = DATA_INTERIM / "pose"
+MENDELEY_POSE_MV7 = POSE_DIR / "mendeley_mv7"  # 새 추출(7종). 기존 MENDELEY_POSE보다 먼저 찾는다
+MYDEADLIFT_RAW = DATA_RAW / "mydeadlift"
+MYDEADLIFT_POSE = POSE_DIR / "mydeadlift"
+MOHAMAD_RAW = DATA_RAW / "kaggle" / "mohamadashrafsalama__pushup"
+MOHAMAD_POSE = POSE_DIR / "kaggle__mohamadashrafsalama__pushup"
+PHYSIOVISION_CSV = (DATA_RAW / "kaggle" / "wideindeed__physiovision-bicep-curl-analysis-dataset"
+                    / "physiovision_bicep_curls.csv")
+FMS_RAW = DATA_RAW / "fms_kinect"
+ATTENTIVESKEL_ROOT = DATA_RAW / "kaggle" / "bangaji__attentiveskel3d-weighttraining-dataset-per-frame"
+CACHE_MS = DATA_INTERIM / "cache_ms"
+RUNS_MS = RUNS / "ms"

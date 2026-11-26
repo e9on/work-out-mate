@@ -328,7 +328,8 @@ def split_v2(reps: list[Rep], seed: int = 0, save_to=paths.SPLIT_V2_JSON) -> dic
 
 
 # ---------------------------------------------------------------- 배열 만들기
-def build_arrays(reps: list[Rep], train: bool, yaws=DEFAULT_YAWS, seed: int = 0, T: int = 64
+def build_arrays(reps: list[Rep], train: bool, yaws=DEFAULT_YAWS, seed: int = 0, T: int = 64,
+                 heads: dict[str, list[str]] | None = None
                  ) -> tuple[np.ndarray, dict[str, np.ndarray], list[dict]]:
     """→ X (N,T,17,3) 정규화된 [x,y,conf], 운동별 라벨 {운동: (N, 칸 수) int8}, meta 목록.
 
@@ -336,7 +337,10 @@ def build_arrays(reps: list[Rep], train: bool, yaws=DEFAULT_YAWS, seed: int = 0,
     EC3D는 yaws 방향마다 한 샘플(train·평가 모두, meta["yaw"]). 다른 소스는 yaw None.
     train=True면 무작위 증강(seed 고정)과 반전 짝을 더한다. train=False면 무작위 없음.
     프레임 3개 미만인 반복은 뺀다.
+    heads: {운동: 칸 목록}. None이면 v2 재현용 HEAD_LABELS(squat·lunge·plank)이고, 모델 선정 비교는
+    ALL_HEAD_LABELS를 넘긴다. heads에 없는 운동의 반복도 X·meta에는 들어가지만 라벨 배열은 만들지 않는다.
     """
+    heads = HEAD_LABELS if heads is None else heads
     rng = np.random.default_rng(seed)
     xs, metas, labs = [], [], []
     aug_id = 0
@@ -365,12 +369,12 @@ def build_arrays(reps: list[Rep], train: bool, yaws=DEFAULT_YAWS, seed: int = 0,
             aug_id += 1
     X = np.stack(xs) if xs else np.zeros((0, T, 17, 3))
     Y = {}
-    for ex, cols in HEAD_LABELS.items():
+    for ex, cols in heads.items():
         y = np.full((len(xs), len(cols)), -1, dtype=np.int8)
         for i, r in enumerate(labs):
             if r.exercise == ex:
                 if list(r.labels) != cols:
-                    raise ValueError(f"라벨 칸 순서가 HEAD_LABELS와 다름: {list(r.labels)}")
+                    raise ValueError(f"라벨 칸 순서가 머리 정의(heads)와 다름: {list(r.labels)}")
                 y[i] = [r.labels[c] for c in cols]
         Y[ex] = y
     return X, Y, metas
