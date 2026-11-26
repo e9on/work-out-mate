@@ -15,6 +15,8 @@ good/bad 비율이 시점마다 달라지는 편향이 생기므로 쓰지 않�
 
 meta: file, view, quality, rep, start·end·bottom(포즈 JSON 프레임 번호, bottom = 평활 골반이 가장 낮은 프레임).
 
+7종 확장은 파일 아래쪽 `load_mendeley_all`이 맡는다. 스쿼트는 이 파일의 기존 함수를 그대로 쓴다.
+
 라벨: good → binary_labels("squat", 0), bad → binary_labels("squat", 1)(종류 칸 -1, anyError만 값). 반복 단위 라벨이 아니라 영상 단위 라벨이다
 (bad 영상 안의 반복이 전부 나쁘다고 가정).
 """
@@ -25,7 +27,9 @@ from pathlib import Path
 
 import numpy as np
 
+from wom_ml import segment as sg
 from wom_ml import skeleton as sk
+from wom_ml.exercises import EXERCISES
 from wom_ml.sources import Rep, binary_labels
 from wom_ml.sources.own import _median5
 
@@ -171,3 +175,153 @@ def write_summary(pose_dir: Path, info: dict, excluded: list[dict]) -> None:
                        "n_excluded_videos": len(excluded),
                        "needs_check": sorted(n for n, v in info["videos"].items() if v["needs_check"])}
     path.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf8")
+
+
+# ------------------------------------------------------------------ 7종 확장
+
+# 원본 폴더 이름 -> 운동 키. raw_dir/<폴더>/<good|bad>/<front|side|diagonal>/subject_XXX_<폴더>_<품질>_<시점>.mp4
+FOLDER_MAP = {"abs": "abs", "back": "row", "bicep_curl": "curl", "push_up": "pushup",
+              "shoulder": "shoulderPress", "squat": "squat", "tricep": "triceps"}
+
+# 신호별 최소 움직임 폭(5~95퍼센타일, 신호 단위). 이보다 작으면 "움직임 없음"으로 영상을 제외한다.
+# 각도는 도, 높이는 몸 길이(다리 또는 몸통) 비. 새 6종은 추출 전이라 잠정값이며 실데이터 요약을 보고 조정한다.
+MIN_RANGE_BY_SIGNAL = {
+    "pelvis_height": 0.15,    # v2 스쿼트와 같다
+    "shoulder_height": 0.10,  # 푸시업: 어깨가 몸통 길이의 10% 이상 오르내림
+    "elbow_angle": 30.0,      # 컬·로우·트라이셉스: 팔꿈치 각도 30도 이상 변화
+    "wrist_height": 0.30,     # 숄더프레스: 손목이 몸통 길이의 30% 이상 오르내림
+    "trunk_angle": 15.0,      # 복근: 상체 기울기 15도 이상 변화(크런치는 작은 동작)
+    "hip_angle": 20.0,
+    "ankle_spread": 0.15,
+    "ankle_height": 0.15,
+}
+NEEDS_CHECK_RANGE = (3, 30)   # 영상당 반복 수가 이 범위 밖이면 확인 필요
+
+
+def needs_check(n_reps: int) -> bool:
+    return not NEEDS_CHECK_RANGE[0] <= n_reps <= NEEDS_CHECK_RANGE[1]
+
+
+def _parse_video(p: Path, raw_dir: Path) -> tuple[str, str, str, str]:
+    """raw_dir/<폴더>/<품질>/<시점>/subject_XXX_*.mp4 -> (운동 키, subject "mXXX", 품질, 시점)."""
+    folder, quality, view = p.relative_to(raw_dir).parts[:3]
+    parts = p.stem.split("_")
+    if folder not in FOLDER_MAP or parts[0] != "subject" or quality not in ("good", "bad"):
+        raise ValueError(f"예상 밖 Mendeley 경로: {p}")
+    return FOLDER_MAP[folder], f"m{parts[1]}", quality, view
+
+
+def _find_pose(pose_dirs: list[Path], folder: str, quality: str, view: str, stem: str) -> Path | None:
+    """pose_dirs를 앞에서부터 보며 <폴더>__<품질>__<시점>__<stem>.json, 없으면 <stem>.json."""
+    for d in pose_dirs:
+        for name in (f"{folder}__{quality}__{view}__{stem}.json", f"{stem}.json"):
+            if (d / name).exists():
+                return d / name
+    return None
+
+
+def _seq_from_doc(doc: dict) -> np.ndarray:
+    frames = doc["frames"]
+    xy = np.zeros((len(frames), 26, 2))
+    sc = np.zeros((len(frames), 26))
+    for i, f in enumerate(frames):
+        if f["k"] is not None and f["s"] is not None:
+            xy[i] = f["k"]
+            sc[i] = f["s"]
+    return sk.from_halpe26(xy, sc)
+
+
+def _squat_all(pose_dirs: list[Path], raw_dir: Path) -> tuple[list[Rep], list[dict], dict[str, int]]:
+    """스쿼트: 기존 load_mendeley_report를 pose_dirs 순서로 돌려, 영상마다 처음 처리된 결과를 쓴다.
+    반환: (반복, 제외 목록, {파일: 반복 수})."""
+    reps: list[Rep] = []
+    n_by: dict[str, int] = {}
+    excl: dict[str, dict] = {}
+    for d in pose_dirs:
+        r, ex, inf = load_mendeley_report(d, raw_dir)
+        for name, v in inf["videos"].items():
+            if name not in n_by:
+                n_by[name] = v["n_reps"]
+                reps += [x for x in r if x.meta["file"] == name]
+        for e in ex:   # 폴더마다 같은 영상이 나올 수 있어 먼저 나온 사유를 둔다("JSON 없음"은 다른 폴더에 있을 수 있음)
+            if e["file"] not in excl or excl[e["file"]]["reason"].startswith("포즈 JSON 없음"):
+                excl[e["file"]] = e
+    return reps, [e for n, e in excl.items() if n not in n_by], n_by
+
+
+def load_mendeley_all_report(pose_dirs: list[Path], raw_dir: Path) -> tuple[list[Rep], list[dict], dict]:
+    """7종 전체 (Rep 목록, 제외 영상 목록[{file, reason}], 정보).
+
+    제외 항목 = {file, exercise, reason}. 정보 = {videos:{파일:{exercise, n_reps, needs_check}}}. 영상 목록은 raw_dir에서 폴더·이름순.
+    포즈 JSON은 pose_dirs를 앞에서부터 찾는다(새 추출 폴더 먼저, 기존 스쿼트 폴더).
+    스쿼트는 기존 골반 신호 로더를 그대로 쓰고, 나머지는 EXERCISES[운동].signal 신호에 히스테리시스를 건다.
+    라벨은 영상 단위 binary_labels(good=0, bad=1). meta: file, view, quality, rep, start, end, needs_check.
+    """
+    pose_dirs = [Path(d) for d in pose_dirs]
+    raw_dir = Path(raw_dir)
+    reps: list[Rep] = []
+    excluded: list[dict] = []
+    info: dict = {"videos": {}}
+
+    def add_info(name: str, ex: str, n: int):
+        info["videos"][name] = {"exercise": ex, "n_reps": n, "needs_check": needs_check(n)}
+
+    sq, sq_excl, sq_n = _squat_all(pose_dirs, raw_dir)
+    for r in sq:
+        r.meta["needs_check"] = needs_check(sq_n[r.meta["file"]])
+    reps += sq
+    excluded += [{**e, "exercise": "squat"} for e in sq_excl]
+    for name, n in sq_n.items():
+        add_info(name, "squat", n)
+
+    videos = sorted((p for folder in FOLDER_MAP if folder != "squat"
+                     for p in (raw_dir / folder).glob("*/*/*.mp4")), key=lambda p: (p.parts[-4], p.name))
+    for v in videos:
+        ex, subject, quality, view = _parse_video(v, raw_dir)
+        pf = _find_pose(pose_dirs, v.relative_to(raw_dir).parts[0], quality, view, v.stem)
+        if pf is None:
+            excluded.append({"file": v.name, "exercise": ex, "reason": "포즈 JSON 없음(추출 안 됨 또는 실패)"})
+            continue
+        seq = _seq_from_doc(json.loads(pf.read_text(encoding="utf8")))
+        sig_name = EXERCISES[ex].signal
+        sig = sg.signal_of(sig_name, seq)
+        if np.isfinite(sig).sum() < 2:
+            excluded.append({"file": v.name, "exercise": ex, "reason": f"{sig_name} 신호를 못 구함(관절 미검출)"})
+            continue
+        segs = sg.hysteresis_reps(sig, min_range=MIN_RANGE_BY_SIGNAL[sig_name])
+        if not segs:
+            excluded.append({"file": v.name, "exercise": ex, "reason": f"반복 0회(또는 {sig_name} 변화가 "
+                             f"{MIN_RANGE_BY_SIGNAL[sig_name]} 미만으로 움직임 없음)"})
+            continue
+        chk = needs_check(len(segs))
+        for n, (s, e, x) in enumerate(segs, start=1):
+            reps.append(Rep(source="mendeley", exercise=ex, subject=subject, seq=seq[s:e + 1],
+                            labels=binary_labels(ex, 1 if quality == "bad" else 0),
+                            meta={"file": v.name, "view": view, "quality": quality, "rep": n,
+                                  "start": int(s), "end": int(e), "extreme": int(x), "needs_check": chk}))
+        add_info(v.name, ex, len(segs))
+    return reps, excluded, info
+
+
+def load_mendeley_all(pose_dirs: list[Path], raw_dir: Path) -> tuple[list[Rep], list[dict]]:
+    """load_mendeley_all_report의 (Rep, 제외 목록)."""
+    return load_mendeley_all_report(pose_dirs, raw_dir)[:2]
+
+
+def summarize_all(reps: list[Rep], excluded: list[dict], info: dict) -> dict:
+    """운동·시점·품질별 반복 수와 제외 수 요약(JSON으로 쓸 dict)."""
+    table: dict[str, dict[str, int]] = {}
+    for r in reps:
+        k = f'{r.meta["view"]}/{r.meta["quality"]}'
+        t = table.setdefault(r.exercise, {})
+        t[k] = t.get(k, 0) + 1
+    excl_by: dict[str, int] = {}
+    for e in excluded:
+        excl_by[e["exercise"]] = excl_by.get(e["exercise"], 0) + 1
+    videos = info["videos"]
+    return {"reps": table, "n_reps": {ex: sum(t.values()) for ex, t in table.items()},
+            "n_videos_with_reps": {ex: sum(1 for v in videos.values() if v["exercise"] == ex)
+                                   for ex in sorted({v["exercise"] for v in videos.values()})},
+            "n_excluded_videos": excl_by, "excluded": excluded,
+            "needs_check": sorted(n for n, v in videos.items() if v["needs_check"]),
+            "min_range_by_signal": MIN_RANGE_BY_SIGNAL, "needs_check_range": list(NEEDS_CHECK_RANGE)}
