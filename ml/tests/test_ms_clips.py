@@ -169,17 +169,40 @@ def test_legacy_json_uses_new_json_box_else_joint_minmax(tmp_path):
     new = pose_doc(box=(0, 0, 20, 20))
     stem_a, stem_b = "subject_001_squat_good_front", "subject_002_squat_good_front"
     _put_mend(tmp_path, stem=stem_a, new_doc=None, old_doc=old)                  # 새 JSON 없음 → 관절 상자
-    _put_mend(tmp_path, stem=stem_b, new_doc=None, old_doc=old)
+    _put_mend(tmp_path, stem=stem_b, new_doc=new, old_doc=old)                   # 새 JSON 있음 → 그 box
     paths = _mend_paths(tmp_path)
     ja = cl.plan_job(_mend_rep(stem=stem_a), paths, cl.PlanCache())
     assert ja.box_method == "joint_minmax"
     assert ja.box == pytest.approx(cl.union_box([[12.0, 6.0, 36.0, 30.0]]))
-    # 새 JSON이 생기면 로더가 새 JSON을 먼저 찾으므로 그 상자를 쓴다
-    (tmp_path / "pose_new").mkdir()
-    (tmp_path / "pose_new" / f"squat__good__front__{stem_b}.json").write_text(json.dumps(new), encoding="utf8")
     jb = cl.plan_job(_mend_rep(stem=stem_b), paths, cl.PlanCache())
     assert jb.box_method == "json_box"
     assert jb.box == pytest.approx(cl.union_box([[0, 0, 20, 20]]))
+
+
+def test_squat_segment_follows_old_json_stride_box_from_new(tmp_path):
+    """스쿼트: 로더는 옛 이름 JSON(stride 1)을 구간 기준으로 쓴다. 새 JSON(stride 2, 프레임 수 절반)이 있어도 프레임은 옛 기준,
+    상자만 새 JSON에서 온다(새 JSON 프레임은 영상 프레임으로 환산해 대응)."""
+    new = pose_doc(n=15, stride=2, box=(0, 0, 20, 20))
+    _put_mend(tmp_path, new_doc=new, old_doc=pose_doc(n=30, stride=1, with_box=False))
+    job = cl.plan_job(_mend_rep(start=4, end=24), _mend_paths(tmp_path), cl.PlanCache())
+    assert job.frames[0] == 4 and job.frames[-1] == 24          # 옛 stride 1 기준(새 stride 2였다면 8..48)
+    assert job.box_method == "json_box"
+    assert job.box == pytest.approx(cl.union_box([[0, 0, 20, 20]]))
+
+
+def test_squat_only_new_json_uses_new_json_stride(tmp_path):
+    _put_mend(tmp_path, new_doc=pose_doc(n=15, stride=2))
+    job = cl.plan_job(_mend_rep(start=1, end=13), _mend_paths(tmp_path), cl.PlanCache())
+    assert job.frames[0] == 2 and job.frames[-1] == 26
+
+
+def test_plan_exception_recorded_as_failed_and_build_continues(tmp_path):
+    bad, good = "subject_001_squat_good_front", "subject_002_squat_good_front"
+    _put_mend(tmp_path, stem=bad, new_doc=pose_doc())
+    (tmp_path / "pose_new" / f"squat__good__front__{bad}.json").write_text("{깨진", encoding="utf8")
+    _put_mend(tmp_path, stem=good, new_doc=pose_doc())
+    res = cl.build_clips([_mend_rep(stem=bad), _mend_rep(stem=good)], _mend_paths(tmp_path))
+    assert res["made"] == 1 and len(res["failed"]) == 1 and "계획 실패" in res["failed"][0]["reason"]
 
 
 def test_no_box_no_joints_falls_back_to_full_frame(tmp_path):

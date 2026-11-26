@@ -179,6 +179,13 @@ class Missing:
     reason: str
 
 
+@dataclasses.dataclass
+class Failed:
+    """계획 단계 예외(깨진 포즈 JSON 등). build_clips가 failed로 기록한다."""
+    id: str
+    reason: str
+
+
 class PlanCache:
     """포즈 JSON·own 구간 등 계획 중 반복해서 읽는 것을 잠깐 들고 있는다(작은 FIFO)."""
 
@@ -258,11 +265,13 @@ def _mendeley_job(rep, meta, p: ClipPaths, cache: PlanCache):
     folder = {v: k for k, v in FOLDER_MAP.items()}[rep.exercise]
     stem = Path(meta["file"]).stem
     vid = p.mendeley_raw / folder / meta["quality"] / meta["view"] / meta["file"]
-    docs = []
-    for d in p.mendeley_pose_dirs:   # 로더 _find_pose와 같은 순서(앞 폴더, 새 이름 → 옛 이름)
-        for name in (f"{folder}__{meta['quality']}__{meta['view']}__{stem}.json", f"{stem}.json"):
-            if (Path(d) / name).exists():
-                docs.append(Path(d) / name)
+    new_names = [f"{folder}__{meta['quality']}__{meta['view']}__{stem}.json"]
+    names = [f"{stem}.json"] + new_names if rep.exercise == "squat" else new_names + [f"{stem}.json"]
+    # 구간(start·end) 기준 JSON = docs[0]은 로더와 같아야 한다. 스쿼트는 옛 이름 `<stem>.json`을 pose_dirs 순서로 먼저,
+    # 없을 때만 새 이름(_squat_all). 나머지 운동은 _find_pose(새 이름 → 옛 이름). 뒤의 JSON은 box 전용으로만 쓰인다.
+    docs = [Path(d) / n for n in names for d in p.mendeley_pose_dirs if (Path(d) / n).exists()]
+    if rep.exercise != "squat":   # _find_pose는 폴더 우선(앞 폴더의 두 이름 → 다음 폴더)
+        docs = [Path(d) / n for d in p.mendeley_pose_dirs for n in names if (Path(d) / n).exists()]
     return _json_job(rep, meta, vid, docs, cache)
 
 
@@ -326,11 +335,14 @@ _PLANNERS = {"mendeley": _mendeley_job, "mydeadlift": _mydeadlift_job, "mohamad"
              "rehab": _rehab_job, "own": _own_job, "own2": _own_job}
 
 
-def plan_job(rep, paths: ClipPaths, cache: PlanCache) -> ClipJob | Missing:
+def plan_job(rep, paths: ClipPaths, cache: PlanCache) -> ClipJob | Missing | Failed:
     """Rep 하나의 클립 계획. 영상·포즈 JSON이 없으면 Missing."""
     if rep.source not in _PLANNERS:
         return Missing("", f"영상 클립이 없는 소스: {rep.source}")
-    return _PLANNERS[rep.source](rep, rep_meta(rep), paths, cache)
+    try:
+        return _PLANNERS[rep.source](rep, rep_meta(rep), paths, cache)
+    except Exception as ex:   # 깨진 JSON·구간 재계산 실패 하나가 전체 빌드를 멈추지 않게 한다(build_clips가 failed로 기록)
+        return Failed(rep_id(rep_meta(rep)), f"계획 실패 {type(ex).__name__}: {ex}")
 
 
 def has_video(meta: dict, paths: ClipPaths | None = None, cache: PlanCache | None = None) -> bool:
@@ -443,6 +455,9 @@ def build_clips(reps, paths: ClipPaths | None = None, progress=None, index_every
             res["existing"] += 1
             continue
         job = plan_job(r, paths, cache)
+        if isinstance(job, Failed):
+            res["failed"].append({"source": r.source, "id": rid, "reason": job.reason})
+            continue
         if isinstance(job, Missing):
             res["missing"].append({"source": r.source, "id": rid, "reason": job.reason})
             continue
