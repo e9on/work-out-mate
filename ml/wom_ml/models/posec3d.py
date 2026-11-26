@@ -28,6 +28,7 @@ N_JOINTS = 17
 def heatmaps_torch(x: torch.Tensor, size: int = 56, sigma: float = 0.6, n_frames: int = N_FRAMES) -> torch.Tensor:
     """(B,64,17,3) [x,y,conf] (좌표 [-1,1]) -> (B,17,n_frames,size,size). 프레임은 균등 추출, 열 지도에 conf를 곱한다."""
     B, T, V, _ = x.shape
+    # 첫(0)·끝(T-1) 프레임을 포함하는 균등 추출. 64->32는 간격 2·3이 섞인다(test_frame_sampling_rule이 규칙을 고정).
     idx = torch.linspace(0, T - 1, n_frames, device=x.device).round().long()
     x = x[:, idx]  # (B,F,V,3)
     px = (x[..., 0] + 1) / 2 * (size - 1)  # 화소 좌표(열)

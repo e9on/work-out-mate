@@ -44,3 +44,19 @@ def test_forward_shapes():
     assert m(x, "pushup").shape == (2, 3)
     with pytest.raises(KeyError):
         m(x, "lunge")
+
+
+def test_frame_sampling_rule():
+    """프레임 t의 관절 0을 열 t에 둔다(size=64). 출력 프레임 k의 피크 열이 원본 프레임 round(linspace(0,63,32))[k]여야 한다.
+    첫(0)·끝(63) 프레임을 포함하고 간격은 2·3 혼합이다."""
+    size = 64
+    X = _joints(1)
+    t = np.arange(64)
+    X[0, :, 0, 0] = t / (size - 1) * 2 - 1
+    X[0, :, 0, 1] = 0.0
+    H = joint_heatmaps(X, size=size)
+    cols = np.array([np.unravel_index(np.argmax(H[0, 0, k]), (size, size))[1] for k in range(32)])
+    expected = np.round(np.linspace(0, 63, 32)).astype(int)
+    assert cols[0] == 0 and cols[-1] == 63
+    assert np.array_equal(cols, expected)
+    assert set(np.diff(cols)) == {2, 3}
