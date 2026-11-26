@@ -38,6 +38,7 @@ from pathlib import Path
 import numpy as np
 
 from wom_ml import skeleton as sk
+from wom_ml.segment import windows
 from wom_ml.sources import Rep, make_labels
 
 SUBJECTS = {"Hugues": "1", "Isinsu": "2", "Sena": "3", "Vidit": "4"}
@@ -112,8 +113,17 @@ def verify_mapping(counts: dict[tuple[str, str, int], int]) -> list[dict]:
     return rows
 
 
-def load_ec3d(root: Path, verify: bool = True) -> list[Rep]:
-    """root/data_3D.pickle → Rep 목록(seq는 (F,17,4) 투영 전 3D). EXCLUDED 클래스는 뺀다."""
+PLANK_FPS = 30.0
+
+
+def load_ec3d(root: Path, verify: bool = True, plank_windows: bool = False) -> list[Rep]:
+    """root/data_3D.pickle → Rep 목록(seq는 (F,17,4) 투영 전 3D). EXCLUDED 클래스는 뺀다.
+
+    plank_windows=True면 플랭크 시퀀스를 시퀀스 전체에 2초 창·1초 간격(30fps)으로 잘라 창마다 Rep을 만든다.
+    창은 시퀀스 라벨을 그대로 받고 meta에 seq_id, win(start, end 미포함)을 둔다. 2초 미만이라 창이 없으면
+    시퀀스 통째가 조각 하나다. hold_segment로 다듬지 않는다(EC3D 플랭크 클립은 이미 1.5~3초로 골라져 있고,
+    다듬으면 허리 꺾임이 더 많이 잘려 길이로 라벨이 샌다). 기본 False라 v2와 완전히 같다.
+    """
     d = safe_load(Path(root) / "data_3D.pickle")
     poses = np.asarray(d["poses"], dtype=np.float64)   # (N,3,25)
     labels = np.asarray(d["labels"]).astype(str)        # (N,5)
@@ -135,9 +145,18 @@ def load_ec3d(root: Path, verify: bool = True) -> list[Rep]:
             raise ValueError(f"EC3D 시퀀스 프레임이 이어지지 않음: {ex} {name} {cl} {rnum}")
         exercise, on = CLASSES[(ex, cl)]
         xyz = poses[idx].transpose(0, 2, 1)  # (F,25,3)
-        reps.append(Rep(source="ec3d", exercise=exercise, subject=SUBJECTS[name],
-                        seq=sk.from_ec3d25_3d(xyz), labels=make_labels(exercise, *on),
-                        meta={"name": name, "cls": cl, "rep": int(rnum)}))
+        seq = sk.from_ec3d25_3d(xyz)
+        meta = {"name": name, "cls": cl, "rep": int(rnum)}
+        if plank_windows and exercise == "plank":
+            seq_id = f"ec3d:{name}:{ex}:{cl}:{rnum}"
+            wins = windows(0, len(seq), PLANK_FPS) or [(0, len(seq))]
+            for a, b in wins:
+                reps.append(Rep(source="ec3d", exercise=exercise, subject=SUBJECTS[name],
+                                seq=seq[a:b], labels=make_labels(exercise, *on),
+                                meta={**meta, "seq_id": seq_id, "win": (a, b)}))
+            continue
+        reps.append(Rep(source="ec3d", exercise=exercise, subject=SUBJECTS[name], seq=seq,
+                        labels=make_labels(exercise, *on), meta=meta))
     return reps
 
 

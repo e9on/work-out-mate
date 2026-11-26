@@ -26,7 +26,10 @@ import numpy as np
 from wom_ml import skeleton as sk
 from wom_ml.sources import Rep, binary_labels
 
-EXERCISES = {6: "squat", 5: "lunge"}
+EXERCISES = {6: "squat", 5: "lunge"}   # v2 재현 경로(load_rehab)가 쓰는 운동
+# 모델 선정 비교용 전체 운동(Ex1~4는 종류 칸 없이 바름/틀림만)
+ALL_EXERCISES = {1: "rehab_armAbduction", 2: "rehab_armVW", 3: "rehab_tablePushup", 4: "rehab_legAbduction",
+                 5: "lunge", 6: "squat"}
 CAMS = ("c17", "c18")
 # H36M 각 칸에 해당하는 REHAB24-6 26점 인덱스
 _SRC = {"pelvis": 0, "r_hip": 21, "r_knee": 22, "r_ankle": 23, "l_hip": 16, "l_knee": 17, "l_ankle": 18,
@@ -57,8 +60,8 @@ def _bottom_offset(seg: np.ndarray) -> int:
     return int(np.argmax(mean))
 
 
-def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
-    """(Rep 목록, 건너뛴 (반복, 카메라) 목록[{video_id, rep, cam, reason}]). 모캡 오류·다른 운동은 건너뜀에 넣지 않는다."""
+def _load(raw_dir: Path, exercises: dict[int, str]) -> tuple[list[Rep], list[dict]]:
+    """exercises(exercise_id → 운동 키)에 든 운동만 읽는다. load_rehab_with_skipped·load_rehab_all의 공통 본체."""
     raw_dir = Path(raw_dir)
     skipped: list[dict] = []
     with open(raw_dir / "Segmentation.csv", encoding="utf8", newline="") as f:
@@ -78,7 +81,7 @@ def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
 
         for r in rows:
             ex = int(r["exercise_id"])
-            if ex not in EXERCISES or int(r["mocap_erroneous"]) == 1:
+            if ex not in exercises or int(r["mocap_erroneous"]) == 1:
                 continue
             a, b = int(r["first_frame"]), int(r["last_frame"])
             for cam in CAMS:
@@ -96,9 +99,9 @@ def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
                 ori = r["cam17_orientation"]
                 bottom = a + _bottom_offset(arr[a:e + 1])
                 out.append(Rep(
-                    source="rehab", exercise=EXERCISES[ex], subject=f"r{int(r['person_id'])}",
+                    source="rehab", exercise=exercises[ex], subject=f"r{int(r['person_id'])}",
                     seq=to_h36m(arr[a:e + 1]),
-                    labels=binary_labels(EXERCISES[ex], 1 - int(r["correctness"])),
+                    labels=binary_labels(exercises[ex], 1 - int(r["correctness"])),
                     meta={"video_id": r["video_id"], "cam": cam, "rep": int(r["repetition_number"]),
                           "orientation": ori if cam == "c17" else _C18_ORIENT[ori],
                           "mocap_erroneous": int(r["mocap_erroneous"]),
@@ -109,3 +112,13 @@ def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
 def load_rehab(raw_dir: Path) -> list[Rep]:
     """load_rehab_with_skipped의 Rep만."""
     return load_rehab_with_skipped(raw_dir)[0]
+
+
+def load_rehab_with_skipped(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
+    """(Rep 목록, 건너뛴 (반복, 카메라) 목록[{video_id, rep, cam, reason}]). Ex5·6만. 모캡 오류·다른 운동은 건너뜀에 넣지 않는다."""
+    return _load(raw_dir, EXERCISES)
+
+
+def load_rehab_all(raw_dir: Path) -> tuple[list[Rep], list[dict]]:
+    """Ex1~6 전부(모델 선정 비교용). Ex5·6 결과는 load_rehab_with_skipped와 같다. (Rep 목록, 건너뜀 목록)."""
+    return _load(raw_dir, ALL_EXERCISES)
