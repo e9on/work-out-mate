@@ -134,3 +134,36 @@ def test_squat_matches_v2_loader(tmp_path):
     assert [(r.meta["file"], r.meta["rep"], r.meta["start"], r.meta["end"]) for r in got] == \
            [(r.meta["file"], r.meta["rep"], r.meta["start"], r.meta["end"]) for r in old]
     assert all(r.exercise == "squat" and r.subject == o.subject for r, o in zip(got, old))
+
+
+def _squat_doc(n_cycles=8, n=300):
+    frames = []
+    for i in range(n):
+        y = 300 + 100 * (1 - np.cos(2 * np.pi * n_cycles * i / n)) / 2   # 골반이 위아래로(아래가 +)
+        k = np.zeros((26, 2))
+        k[11], k[12] = (105, y), (155, y)
+        k[13], k[14] = (105, 400), (155, 400)
+        k[15], k[16] = (105, 500), (155, 500)
+        k[5], k[6] = (105, y - 150), (155, y - 150)
+        frames.append({"t": i * 66, "k": k.tolist(), "s": [1.0] * 26, "box": None})
+    return {"file": "x", "fps": 15.0, "stride": 1, "w": 300, "h": 600, "n_src_frames": n, "frames": frames}
+
+
+def test_squat_new_name_only_is_not_dropped(tmp_path):
+    raw, new, old = tmp_path / "raw", tmp_path / "new", tmp_path / "old"
+    for d in (new, old):
+        d.mkdir()
+    for q, v in (("good", "front"), ("good", "side")):
+        (raw / "squat" / q / v).mkdir(parents=True)
+        (raw / "squat" / q / v / f"subject_001_squat_{q}_{v}.mp4").write_bytes(b"")
+    (new / "squat__good__front__subject_001_squat_good_front.json").write_text(json.dumps(_squat_doc()), encoding="utf8")
+    reps, excl, info = mv.load_mendeley_all_report([new, old], raw)
+    assert len(reps) == 8 and {r.meta["view"] for r in reps} == {"front"}
+    assert all(r.exercise == "squat" and r.subject == "m001" and r.meta["needs_check"] is False for r in reps)
+    assert [e["file"] for e in excl] == ["subject_001_squat_good_side.mp4"]    # 둘 다 없는 영상만 제외
+    assert excl[0]["reason"].startswith("포즈 JSON 없음") and excl[0]["exercise"] == "squat"
+    assert info["videos"]["subject_001_squat_good_front.mp4"]["n_reps"] == 8
+    # 옛 이름 JSON이 있으면 그쪽이 우선(새 이름은 다른 값으로 만들어 구분)
+    (old / "subject_001_squat_good_front.json").write_text(json.dumps(_squat_doc(n_cycles=5)), encoding="utf8")
+    reps2, _, _ = mv.load_mendeley_all_report([new, old], raw)
+    assert len(reps2) == 5

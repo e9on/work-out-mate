@@ -15,7 +15,8 @@ good/bad 비율이 시점마다 달라지는 편향이 생기므로 쓰지 않�
 
 meta: file, view, quality, rep, start·end·bottom(포즈 JSON 프레임 번호, bottom = 평활 골반이 가장 낮은 프레임).
 
-7종 확장은 파일 아래쪽 `load_mendeley_all`이 맡는다. 스쿼트는 이 파일의 기존 함수를 그대로 쓴다.
+7종 확장은 파일 아래쪽 `load_mendeley_all`이 맡는다. 스쿼트는 기존 함수(옛 이름 JSON)를 그대로 쓰고,
+옛 이름 JSON이 없고 새 이름 JSON만 있는 영상은 같은 골반 규칙으로 직접 자른다.
 
 라벨: good → binary_labels("squat", 0), bad → binary_labels("squat", 1)(종류 칸 -1, anyError만 값). 반복 단위 라벨이 아니라 영상 단위 라벨이다
 (bad 영상 안의 반복이 전부 나쁘다고 가정).
@@ -231,8 +232,34 @@ def _seq_from_doc(doc: dict) -> np.ndarray:
     return sk.from_halpe26(xy, sc)
 
 
+def _squat_from_new_pose(pf: Path, v: Path) -> tuple[list[Rep], str | None]:
+    """새 이름 JSON만 있는 스쿼트 영상 하나를 기존 골반 히스테리시스 함수(pelvis_height, find_reps_by_pelvis)와
+    같은 규칙(MIN_RANGE, MAX_REP_SEC)으로 자른다. load_mendeley_report 본문과 같은 처리다. (반복, 제외 사유|None)."""
+    subject, quality, view = _parse_name(v.name)
+    doc = json.loads(pf.read_text(encoding="utf8"))
+    seq = _seq_from_doc(doc)
+    h = pelvis_height(seq)
+    if h is None:
+        return [], "골반·다리가 검출되지 않아 높이를 못 구함"
+    segs, rng = find_reps_by_pelvis(h)
+    if rng < MIN_RANGE:
+        return [], f"골반 높이 변화 {rng:.2f} 다리 길이 < {MIN_RANGE}(움직임 없음)"
+    max_len = int(MAX_REP_SEC * float(doc.get("fps", 15.0)) / int(doc.get("stride", 1)))
+    kept = [(s, e) for s, e in segs if e - s + 1 <= max_len]
+    if not kept:
+        return [], "반복 0회"
+    hs = _median5(np.asarray(h, dtype=np.float64))
+    return [Rep(source="mendeley", exercise="squat", subject=subject, seq=seq[s:e + 1],
+                labels=binary_labels("squat", 1 if quality == "bad" else 0),
+                meta={"file": v.name, "view": view, "quality": quality, "rep": n, "start": int(s), "end": int(e),
+                      "bottom": int(s + np.argmax(hs[s:e + 1]))})
+            for n, (s, e) in enumerate(kept, start=1)], None
+
+
 def _squat_all(pose_dirs: list[Path], raw_dir: Path) -> tuple[list[Rep], list[dict], dict[str, int]]:
-    """스쿼트: 기존 load_mendeley_report를 pose_dirs 순서로 돌려, 영상마다 처음 처리된 결과를 쓴다.
+    """스쿼트: 기존 load_mendeley_report를 pose_dirs 순서로 돌려(폴더 안 `<stem>.json`만 찾는다), 영상마다
+    처음 처리된 결과를 쓴다. 어느 폴더에도 옛 이름 JSON이 없고 새 이름(`squat__품질__시점__<stem>.json`)만 있는
+    영상은 같은 골반 규칙으로 직접 자른다(`_squat_from_new_pose`). 둘 다 없으면 "포즈 JSON 없음"으로 제외.
     반환: (반복, 제외 목록, {파일: 반복 수})."""
     reps: list[Rep] = []
     n_by: dict[str, int] = {}
@@ -246,6 +273,18 @@ def _squat_all(pose_dirs: list[Path], raw_dir: Path) -> tuple[list[Rep], list[di
         for e in ex:   # 폴더마다 같은 영상이 나올 수 있어 먼저 나온 사유를 둔다("JSON 없음"은 다른 폴더에 있을 수 있음)
             if e["file"] not in excl or excl[e["file"]]["reason"].startswith("포즈 JSON 없음"):
                 excl[e["file"]] = e
+    for name in [n for n, e in excl.items() if n not in n_by and e["reason"].startswith("포즈 JSON 없음")]:
+        v = next(iter((Path(raw_dir) / "squat").glob(f"*/*/{name}")))
+        _, quality, view = _parse_name(name)
+        pf = _find_pose(pose_dirs, "squat", quality, view, v.stem)
+        if pf is None:
+            continue
+        got, why = _squat_from_new_pose(pf, v)
+        if why is None:
+            reps += got
+            n_by[name] = len(got)
+        else:
+            excl[name] = {"file": name, "reason": why}
     return reps, [e for n, e in excl.items() if n not in n_by], n_by
 
 
@@ -253,7 +292,8 @@ def load_mendeley_all_report(pose_dirs: list[Path], raw_dir: Path) -> tuple[list
     """7종 전체 (Rep 목록, 제외 영상 목록[{file, reason}], 정보).
 
     제외 항목 = {file, exercise, reason}. 정보 = {videos:{파일:{exercise, n_reps, needs_check}}}. 영상 목록은 raw_dir에서 폴더·이름순.
-    포즈 JSON은 pose_dirs를 앞에서부터 찾는다(새 추출 폴더 먼저, 기존 스쿼트 폴더).
+    스쿼트 외 6종: 포즈 JSON을 pose_dirs 앞에서부터 `<폴더>__<품질>__<시점>__<stem>.json`, 없으면 `<stem>.json`으로 찾는다.
+    스쿼트: 기존 로더가 `<stem>.json`만 찾으므로 그 이름을 pose_dirs에서 먼저 쓰고, 없을 때만 새 이름 JSON으로 대체한다.
     스쿼트는 기존 골반 신호 로더를 그대로 쓰고, 나머지는 EXERCISES[운동].signal 신호에 히스테리시스를 건다.
     라벨은 영상 단위 binary_labels(good=0, bad=1). meta: file, view, quality, rep, start, end, needs_check.
     """
