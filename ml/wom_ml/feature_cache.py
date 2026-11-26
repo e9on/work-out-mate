@@ -33,7 +33,7 @@ def array_sha16(X: np.ndarray) -> str:
     return h.hexdigest()[:16]
 
 
-def weights_sha16(model) -> str:
+def backbone_key16(model) -> str:
     """몸통 해시(읽은 몸통 지문 + LITE_CFG + dtype). 읽은 뒤 몸통이 바뀌었으면 ValueError."""
     from wom_ml.models.motionbert import LITE_CFG
 
@@ -45,7 +45,7 @@ def weights_sha16(model) -> str:
 
 
 def feature_key(model, X: np.ndarray) -> str:
-    return f"{weights_sha16(model)}_{array_sha16(X)}_joint"
+    return f"{backbone_key16(model)}_{array_sha16(X)}_joint"
 
 
 @torch.no_grad()

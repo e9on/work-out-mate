@@ -159,7 +159,9 @@ def test_train_model_reports_thresholds_and_loss_mode_keeps_half(tmp_path):
     X, y = _scripted_data()
     data = {"train": _split(X, y), "val": _split(X, y, subject="p03")}
     r = tr.train_model(ScriptedModel(), data, {**CFG, "select": "loss"}, 0, tmp_path / "l")
-    assert r["thresholds"] == {c: 0.5 for c in HEAD_LABELS["squat"]} and r["threshold"] == 0.5
+    assert r["thresholds"] == {c: 0.5 for c in HEAD_LABELS["squat"]} and r["legacy_threshold_v1"] == 0.5
+    assert "threshold" not in r and tr.legacy_threshold(r) == 0.5
+    assert tr.legacy_threshold({"threshold": 0.5}) == 0.5  # 예전 결과 파일 읽기 호환
     r2 = tr.train_model(ScriptedModel(), data, {**CFG, "select": "auc"}, 0, tmp_path / "a")
     assert set(r2["thresholds"]) == set(HEAD_LABELS["squat"])
     assert all(t != 0.5 for t in r2["thresholds"].values())

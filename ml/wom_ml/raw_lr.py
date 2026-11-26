@@ -152,7 +152,7 @@ def train_model(data: dict, cfg: dict, seed: int, out_dir: Path, sample_weight=N
             "n_train": int(len(Xtr)), "n_val": int(len(Xva)), "seconds": round(time.time() - t0, 1),
             "best_epoch": None, "epochs_run": None, "stopped_by": "lbfgs", "thresholds": thresholds,
             "sample_weight": sample_weight is not None, "history": []}
-    res = {"exercise": ex, "seed": seed, "threshold": tr.THRESHOLD, "thresholds": thresholds, "train_info": info,
+    res = {"exercise": ex, "seed": seed, tr.LEGACY_THRESHOLD_KEY: tr.THRESHOLD, "thresholds": thresholds, "train_info": info,
            "val": evaluate(model, val, ex, thresholds) if has_val else None, "_model": model}
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -138,6 +138,16 @@ def test_check_split_v2는_오염을_잡는다():
         ds.check_split_v2(bad)
 
 
+def test_check_split_v2는_val_구성을_검사한다():
+    """val에는 EC3D 피험자 3과 Zenodo p03만(M5). 다른 분할에 없는 새 사람이라도 val에 들어가면 예외."""
+    sp = ds.split_v2(v2_reps(), save_to=None)
+    for src, sub in (("ec3d", "9"), ("zenodo", "p77")):
+        bad = {k: list(v) for k, v in sp.items()}
+        bad["val"].append(mk(src, sub)[0])
+        with pytest.raises(ValueError, match="val에"):
+            ds.check_split_v2(bad)
+
+
 def test_check_split_v2_키가_다르면_예외():
     with pytest.raises(ValueError):
         ds.check_split_v2({"train": [], "val": []})
@@ -187,7 +197,12 @@ def test_assert_not_test는_v2_평가_전용을_막는다(tmp_path):
                 {"source": "ec3d", "subject": "4"}):
         with pytest.raises(ValueError):
             tr.assert_not_test(ok + [bad], "val", js)
-    # 배정 파일이 없으면 source 규칙만
-    tr.assert_not_test([{"source": "mendeley", "subject": "m005"}], "train", tmp_path / "없음.json")
+    # 배정 파일이 없으면 source 규칙만(Mendeley·REHAB가 없을 때)
+    tr.assert_not_test([{"source": "zenodo", "subject": "p01"}, {"source": "ec3d", "subject": "1"}],
+                       "train", tmp_path / "없음.json")
+    # Mendeley·REHAB 샘플이 있는데 배정 파일이 없으면 test 사람을 가려낼 수 없어 ValueError(M3)
+    for src, sub in (("mendeley", "m001"), ("rehab", "r1")):
+        with pytest.raises(ValueError, match="배정 파일"):
+            tr.assert_not_test([{"source": src, "subject": sub}], "train", tmp_path / "없음.json")
     with pytest.raises(ValueError):
         tr.assert_not_test([{"source": "own2", "subject": "own2"}], "train", tmp_path / "없음.json")

@@ -189,3 +189,35 @@ def test_update_doc_end_after_start():
     doc = f"앞 글에 인용된 {rp.END} 표식\n{rp.START}\n옛 표\n{rp.END}\n뒤 글\n"
     new = rp.update_doc(doc, "새 표")
     assert new.startswith(f"앞 글에 인용된 {rp.END} 표식") and "옛 표" not in new and "뒤 글" in new
+
+
+def test_v1_render_uses_v1_columns(tmp_path):
+    """1차 결과(anyError 칸 없음)로 1차 절을 그려도 KeyError가 나지 않고 anyError가 표에 나오지 않는다(M1)."""
+    r = tmp_path / "runs"
+    _rules(r)
+    v1 = rp.V1_HEAD_LABELS
+    assert all("anyError" not in c for c in v1.values())
+    for k, f in enumerate([0.2, 0.4, 0.6]):
+        m = _seed_metrics("small", k, ["squat", "lunge", "plank"], f)
+        for ex, b in m["exercises"].items():  # 1차 모양: per_error에 1차 칸만
+            for key in ("val", "test_ec3d", "test_own"):
+                blk = b.get(key)
+                if blk:
+                    blk["per_error"] = _pe({c: f for c in v1[ex]})
+                    for yb in (blk.get("by_yaw") or {}).values():
+                        yb["per_error"] = _pe({c: f for c in v1[ex]})
+        _write(r / "small" / f"seed{k}" / "metrics.json", m)
+        _write(r / "small" / f"seed{k}" / "done.json", {"stage": "small", "seed": k})
+    _write(r / "dataset_summary.json", {"splits": {
+        "train": {"reps": {"ec3d/squat": 7}, "samples": 70,
+                  "labels": {"squat": {"n": 7, "none": 3, "kneeIn": 4}}}}})
+    out = rp.render_report(r)
+    assert "anyError" not in out
+
+
+def test_v1_render_matches_current_doc():
+    """실제 1차 결과로 그린 1차 절이 지금 문서의 1차 절과 바이트 단위로 같다(M1). 1차 결과가 없으면 건너뜀."""
+    if not (rp.paths.RUNS / "small").is_dir() or not rp.DOC.is_file():
+        pytest.skip("1차 결과 또는 보고서 문서가 없음")
+    doc = rp.DOC.read_bytes().decode("utf8").replace("\r\n", "\n")
+    assert rp.update_doc(doc, rp.render_report(rp.paths.RUNS)) == doc

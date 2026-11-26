@@ -82,7 +82,10 @@ def retune_one(stage: str, scfg: dict, ex_dir: Path, ex: str, data: dict, weight
     no_disc = [c for c, a in val_auc.items() if a is None or a < NO_DISCRIMINATION_AUC]
     orig_f1 = old["train_info"].get("thresholds_f1") or old.get("thresholds") or {}
     diff = max([abs(th_f[c] - orig_f1[c]) for c in names if c in orig_f1] or [0.0])
-    base = {k: v for k, v in old.items() if k not in TEST_KEYS and k not in ("val", "train_info")}
+    base = {k: v for k, v in old.items() if k not in TEST_KEYS and k not in ("val", "train_info", "threshold")}
+    # 예전 결과의 'threshold'(1차 호환 0.5, 판정에 안 씀)는 새 이름으로 옮긴다(M4). 새 결과는 이미 새 이름.
+    if tr.legacy_threshold(old) is not None:
+        base[tr.LEGACY_THRESHOLD_KEY] = tr.legacy_threshold(old)
     # m1: 학습 때 기록한 임계값(train_info.thresholds·thresholds_f1)은 이 파일의 판정 임계값(thresholds)과 다를 수 있어
     # 헷갈린다. train_info에서 빼서 이름을 밝힌 키로 옮긴다(판정에는 쓰지 않음, 기록용).
     ti = dict(old.get("train_info") or {})

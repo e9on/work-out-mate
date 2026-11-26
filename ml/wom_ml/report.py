@@ -53,6 +53,9 @@ VIEW_NAMES = {
 GROUP_NAMES = {"normal": "정상", "kneeForward": "무릎 앞으로", "heel": "뒤꿈치 들기", "fast": "빨리 내려가기"}
 NOTE_STD = ("±는 시드 3개의 모표준편차(ddof=0, 시드 수로 나눔. 표본 표준편차보다 약 18% 작게 나온다). "
             "비율(%) 옆의 ±는 %p(퍼센트포인트) 단위.")
+# 1차 절은 1차 머리 칸(anyError 추가 전)으로 그린다. 2차 HEAD_LABELS(anyError 포함)를 쓰면 1차 결과의
+# per_error에 anyError가 없어 KeyError가 나고, 데이터 개수 표에 'anyError 0'이 끼어 문서와 달라진다.
+V1_HEAD_LABELS: dict[str, list[str]] = {ex: [c for c in cols if c != "anyError"] for ex, cols in HEAD_LABELS.items()}
 SKIP_NAMES = {"noPerson": "사람 못 찾음(noPerson)", "oneLeg": "한쪽 다리만 보임(oneLeg)"}
 
 
@@ -252,7 +255,7 @@ def _table_rules_extra(runs: Path) -> list[str]:
 
 
 def _lp_rows(runs: Path, status: dict, ex: str) -> list[list]:
-    cols = HEAD_LABELS[ex]
+    cols = V1_HEAD_LABELS[ex]
     rows = [[STAGE_NAMES["rules"], "— (규칙 판정은 EC3D에 돌리지 않음)", *[""] * (len(cols) + 1)]]
     stages = SQUAT_STAGES if ex == "squat" else LP_STAGES
     for st in stages:
@@ -275,7 +278,7 @@ def _table_ec3d(runs: Path, status: dict, ds: dict | None) -> list[str]:
            + "아래는 5방향 전체를 합친 값. 일부러 만든 오류 잡음/오류 없는데 지적은 그 운동의 모든 오류 칸 기준이고, "
            "괄호의 n/d는 **샘플 수**(반복 수 × 5방향)다. " + NOTE_STD, ""]
     for ex, title in (("squat", "스쿼트"), ("lunge", "런지"), ("plank", "플랭크")):
-        cols = HEAD_LABELS[ex]
+        cols = V1_HEAD_LABELS[ex]
         out += [f"#### 표 2-{'123'[['squat', 'lunge', 'plank'].index(ex)]}. {title}", ""]
         out += _table(["방법", *[f"{c} F1" for c in cols], "오류 잡음", "오류 없는데 지적"], _lp_rows(runs, status, ex))
         out.append("")
@@ -296,7 +299,7 @@ def _table_ec3d(runs: Path, status: dict, ds: dict | None) -> list[str]:
                 if not yb:
                     cells.append("—")
                     continue
-                macro = [float(np.mean([f for c in HEAD_LABELS[ex] if (f := v["per_error"][c]["f1"]) is not None] or [np.nan]))
+                macro = [float(np.mean([f for c in V1_HEAD_LABELS[ex] if (f := v["per_error"][c]["f1"]) is not None] or [np.nan]))
                          for v in yb]
                 macro = [m for m in macro if not np.isnan(m)]
                 flags = [f for v in yb if (f := v["app_style"]["clean_flagged_rate"]) is not None]
@@ -323,7 +326,7 @@ def _table_data(ds: dict | None) -> list[str]:
     lab_rows = []
     for sp, v in ds.get("splits", {}).items():
         for ex, lab in v.get("labels", {}).items():
-            cols = ", ".join(f"{c} {lab.get(c, 0)}" for c in HEAD_LABELS[ex])
+            cols = ", ".join(f"{c} {lab.get(c, 0)}" for c in V1_HEAD_LABELS[ex])
             lab_rows.append([names.get(sp, sp), ex, lab.get("n", ""), lab.get("none", ""), cols])
     if lab_rows:
         out += ["", "오류별 반복 수(한 반복에 오류는 하나):", ""]
@@ -586,7 +589,7 @@ def _table_v2_any(runs: Path, status: dict) -> list[str]:
     header = ["운동", "test 분할(소스)", "방법", "양성/음성", "AUC", "F1", "잡은 오류", "오지적"]
     out = ["### 2-표 1. anyError(오류 있음) — test 분할·소스별 (주 지표: 소스 균형 Youden 임계값)", "",
            "anyError = 그 반복에 오류가 하나라도 있음. 모델의 anyError 판정 기준값은 val의 소스 균형 Youden J(소스마다 "
-           "TPR−FPR 평균) 최대(설계 7.4절, 결과를 보기 전 등록). 종류 칸은 val F1 최대. "
+           "TPR−FPR 평균) 최대(설계 7.4절, 모델 test 지표 파일을 열기 전 등록 — 일부 파일은 이미 생성돼 있었음). 종류 칸은 val F1 최대. "
            f"val에서 anyError AUC가 0.55 미만이면 [{NO_DISC}]. 규칙은 kneeIn 또는 shallow 지적이면 1(점수가 없어 AUC 없음). "
            "1차 행은 1차 체크포인트(anyError 칸 없음)를 임계값 0.5로 돌려 종류 칸 지적의 OR을 anyError로 본 값(AUC 점수는 종류 칸 "
            "확률 최댓값). Mendeley는 영상 단위 good/bad 라벨(나쁜 영상의 반복을 모두 '오류'로 둔 약한 라벨), REHAB24-6은 "

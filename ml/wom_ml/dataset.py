@@ -244,6 +244,7 @@ def check_split_v2(sp: dict[str, list[Rep]]) -> None:
     - 키가 SPLITS_V2와 같다.
     - test_own/own2/mendeley/rehab에는 각자 소스만, test_ec3d에는 EC3D 피험자 4만 있다.
     - train·val에는 본인·본인2 녹화와 EC3D 피험자 4가 없다.
+    - val 구성: EC3D는 피험자 3(EC3D_V2_VAL)만, Zenodo는 p03(ZENODO_V2_VAL)만 있다.
     - 같은 사람((소스, 피험자))이 서로 다른 분할에 걸치지 않는다(test끼리도).
     - 같은 반복 객체가 두 분할에 있지 않다.
     """
@@ -258,6 +259,11 @@ def check_split_v2(sp: dict[str, list[Rep]]) -> None:
         for r in sp[k]:
             if r.source in ("own", "own2") or (r.source == "ec3d" and r.subject == EC3D_TEST_SUBJECT):
                 raise ValueError(f"평가 전용 데이터가 {k}에 들어감: {r.source}/{r.subject}")
+    for r in sp["val"]:
+        if r.source == "ec3d" and r.subject not in EC3D_V2_VAL:
+            raise ValueError(f"val에 EC3D 피험자 {r.subject}이 있음(val은 피험자 {sorted(EC3D_V2_VAL)}만)")
+        if r.source == "zenodo" and r.subject not in ZENODO_V2_VAL:
+            raise ValueError(f"val에 Zenodo {r.subject}이 있음(val은 {sorted(ZENODO_V2_VAL)}만)")
     where: dict[tuple[str, str], str] = {}
     for k in SPLITS_V2:
         for p in {_person(r) for r in sp[k]}:

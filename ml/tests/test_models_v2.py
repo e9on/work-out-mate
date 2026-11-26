@@ -5,7 +5,7 @@ import torch
 from torch import nn
 
 from wom_ml import paths
-from wom_ml.feature_cache import cached_features, feature_key
+from wom_ml.feature_cache import backbone_key16, cached_features, feature_key
 from wom_ml.models.motionbert import LITE_CFG, MotionBertClassifier
 from wom_ml.sources import HEAD_LABELS
 
@@ -138,10 +138,11 @@ def test_cache_key_follows_loaded_backbone_not_file(tmp_path):
     assert feature_key(m, X) == k1
     m2 = MotionBertClassifier(HEADS, weights=ck, freeze="probe", head="joint_mlp")
     assert feature_key(m2, X) != k1
+    assert k1.split("_")[0] == backbone_key16(m)  # 키 앞부분 = 읽은 몸통 지문 기반 몸통 키
 
 
 def test_cache_refuses_changed_backbone(tmp_path):
-    """가중치를 읽은 뒤 몸통이 바뀌면(예: 다른 체크포인트를 덮어씀) 가중치 파일 해시 키가 틀리므로 거부."""
+    """가중치를 읽은 뒤 몸통이 바뀌면(예: 다른 체크포인트를 덮어씀) 읽은 몸통 지문 기반 키가 지금 몸통을 대표하지 못하므로 거부."""
     torch.manual_seed(2)
     m = MotionBertClassifier(HEADS, weights=None, freeze="probe", head="joint_mlp")
     with torch.no_grad():

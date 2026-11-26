@@ -49,6 +49,13 @@ from wom_ml.sources import ANY as ANY_COL  # noqa: E402
 from wom_ml.sources import HEAD_LABELS  # noqa: E402
 
 THRESHOLD = 0.5
+# 결과 JSON에서 1차 기록 호환용 고정 임계값(0.5)의 키. 판정에는 쓰지 않는다(판정은 thresholds). 예전 이름은 'threshold'.
+LEGACY_THRESHOLD_KEY = "legacy_threshold_v1"
+
+
+def legacy_threshold(res: dict):
+    """결과 dict의 1차 호환 임계값. 새 키(legacy_threshold_v1)가 없으면 예전 키('threshold')를 읽는다."""
+    return res.get(LEGACY_THRESHOLD_KEY, res.get("threshold"))
 # 규칙 판정이 내는 칸(Task 5 기준선과 같은 칸으로 앱 방식 지표를 따로 낸다)
 RULE_COLUMNS = {"squat": ["kneeIn", "shallow"]}
 
@@ -108,10 +115,21 @@ def select(split, exercise: str):
     return _select_rows(split, exercise)[:3]
 
 
-def _v2_test_people(split_json=None) -> set[tuple[str, str]]:
-    """split_v2 배정 파일의 test 사람 {(소스, 피험자)}. 파일이 없으면 빈 집합(source 규칙만 적용)."""
+V2_ASSIGNED_SOURCES = ("mendeley", "rehab")  # 사람 단위 무작위 배정이라 배정 파일 없이는 test 사람을 알 수 없는 소스
+
+
+def _v2_test_people(split_json=None, meta: list[dict] | None = None) -> set[tuple[str, str]]:
+    """split_v2 배정 파일의 test 사람 {(소스, 피험자)}.
+
+    파일이 없을 때: meta에 Mendeley·REHAB24-6 샘플이 있으면 그 test 사람을 가려낼 수 없으므로 ValueError
+    (조용히 통과시키지 않는다). 그런 샘플이 없으면 빈 집합(source 규칙만 적용).
+    """
     path = Path(split_json) if split_json is not None else paths.SPLIT_V2_JSON
     if not path.is_file():
+        found = sorted({str(m.get("source")) for m in (meta or []) if m.get("source") in V2_ASSIGNED_SOURCES})
+        if found:
+            raise ValueError(f"{', '.join(found)} 샘플이 있는데 배정 파일({path})이 없어 test 사람을 검사할 수 없음 "
+                             "— split_v2를 먼저 만들 것")
         return set()
     doc = json.loads(path.read_text(encoding="utf8"))
     return {(src, str(n)) for src in ("mendeley", "rehab") for n in doc.get(src, {}).get("test", [])}
@@ -121,9 +139,10 @@ def assert_not_test(meta: list[dict], name: str, split_json=None) -> None:
     """학습·검증 데이터에 평가 전용 샘플 표식이 있으면 ValueError.
 
     1차 규칙: source가 own, EC3D 피험자 4, split이 test*. 2차에서 더한 규칙: source가 own2, 그리고
-    배정 파일(ml/data/interim/split_v2.json)의 test 사람(Mendeley·REHAB)이면 예외. 파일이 없으면 source 규칙만.
+    배정 파일(ml/data/interim/split_v2.json)의 test 사람(Mendeley·REHAB)이면 예외. 파일이 없으면 source 규칙만이되,
+    Mendeley·REHAB 샘플이 있으면 test 사람을 가려낼 수 없으므로 ValueError.
     """
-    test_people = _v2_test_people(split_json)
+    test_people = _v2_test_people(split_json, meta)
     for m in meta:
         if (m.get("source") in ("own", "own2") or (m.get("source") == "ec3d" and str(m.get("subject")) == "4")
                 or str(m.get("split", "")).startswith("test")
@@ -498,15 +517,16 @@ def evaluate(model, split, cfg: dict, thresholds: dict | None = None) -> dict | 
 def train_model(model, data: dict, cfg: dict, seed: int, out_dir: Path, sample_weight=None) -> dict:
     """학습(fit: train·val만) → val만 평가 → out_dir/val_metrics.json. test 분할은 읽지 않는다(R15).
 
-    반환: {exercise, seed, threshold, thresholds, train_info, val}. 하이퍼파라미터 선택 실행은 이것만 쓴다.
-    threshold는 1차 기록 호환용(0.5), 실제로 쓰는 값은 thresholds({칸: 값}).
+    반환: {exercise, seed, legacy_threshold_v1, thresholds, train_info, val}. 하이퍼파라미터 선택 실행은 이것만 쓴다.
+    legacy_threshold_v1은 1차 기록 호환용(0.5, 판정에 쓰지 않음), 실제로 쓰는 값은 thresholds({칸: 값}).
+    예전 결과 파일에는 같은 값이 'threshold'로 들어 있다(legacy_threshold로 둘 다 읽는다).
     test 지표는 학습이 다 끝난 뒤 final_eval로 한 번만, 파일에만 남긴다.
     모델 초기값을 시드로 정하려면 모델을 만들기 전에 set_seed(seed)를 부른다(여기선 학습 순서만 고정).
     """
     cfg = {**DEFAULT_CFG, **cfg}
     set_seed(seed)
     info = fit(model, data["train"], data.get("val"), cfg, seed, out_dir, sample_weight=sample_weight)
-    res = {"exercise": cfg["exercise"], "seed": seed, "threshold": THRESHOLD, "thresholds": info["thresholds"],
+    res = {"exercise": cfg["exercise"], "seed": seed, LEGACY_THRESHOLD_KEY: THRESHOLD, "thresholds": info["thresholds"],
            "train_info": info, "val": evaluate(model, data.get("val"), cfg, info["thresholds"])}
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / "val_metrics.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")

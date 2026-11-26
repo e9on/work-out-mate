@@ -164,8 +164,9 @@ class MotionBertClassifier(nn.Module):
         self.weights_path = None if weights is None else Path(weights)
         if weights is not None:
             self.load_report = load_backbone_weights(self.backbone, Path(weights))
-        # 특징 캐시(feature_cache)가 '가중치 파일 해시'를 키로 쓰므로, 읽은 직후 몸통 지문을 남겨
-        # 나중에 몸통이 바뀌었으면(다른 체크포인트를 덮어씀 등) 캐시를 쓰지 않게 한다.
+        # 특징 캐시(feature_cache.backbone_key16)의 키는 '읽은 몸통 지문'(이 값) + LITE_CFG + dtype이다
+        # (가중치 파일 해시가 아님). 읽은 직후 지문을 남겨, 나중에 몸통이 바뀌었으면(다른 체크포인트를
+        # 덮어씀 등) 지금 지문과 달라져 캐시를 쓰지 않게(ValueError) 한다.
         self.loaded_fingerprint = self.backbone_fingerprint()
         dim_rep = LITE_CFG["dim_rep"]
         if head == "mean_linear":

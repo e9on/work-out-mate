@@ -538,6 +538,8 @@ def test_retune은_Youden_주_지표와_F1_보조를_같은_폴더에_쓴다(tmp
             assert y["thresholds_youden"] == pytest.approx(old["thresholds"])
             assert y["thresholds_f1"] == pytest.approx(old["train_info"]["thresholds_f1"])
             assert y["retune"]["f1_threshold_max_diff_vs_original"] < 1e-9
+            # M4: 1차 호환 0.5는 legacy_threshold_v1로(예전 'threshold' 이름은 쓰지 않음)
+            assert y["legacy_threshold_v1"] == 0.5 and "threshold" not in y
             # m1: 학습 때 임계값은 train_info 밖의 이름 밝힌 키로(판정 임계값 thresholds와 헷갈리지 않게)
             assert "thresholds" not in y["train_info"] and "thresholds_f1" not in y["train_info"]
             assert y["train_time_thresholds"]["thresholds_f1"] == old["train_info"]["thresholds_f1"]
@@ -587,3 +589,16 @@ def test_v1_anyerror는_칸_4개_체크포인트를_읽고_anyError는_종류_�
     torch.save(SmallGRU(HEADS, hidden=8).state_dict(), runs_v1 / "small" / "seed0" / "squat" / "model.pt")
     with pytest.raises(RuntimeError):
         va.main(["--config", str(cp), "--runs-v1", str(runs_v1), "--out", str(out)])
+
+
+# ---------------------------------------------------------------- test_own 정상만 anyError 오지적(own_normal_only, I2)
+def test_own_normal_only는_정답_0인_반복을_group별로_센다():
+    import own_normal_only as on
+    groups = np.array(["normal", "normal", "kneeForward", "heel", "fast", "normal", "x"])
+    y_any = np.array([0, 0, 0, 0, 0, 1, 1])
+    pred = np.array([1, 0, 1, 0, 1, 1, 0])
+    c = on.count_by_group(y_any, pred, groups)
+    assert c["normal"] == {"n": 2, "flagged": 1, "rate": 0.5}   # 정답 1인 normal은 빠짐
+    assert c["kneeForward"]["flagged"] == 1 and c["heel"]["flagged"] == 0 and c["fast"]["flagged"] == 1
+    assert c["all_clean"]["n"] == 5 and c["all_clean"]["flagged"] == 3
+    assert c["errors"] == {"n": 2, "caught": 1, "rate": 0.5}
