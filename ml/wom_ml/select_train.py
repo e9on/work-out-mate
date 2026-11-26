@@ -54,29 +54,54 @@ DEFAULT_CFG_MS: dict = {
     "param_groups": None,        # callable(model) -> 옵티마이저 파라미터 그룹
     "exercises": None,           # None이면 train에 행이 있는 모든 운동(이름순)
     "epochs": None,              # 정수면 val 없이 그 epoch만큼(최종 관문 재학습, 1단계에서 고른 epoch 수)
-    "split_json": None,          # 오염 검사용 고정 분할 파일. None이면 paths.SPLIT_MS_JSON
-    "allow_test_people": False,  # refit(train+val+test 합침)일 때만 True. final·본인 녹화는 언제나 막는다
+    "split_json": None,          # 오염 검사용 고정 분할(경로 | dict). None이면 paths.SPLIT_MS_JSON
+    "allow_test_people": False,  # refit(train+val+test 합침)일 때만 True. epochs 필수·val 금지. final·본인 녹화는 언제나 막는다
+    "allow_unfrozen_split": False,  # 테스트·스모크 전용: 고정 분할도 meta split도 없을 때 소스 규칙만으로 허용
 }
 
 
 # ---------------------------------------------------------------- 오염 방지
-def assert_not_eval_ms(meta: list[dict], name: str, split_json=None, allow_test: bool = False) -> str:
-    """학습·검증 메타에 평가 전용 샘플이 있으면 ValueError. 검사 방식("people" | "source_rules_only")을 돌려준다.
-
-    언제나 막는 것: source own·own2, EC3D 피험자 4, meta split이 final·test_own*.
-    고정 분할 파일(split_json, 기본 paths.SPLIT_MS_JSON)이 있으면 그 final·test_own·test_own2 사람과
-    (allow_test=False면) test 사람도 막는다. 파일이 없으면 source 규칙만(data_ms가 분할을 새로 계산하는 경우).
-    """
+def _load_assign(split_json) -> dict | None:
+    """split_json(경로 | 분할 JSON dict | assign dict | None=paths.SPLIT_MS_JSON) → assign {소스: {분할: [사람]}}.
+    경로인데 파일이 없으면 None."""
+    if isinstance(split_json, dict):
+        return split_json["assign"] if "assign" in split_json else split_json
     path = Path(paths.SPLIT_MS_JSON if split_json is None else split_json)
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf8"))["assign"]
+
+
+def assert_not_eval_ms(meta: list[dict], name: str, split_json=None, allow_test: bool = False,
+                       allow_unfrozen: bool = False) -> str:
+    """학습·검증 메타에 평가 전용 샘플이 있으면 ValueError(**fail-closed**). 검사 방식을 돌려준다.
+
+    언제나 막는 것: source own·own2, EC3D 피험자 4, meta["split"](build_data_ms가 넣는 원래 분할 이름)이
+    final·test_own*, 그리고 allow_test=False면 test.
+    사람 단위 근거(셋 중 하나가 꼭 있어야 한다):
+    - "people": split_json(경로 | 분할 JSON dict | assign dict, 기본 paths.SPLIT_MS_JSON)의 final·test_own·test_own2
+      사람과 (allow_test=False면) test 사람을 막는다.
+    - "meta_split": 고정 파일이 없어도 **모든 행**에 meta["split"]이 있으면 그것으로 막는다(build_data_ms 출력).
+    - "unfrozen_source_rules_only": 둘 다 없을 때 allow_unfrozen=True(테스트·스모크 전용)면 소스 규칙만.
+    셋 다 아니면 ValueError(v2 _v2_test_people처럼 조용히 줄이지 않는다).
+    """
+    assign = _load_assign(split_json)
     blocked: dict[tuple[str, str], str] = {}
-    mode = "source_rules_only"
-    if path.is_file():
+    if assign is not None:
         mode = "people"
         keys = ("final", "test_own", "test_own2") + (() if allow_test else ("test",))
-        for src, parts in json.loads(path.read_text(encoding="utf8"))["assign"].items():
+        for src, parts in assign.items():
             for k in keys:
                 for n in parts.get(k, []):
                     blocked[(str(src), str(n))] = k
+    elif meta and all("split" in m for m in meta):
+        mode = "meta_split"
+    elif allow_unfrozen:
+        mode = "unfrozen_source_rules_only"
+    else:
+        raise ValueError(f"{name} 오염 검사 불가: 고정 분할 파일({split_json or paths.SPLIT_MS_JSON})이 없고 meta에 "
+                         "split 키도 없음 — `data_ms --summary --freeze`로 고정하거나 build_data_ms 출력을 쓸 것"
+                         "(테스트·스모크만 allow_unfrozen_split=True)")
     for m in meta:
         src, sub, sp = str(m.get("source")), str(m.get("subject")), str(m.get("split", ""))
         bad = (src in EVAL_ONLY_SOURCES or (src == "ec3d" and sub == "4") or sp == "final"
@@ -88,7 +113,8 @@ def assert_not_eval_ms(meta: list[dict], name: str, split_json=None, allow_test:
 
 
 def _guard(cfg: dict) -> Callable:
-    return lambda meta, name: assert_not_eval_ms(meta, name, cfg["split_json"], cfg["allow_test_people"])
+    """임계값(val) 검사용: test 사람은 언제나 막는다(allow_test=False)."""
+    return lambda meta, name: assert_not_eval_ms(meta, name, cfg["split_json"], False, cfg["allow_unfrozen_split"])
 
 
 # ---------------------------------------------------------------- 행 고르기·예측
@@ -157,22 +183,30 @@ def fit_multi(model, data: dict, cfg: dict, seed: int, out_dir, sample_weight=No
     """여러 운동 공통 학습(모듈 docstring). data = {"train", "val"(선택)}. test·final은 읽지 않는다.
 
     cfg["epochs"]가 정수면 val 없이 그 epoch만큼 학습하고 마지막 가중치를 쓴다(thresholds None — 1단계 값을 쓴다).
+    이때 data에 val이 있으면 ValueError. allow_test_people=True는 이 고정 epoch 경로에서만 쓸 수 있다.
     아니면 val이 꼭 있어야 하고, val에 양성·음성이 둘 다 있는 운동이 하나도 없으면 ValueError.
+    오염 검사(assert_not_eval_ms)는 fail-closed: 고정 분할도 meta split도 없으면 ValueError(allow_unfrozen_split 제외).
     sample_weight: train 행마다 손실 가중치 (len(train X),). 끝나면 고른 가중치를 model에 올리고 out_dir/model.pt 저장.
     반환: best_epoch, val_score, val_by_exercise, val_excluded, thresholds({운동: {칸: 값}}), threshold_rule, history 등.
     """
     cfg = {**DEFAULT_CFG_MS, **cfg}
     tr.set_seed(seed)
     train, val = data["train"], data.get("val")
-    guard_mode = assert_not_eval_ms(train[2], "train", cfg["split_json"], cfg["allow_test_people"])
-    if val is not None:
-        assert_not_eval_ms(val[2], "val", cfg["split_json"], cfg["allow_test_people"])
+    fixed = cfg["epochs"]
+    if fixed is not None and val is not None:
+        raise ValueError("cfg['epochs'](고정 epoch)와 val을 함께 줄 수 없음 — val을 말없이 무시하지 않는다. "
+                         "고정 epoch 학습이면 data에서 val을 뺄 것")
+    if cfg["allow_test_people"] and (fixed is None or val is not None):
+        raise ValueError("allow_test_people=True(refit)는 cfg['epochs'] 정수가 필요하고 val·임계값 경로를 쓰지 않는다")
+    guard_mode = assert_not_eval_ms(train[2], "train", cfg["split_json"], cfg["allow_test_people"],
+                                    cfg["allow_unfrozen_split"])
+    if val is not None:  # val은 언제나 test 사람 금지
+        assert_not_eval_ms(val[2], "val", cfg["split_json"], False, cfg["allow_unfrozen_split"])
     exercises = sorted(cfg["exercises"] or [ex for ex in ALL_HEAD_LABELS if len(_rows(train, ex))])
     tr_rows = {ex: _rows(train, ex) for ex in exercises}
     empty = [ex for ex, r in tr_rows.items() if len(r) == 0]
     if empty:
         raise ValueError(f"train에 샘플이 없는 운동: {empty}")
-    fixed = cfg["epochs"]
     has_val = fixed is None
     if has_val and val is None:
         raise ValueError("val이 없으면 cfg['epochs'](고정 epoch 수)를 줘야 한다")
@@ -361,16 +395,21 @@ def sequence_votes(pred: np.ndarray, prob: np.ndarray, th: float) -> tuple[int, 
     return vote, int((pred[1:] != pred[:-1]).sum())
 
 
-def _sequence_scores(y, p, pred, meta, th) -> dict:
-    """seq_id가 있는 행을 (seq_id, yaw, flip) 시퀀스로 묶어 win 시작순 정렬 → 시퀀스 다수결 점수·바뀜 횟수.
+def _sequence_scores(y, p, pred, meta, th, merge_views: bool = False) -> dict:
+    """seq_id가 있는 행을 시퀀스로 묶어 시퀀스 다수결 점수·바뀜 횟수를 낸다.
+
+    merge_views=False: (seq_id, yaw, flip) 단위, win 시작순 정렬, 바뀜 횟수 포함.
+    merge_views=True: seq_id 단위(방향·반전의 모든 조각을 합쳐 다수결). 시간순이 하나가 아니라 바뀜 횟수는 None.
     시퀀스 확률(AUC용)은 조각 확률 평균. 한 시퀀스 안 라벨이 다르면 ValueError."""
     seqs: dict[tuple, list[int]] = {}
     for i, m in enumerate(meta):
         if m.get("seq_id") is not None:
-            seqs.setdefault((str(m["seq_id"]), str(m.get("yaw")), str(m.get("flip"))), []).append(i)
+            key = (str(m["seq_id"]),) if merge_views else (str(m["seq_id"]), str(m.get("yaw")), str(m.get("flip")))
+            seqs.setdefault(key, []).append(i)
     ys, ps, vs, flips, srcs = [], [], [], [], []
     for key in sorted(seqs):
-        idx = sorted(seqs[key], key=lambda i: tuple(meta[i].get("win") or (0,)))
+        idx = sorted(seqs[key], key=lambda i: (str(meta[i].get("yaw")), str(meta[i].get("flip")),
+                                               tuple(meta[i].get("win") or (0,))))
         labs = set(np.asarray(y)[idx].tolist())
         if len(labs) != 1:
             raise ValueError(f"한 시퀀스 안 anyError 라벨이 다름: {key} {sorted(labs)}")
@@ -382,12 +421,16 @@ def _sequence_scores(y, p, pred, meta, th) -> dict:
         srcs.append(meta[idx[0]].get("source"))
     ys, ps, vs, flips = np.asarray(ys, int), np.asarray(ps), np.asarray(vs, int), np.asarray(flips, int)
     d = _any(ys, ps, vs) if len(ys) else None
-    return {"n_sequences": int(len(ys)), "any_error": d,
-            "any_auc": None if d is None else d["auc"], "recall": None if d is None else d["recall"],
-            "normal_false_alarm_rate": None if d is None else d["normal_false_alarm_rate"],
-            "flips_total": int(flips.sum()), "flips_mean": float(flips.mean()) if len(flips) else None,
-            "sequences_with_flip": int((flips > 0).sum()),
-            "by_source": _any_by(ys, ps, vs, srcs) if len(ys) else {}}
+    out = {"unit": "seq_id" if merge_views else "seq_id/yaw/flip", "n_sequences": int(len(ys)), "any_error": d,
+           "any_auc": None if d is None else d["auc"], "recall": None if d is None else d["recall"],
+           "normal_false_alarm_rate": None if d is None else d["normal_false_alarm_rate"],
+           "by_source": _any_by(ys, ps, vs, srcs) if len(ys) else {}}
+    if merge_views:
+        out.update(flips_total=None, flips_mean=None, sequences_with_flip=None)
+    else:
+        out.update(flips_total=int(flips.sum()), flips_mean=float(flips.mean()) if len(flips) else None,
+                   sequences_with_flip=int((flips > 0).sum()))
+    return out
 
 
 def _score_exercise(ex: str, y: np.ndarray, p: np.ndarray, meta: list[dict], th: dict) -> dict:
@@ -417,6 +460,7 @@ def _score_exercise(ex: str, y: np.ndarray, p: np.ndarray, meta: list[dict], th:
         res["by_yaw"] = _any_by(ya, pa, qa, [f"{m.get('source')}/{v}" for m, v in zip(meta, yaws)])
     if any(m.get("seq_id") is not None for m in meta):
         res["sequence"] = _sequence_scores(ya, pa, qa, meta, float(th[ANY]))
+        res["sequence_seq_id"] = _sequence_scores(ya, pa, qa, meta, float(th[ANY]), merge_views=True)
     return res
 
 
@@ -437,7 +481,7 @@ def score(model_or_probs, split, thresholds: dict, cfg: dict | None = None) -> d
     else:
         exercises = sorted(cfg["exercises"] or [ex for ex in ALL_HEAD_LABELS if len(_rows(split, ex))])
         device = torch.device(cfg["device"])
-    out, dropped_n = {}, 0
+    out, dropped_n, no_rows = {}, 0, []
     for ex in exercises:
         rows = _rows(split, ex)
         ok = _scorable(meta, rows)
@@ -450,7 +494,8 @@ def score(model_or_probs, split, thresholds: dict, cfg: dict | None = None) -> d
                 raise ValueError(f"{ex} 확률 행 수 {len(p)}가 분할 행 수 {N}도, 그 운동 행 수 {len(rows)}도 아님")
             p = p[ok]
         rows = rows[ok]
-        if len(rows) == 0:
+        if len(rows) == 0:  # 채점 가능한 행이 없음 → 결과에서 빠지되 이유를 남긴다
+            no_rows.append(ex)
             continue
         if ex not in thresholds:
             raise ValueError(f"{ex}의 임계값이 없음")
@@ -458,8 +503,9 @@ def score(model_or_probs, split, thresholds: dict, cfg: dict | None = None) -> d
             p = predict_rows(model_or_probs, X, rows, ex, device, int(cfg["eval_batch_size"]))
         out[ex] = _score_exercise(ex, np.asarray(Y[ex])[rows], p, [meta[i] for i in rows], thresholds[ex])
     mean, used, excl = mean_over_exercises({ex: d["any_auc"] for ex, d in out.items()})
+    excluded = {**{ex: "one_class" for ex in excl}, **{ex: "no_rows" for ex in no_rows}}
     return {"exercises": out, "mean_any_auc": mean, "mean_over": used,
-            "excluded_from_mean": {ex: "one_class" for ex in excl}, "n_unscorable_dropped": dropped_n}
+            "excluded_from_mean": dict(sorted(excluded.items())), "n_unscorable_dropped": dropped_n}
 
 
 # ---------------------------------------------------------------- 부트스트랩(사람 단위)

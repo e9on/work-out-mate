@@ -35,7 +35,7 @@ from wom_ml.split_ms import SPLITS_MS, check_split_ms, is_scorable, is_train_onl
 
 CACHE_VERSION = 1  # 캐시 형식을 바꾸면 올린다
 # build_arrays가 meta에 직접 넣는 키 + 여기서 넣는 키. Rep.meta가 같은 키를 쓰면 덮어써 정체가 바뀌므로 거부한다.
-RESERVED_META = frozenset({"source", "exercise", "subject", "yaw", "flip", "aug_id", "scorable"})
+RESERVED_META = frozenset({"source", "exercise", "subject", "yaw", "flip", "aug_id", "scorable", "split"})
 SPLIT_SEED = 0  # 분할 시드는 상수. data_seed(증강 시드)와 분리해 시드마다 final이 달라지지 않게 한다
 KNOWN_SOURCES = ("ec3d", "zenodo", "own", "own2", "mendeley", "mydeadlift", "mohamad", "physiovision",
                  "fms", "rehab", "attentiveskel")
@@ -251,7 +251,8 @@ def build_data_ms(data_seed: int = 0, sources_out: set[str] | frozenset[str] = f
       어디에도 넣지 않는다. 이름이 데이터에 없거나 own·own2면 ValueError.
     - refit=True: train에 val·test를 합친다(최종 관문용). **val·test 키는 결과에서 빠진다**(빈 배열이 아니라 키 자체가 없음).
       final·본인 녹화는 합치지 않는다. sources_out과 같이 쓰면 그 소스는 먼저 loso_test로 빠진 뒤에 합친다.
-    - meta: 기존 키(source, exercise, subject, yaw, flip, aug_id)+Rep.meta(view 등)+scorable(bool).
+    - meta: 기존 키(source, exercise, subject, yaw, flip, aug_id)+Rep.meta(view 등)+scorable(bool)
+      +split(그 사람의 원래 분할 이름: train·val·test·final·test_own·test_own2. refit·loso로 옮겨도 원래 이름).
     reps를 주지 않으면 load_all_ms()로 읽는다.
     """
     reps = load_all_ms()[0] if reps is None else reps
@@ -269,6 +270,8 @@ def build_data_ms(data_seed: int = 0, sources_out: set[str] | frozenset[str] = f
     else:
         warnings.warn(f"고정 분할 파일이 없어 분할을 새로 계산한다(시드 {SPLIT_SEED}): {split_file}", stacklevel=2)
         sp = split_ms(flagged, seed=SPLIT_SEED, save_to=None)
+    # 원래 분할 이름을 meta["split"]에 남긴다(refit·loso로 합쳐져도 그대로). select_train의 오염 검사가 쓴다.
+    sp = {k: [dataclasses.replace(r, meta={**r.meta, "split": k}) for r in rs] for k, rs in sp.items()}
 
     parts = {k: [r for r in sp[k] if r.source not in sources_out] for k in ("train", "val", "test")}
     loso = [r for k in ("train", "val", "test") for r in sp[k] if r.source in sources_out]

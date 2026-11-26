@@ -236,7 +236,7 @@ class RecordingModel(nn.Module):
 
 def _cfg(**kw):
     return {"device": "cpu", "batch_size": 4, "lr": 1e-3, "weight_decay": 0.0, "max_epochs": 2, "patience": 5,
-            "pos_weight": None, "split_json": NOFILE, **kw}
+            "pos_weight": None, "split_json": NOFILE, "allow_unfrozen_split": True, **kw}
 
 
 def _two_ex_data(n_sq=40, n_lu=8):
@@ -410,3 +410,102 @@ def test_fit_multi_oom_fallback(tmp_path):
     with pytest.raises(torch.OutOfMemoryError):
         st.fit_multi_oom(lambda: OomModel(limit=1), data, _cfg(batch_size=4, max_epochs=1), 0, tmp_path,
                          fallback_batch=2)
+
+
+# ---------------------------------------------------------------- 리뷰 수정(Important 1·2, Minor a·b·c)
+def test_guard_fail_closed_without_split_info(tmp_path):
+    meta = [{"source": "zenodo", "subject": "p0"}]
+    with pytest.raises(ValueError):  # 고정 파일도 meta split도 없음 → 막는다
+        st.assert_not_eval_ms(meta, "train", tmp_path / NOFILE)
+    assert st.assert_not_eval_ms(meta, "train", tmp_path / NOFILE,
+                                 allow_unfrozen=True) == "unfrozen_source_rules_only"
+    # build_data_ms 출력처럼 모든 행에 split이 있으면 그것으로 검사
+    assert st.assert_not_eval_ms([{"source": "zenodo", "subject": "p0", "split": "train"}], "train",
+                                 tmp_path / NOFILE) == "meta_split"
+    for bad in ("final", "test", "test_own", "test_own2"):
+        with pytest.raises(ValueError):
+            st.assert_not_eval_ms([{"source": "zenodo", "subject": "p0", "split": bad}], "train", tmp_path / NOFILE)
+    assert st.assert_not_eval_ms([{"source": "zenodo", "subject": "p0", "split": "test"}], "train",
+                                 tmp_path / NOFILE, allow_test=True) == "meta_split"
+    with pytest.raises(ValueError):  # 일부 행만 split이 있으면 근거 부족
+        st.assert_not_eval_ms([{"source": "zenodo", "subject": "p0", "split": "train"},
+                               {"source": "zenodo", "subject": "p1"}], "train", tmp_path / NOFILE)
+    # 분할 정보를 dict로 직접 받는 경로
+    doc = {"assign": {"zenodo": {"train": ["p0"], "final": ["p9"]}}}
+    assert st.assert_not_eval_ms(meta, "train", doc) == "people"
+    with pytest.raises(ValueError):
+        st.assert_not_eval_ms([{"source": "zenodo", "subject": "p9"}], "train", doc["assign"])
+
+
+def test_fit_multi_fail_closed_and_records_guard(tmp_path):
+    data = _two_ex_data()
+    with pytest.raises(ValueError):
+        st.fit_multi(LabelModel(), data, _cfg(allow_unfrozen_split=False), 0, tmp_path)
+    info = st.fit_multi(LabelModel(), data, _cfg(max_epochs=1), 0, tmp_path)
+    assert info["guard"] == "unfrozen_source_rules_only"
+    # meta split이 있으면 옵션 없이 돈다
+    tagged = {k: (X, Y, [{**m, "split": k} for m in meta]) for k, (X, Y, meta) in data.items()}
+    info = st.fit_multi(LabelModel(), tagged, _cfg(max_epochs=1, allow_unfrozen_split=False), 0, tmp_path)
+    assert info["guard"] == "meta_split"
+
+
+def test_allow_test_people_requires_fixed_epochs_no_val(tmp_path):
+    data = _two_ex_data()
+    with pytest.raises(ValueError):  # val 경로 + test 사람 허용 금지
+        st.fit_multi(LabelModel(), data, _cfg(allow_test_people=True), 0, tmp_path)
+    with pytest.raises(ValueError):  # epochs 없이 금지
+        st.fit_multi(LabelModel(), {"train": data["train"]}, _cfg(allow_test_people=True), 0, tmp_path)
+    X, Y, meta = data["train"]
+    refit = (X, Y, [{**m, "split": "test" if i % 2 else "train"} for i, m in enumerate(meta)])
+    info = st.fit_multi(LabelModel(), {"train": refit}, _cfg(allow_test_people=True, epochs=1,
+                                                             allow_unfrozen_split=False), 0, tmp_path)
+    assert info["thresholds"] is None and info["guard"] == "meta_split"
+    with pytest.raises(ValueError):  # 같은 데이터라도 refit 표시 없이는 test 사람을 막는다
+        st.fit_multi(LabelModel(), {"train": refit}, _cfg(epochs=1, allow_unfrozen_split=False), 0, tmp_path)
+
+
+def test_val_always_blocks_test_people(tmp_path):
+    data = _two_ex_data()
+    X, Y, meta = data["val"]
+    tagged = {"train": (data["train"][0], data["train"][1], [{**m, "split": "train"} for m in data["train"][2]]),
+              "val": (X, Y, [{**m, "split": "test"} for m in meta])}
+    with pytest.raises(ValueError):
+        st.fit_multi(LabelModel(), tagged, _cfg(allow_unfrozen_split=False), 0, tmp_path)
+
+
+def test_epochs_with_val_rejected(tmp_path):
+    with pytest.raises(ValueError):
+        st.fit_multi(LabelModel(), _two_ex_data(), _cfg(epochs=2), 0, tmp_path)
+
+
+def test_score_records_no_rows_exercise():
+    rows = [("squat", _lab("squat", a), {}) for a in [1, 0]]
+    rows += [("lunge", _lab("lunge", a), {"scorable": False}) for a in [1, 0]]  # 채점 가능 행 0
+    rows += [("deadlift", _lab("deadlift", 1), {})]                               # 한 클래스
+    sp = _split(rows)
+    probs = {"squat": _probs_for(sp, "squat", [0.9, 0.1]), "lunge": _probs_for(sp, "lunge", [0.9, 0.1]),
+             "deadlift": _probs_for(sp, "deadlift", [0.9])}
+    res = st.score(probs, sp, {ex: _th(ex) for ex in probs})
+    assert res["excluded_from_mean"] == {"deadlift": "one_class", "lunge": "no_rows"}
+    assert "lunge" not in res["exercises"]
+    # 모델 경로도 같다
+    res2 = st.score(LabelModel(), sp, {ex: _th(ex) for ex in probs}, {"device": "cpu"})
+    assert res2["excluded_from_mean"] == {"deadlift": "one_class", "lunge": "no_rows"}
+
+
+def test_plank_seq_id_level_merges_views():
+    # 같은 seq_id, 방향 2개: yaw 0 조각 [1,1,0], yaw 90 조각 [0,0,0] → 합치면 2/6 → 0(방향별로는 1과 0)
+    rows = []
+    for yaw, ps in ((0, [0.9, 0.8, 0.2]), (90, [0.1, 0.2, 0.3])):
+        for k, p in enumerate(ps):
+            rows.append(("plank", _lab("plank", 1), {"source": "ec3d", "subject": "3", "seq_id": "A",
+                                                     "win": (64 * k, 64 * k + 64), "yaw": yaw, "flip": False,
+                                                     "_p": p}))
+    sp = _split(rows)
+    p = _probs_for(sp, "plank", [r[2]["_p"] for r in rows])
+    r = st.score({"plank": p}, sp, {"plank": _th("plank")})["exercises"]["plank"]
+    assert r["sequence"]["n_sequences"] == 2 and r["sequence"]["any_error"]["tp"] == 1
+    m = r["sequence_seq_id"]
+    assert m["unit"] == "seq_id" and m["n_sequences"] == 1
+    assert m["any_error"]["tp"] == 0 and m["any_error"]["fn"] == 1  # 2/6 → 0
+    assert m["flips_total"] is None

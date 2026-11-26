@@ -356,3 +356,34 @@ def test_summary_and_cli(tmp_path, monkeypatch):
     text = out.read_text(encoding="utf8")
     assert '"me"' not in text and '"me2"' not in text
     assert js["splits"]["test_own"]["reps"] == {"own/squat": 2}
+
+
+def test_meta_split_records_origin_split():
+    """meta["split"] = 그 사람의 원래 분할 이름(select_train 오염 검사가 씀). refit·loso로 옮겨도 원래 이름."""
+    base = _build(include_final=True)
+    for k, (X, Y, meta) in base.items():
+        assert meta and all(m["split"] == k for m in meta)
+    d = _build(refit=True)
+    assert {m["split"] for m in d["train"][2]} == {"train", "val", "test"}
+    d = _build(sources_out={"zenodo"})
+    assert {m["split"] for m in d["loso_test"][2]} <= {"train", "val", "test"}
+    assert "split" in data_ms.RESERVED_META
+    with pytest.raises(ValueError, match="예약"):
+        data_ms.check_meta([_rep("zenodo", "squat", "p01", make_labels("squat"), split="train")])
+
+
+def test_build_data_ms_output_passes_select_train_guard():
+    """고정 파일 없이도 build_data_ms 출력은 meta split으로 fail-closed 검사를 통과하고, test가 섞이면 막힌다."""
+    from wom_ml import select_train as st
+
+    d = _build(include_final=True)
+    nofile = data_ms.paths.SPLIT_MS_JSON
+    assert st.assert_not_eval_ms(d["train"][2], "train", nofile) == "meta_split"
+    assert st.assert_not_eval_ms(d["val"][2], "val", nofile) == "meta_split"
+    for k in ("test", "final"):
+        with pytest.raises(ValueError):
+            st.assert_not_eval_ms(d[k][2], k, nofile)
+    r = _build(refit=True)
+    assert st.assert_not_eval_ms(r["train"][2], "train", nofile, allow_test=True) == "meta_split"
+    with pytest.raises(ValueError):
+        st.assert_not_eval_ms(r["train"][2], "train", nofile)
