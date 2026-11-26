@@ -4,7 +4,7 @@
 시계열마다 요약 통계를 뽑아 (N, D) 특징을 만든다(`angle_features`). 그 위에서 운동·칸마다 따로 LR 또는 LightGBM을
 학습한다(`fit_feature_model`). 오염 검사·val 선택·임계값은 select_train(Task 12)의 함수를 그대로 쓴다.
 
-## 특징 (D = 12 시계열 x 6 통계 + 좌우 차이 4 = 76)
+## 특징 (D = 12 시계열 x 6 통계 + 좌우 차이 4 + 극값 순간 값 12 = 88)
 시계열(프레임마다, 단위: 각도는 도(degree), 비율은 무차원):
 - 각도 9개: l_knee·r_knee(엉덩이-무릎-발목), l_hip·r_hip(어깨-엉덩이-무릎), trunk(골반->목 벡터와 수직선 사이각),
   l_elbow·r_elbow(어깨-팔꿈치-손목), l_shoulder·r_shoulder(팔꿈치-어깨-엉덩이 = 팔-몸통 사이각)
@@ -13,6 +13,11 @@
 시계열마다 6개 통계(접미사): min, max, range(max-min), tmin·tmax(최솟값·최댓값이 나온 시점, 유효 프레임이 아니라
 전체 64프레임 기준 0~1로 정규화한 위치 = idx/63), maxvel(인접한 두 프레임이 모두 유효할 때의 프레임 간 변화 절댓값의 최댓값).
 좌우 차이 평균 4개: lrdiff_knee·hip·elbow·shoulder = 두 쪽이 모두 유효한 프레임에서 (왼쪽 - 오른쪽)의 평균.
+극값 순간 값 12개(접미사 atext): 반복의 "극값 순간"에서 그 시계열의 값. 극값 순간 = 그 운동 주 신호
+`EXERCISES[ex].signal`(segment.signal_of)이 가장 큰 유효 프레임(신호 방향 규약상 큰 쪽이 가장 깊은/굽힌 쪽,
+hysteresis_reps의 extreme과 같은 방향). 주 신호가 None인 운동(plank, fms_shoulderMobility, fms_rotary, bench)은
+"어떤 시계열이든 유한한 프레임"(유효 프레임)의 가운데 프레임(유효 프레임 목록의 len//2번째)이다. 그 프레임에서 시계열이
+무효면 NaN이다(가까운 프레임으로 대체하지 않는다). 그래서 angle_features는 운동을 받는다. D는 운동과 무관하게 고정이다.
 좌우 반전하면 l_*<->r_* 특징이 맞바뀌고 lrdiff_* 부호만 바뀌며 trunk·비율 특징은 그대로다.
 
 무효 처리: 시계열 한 프레임은 필요한 관절이 모두 conf>0이고 벡터 길이가 0이 아닐 때만 유효하다. 무효 프레임은 모든
@@ -27,7 +32,7 @@
 결과 확률은 `predict_probs`가 {운동: (그 운동 행 수, 칸 수)}로 낸다 — Task 12 `score`가 그대로 받는 형식이다.
 
 설정 그리드(함수 인자, Task 19가 정한다). 기본값:
-- LR: cfg["lr_grid"] = (0.01, 0.1, 1.0) (C. 특징이 76개뿐이라 규제를 강하게~약하게 넓게 훑는다)
+- LR: cfg["lr_grid"] = (0.01, 0.1, 1.0) (C. 특징이 88개뿐이라 규제를 강하게~약하게 넓게 훑는다)
 - LightGBM: cfg["lgbm_grid"] = num_leaves {7, 15} x learning_rate {0.05, 0.1} x n_estimators {100, 300} = 8개
   (표본이 수천 행뿐이라 얕은 트리 + 낮은 학습률/적은 트리 조합으로 과적합 정도를 val로 가린다)
 """
@@ -45,6 +50,8 @@ import numpy as np
 
 from wom_ml import select_train as st
 from wom_ml import train as tr
+from wom_ml.exercises import EXERCISES
+from wom_ml.segment import signal_of
 from wom_ml.skeleton import H36M
 from wom_ml.sources import ALL_HEAD_LABELS
 
@@ -67,7 +74,8 @@ SERIES = ["l_knee", "r_knee", "l_hip", "r_hip", "trunk", "l_elbow", "r_elbow", "
 STATS = ["min", "max", "range", "tmin", "tmax", "maxvel"]
 LR_PAIRS = [("knee", "l_knee", "r_knee"), ("hip", "l_hip", "r_hip"), ("elbow", "l_elbow", "r_elbow"),
             ("shoulder", "l_shoulder", "r_shoulder")]
-FEATURE_NAMES: list[str] = [f"{s}_{t}" for s in SERIES for t in STATS] + [f"lrdiff_{n}" for n, _, _ in LR_PAIRS]
+FEATURE_NAMES: list[str] = ([f"{s}_{t}" for s in SERIES for t in STATS] + [f"lrdiff_{n}" for n, _, _ in LR_PAIRS]
+                            + [f"{s}_atext" for s in SERIES])
 
 
 def feature_dim() -> int:
@@ -125,7 +133,22 @@ def _stats(S: np.ndarray) -> np.ndarray:
     return out
 
 
-def _angle_features_chunk(X: np.ndarray) -> np.ndarray:
+def _extreme_frames(X: np.ndarray, S: np.ndarray, signal: str | None) -> np.ndarray:
+    """(n,) 극값 순간 프레임 인덱스, 없으면 -1. signal이 있으면 signal_of 최대 유효 프레임, None이면 유효 프레임의 가운데."""
+    out = np.full(len(X), -1, np.int64)
+    for i in range(len(X)):
+        if signal is None:
+            fr = np.flatnonzero(np.isfinite(S[i]).any(axis=-1))
+            if len(fr):
+                out[i] = fr[len(fr) // 2]
+        else:
+            sig = signal_of(signal, X[i])
+            if np.isfinite(sig).any():
+                out[i] = int(np.nanargmax(sig))
+    return out
+
+
+def _angle_features_chunk(X: np.ndarray, signal: str | None) -> np.ndarray:
     P = X[..., :2].astype(np.float64)
     valid = np.isfinite(P).all(-1) & (X[..., 2] > 0)
     P = np.where(valid[..., None], P, 0.0)
@@ -138,17 +161,23 @@ def _angle_features_chunk(X: np.ndarray) -> np.ndarray:
         for _, l, r in LR_PAIRS:
             d = S[:, :, idx[l]] - S[:, :, idx[r]]            # 한쪽이라도 무효면 NaN
             lr.append(np.nanmean(d, axis=1))
-    return np.concatenate([st_.reshape(len(X), -1), np.stack(lr, axis=-1)], axis=1)
+    fr = _extreme_frames(X, S, signal)
+    at = np.where((fr >= 0)[:, None], S[np.arange(len(X)), np.maximum(fr, 0)], np.nan)
+    return np.concatenate([st_.reshape(len(X), -1), np.stack(lr, axis=-1), at], axis=1)
 
 
-def angle_features(X: np.ndarray, chunk: int = 1024) -> np.ndarray:
-    """(N,64,17,3) -> (N, D) float32 각도·비율 특징(모듈 docstring). 무효는 NaN. FEATURE_NAMES가 열 이름."""
+def angle_features(X: np.ndarray, exercise: str, chunk: int = 1024) -> np.ndarray:
+    """(N,64,17,3) -> (N, D) float32 각도·비율 특징(모듈 docstring). 무효는 NaN. FEATURE_NAMES가 열 이름.
+    exercise: 극값 순간 값(atext)을 정하는 운동 키(EXERCISES[exercise].signal)."""
+    if exercise not in EXERCISES:
+        raise ValueError(f"알 수 없는 운동: {exercise}")
+    signal = EXERCISES[exercise].signal
     X = np.asarray(X)
     if X.ndim != 4 or X.shape[2:] != (17, 3):
         raise ValueError(f"X는 (N,T,17,3)이어야 함: {X.shape}")
     out = np.empty((len(X), feature_dim()), np.float32)
     for i in range(0, len(X), chunk):
-        out[i:i + chunk] = _angle_features_chunk(X[i:i + chunk])
+        out[i:i + chunk] = _angle_features_chunk(X[i:i + chunk], signal)
     return out
 
 
@@ -227,8 +256,8 @@ def _predict_model(kind: str, mdl: dict, F: np.ndarray) -> np.ndarray:
     return out
 
 
-def _features_for(split, rows) -> np.ndarray:
-    return angle_features(np.asarray(split[0])[rows])
+def _features_for(split, rows, ex: str) -> np.ndarray:
+    return angle_features(np.asarray(split[0])[rows], ex)
 
 
 def fit_feature_model(kind: Literal["lr", "lgbm"], data: dict, cfg: dict, seed: int, sample_weight=None) -> dict:
@@ -287,7 +316,7 @@ def fit_feature_model(kind: Literal["lr", "lgbm"], data: dict, cfg: dict, seed: 
     for ex in exercises:
         names = ALL_HEAD_LABELS[ex]
         rows = tr_rows[ex]
-        F = _features_for(train, rows)
+        F = _features_for(train, rows, ex)
         y = np.asarray(train[1][ex])[rows]
         sw = None if sw_all is None else sw_all[rows]
         med, mean, scale = _impute_stats(F) if kind == "lr" else (None, None, None)
@@ -305,7 +334,7 @@ def fit_feature_model(kind: Literal["lr", "lgbm"], data: dict, cfg: dict, seed: 
         else:
             vrows = st._rows(val, ex)
             vrows = vrows[st._scorable(val[2], vrows)]
-            Fv = _features_for(val, vrows)
+            Fv = _features_for(val, vrows, ex)
             yv = np.asarray(val[1][ex])[vrows]
             ya = yv[:, -1]
             usable = len(ya) > 0 and (ya == 1).any() and (ya == 0).any()
@@ -365,7 +394,7 @@ def predict_probs(res: dict, split, exercises: list[str] | None = None) -> dict[
     out = {}
     for ex in exercises or res["exercises"]:
         rows = st._rows(split, ex)
-        out[ex] = _predict_model(res["kind"], res["model"][ex], _features_for(split, rows))
+        out[ex] = _predict_model(res["kind"], res["model"][ex], _features_for(split, rows, ex))
     return out
 
 

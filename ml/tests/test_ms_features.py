@@ -50,21 +50,25 @@ def _col(names, key):
 # ---------------------------------------------------------------- 브리프 테스트 3개
 def test_feature_dim_fixed():
     rng = np.random.default_rng(0)
-    a = ft.angle_features(_seq(3, 0.2, rng))
-    b = ft.angle_features(_seq(7, 0.0, rng))
+    a = ft.angle_features(_seq(3, 0.2, rng), "squat")
+    b = ft.angle_features(_seq(7, 0.0, rng), "squat")
     assert a.shape == (3, ft.feature_dim()) and b.shape == (7, ft.feature_dim())
     assert len(ft.FEATURE_NAMES) == ft.feature_dim() == len(set(ft.FEATURE_NAMES))
-    assert ft.angle_features(np.zeros((0, T, 17, 3), np.float32)).shape == (0, ft.feature_dim())
+    assert ft.angle_features(np.zeros((0, T, 17, 3), np.float32), "squat").shape == (0, ft.feature_dim())
     assert a.dtype == np.float32
 
 
 def test_flip_swaps_lr_features():
     rng = np.random.default_rng(1)
     X = _seq(4, 0.25, rng)
-    F, G = ft.angle_features(X), ft.angle_features(_flip(X))
+    # 네 쌍(무릎·엉덩이·팔꿈치·어깨) 모두 좌우 비대칭을 준다
+    X[:, :, J["l_hip"], 1] -= np.linspace(0, .1, T)[None]
+    X[:, :, J["l_elbow"], 0] += np.linspace(0, .12, T)[None]
+    X[:, :, J["l_shoulder"], 0] -= np.linspace(0, .08, T)[None]
+    F, G = ft.angle_features(X, "squat"), ft.angle_features(_flip(X), "squat")
     names = ft.FEATURE_NAMES
     lr = [i for i, n in enumerate(names) if n.startswith("lrdiff_")]
-    assert len(lr) == 4 and (np.abs(F[:, lr]) > 1e-3).any()
+    assert len(lr) == 4 and (np.abs(F[:, lr]) > 1e-3).all()      # 네 쌍 모두 0이 아니어야 부호 검증이 의미 있다
     assert np.allclose(G[:, lr], -F[:, lr], atol=1e-4)           # 좌우 차이는 부호만 바뀐다
     for i, n in enumerate(names):
         if n.startswith("l_") or n.startswith("r_"):              # 좌우 각도 시계열은 서로 바뀐다
@@ -78,14 +82,14 @@ def test_all_invalid_gives_nan():
     X = _seq(2, 0.1)
     X[0, :, :, 2] = 0.0
     X[0, :, :, :2] = 0.0   # 전부 무효(전처리 규약: conf 0 관절은 좌표 0)
-    F = ft.angle_features(X)
+    F = ft.angle_features(X, "squat")
     assert np.isnan(F[0]).all()
     assert np.isfinite(F[1]).all()
 
 
 # ---------------------------------------------------------------- 결정마다
 def test_known_geometry_and_frame_dropping():
-    F = ft.angle_features(_seq(1, 0.0))[0]
+    F = ft.angle_features(_seq(1, 0.0), "squat")[0]
     n = ft.FEATURE_NAMES
     assert F[_col(n, "l_knee_min")] == pytest.approx(180, abs=1e-3)
     assert F[_col(n, "trunk_min")] == pytest.approx(0, abs=1e-3)
@@ -97,13 +101,57 @@ def test_known_geometry_and_frame_dropping():
 
     # 왼 무릎이 굽는 영상: 절반 프레임을 conf 0으로 무효화하면 그 프레임은 통계에서 빠진다
     X = _seq(1, 0.3)
-    full = ft.angle_features(X)[0]
+    full = ft.angle_features(X, "squat")[0]
     Y = X.copy()
     Y[0, 32:, J["l_knee"], :] = 0.0   # 뒤쪽 32프레임의 왼 무릎 무효
-    part = ft.angle_features(Y)[0]
+    part = ft.angle_features(Y, "squat")[0]
     assert np.isfinite(part[_col(n, "l_knee_min")])
     assert part[_col(n, "l_knee_min")] > full[_col(n, "l_knee_min")] + 1.0   # 가장 굽은 구간이 빠졌다
-    assert np.isnan(ft.angle_features(_all_but(X, "l_knee"))[0][_col(n, "l_knee_min")])
+    assert np.isnan(ft.angle_features(_all_but(X, "l_knee"), "squat")[0][_col(n, "l_knee_min")])
+
+
+def test_extreme_moment_value_squat_signal_and_invalid():
+    """squat 주 신호(pelvis_height)가 가장 큰 프레임 40의 값이 atext로 나온다. 그 프레임이 무효면 NaN(대체 없음)."""
+    rng = np.random.default_rng(3)
+    X = _seq(2, 0.0, rng)
+    X[:, :, J["l_elbow"], 0] += np.linspace(0, .2, T)[None] ** 2      # 프레임마다 값이 다르게
+    X[:, 40, J["pelvis"], 1] += 0.2                                   # 프레임 40이 가장 깊다
+    X[:, 40, J["l_knee"], 0] += 0.3
+    F = ft.angle_features(X, "squat")
+    R = ft.angle_features(X[:, [40] * T], "squat")                    # 프레임 40만 64번 반복 = 그 프레임의 시계열 값
+    n = ft.FEATURE_NAMES
+    for s_ in ft.SERIES:
+        assert np.allclose(F[:, _col(n, f"{s_}_atext")], R[:, _col(n, f"{s_}_min")], atol=1e-4, equal_nan=True), s_
+    assert abs(F[0, _col(n, "l_knee_atext")] - F[0, _col(n, "l_knee_max")]) > 5   # 최솟값·최댓값이 아니라 그 순간 값
+    Y = X.copy()
+    Y[0, 40, J["l_knee"], :] = 0.0                                   # 극값 프레임의 왼 무릎만 무효
+    G = ft.angle_features(Y, "squat")
+    assert np.isnan(G[0, _col(n, "l_knee_atext")]) and np.isfinite(G[0, _col(n, "l_knee_min")])
+    assert np.isfinite(G[1, _col(n, "l_knee_atext")])
+
+
+def test_extreme_moment_none_signal_uses_middle_valid_frame():
+    rng = np.random.default_rng(4)
+    X = _seq(1, 0.0, rng)
+    X[:, :, J["l_elbow"], 0] += np.linspace(0, .2, T)[None] ** 2
+    n = ft.FEATURE_NAMES
+    F = ft.angle_features(X, "plank")
+    R = ft.angle_features(X[:, [32] * T], "plank")                    # 64프레임 모두 유효 → 가운데 = 32
+    assert np.isclose(F[0, _col(n, "l_elbow_atext")], R[0, _col(n, "l_elbow_min")], atol=1e-4)
+    Y = X.copy()
+    Y[:, :10] = 0.0                                                  # 앞 10프레임 전부 무효 → 유효 54개, 가운데 = 10+27
+    G = ft.angle_features(Y, "plank")
+    R2 = ft.angle_features(Y[:, [37] * T], "plank")
+    assert np.isclose(G[0, _col(n, "l_elbow_atext")], R2[0, _col(n, "l_elbow_min")], atol=1e-4)
+    assert not np.isclose(G[0, _col(n, "l_elbow_atext")], F[0, _col(n, "l_elbow_atext")], atol=1e-3)
+
+
+def test_feature_dim_independent_of_exercise():
+    X = _seq(2, 0.1, np.random.default_rng(5))
+    dims = {ex: ft.angle_features(X, ex).shape[1] for ex in ("squat", "plank", "curl", "fms_rotary", "bench")}
+    assert set(dims.values()) == {ft.feature_dim()} and ft.feature_dim() == 88
+    with pytest.raises(ValueError):
+        ft.angle_features(X, "nope")
 
 
 def _all_but(X, joint):
@@ -115,17 +163,17 @@ def _all_but(X, joint):
 def test_velocity_uses_only_adjacent_valid_frames():
     X = _seq(1, 0.3)
     n = ft.FEATURE_NAMES
-    v_full = ft.angle_features(X)[0][_col(n, "l_knee_maxvel")]
+    v_full = ft.angle_features(X, "squat")[0][_col(n, "l_knee_maxvel")]
     Y = X.copy()
     Y[0, 1::2, J["l_knee"], :] = 0.0   # 짝수 프레임만 유효 → 인접한 유효 쌍이 없다
-    assert np.isnan(ft.angle_features(Y)[0][_col(n, "l_knee_maxvel")])
+    assert np.isnan(ft.angle_features(Y, "squat")[0][_col(n, "l_knee_maxvel")])
     assert v_full > 0
 
 
 def test_extremum_time_is_normalized():
     X = _seq(1, 0.3)  # 굽힘이 단조 증가: 최소 각도는 마지막 프레임, 최대는 첫 프레임
     n = ft.FEATURE_NAMES
-    F = ft.angle_features(X)[0]
+    F = ft.angle_features(X, "squat")[0]
     assert F[_col(n, "l_knee_tmin")] == pytest.approx(1.0)
     assert F[_col(n, "l_knee_tmax")] == pytest.approx(0.0)
 
@@ -188,7 +236,7 @@ def test_constant_column_when_no_positive():
 def test_lr_imputes_train_median_and_lgbm_takes_nan():
     X, Y, meta = _toy(30, 0)
     X[3, :, J["l_knee"]] = 0.0     # 한 행의 왼 무릎 전부 무효 → 그 행의 l_knee 특징이 NaN
-    assert np.isnan(ft.angle_features(X[3:4])).any()
+    assert np.isnan(ft.angle_features(X[3:4], "squat")).any()
     data = {"train": (X, Y, meta), "val": _toy(20, 1, start=1000)}
     res = ft.fit_feature_model("lr", data, _cfg(), 0)
     p = ft.predict_probs(res, (X, Y, meta))["squat"]
@@ -268,3 +316,19 @@ def test_save_load_roundtrip(tmp_path):
 def test_unknown_kind_rejected():
     with pytest.raises(ValueError):
         ft.fit_feature_model("svm", {"train": _toy(4, 0)}, _cfg(), 0)
+
+
+def test_fit_passes_each_exercise_to_features(monkeypatch):
+    """운동마다 그 운동 키로 특징을 낸다(신호 None인 plank 포함)."""
+    seen = []
+    real = ft.angle_features
+
+    def spy(X, exercise, *a, **k):
+        seen.append(exercise)
+        return real(X, exercise, *a, **k)
+
+    monkeypatch.setattr(ft, "angle_features", spy)
+    data = {"train": _toy(20, 0, ex="plank"), "val": _toy(10, 1, start=1000, ex="plank")}
+    res = ft.fit_feature_model("lr", data, _cfg(), 0)
+    ft.predict_probs(res, data["val"])
+    assert res["exercises"] == ["plank"] and set(seen) == {"plank"}
