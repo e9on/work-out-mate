@@ -1,7 +1,8 @@
 """모델 선정 비교 결과 보고서(Task 22). runs/ms의 결과 파일(집계)만 읽어 마크다운을 만든다.
 
 - 단계가 끝난 만큼만 채우고, 아직 안 돈 절은 "아직 실행 전"으로 표시한다(중간 보고서를 여러 번 만들 수 있다).
-- 읽는 것: 1단계 val.json·done.json(val만), 2단계 loso_test.json, aux_eval, full_pick.json, full/full_rank.json,
+- 읽는 것: 1단계 stage1_rank.json(해시 검증된 순위, 있으면 우선) + val.json·done.json(val만), 2단계 loso_test.json,
+  aux_eval, full_pick.json, full/full_rank.json,
   final/recommendation.json, final/final_summary.json(LOCK이 done일 때만). **1단계 test.json은 읽지 않는다**(선정에 안 쓴다).
 - 본인 녹화의 좌표·프레임·파일 경로는 넣지 않는다. 결과 파일에서도 집계 수치(개수·AUC·재현율 등)만 꺼낸다.
 """
@@ -9,12 +10,12 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 
 import numpy as np
 
 NOT_YET = "아직 실행 전"
-VIDEO_FOLDS = ("mendeley", "rehab")          # 영상 클립이 있는 소스(2단계 같은 행 비교 fold)
 OWN_SPLITS = (("test_own", "본인 녹화 1"), ("test_own2", "본인 녹화 2"))
 CAND_RE = re.compile(r"^(\d+)_(.+)$")
 
@@ -44,8 +45,13 @@ def _f(v, nd: int = 3) -> str:
     return f"{float(v):.{nd}f}"
 
 
-def _pm(m, s, nd: int = 3) -> str:
-    return "-" if m is None else f"{float(m):.{nd}f} ± {float(s or 0):.{nd}f}"
+def _pm(m, s, nd: int = 3, n=None) -> str:
+    """평균 ± 표준편차. 표본(시드) 수 n이 2보다 작으면 표준편차를 낼 수 없어 "± -"로 둔다(0.000으로 보이지 않게)."""
+    if m is None:
+        return "-"
+    if s is None or (n is not None and int(n) < 2):
+        return f"{float(m):.{nd}f} ± -"
+    return f"{float(m):.{nd}f} ± {float(s):.{nd}f}"
 
 
 def _cell(x) -> str:
@@ -90,8 +96,42 @@ def _dirs(root: Path) -> list[tuple[int, str, Path]]:
 
 
 # ---------------------------------------------------------------- 1단계 수집(val만)
+def _best_info(info: dict, gid: int, rank_entry: dict | None = None) -> dict:
+    """고른 설정 gid의 실행들로 표에 쓸 값을 만든다. rank_entry(stage1_rank.json, 해시 검증됨)가 있으면 val 평균·표준편차·
+    시드 수·종류 칸 F1·best epoch는 그 값을 쓰고, 운동별 값·실행 epoch·시간만 실행 파일에서 꺼낸다."""
+    runs = info["configs"].get(gid) or []
+    vals = [float(r["val"]["mean_any_auc"]) for r in runs]
+    exs: dict[str, dict] = {}
+    for r in runs:
+        sc = (r["val"].get("score") or {}).get("exercises") or {}
+        for ex, d in sc.items():
+            e = exs.setdefault(ex, {"auc": [], "recall": [], "far": [], "n": d.get("n"),
+                                    "n_pos": d.get("n_pos"), "n_neg": d.get("n_neg")})
+            e["auc"].append(d.get("any_auc"))
+            e["recall"].append(d.get("recall"))
+            e["far"].append(d.get("normal_false_alarm_rate"))
+    b = {"config_index": gid, "conf": runs[0]["val"].get("conf") if runs else None,
+         "val_mean": float(np.mean(vals)) if vals else None, "val_std": float(np.std(vals)) if vals else None,
+         "n_seeds": len(runs), "kind_f1": _mean([r["val"].get("kind_f1_mean") for r in runs]),
+         "best_epochs": [r["done"].get("best_epoch") for r in runs],
+         "epochs_run": [r["done"].get("epochs_run") for r in runs],
+         "seconds": _mean([r["done"].get("seconds") for r in runs]),
+         "n_configs_done": len(info["configs"]),
+         "profile": runs[0]["val"].get("profile") if runs else None,
+         "by_ex": {ex: {"auc": _mean(e["auc"]), "recall": _mean(e["recall"]), "far": _mean(e["far"]),
+                        "n_pos": e["n_pos"], "n_neg": e["n_neg"]} for ex, e in exs.items()}}
+    if rank_entry is not None:
+        b.update(val_mean=float(rank_entry["val_mean"]), val_std=rank_entry.get("val_std"),
+                 n_seeds=int(rank_entry.get("n_seeds") or b["n_seeds"]), conf=rank_entry.get("conf", b["conf"]),
+                 kind_f1=rank_entry.get("val_kind_f1_mean", b["kind_f1"]),
+                 best_epochs=rank_entry.get("best_epochs") or b["best_epochs"])
+    return b
+
+
 def collect_stage1(root: Path, cat: dict) -> dict:
-    """후보마다 끝난 실행(done.json ok + val.json)을 모아 가장 좋은 설정을 고른다(동점이면 앞 설정). test.json은 읽지 않는다."""
+    """후보마다 끝난 실행(done.json ok + val.json)을 모은다. test.json은 읽지 않는다.
+    stage1_rank.json(실행기가 conf·해시를 검증해 쓴 순위)이 있으면 그 후보의 고른 설정·val 값은 그 파일을 우선 쓴다
+    (validated=True). 그 파일에 없는 후보(아직 순위 파일이 다시 쓰이기 전)는 실행 파일로 직접 집계하고 validated=False."""
     res: dict[int, dict] = {}
     for cid, name, cdir in _dirs(root):
         if cid == 0:
@@ -114,37 +154,27 @@ def collect_stage1(root: Path, cat: dict) -> dict:
                 else:
                     info["pending"] += 1
         res[cid] = info
-    for info in res.values():
+    rank = _opt(Path(root) / "stage1_rank.json")
+    by_rank = {int(e["id"]): e for e in (rank or {}).get("ranking", []) if e.get("val_mean") is not None}
+    for cid, info in res.items():
+        info["validated"] = cid in by_rank
+        if cid in by_rank:
+            info["best"] = _best_info(info, int(by_rank[cid]["config_index"]), by_rank[cid])
+            continue
         best = None
         for gid, runs in info["configs"].items():
             m = float(np.mean([r["val"]["mean_any_auc"] for r in runs]))
             if best is None or (m, -gid) > (best[0], -best[1]):
                 best = (m, gid)
         if best is not None:
-            gid = best[1]
-            runs = info["configs"][gid]
-            vals = [float(r["val"]["mean_any_auc"]) for r in runs]
-            exs: dict[str, dict] = {}
-            for r in runs:
-                sc = (r["val"].get("score") or {}).get("exercises") or {}
-                for ex, d in sc.items():
-                    e = exs.setdefault(ex, {"auc": [], "recall": [], "far": [], "n": d.get("n"),
-                                            "n_pos": d.get("n_pos"), "n_neg": d.get("n_neg")})
-                    e["auc"].append(d.get("any_auc"))
-                    e["recall"].append(d.get("recall"))
-                    e["far"].append(d.get("normal_false_alarm_rate"))
-            info["best"] = {
-                "config_index": gid, "conf": runs[0]["val"].get("conf"), "val_mean": float(np.mean(vals)),
-                "val_std": float(np.std(vals)), "n_seeds": len(runs),
-                "kind_f1": _mean([r["val"].get("kind_f1_mean") for r in runs]),
-                "best_epochs": [r["done"].get("best_epoch") for r in runs],
-                "epochs_run": [r["done"].get("epochs_run") for r in runs],
-                "seconds": _mean([r["done"].get("seconds") for r in runs]),
-                "n_configs_done": len(info["configs"]),
-                "profile": runs[0]["val"].get("profile"),
-                "by_ex": {ex: {"auc": _mean(e["auc"]), "recall": _mean(e["recall"]), "far": _mean(e["far"]),
-                               "n_pos": e["n_pos"], "n_neg": e["n_neg"]} for ex, e in exs.items()}}
+            info["best"] = _best_info(info, best[1])
     return res
+
+
+def stage1_rank_state(root: Path) -> dict:
+    """stage1_rank.json의 있음·완료 여부(보고서 표시용)."""
+    rank = _opt(Path(root) / "stage1_rank.json")
+    return {"exists": rank is not None, "complete": bool((rank or {}).get("complete"))}
 
 
 # ---------------------------------------------------------------- 2단계 수집
@@ -232,7 +262,8 @@ def _sec_summary(runs: Path, ds, s1, s2, fp, fr, rec, fs, final_state) -> list[s
         L.append(f"- 제대로 학습: {NOT_YET}.")
     if rec:
         names = {c["id"]: c.get("name") for c in rec.get("candidates", [])}
-        L.append(f"- 추천(full val로 채점 전에 정함): {_label(rec['recommended'], names.get(rec['recommended']))} — {rec.get('note')}")
+        ids = _rec_ids(rec)
+        L.append(f"- 추천(full val로 채점 전에 정함): {', '.join(_label(i, names.get(i)) for i in ids)} — {rec.get('note')}")
     if final_state == "done":
         L.append("- 최종 관문: 채점 끝(한 번). 점수는 확인용이며 추천을 바꾸지 않는다(9.3절).")
     elif final_state == "started":
@@ -285,12 +316,13 @@ def _rank_rows(entries):
         b = e["best"]
         be = "/".join("-" if x is None else str(x) for x in b["best_epochs"])
         er = "/".join("-" if x is None else str(x) for x in b["epochs_run"])
-        rows.append([k, _label(e["id"], e["name"]), f"c{b['config_index']}", _pm(b["val_mean"], b["val_std"]), b["n_seeds"],
+        lab = _label(e["id"], e["name"]) + ("" if e.get("validated", True) else " (검증 전)")
+        rows.append([k, lab, f"c{b['config_index']}", _pm(b["val_mean"], b["val_std"], n=b["n_seeds"]), b["n_seeds"],
                      _f(b["kind_f1"]), f"{be} / {er}", _f(b["seconds"], 0)])
     return rows
 
 
-def _sec_stage1(s1, cat) -> list[str]:
+def _sec_stage1(s1, cat, rank_state: dict | None = None, balance=None) -> list[str]:
     L = ["## 3. 1단계 순위표(val, 빠른 선별)", ""]
     L += ["**빠른 선별이란:** 1단계 시작 직전에 정한 규칙(설계 6.7, 사용자 결정 2026-11-27)이다. 모든 후보를 설정 1개, 시드 1개로, "
           "epoch 상한을 낮춰(처음부터 학습·probe 20/5, 사전학습 전체 미세조정·영상 8/3) 학습했다.", "",
@@ -302,10 +334,22 @@ def _sec_stage1(s1, cat) -> list[str]:
           "- 주 지표: val 운동별 anyError AUC의 운동 평균(운동마다 같은 가중치, 한 클래스뿐인 운동은 평균에서 빠짐). 1단계 test 점수는 "
           "결과 파일에만 있고 이 보고서와 선정에는 쓰지 않았다.",
           "- 종류 칸 F1은 \"양성이 있는데 F1이 None\"이면 0으로 집계한 값이다.",
+          f"- 학습 설정: `balance_sources: {_yaml_bool(balance)}` — 소스마다 표본 가중치를 맞춰 큰 소스가 학습을 지배하지 않게 했다"
+          "(모든 단계·후보 공통).",
+          "- 표준편차는 시드가 2개 이상일 때만 낸다. 빠른 선별은 시드 1개라 \"± -\"로 표시한다.",
           "- 규칙(0번)은 학습 모델이 아니라 순위에 넣지 않는다(스쿼트 비교는 5·9절).", ""]
     done = [e for e in s1.values() if e.get("best")]
     if not done:
         return L + [f"{NOT_YET} — 끝난 1단계 실행이 없다.", ""]
+    rs_ = rank_state or {}
+    nv = sum(1 for e in done if not e.get("validated", True))
+    if rs_.get("exists"):
+        L += [f"순위 값의 출처: 실행기가 설정·실행 해시를 검증해 쓴 `stage1_rank.json`"
+              f"({'1단계 전부 끝남' if rs_.get('complete') else '일부 미완료 상태에서 쓰임'})." +
+              (f" 그 파일에 아직 없는 후보 {nv}개는 실행 파일로 직접 집계한 값이며 \"(검증 전)\"으로 표시했다." if nv else ""), ""]
+    else:
+        L += ["순위 값의 출처: `stage1_rank.json`이 아직 없다(1단계 진행 중). 아래는 실행 파일로 직접 집계한 **검증 전** 값이다"
+              "(설정·해시 검증은 1단계가 끝날 때 순위 파일에서 한다).", ""]
     hdr = ["순위", "후보", "설정", "val 운동 평균 AUC ± 표준편차", "시드", "종류 칸 F1", "best/실행 epoch", "학습 시간(초)"]
     joint = sorted([e for e in done if e["family"] != "video"], key=lambda e: (-e["best"]["val_mean"], e["id"]))
     video = sorted([e for e in done if e["family"] == "video"], key=lambda e: (-e["best"]["val_mean"], e["id"]))
@@ -413,8 +457,10 @@ def _sec_aux(runs: Path) -> list[str]:
     s = _opt(aroot / "aux_summary.json")
     if not s:
         return L + [f"{NOT_YET} — 보조 평가(흔들림·실패율·처리 시간·참고 평가) 결과가 없다.", ""]
-    L += ["정답이 없는 데이터에서 잰 값이다. 순위에 넣지 않고 동률일 때 처리 시간만 쓴다. 처리 시간은 PC의 ONNX(CPU 1스레드), "
-          "S23 실측은 최종 후보만 따로 한다.", ""]
+    L += ["정답이 없는 데이터에서 잰 값이다. 순위에 넣지 않는다. 여기 처리 시간은 빠른 선별 설정 모델로 잰 참고값이고, "
+          "동률 판정에는 제대로 학습(refit) 모델로 다시 잰 값을 쓴다(9.2절). 처리 시간은 PC의 ONNX(CPU 1스레드), "
+          "S23 실측은 최종 후보만 따로 한다.", "",
+          "- 흔들림(판정 변화율)은 시드 하나(모델 시드 0)로 학습한 모델 하나에서 잰 값이라, 후보 사이 차이에 시드 하나의 변동이 섞여 있다.", ""]
     rows = []
     for dirn, r in sorted((s.get("candidates") or {}).items()):
         fl = r.get("flip_rate") or {}
@@ -477,19 +523,43 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
           "- **최종 추천은 이 full val 점수로 고른다. final 점수는 고르는 데 쓰지 않고 확인용으로만 보고한다.** "
           "여러 후보를 final로 보고 가장 높은 것을 고르면 final 점수가 낙관적으로 부풀기 때문이다.",
           "- 동률: val 1위와 부트스트랩 95% 구간이 겹치면 동률로 보고, 그중 처리 시간이 가장 짧은 후보를 고른다.", ""]
+    L += ["- **관절·영상 후보를 함께 비교할 때:** 영상 후보의 val은 클립이 있는 부분집합이라, 관절 후보 확률을 그 공통 val 행으로 잘라 "
+          "\"공통 val\" 점수와 구간을 내고 묶음을 넘는 비교·동률 판정은 이 값으로 한다. 공통 행이 없으면 관절 1위·영상 1위를 각각 추천한다.",
+          "- 동률 판정의 처리 시간은 제대로 학습(refit)한 고른 설정 모델로 잰 값이다(더미 입력, CPU 1스레드 ONNX, final 데이터 안 씀).", ""]
     if fr and fr.get("ranking"):
+        cv = fr.get("common_val") or {}
+        show_cv = bool(cv.get("available"))
         rows = []
         for e in fr["ranking"]:
             ci = e.get("val_ci") or [None, None]
-            rows.append([e.get("rank"), _label(e["id"], e.get("name")), f"c{e.get('config_index')}", _pm(e.get("val_mean"), e.get("val_std")),
-                         f"[{_f(ci[0])}, {_f(ci[1])}]", e.get("n_seeds"), _f(bool(e.get("complete")))])
-        L += _table(["순위", "후보", "고른 설정", "full val ± 표준편차", "val 95% 구간", "시드", "고르기 완료"], rows)
-        L.append("영상 후보의 full val은 영상 클립이 있는 부분집합이라 관절 후보와 같은 행의 값이 아니다.")
+            row = [e.get("rank"), _label(e["id"], e.get("name")), f"c{e.get('config_index')}",
+                   _pm(e.get("val_mean"), e.get("val_std"), n=e.get("n_seeds")),
+                   f"[{_f(ci[0])}, {_f(ci[1])}]", e.get("n_seeds"), _f(bool(e.get("complete")))]
+            if show_cv:
+                cci = e.get("common_val_ci") or [None, None]
+                row += [_f(e.get("common_val_mean")), f"[{_f(cci[0])}, {_f(cci[1])}]"]
+            rows.append(row)
+        hdr = ["순위", "후보", "고른 설정", "full val ± 표준편차", "val 95% 구간", "시드", "고르기 완료"]
+        L += _table(hdr + (["공통 val", "공통 val 95% 구간"] if show_cv else []), rows)
+        L.append("영상 후보의 full val은 영상 클립이 있는 부분집합이라 관절 후보와 같은 행의 값이 아니다." +
+                 (f" 공통 val 행 수(운동별): {cv.get('keys_n')}." if show_cv else ""))
+        if cv.get("needed") and not cv.get("available"):
+            L.append("관절·영상 후보의 공통 val 행이 없어 묶음을 넘는 비교를 하지 않았다(관절 1위·영상 1위를 각각 추천).")
+        if cv.get("warning"):
+            L.append(f"주의: {cv['warning']}")
+        if fr.get("full_pick_warning"):
+            L.append(f"주의: full_pick이 미완료 상태로 만들어졌다 — {'; '.join(fr['full_pick_warning'])}(최종 관문은 거부된다).")
         L.append("")
     else:
         L += [f"full val 순위: {NOT_YET}.", ""]
     if rec:
-        L.append(f"- 추천 {_label(rec['recommended'])} (full val 1위 {_label(rec.get('top_by_val'))}, 동률 후보 {rec.get('tie_group')}). {rec.get('note')}")
+        if rec.get("recommended") is None and rec.get("recommended_by_family"):
+            by = rec["recommended_by_family"]
+            L.append("- 추천(묶음별, 공통 val 행 없음): " + ", ".join(f"{'관절' if f == 'joint' else '영상'} {_label(c)}"
+                                                         for f, c in by.items()) + f". {rec.get('note')}")
+        else:
+            L.append(f"- 추천 {_label(rec['recommended'])} (1위 {_label(rec.get('top_by_val'))}, 동률 후보 {rec.get('tie_group')}, "
+                     f"비교 방식 {rec.get('mode', 'single_family')}). {rec.get('note')}")
         L.append("- 추천은 채점 전에 파일로 고정했다(`decided_before_final_scoring`: " + _f(rec.get("decided_before_final_scoring")) + ").")
         miss = rec.get("latency_missing") or []
         if miss:
@@ -502,7 +572,9 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
           "- 채점 대상은 제대로 학습한 후보 전부(최대 5개)와 규칙이다. 한 번 채점하면 LOCK 파일이 생겨 사람이 지우기 전에는 다시 채점하지 않는다.",
           "- 채점 데이터: (1) final = 공개 정답 데이터에서 떼어 둔 사람들, 모든 운동 (2) 본인 녹화 두 개(스쿼트). "
           "본인 녹화는 집계 수치만 싣는다.",
-          "- 규칙은 스쿼트에만 있다. \"규칙보다 낫다\" = 오류 재현율이 더 높고 정상 헛경보율이 규칙 이하.", ""]
+          "- 규칙은 스쿼트에만 있다. \"규칙보다 낫다\" = 오류 재현율이 더 높고 정상 헛경보율이 규칙 이하.",
+          "- 규칙과의 비교는 같은 행끼리 한다: 규칙 점수를 그 후보가 채점된 같은 반복으로 다시 집계한 값과 비교한다"
+          "(영상 후보는 클립이 있는 행만이라 규칙 전체 값과 다르다).", ""]
     if final_state != "done" or not fs:
         msg = {"started": "채점이 시작됐지만 요약 파일이 없어 읽지 않았다(중단 가능성, 사람이 확인).",
                None: f"{NOT_YET}."}.get(final_state, f"{NOT_YET}.")
@@ -511,7 +583,7 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
         L += ["> **smoke: final 아님.** test 분할로 채점한 시험 실행이라 점수를 해석하지 않는다.", ""]
     cands = fs.get("candidates") or {}
     rows = []
-    rec_id = (fs.get("recommendation") or {}).get("recommended")
+    rec_ids = set(_rec_ids(fs.get("recommendation") or {}))
     for dirn, c in sorted(cands.items()):
         fin, o1, o2 = c.get("final") or {}, c.get("test_own") or {}, c.get("test_own2") or {}
 
@@ -520,12 +592,14 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
                 return d.get("status", "-")
             sq = (d.get("by_exercise") or {}).get("squat") or {}
             return f"AUC {_f(sq.get('any_auc'))} / 재현 {_f(sq.get('recall'), 2)} / 헛경보 {_f(sq.get('normal_false_alarm_rate'), 2)}"
-        rows.append([("★ " if c.get("id") == rec_id else "") + _label(c.get("id", 0), c.get("name")), c.get("family"),
-                     _pm(fin.get("mean_any_auc"), fin.get("mean_any_auc_seed_std")) if fin.get("status") == "ok" else fin.get("status", "-"),
+        rows.append([("★ " if c.get("id") in rec_ids else "") + _label(c.get("id", 0), c.get("name")), c.get("family"),
+                     _pm(fin.get("mean_any_auc"), fin.get("mean_any_auc_seed_std"), n=fin.get("n_seeds"))
+                     if fin.get("status") == "ok" else fin.get("status", "-"),
                      _f(fin.get("kind_f1_mean")), own(o1), own(o2)])
     L += ["★는 full val로 채점 전에 정한 추천이다. final 값은 확인용이다.", ""]
     L += _table(["후보", "묶음", "final 운동 평균 AUC ± 시드 표준편차", "종류 칸 F1", "본인 녹화 1(스쿼트)", "본인 녹화 2(스쿼트)"], rows)
-    L.append("영상 후보는 클립이 있는 final 행만 채점하고 본인 녹화는 영상이 없어 채점하지 않는다.")
+    L.append("영상 후보는 클립이 있는 final 행만 채점한다. 본인 녹화 2는 영상 클립이 있는 행으로 채점하고, "
+             "본인 녹화 1은 원본 영상이 없어 \"영상 없음\"(no_video)으로 둔다.")
     L.append("")
     exs = sorted({ex for c in cands.values() for ex in ((c.get("final") or {}).get("by_exercise") or {})})
     if exs:
@@ -550,11 +624,14 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
         for dirn, per in sorted(comp.items()):
             for sp, r in per.items():
                 if r.get("better") is None:
-                    rows.append([dirn, names_s.get(sp, sp), "-", "-", "-", "-", r.get("note", "-")])
+                    rows.append([dirn, names_s.get(sp, sp), "-", "-", "-", "-", "-", r.get("note", "-")])
                 else:
+                    how = {"same_rows": f"같은 행 {r.get('n_rule_reps')}개", "all_rule_reps": "규칙 전체(행 대조 안 됨)"}.get(
+                        r.get("rule_rows"), "-")
                     rows.append([dirn, names_s.get(sp, sp), _f(r.get("model_recall"), 2), _f(r.get("model_normal_false_alarm_rate"), 2),
-                                 _f(r.get("rules_recall"), 2), _f(r.get("rules_normal_false_alarm_rate"), 2), "낫다" if r["better"] else "아님"])
-        L += _table(["후보", "묶음", "모델 재현율", "모델 헛경보율", "규칙 재현율", "규칙 헛경보율", "판정"], rows)
+                                 _f(r.get("rules_recall"), 2), _f(r.get("rules_normal_false_alarm_rate"), 2), how,
+                                 "낫다" if r["better"] else "아님"])
+        L += _table(["후보", "묶음", "모델 재현율", "모델 헛경보율", "규칙 재현율", "규칙 헛경보율", "규칙 집계 행", "판정"], rows)
         for sp in ("final_rule_rows", "test_own", "test_own2"):
             ae = ((rules.get(sp) or {}).get("squat") or {}).get("any_error") or {}
             if ae:
@@ -581,9 +658,10 @@ def _sec_limits(ds, fs, attn=None) -> list[str]:
           "3. **플랭크의 \"무너진 시점\"은 평가하지 못했다.** 반복 단위 정상/오류만 채점해 어느 시점에서 자세가 무너졌는지는 모른다.",
           "4. **본인 녹화(test_own, test_own2)는 1·2차에서 이미 결과를 봤다.** 그 결과가 규칙 임계값 결정(덜 앉음 83° 등)에 영향을 줬으므로 "
           "완전히 새 시험이 아니다. 새로 찍은 녹화를 진짜 최종 시험으로 쓰는 것이 이상적이다.",
-          "5. **영상 후보는 본인 녹화로 채점하지 못했다.** 본인 녹화 1(test_own)에는 영상 클립이 없고 본인 녹화 2(test_own2)만 영상이 있지만, "
-          "최종 관문은 두 본인 녹화 모두 영상 후보에 쓰지 않고 \"영상 없음\"으로 둔다. 영상 후보의 val·final은 영상 클립이 있는 "
-          "부분집합이라 관절 후보와 직접 비교할 수 없다.",
+          "5. **영상 후보는 본인 녹화 1(test_own)로 채점하지 못했다.** 본인 녹화 1은 원본 영상이 없어 영상 클립이 없고, "
+          "본인 녹화 2(test_own2)만 영상이 있어 영상 후보는 본인 녹화 2의 클립 있는 행으로만 채점했다. 영상 후보의 val·final은 "
+          "영상 클립이 있는 부분집합이라 관절 후보와 그대로 비교할 수 없어, 추천 비교는 공통 val 행으로, 규칙 비교는 같은 행으로 다시 "
+          "집계해 했다.",
           "6. **AttentiveSkel 결정:** 이 소스는 라벨이 규칙으로 자동으로 붙어 있어, 학습에 넣은 버전과 뺀 버전을 1단계 전에 한 번 비교해 정했다"
           + attn_txt + " 이 결정이 학습 데이터 구성에 영향을 주므로 모든 후보 비교가 그 결정에 조건부다.",
           "7. **VideoMAE(15) 가중치는 상업 이용이 안 된다.** 비교용이며 배포 후보에서 제외한다(상업 출시 계획과 충돌).",
@@ -615,9 +693,60 @@ def _sec_next(s1, fp, fr, final_state) -> list[str]:
     L += ["- 스쿼트(가능하면 푸시업도)를 정상·오류 섞어 새로 녹화해 진짜 최종 시험으로 쓴다(본인 녹화 재사용 한계 해소).",
           "- S23에서 최종 후보 2~3개의 처리 시간을 잰다(PC 값은 폰 대용).",
           "- 플랭크·데드리프트는 final 표본이 작으므로 사람을 더 모아 다시 잰다. 플랭크 \"무너진 시점\" 평가도 별도로 설계한다.",
-          "- 영상 후보를 쓰려면 본인 녹화에 영상 클립을 만들어 같은 행 비교를 한다.",
+          "- 영상 후보를 본인 녹화 두 개 모두로 시험하려면 본인 녹화 1(test_own)을 영상과 함께 다시 찍는다.",
           "- 상업 출시를 전제로 후보별 가중치·데이터 라이선스를 정리한다.", ""]
     return L
+
+
+def _rec_ids(rec: dict) -> list:
+    """추천 후보 번호들. 묶음별 추천(공통 val 행 없음)이면 관절·영상 둘 다."""
+    ids = rec.get("recommended_ids")
+    if ids:
+        return [int(i) for i in ids]
+    return [] if rec.get("recommended") is None else [int(rec["recommended"])]
+
+
+def _yaml_bool(v) -> str:
+    return "-" if v is None else ("true" if v else "false")
+
+
+def _balance_sources(s1) -> bool | None:
+    """학습 기록(val.json의 balance_sources)에서, 없으면 설정 파일에서."""
+    for e in s1.values():
+        for runs in e["configs"].values():
+            for r in runs:
+                if "balance_sources" in r["val"]:
+                    return bool(r["val"]["balance_sources"])
+    try:
+        import yaml
+
+        from wom_ml import candidates as cd
+        return bool(yaml.safe_load(cd.CONFIG.read_text(encoding="utf8")).get("balance_sources"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _status_banner(runs: Path, s1, s2, fp, fr, final_state, rank_state, now: str | None = None) -> list[str]:
+    """보고서 머리 표시: 최종 관문이 끝나기 전이면 "중간 보고서(생성 시각, 끝난 단계)"."""
+    now = now or time.strftime("%Y-%m-%d %H:%M")
+    done, todo = [], []
+    if rank_state.get("complete"):
+        done.append("1단계")
+    else:
+        todo.append("1단계(진행 중)" if any(e.get("best") for e in s1.values()) else "1단계")
+    (done if s2["cands"] else todo).append("2단계")
+    (done if (Path(runs) / "aux_eval" / "aux_summary.json").is_file() else todo).append("보조 평가")
+    (done if fp else todo).append("제대로 학습 후보 고르기")
+    if fr and fr.get("complete"):
+        done.append("제대로 학습")
+    else:
+        todo.append("제대로 학습(일부 미완료)" if fr else "제대로 학습")
+    if final_state == "done":
+        done.append("최종 관문")
+        return [f"> **최종 보고서** — 생성 시각 {now}. 모든 단계 끝: {', '.join(done)}.", ""]
+    todo.append("최종 관문(채점 중단 가능성)" if final_state == "started" else "최종 관문")
+    return [f"> **중간 보고서** — 생성 시각 {now}. 끝난 단계: {', '.join(done) if done else '없음'}. "
+            f"남은·진행 중 단계: {', '.join(todo)}. 결론은 최종 관문이 끝난 뒤에 확정된다.", ""]
 
 
 # ---------------------------------------------------------------- 진입점
@@ -635,10 +764,11 @@ def build_report(runs_dir: Path) -> str:
     final_state = (lock or {}).get("status") if lock else None
     rec = _opt(froot / "recommendation.json") if froot.is_dir() else None
     fs = _opt(froot / "final_summary.json") if final_state == "done" else None   # LOCK이 done일 때만 final 점수를 읽는다
-    L = ["# 모델 선정 비교 결과", "",
+    rank_state = stage1_rank_state(runs / "stage1")
+    L = ["# 모델 선정 비교 결과", ""] + _status_banner(runs, s1, s2, fp, fr, final_state, rank_state) + [
          "운동 자세 오류 판정 모델 16개 후보를 같은 데이터·같은 규칙으로 비교한 결과다(설계: `docs/specs/2026-11-26-model-selection-design.md`). "
          "단계가 끝난 만큼만 채웠고, 안 돈 절에는 그 표시를 달았다. 수치는 집계만 싣는다.", ""]
-    for part in (_sec_summary(runs, ds, s1, s2, fp, fr, rec, fs, final_state), _sec_data(ds), _sec_stage1(s1, cat),
+    for part in (_sec_summary(runs, ds, s1, s2, fp, fr, rec, fs, final_state), _sec_data(ds), _sec_stage1(s1, cat, rank_state, _balance_sources(s1)),
                  _sec_by_exercise(s1), _sec_stage2(s2, s1), _sec_views(s2), _sec_video(s2), _sec_aux(runs),
                  _sec_final(runs, s1, fp, fr, rec, fs, final_state), _sec_limits(ds, fs, _opt(runs / "attn_decision.json")), _sec_next(s1, fp, fr, final_state)):
         L += part

@@ -280,3 +280,88 @@ def test_report_stage_writes_md(full_runs, tmp_path):
     assert code == 0
     text = out.read_text(encoding="utf-8")
     assert text.startswith("# 모델 선정 비교 결과") and "## 11. 다음 단계 제안" in text
+
+
+# ---------------------------------------------------------------- 최종 리뷰 수정(6·11·12·14·1·2)
+def test_single_seed_std_shown_as_dash(full_runs):
+    """시드 1개면 표준편차를 낼 수 없어 "± -"(0.000으로 보이지 않게)(최종 리뷰 6)."""
+    md = rm.build_report(full_runs)
+    sec3 = md.split("## 3. 1단계 순위표")[1].split("\n## 4.")[0]
+    assert "0.700 ± -" in sec3 and "± 0.000" not in sec3
+    assert rm._pm(0.7, 0.01, n=3) == "0.700 ± 0.010" and rm._pm(0.7, 0.0, n=1) == "0.700 ± -"
+
+
+def test_stage1_rank_json_preferred(tmp_path):
+    """stage1_rank.json(해시 검증된 순위)이 있으면 그 값을 쓰고, 거기 없는 후보는 "(검증 전)"(최종 리뷰 11)."""
+    runs = tmp_path / "ms"
+    make_stage1(runs, [(3, "gru", 0.7), (4, "tcn", 0.65)])
+    w(runs / "stage1" / "stage1_rank.json", {"complete": False, "ranking": [
+        {"id": 3, "name": "gru", "config_index": 0, "val_mean": 0.555, "val_std": 0.0, "n_seeds": 1,
+         "best_epochs": [4], "val_kind_f1_mean": 0.5}]})
+    md = rm.build_report(runs)
+    sec3 = md.split("## 3. 1단계 순위표")[1].split("\n## 4.")[0]
+    assert "0.555" in sec3 and "0.700" not in sec3                     # 순위 파일 값 우선
+    assert "04 tcn (검증 전)" in sec3 and "03 gru (검증 전)" not in sec3
+    assert "stage1_rank.json" in sec3
+    s1 = rm.collect_stage1(runs / "stage1", {})
+    assert s1[3]["validated"] is True and s1[4]["validated"] is False
+
+
+def test_stage1_without_rank_file_marked_unvalidated(tmp_path):
+    runs = tmp_path / "ms"
+    make_stage1(runs, [(3, "gru", 0.7)])
+    sec3 = rm.build_report(runs).split("## 3. 1단계 순위표")[1].split("\n## 4.")[0]
+    assert "검증 전" in sec3 and "아직 없다" in sec3
+
+
+def test_balance_sources_and_seed_variation_lines(full_runs):
+    """balance_sources 값과 "흔들림에 시드 하나의 변동이 섞임"(최종 리뷰 12)."""
+    md = rm.build_report(full_runs)
+    assert "`balance_sources: true`" in md
+    sec8 = md.split("## 8. 보조 평가")[1].split("\n## 9.")[0]
+    assert "시드 하나의 변동이 섞여" in sec8
+
+
+def test_interim_banner(tmp_path, full_runs):
+    """최종 관문 전에는 머리에 "중간 보고서(생성 시각, 끝난 단계)"가 자동으로 들어간다(최종 리뷰 14)."""
+    runs = tmp_path / "ms2"
+    make_stage1(runs, [(3, "gru", 0.7)])
+    md = rm.build_report(runs)
+    head = md.split("## 1. 요약")[0]
+    assert md.startswith("# 모델 선정 비교 결과")
+    assert "중간 보고서" in head and "생성 시각" in head and "끝난 단계: 없음" in head and "1단계(진행 중)" in head
+    done = rm.build_report(full_runs).split("## 1. 요약")[0]
+    assert "최종 보고서" in done and "중간 보고서" not in done
+
+
+def test_video_own2_text_consistent(full_runs):
+    """한계 5번·9.3절: 영상 후보는 본인 녹화 2를 클립 행으로 채점하고 본인 녹화 1만 영상 없음(모순 없음, 최종 리뷰 1)."""
+    md = rm.build_report(full_runs)
+    lim = md.split("## 10. 한계")[1].split("\n## 11.")[0]
+    assert "본인 녹화 2(test_own2)만 영상이 있어 영상 후보는 본인 녹화 2의 클립 있는 행으로만 채점" in lim
+    assert "두 본인 녹화 모두 영상 후보에 쓰지 않고" not in md
+    sec93 = md.split("### 9.3")[1].split("\n## 10.")[0]
+    assert "본인 녹화 2는 영상 클립이 있는 행으로 채점" in sec93 and "같은 행끼리" in sec93
+
+
+def test_common_val_and_per_family_recommendation_shown(full_runs):
+    """full 순위에 공통 val 칸, 묶음별 추천(공통 행 없음)이면 관절·영상 둘 다 ★(최종 리뷰 2)."""
+    fr = json.loads((full_runs / "full" / "full_rank.json").read_text(encoding="utf-8"))
+    fr["common_val"] = {"needed": True, "available": True, "keys_n": {"squat": 10}}
+    for e, (m, ci) in zip(fr["ranking"], ((0.61, [0.5, 0.7]), (0.66, [0.55, 0.75]))):
+        e.update(common_val_mean=m, common_val_ci=ci)
+    w(full_runs / "full" / "full_rank.json", fr)
+    w(full_runs / "final" / "recommendation.json", {
+        "mode": "per_family", "recommended": None, "recommended_ids": [3, 13], "recommended_by_family": {"joint": 3, "video": 13},
+        "tie_group": [3, 13], "latency_missing": [], "note": "관절·영상 공통 val 행이 없어 묶음마다 따로 고름",
+        "decided_before_final_scoring": True, "candidates": [{"id": 3, "name": "gru"}, {"id": 13, "name": "tsm_mbv2"}]})
+    fs = json.loads((full_runs / "final" / "final_summary.json").read_text(encoding="utf-8"))
+    fs["recommendation"] = {"recommended": None, "recommended_ids": [3, 13]}
+    w(full_runs / "final" / "final_summary.json", fs)
+    md = rm.build_report(full_runs)
+    sec92 = md.split("### 9.2")[1].split("### 9.3")[0]
+    assert "공통 val 95% 구간" in sec92 and "0.660" in sec92
+    assert "관절 03" in sec92 and "영상 13" in sec92
+    sec93 = md.split("### 9.3")[1].split("\n## 10.")[0]
+    assert "★ 03 gru" in sec93 and "★ 13 tsm_mbv2" in sec93
+    assert "03 gru, 13" in md.split("## 1. 요약")[1].split("\n## 2.")[0]
