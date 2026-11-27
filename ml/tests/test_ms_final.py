@@ -106,12 +106,19 @@ def test_full_pick_rule_top3_plus_underestimated():
         _entry(1, 0.75, best_epochs=(None,)),         # 특징 모델: epoch 개념 없음 → (a) 아님
     ]}
     # 2단계 상위 3 = 3, 4, 6 (loso 평균 순). 1단계 val이 가장 낮은 것은 6(0.70) → 기준 0.65
-    summ = {"candidates": {"03_gru": {"loso": {"mean": 0.71}}, "04_tcn": {"loso": {"mean": 0.74}},
-                           "06_stgcn": {"loso": {"mean": 0.72}}, "07_ctrgcn": {"loso": {"mean": 0.60}},
-                           "14_x3d_s": {"loso": {"mean": 0.65}}, "16_ensemble": {"loso": {"mean": 0.99}}}}
-    pick = {"joint": [3, 4, 6, 7], "video": [14]}
+    # 공통 행(영상 클립 있는 행) fold 평균으로 관절·영상을 함께 정렬: 4 > 6 > 3 > 7 > 14
+    def cr(m):
+        return {"common_rows": {"folds": ["mendeley", "rehab"], "mean": m,
+                                "by_fold": {"mendeley": {"mean": m}, "rehab": {"mean": m}}}}
+    summ = {"candidates": {"03_gru": {"loso": {"mean": 0.71}, **cr(0.70)}, "04_tcn": {"loso": {"mean": 0.74}, **cr(0.73)},
+                           "06_stgcn": {"loso": {"mean": 0.72}, **cr(0.71)}, "07_ctrgcn": {"loso": {"mean": 0.60}, **cr(0.60)},
+                           "14_x3d_s": {"loso": {"mean": 0.65}, **cr(0.55)},
+                           "16_ensemble": {"loso": {"mean": 0.99}, **cr(0.99)}}}
+    pick = {"joint": [3, 4, 6, 7], "video": [14], "folds": ["ec3d", "mendeley", "rehab"]}
     res = rs.select_full(rank, summ, pick, cands, cfg)
+    assert res["stage2_rule"] == "common_rows"
     assert [e["id"] for e in res["stage2_top"]] == [4, 6, 3]          # 16번(합치기)은 후보가 아니다
+    assert res["stage2_top"][0]["common_rows_mean"] == pytest.approx(0.73)
     assert res["threshold_b"] == pytest.approx(0.65)
     assert [e["id"] for e in res["underestimated"]] == [7, 14]        # val 높은 순 최대 2개, 관절·영상 구분 없음
     assert res["picked"] == [4, 6, 3, 7, 14]
@@ -384,3 +391,68 @@ def test_smoke_cuts_grid_ids_with_grid():
     for c in cands.values():
         if c.kind != "rules":
             assert len(c.grid) == 1 and len(c.conf_ids()) == 1, c.name
+
+
+def _s2_cands():
+    j = {"batch_size": 8}
+    return {3: cd.CandidateDef(3, "gru", "joint", None, [{}], "nn", j, grid_ids=(0,)),
+            4: cd.CandidateDef(4, "tcn", "joint", None, [{}], "nn", j, grid_ids=(0,)),
+            6: cd.CandidateDef(6, "stgcn", "joint", None, [{}], "nn", j, grid_ids=(0,)),
+            14: cd.CandidateDef(14, "x3d_s", "video", None, [{"freeze": "full"}], "pretrained", j, grid_ids=(0,))}
+
+
+def test_stage2_top_common_rows_mixes_joint_and_video():
+    """공통 행 값이 모두 있으면 관절·영상을 한 줄로 정렬한다(영상이 자기 loso로는 낮아도 공통 행에서 높으면 들어간다)."""
+    cands = _s2_cands()
+    rank = {"ranking": [_entry(c, 0.7) for c in (3, 4, 6, 14)]}
+
+    def c(loso, common):
+        return {"loso": {"mean": loso}, "common_rows": {"folds": ["mendeley", "rehab"], "mean": common,
+                                                         "by_fold": {"mendeley": {"mean": common}, "rehab": {"mean": common}}}}
+    summ = {"candidates": {"03_gru": c(0.80, 0.60), "04_tcn": c(0.79, 0.70), "06_stgcn": c(0.78, 0.65),
+                           "14_x3d_s": c(0.50, 0.75)}}
+    pick = {"joint": [3, 4, 6], "video": [14], "folds": ["ec3d", "mendeley", "rehab"]}
+    res = rs.select_full(rank, summ, pick, cands, {})
+    assert res["stage2_rule"] == "common_rows"
+    assert [e["id"] for e in res["stage2_top"]] == [14, 4, 6]
+    assert res["stage2_values"]["14"]["common_rows_mean"] == pytest.approx(0.75)
+
+
+def test_stage2_top_fallback_when_common_rows_missing():
+    """공통 행 값이 없는(fold가 빠진) 후보가 있으면 관절 상위 2 + 영상 상위 1(각자 loso 평균)."""
+    cands = _s2_cands()
+    rank = {"ranking": [_entry(c, 0.7) for c in (3, 4, 6, 14)]}
+    summ = {"candidates": {
+        "03_gru": {"loso": {"mean": 0.80}, "common_rows": {"mean": 0.6, "by_fold": {"mendeley": {"mean": 0.6},
+                                                                                       "rehab": {"mean": 0.6}}}},
+        "04_tcn": {"loso": {"mean": 0.79}, "common_rows": {"mean": 0.7, "by_fold": {"mendeley": {"mean": 0.7}}}},  # rehab 없음
+        "06_stgcn": {"loso": {"mean": 0.78}, "common_rows": {"mean": 0.9, "by_fold": {"mendeley": {"mean": 0.9},
+                                                                                         "rehab": {"mean": 0.9}}}},
+        "14_x3d_s": {"loso": {"mean": 0.50}, "common_rows": {"mean": 0.5, "by_fold": {"mendeley": {"mean": 0.5},
+                                                                                         "rehab": {"mean": 0.5}}}}}}
+    pick = {"joint": [3, 4, 6], "video": [14], "folds": ["ec3d", "mendeley", "rehab"]}
+    res = rs.select_full(rank, summ, pick, cands, {})
+    assert res["stage2_rule"] == "fallback_joint2_video1"
+    assert [e["id"] for e in res["stage2_top"]] == [3, 4, 14]
+    assert 4 in res["common_rows_missing"]
+
+
+def test_summarize_stage2_records_common_row_fold_means(tmp_path):
+    """2단계 요약에 공통 행 fold 평균: 관절은 loso_test_video.json, 영상은 loso_test.json(클립 행)의 운동 평균 AUC."""
+    runs = tmp_path / "runs"
+    for fold, jm, vm in (("mendeley", 0.6, 0.7), ("rehab", 0.8, 0.5)):
+        for seed, d in ((0, 0.0), (1, 0.02)):
+            base = runs / "stage2"
+            rs._write(base / "04_tcn" / f"fold_{fold}" / f"seed{seed}" / "loso_test.json",
+                      {"mean_any_auc": 0.99, "exercises": {"squat": {"any_auc": 0.99}}})
+            rs._write(base / "04_tcn" / f"fold_{fold}" / f"seed{seed}" / "loso_test_video.json",
+                      {"mean_any_auc": jm + d, "exercises": {"squat": {"any_auc": jm + d}}})
+            rs._write(base / "14_x3d_s" / f"fold_{fold}" / f"seed{seed}" / "loso_test.json",
+                      {"mean_any_auc": vm + d, "exercises": {"squat": {"any_auc": vm + d}}})
+    rs._write(runs / "stage2" / "04_tcn" / "fold_ec3d" / "seed0" / "loso_test.json",
+              {"mean_any_auc": 0.99, "exercises": {"squat": {"any_auc": 0.99}}})   # 영상 없는 fold: 공통 행 없음
+    s = rs.summarize_stage2(runs, ["04_tcn", "14_x3d_s"], families={"04_tcn": "joint", "14_x3d_s": "video"})
+    j, v = s["candidates"]["04_tcn"]["common_rows"], s["candidates"]["14_x3d_s"]["common_rows"]
+    assert sorted(j["by_fold"]) == ["mendeley", "rehab"]
+    assert j["by_fold"]["mendeley"]["mean"] == pytest.approx(0.61) and j["mean"] == pytest.approx(0.71)
+    assert v["mean"] == pytest.approx(0.61)

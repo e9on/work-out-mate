@@ -1005,10 +1005,34 @@ def ensemble_fold(cfg: dict, cands: dict, runs: Path, pick: dict, fold: str, d: 
         print(_val_line(f"16_ensemble fold {fold} seed{seed}", rec), flush=True)
 
 
-def summarize_stage2(runs: Path, ids_dirs: list[str]) -> dict:
-    """2단계 요약(파일에만): 후보·소스·시드마다 loso_test 운동별 anyError AUC, (운동, 소스) 쌍 평균의 시드 평균."""
+def _common_rows(cdir: Path, family: str | None) -> dict:
+    """공통 행(영상 클립이 있는 행) fold별 주 지표(운동 평균 anyError AUC): 관절은 loso_test_video.json, 영상·16번은
+    loso_test.json(이미 클립 행). fold마다 시드 평균, 그 fold 평균의 평균(설계 6.7 보충, 2단계 상위 3개 정렬용)."""
+    if family is None:
+        return {"folds": [], "by_fold": {}, "mean": None, "source": None}
+    fname = "loso_test_video.json" if family == "joint" else "loso_test.json"
+    by_fold = {}
+    for fd in sorted(Path(cdir).glob("fold_*")):
+        seeds = {}
+        for sd in sorted(fd.glob("seed*")):
+            p = sd / fname
+            if p.is_file():
+                v = _read(p).get("mean_any_auc")
+                if v is not None:
+                    seeds[sd.name] = float(v)
+        if seeds:
+            by_fold[fd.name[5:]] = {"mean": float(np.mean(list(seeds.values()))), "by_seed": seeds}
+    return {"folds": sorted(by_fold), "by_fold": by_fold, "source": fname,
+            "mean": float(np.mean([d["mean"] for d in by_fold.values()])) if by_fold else None}
+
+
+def summarize_stage2(runs: Path, ids_dirs: list[str], families: dict | None = None) -> dict:
+    """2단계 요약(파일에만): 후보·소스·시드마다 loso_test 운동별 anyError AUC, (운동, 소스) 쌍 평균의 시드 평균.
+    families({폴더 이름: joint|video|ensemble})를 주면 공통 행 fold 평균(common_rows)도 쓴다. 파일에서 다시 계산하므로
+    이미 끝난 실행도 2단계를 다시 돌리면(끝난 것은 건너뜀) 요약만 새로 쓴다."""
     root = Path(runs) / "stage2"
     out = {}
+    families = families or {}
     for name in ids_dirs:
         cdir = root / name
         if not cdir.is_dir():
@@ -1031,7 +1055,8 @@ def summarize_stage2(runs: Path, ids_dirs: list[str]) -> dict:
             means = [float(np.mean(v)) for v in acc.values() if v]
             return {"mean": float(np.mean(means)) if means else None, "std": float(np.std(means)) if means else None,
                     "by_seed": {k: float(np.mean(v)) for k, v in acc.items() if v}}
-        out[name] = {"loso": agg(per_seed), "loso_video_subset": agg(per_seed_video), "folds": folds}
+        out[name] = {"loso": agg(per_seed), "loso_video_subset": agg(per_seed_video), "folds": folds,
+                     "common_rows": _common_rows(cdir, families.get(name))}
     rules = {}
     for fd in sorted((root / "00_rules").glob("fold_*")):
         p = fd / "loso_test.json"
@@ -1109,7 +1134,8 @@ def run_stage2(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids
         del d, vd
         gc.collect()
     names = [cands[c].dirname for c in selected] + ["00_rules", ENSEMBLE.dirname]
-    summ = summarize_stage2(runs, names)
+    fam = {**{cands[c].dirname: cands[c].family() for c in selected}, ENSEMBLE.dirname: "ensemble"}
+    summ = summarize_stage2(runs, names, fam)
     _write(runs / "stage2" / "stage2_summary.json", summ)
     print("2단계 요약을 stage2_summary.json에 썼다(점수는 파일에만)", flush=True)
     return summ
@@ -1353,28 +1379,70 @@ def stage1_cap(cdef, conf: dict, cfg: dict) -> int | None:
     return int(t.get("max_epochs", st.DEFAULT_CFG_MS["max_epochs"])) - int(t.get("patience", st.DEFAULT_CFG_MS["patience"]))
 
 
+STAGE2_RULE_NOTES = {
+    "common_rows": "공통 행(영상 클립이 있는 행)에서 fold별 주 지표를 평균한 값으로 관절·영상을 함께 정렬(설계 6.7 보충)",
+    "fallback_joint2_video1": "공통 행 값이 없는 후보가 있어 관절 상위 2 + 영상 상위 1(각 묶음 안 자기 loso 평균)로 대신함",
+    "joint_only": "2단계에 영상 후보가 없어 관절끼리 자기 loso 평균으로 정렬(공통 행 비교가 필요 없음)"}
+
+
+def stage2_top_order(summary: dict, pick: dict, cands: dict, top_n: int = 3):
+    """2단계 상위 top_n(설계 6.7 보충). 공통 행 fold = 2단계 fold 중 영상 소스. 모든 2단계 후보(16번 제외)가 그 fold
+    전부에 공통 행 값을 가지면 공통 행 평균으로 함께 정렬, 하나라도 없으면 관절 상위 2 + 영상 상위 1(자기 loso 평균).
+    영상 후보가 없으면 관절끼리 loso 평균. -> (순서, 규칙, 근거 값, 공통 행 없는 후보, 공통 행 fold)"""
+    joint = [int(c) for c in pick.get("joint", [])]
+    video = [int(c) for c in pick.get("video", [])]
+    summ = summary.get("candidates") or {}
+    folds = pick.get("folds")
+    common_folds = sorted(f for f in folds if f in VIDEO_TRAIN_SOURCES) if folds is not None else None
+    values, missing = {}, []
+    for cid in joint + video:
+        d = summ.get(cands[cid].dirname) or {}
+        bf = (d.get("common_rows") or {}).get("by_fold") or {}
+        need = common_folds if common_folds is not None else sorted(bf)
+        have = bool(need) and all((bf.get(f) or {}).get("mean") is not None for f in need)
+        cm = float(np.mean([bf[f]["mean"] for f in need])) if have else None
+        values[str(cid)] = {"family": cands[cid].family(), "loso_mean": (d.get("loso") or {}).get("mean"),
+                            "common_rows_mean": cm,
+                            "common_rows_by_fold": {f: (bf.get(f) or {}).get("mean") for f in (need or [])}}
+        if cm is None:
+            missing.append(cid)
+
+    def by_loso(ids):
+        ok = [c for c in ids if values[str(c)]["loso_mean"] is not None]
+        return sorted(ok, key=lambda c: (-float(values[str(c)]["loso_mean"]), c))
+    if not video:
+        return by_loso(joint)[:top_n], "joint_only", values, missing, common_folds
+    if not missing:
+        order = sorted(joint + video, key=lambda c: (-values[str(c)]["common_rows_mean"], c))[:top_n]
+        return order, "common_rows", values, missing, common_folds
+    n_v = 1 if top_n >= 1 else 0
+    return by_loso(joint)[:top_n - n_v] + by_loso(video)[:n_v], "fallback_joint2_video1", values, missing, common_folds
+
+
 def select_full(rank: dict, summary: dict, pick: dict, cands: dict, cfg: dict) -> dict:
     """설계 6.7 (2) 사전 등록 규칙. rank = 1단계 순위(val만), summary = 2단계 요약(loso 평균), pick = 2단계 고르기.
-    - 2단계 상위 top개: 2단계 후보(관절·영상, 16번 합치기 제외)를 loso 평균 내림차순(동점이면 번호 작은 쪽).
+    - 2단계 상위 top개: stage2_top_order(공통 행 fold 평균으로 관절·영상 함께, 없으면 관절 2 + 영상 1). 16번 제외.
     - 과소평가 후보: 상위에 없는 1단계 순위 후보 중 (a) 고른 설정의 best_epoch >= max_epochs - patience(어느 시드든)
       이고 (b) 1단계 val >= (상위 top개 중 1단계 val 최저 - gap)인 것을 1단계 val 높은 순으로 최대 max_underestimated개.
       관절·영상 구분 없음. test·loso 점수는 (a)(b)에 쓰지 않는다."""
     fp = {**FULL_PICK_DEFAULT, **(cfg.get("full_pick") or {})}
     top_n, gap, max_u = int(fp["top"]), float(fp["gap"]), int(fp["max_underestimated"])
     r1 = {int(e["id"]): e for e in rank.get("ranking", []) if e.get("status", "ok") == "ok"}
-    s2 = []
-    for cid in list(pick.get("joint", [])) + list(pick.get("video", [])):
-        m = (((summary.get("candidates") or {}).get(cands[cid].dirname) or {}).get("loso") or {}).get("mean")
-        if m is not None:
-            s2.append((int(cid), float(m)))
-    s2.sort(key=lambda t: (-t[1], t[0]))
+    order, rule, values, missing_common, common_folds = stage2_top_order(summary, pick, cands, top_n)
     top = []
-    for k, (cid, m) in enumerate(s2[:top_n], start=1):
+    for k, cid in enumerate(order, start=1):
         if cid not in r1:
             raise ValueError(f"2단계 후보 {cid}가 1단계 순위에 없음")
-        top.append({"id": cid, "name": cands[cid].name, "family": cands[cid].family(), "stage2_loso_mean": m,
-                    "stage1_val": float(r1[cid]["val_mean"]), "config_index": r1[cid]["config_index"],
-                    "reason": f"2단계 소스 빼기 평균 {k}위(상위 {top_n}개)"})
+        v = values[str(cid)]
+        if rule == "common_rows":
+            why = f"2단계 공통 행(영상 클립 있는 행) fold 평균 {k}위(상위 {top_n}개)"
+        elif rule == "fallback_joint2_video1":
+            why = f"2단계 대체 규칙(관절 상위 2 + 영상 상위 1, 묶음 안 자기 loso 평균) — {cands[cid].family()} 묶음"
+        else:
+            why = f"2단계 소스 빼기 평균 {k}위(영상 후보 없음, 관절끼리, 상위 {top_n}개)"
+        top.append({"id": cid, "name": cands[cid].name, "family": cands[cid].family(),
+                    "stage2_loso_mean": v["loso_mean"], "common_rows_mean": v["common_rows_mean"],
+                    "stage1_val": float(r1[cid]["val_mean"]), "config_index": r1[cid]["config_index"], "reason": why})
     top_ids = {e["id"] for e in top}
     thr = (min(e["stage1_val"] for e in top) - gap) if top else None
     considered = []
@@ -1403,6 +1471,8 @@ def select_full(rank: dict, summary: dict, pick: dict, cands: dict, cfg: dict) -
     return {"rule": "설계 6.7 (2): 2단계 상위 top + 과소평가 후보 최대 max_underestimated개((a) 상한 걸림 + (b) 격차 작음, "
                     "1단계 val 높은 순, 관절·영상 구분 없음). 1단계는 val만 읽는다(test·final은 보지 않음)",
             "params": {"top": top_n, "gap": gap, "max_underestimated": max_u},
+            "stage2_rule": rule, "stage2_rule_note": STAGE2_RULE_NOTES[rule], "stage2_values": values,
+            "common_rows_folds": common_folds, "common_rows_missing": missing_common,
             "stage2_top": top, "threshold_b": thr, "underestimated": under, "considered": considered,
             "picked": [e["id"] for e in top] + [e["id"] for e in under],
             "excluded_note": "16번(합치기)은 따로 학습하는 후보가 아니라 제외"}
@@ -1441,8 +1511,10 @@ def run_full_pick(cfg: dict, cands: dict, runs: Path, allow_incomplete: bool = F
     missing = stage2_missing(runs, cands, cfg, pick, rank)
     if missing and not allow_incomplete:
         raise ValueError(f"2단계가 끝나지 않음: {len(missing)}회 남음(예: {missing[:3]}) — 다 돌리거나 --allow-incomplete")
-    names = [cands[int(c)].dirname for c in list(pick.get("joint", [])) + list(pick.get("video", []))]
-    res = select_full(rank, summarize_stage2(runs, names), pick, cands, cfg)
+    ids2 = [int(c) for c in list(pick.get("joint", [])) + list(pick.get("video", []))]
+    names = [cands[c].dirname for c in ids2]
+    res = select_full(rank, summarize_stage2(runs, names, {cands[c].dirname: cands[c].family() for c in ids2}),
+                      pick, cands, cfg)
     res.update(stage1_complete=rank["complete"], stage2_missing=missing,
                allow_incomplete_used=bool(missing) and allow_incomplete,
                inputs={"stage1": "stage1/*/val.json·done.json(val만)", "stage2": "stage2/*/fold_*/seed*/loso_test.json"})
