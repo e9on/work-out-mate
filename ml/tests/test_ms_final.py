@@ -287,7 +287,7 @@ def _fake_final(flip=False):
 def _full_world(tmp_path, monkeypatch):
     monkeypatch.setattr(rs.paths, "SPLIT_MS_JSON", tmp_path / "no_split.json")
     runs = tmp_path / "runs"
-    cfg = {**_cfg(tmp_path), "profile": "full", "seeds": [0, 1],
+    cfg = {**_cfg(tmp_path), "profile": "full", "seeds": [0, 1], "latency_n": 2,
            "train": {**_cfg(tmp_path)["train"], "max_epochs": 2, "patience": 2}}
     gru = _gru_cdef()
     lr = cd.CandidateDef(1, "feat_lr", "feature", None, [{"C": 0.1}, {"C": 1.0}], "feature", grid_ids=(3, 5))
@@ -377,10 +377,32 @@ def test_final_requires_full_train_done(tmp_path, monkeypatch):
     assert not (runs / "final" / "LOCK").exists()                     # 시작 전 검사에서 멈추면 LOCK 없음
 
 
-def test_video_candidate_has_no_own_video(tmp_path):
+def test_video_candidate_scores_own2_clip_rows(tmp_path):
+    """영상 후보: test_own2는 own2 클립이 있는 행으로 채점, test_own은 "영상 없음"(최종 리뷰 1, 설계 6.7 보충)."""
     fin = _fake_final()
-    r = rs.final_splits_for(cd.CandidateDef(14, "x3d_s", "video", None, [{}], "pretrained"), fin, tmp_path)
-    assert r["test_own"] is None and r["test_own2"] is None
+    for k, m in enumerate(fin["test_own2"][2]):
+        m["index"] = k + 1
+    have = [m for k, m in enumerate(fin["test_own2"][2]) if k % 2 == 0]     # 절반만 클립이 있다
+    for m in have:
+        cp = rs.clips.clip_path(m, tmp_path)
+        cp.parent.mkdir(parents=True, exist_ok=True)
+        cp.write_bytes(b"")
+    vid = cd.CandidateDef(14, "x3d_s", "video", None, [{}], "pretrained")
+    r = rs.final_splits_for(vid, fin, tmp_path)
+    assert r["test_own"] is None
+    assert isinstance(r["test_own2"][0], rs.LazyClips)
+    assert [m["index"] for m in r["test_own2"][2]] == [m["index"] for m in have]
+    assert rs.final_none_status(vid, "test_own", smoke=False)[0] == "no_video"
+    assert rs.final_none_status(vid, "test_own2", smoke=True)[0] == "skipped"
+    # 학습·1·2단계용 clip_rows는 그대로 본인 녹화를 빼고, 본인 녹화 1(own)은 최종 관문에서도 쓰지 않는다
+    assert rs.clip_rows(fin["test_own2"], tmp_path) == []
+    assert "own" not in rs.FINAL_OWN_VIDEO_SOURCES
+    # 스모크(본인 녹화 None)면 영상 후보도 None
+    assert rs.final_splits_for(vid, {**fin, "test_own2": None}, tmp_path)["test_own2"] is None
+    # 클립이 하나도 없으면 no_clips로 기록(조용히 0행 채점하지 않음)
+    empty = rs.final_splits_for(vid, fin, tmp_path / "noclips")["test_own2"]
+    assert rs._score_split(lambda sp: {}, empty, {})["status"] == "no_clips"
+    # 관절 후보는 그대로
     assert rs.final_splits_for(_gru_cdef(), fin, tmp_path)["test_own"] is fin["test_own"]
 
 
@@ -544,3 +566,152 @@ def test_full_pick_b_boundary_exact_gap_excluded():
     res = rs.select_full(rank, summ, {"joint": [3], "video": []}, cands, cfg)
     why = {e["id"]: e for e in res["considered"]}
     assert why[4]["b_small_gap"] is False and why[6]["b_small_gap"] is True
+
+
+# ---------------------------------------------------------------- 최종 리뷰 2: 관절·영상 공통 val 비교
+def _common_world(tmp_path):
+    """val: zenodo(영상 아님)·mendeley(영상 소스) 행. 관절 후보 3은 전체 val에서 높지만 mendeley 행에서는 거꾸로,
+    영상 후보 14는 mendeley 행(클립 있는 부분집합)에서 완벽하다."""
+    val = _fake_split("val", 16, 1, sources=("zenodo", "zenodo", "mendeley", "mendeley"))
+    mend = [i for i, m in enumerate(val[2]) if m["source"] == "mendeley"]
+    vval = rs.subset(val, mend)
+    sel = tmp_path / "select"
+    cands = {3: _gru_cdef(), 14: cd.CandidateDef(14, "x3d_s", "video", None, [{}], "pretrained", grid_ids=(0,))}
+
+    def probs(split, good_on_mend):
+        out = {}
+        for ex in ("squat", "pushup"):
+            rows = rs.st._rows(split, ex)
+            y = split[1][ex][rows, -1].astype(float)
+            mm = np.array([split[2][i]["source"] == "mendeley" for i in rows])
+            p = np.where(mm, y if good_on_mend else 1 - y, y)
+            pr = np.zeros((len(rows), len(ALL_HEAD_LABELS[ex])), np.float32)
+            pr[:, -1] = 0.1 + 0.8 * p
+            out[ex] = pr
+        return out
+    for cid, split, good in ((3, val, False), (14, vval, True)):
+        d = sel / cands[cid].dirname / "c0" / "seed0"
+        d.mkdir(parents=True)
+        rs.save_probs(d / "probs_val.npz", probs(split, good), split)
+    ranking = [{"id": 3, "name": "gru", "config_index": 0, "val_mean": 0.9, "val_ci": [0.85, 0.95], "complete": True},
+               {"id": 14, "name": "x3d_s", "config_index": 0, "val_mean": 0.8, "val_ci": [0.7, 0.9], "complete": True}]
+    return sel, cands, {"val": val}, {"val": vval}, ranking
+
+
+def test_common_val_rows_decide_cross_family(tmp_path):
+    sel, cands, data, vdata, ranking = _common_world(tmp_path)
+    cv = rs.common_val(sel, ranking, cands, [0], data, vdata)
+    assert cv["available"] and cv["rows_n_equal"]
+    e3, e14 = ranking
+    assert e3["common_val_n"] == e14["common_val_n"] == {"squat": 8, "pushup": 8}   # 같은 행(mendeley만)
+    assert e3["common_val_mean"] == pytest.approx(0.0) and e14["common_val_mean"] == pytest.approx(1.0)
+    assert e14["common_val_ci"][0] is not None
+    entries = [{**e, "family": cands[e["id"]].family()} for e in ranking]
+    r = rs.choose_recommendation(entries, {3: 1.0, 14: 50.0}, cv)
+    assert r["mode"] == "common_val" and r["recommended"] == 14 and r["recommended_ids"] == [14]
+    # 전체 val로 바로 비교했다면 3이 1위였다(행 구성 차이가 결과를 정하던 문제)
+    assert max(entries, key=lambda e: e["val_mean"])["id"] == 3
+
+
+def test_common_val_missing_recommends_each_family():
+    entries = [{"id": 3, "name": "gru", "family": "joint", "val_mean": 0.9, "val_ci": [0.85, 0.95]},
+               {"id": 4, "name": "tcn", "family": "joint", "val_mean": 0.88, "val_ci": [0.84, 0.92]},
+               {"id": 14, "name": "x3d_s", "family": "video", "val_mean": 0.8, "val_ci": [0.7, 0.9],
+                "common_val_mean": None}]
+    r = rs.choose_recommendation(entries, {3: 9.0, 4: 1.0, 14: 5.0}, {"needed": True, "available": False})
+    assert r["mode"] == "per_family" and r["recommended"] is None
+    assert r["recommended_by_family"] == {"joint": 4, "video": 14}            # 관절은 동률 → 처리 시간 짧은 4
+    assert r["recommended_ids"] == [4, 14]
+
+
+def test_common_val_not_needed_for_one_family(tmp_path):
+    sel, cands, data, vdata, ranking = _common_world(tmp_path)
+    cv = rs.common_val(sel, ranking[:1], cands, [0], data, vdata)
+    assert cv["needed"] is False
+
+
+# ---------------------------------------------------------------- 최종 리뷰 3: 처리 시간은 full refit 모델로
+def test_latency_measured_on_refit_model(tmp_path, monkeypatch):
+    runs, cfg, cands = _full_world(tmp_path, monkeypatch)
+    rs._write(runs / "aux_eval" / "03_gru" / "aux_result.json", {"latency": {"ms_p50": 0.000123, "backend": "aux"}})
+    rs.run_full_train(cfg, cands, runs, None, include_attn=True)
+    for c in cands.values():
+        lat = json.loads((runs / "full" / "latency" / f"{c.dirname}.json").read_text("utf8"))
+        rh = json.loads((runs / "full" / "refit" / c.dirname / "seed0" / "done.json").read_text("utf8"))["refit_hash"]
+        assert lat["refit_hash"] == rh and lat["latency"]["ms_p50"] > 0
+        assert lat["latency"]["backend"] in ("onnxruntime", "torch", "python_predict")
+    fl = rs.final_latency(runs, cands, [1, 3], 0)
+    assert fl[3]["ms_p50"] != 0.000123                                  # 빠른 선별 aux 값을 쓰지 않는다
+    assert fl[1]["ms_p50"] is not None
+    # refit이 바뀌어 해시가 다르면 None(옛 값으로 동률 판정하지 않음)
+    p = runs / "full" / "latency" / "03_gru.json"
+    d = json.loads(p.read_text("utf8"))
+    p.write_text(json.dumps({**d, "refit_hash": "x"}), encoding="utf8")
+    assert rs.final_latency(runs, cands, [3], 0)[3]["ms_p50"] is None
+    # 이어하기: 같은 refit이면 다시 재지 않는다
+    calls = []
+    monkeypatch.setattr(rs, "refit_latency", lambda *a, **k: calls.append(1) or {"ms_p50": 1.0})
+    rs.measure_refit_latency(cands[1], cands[1].grid[0], runs / "full", cfg)
+    assert not calls
+
+
+# ---------------------------------------------------------------- 최종 리뷰 7: 규칙 비교는 같은 행끼리
+def _rule_items():
+    names = ALL_HEAD_LABELS["squat"]
+
+    def lab(err):
+        d = {c: 0 for c in names}
+        d["anyError"] = int(err)
+        d["kneeIn"] = int(err)
+        return d
+    flags = [(1, True), (1, False), (0, True), (0, False)]   # (정답 오류, 규칙 지적)
+    items = [((f"f{k}.mp4", 1), lab(e), {"kneeIn": f, "shallow": False, "skipped": None}) for k, (e, f) in enumerate(flags)]
+    metas = [{"source": "mendeley", "exercise": "squat", "file": f"f{k}.mp4", "rep": 1, "scorable": True} for k in range(4)]
+    return items, metas
+
+
+def test_rules_reaggregated_on_candidate_rows():
+    items, metas = _rule_items()
+    whole = rs.rules_same_rows(items, metas)
+    assert whole["any_error"]["recall"] == 0.5 and whole["any_error"]["clean_flagged_rate"] == 0.5
+    model = {"by_exercise": {"squat": {"recall": 0.9, "normal_false_alarm_rate": 0.5}}}
+    vid = cd.CandidateDef(14, "x3d_s", "video", None, [{}], "pretrained")
+    sub = (None, {}, [metas[0], metas[2]])                       # 영상 후보가 채점된 행(클립 있는 행)
+    r = rs.compare_rule_rows(vid, model, sub, {"squat": {"any_error": whole["any_error"]}}, items)
+    assert r["rule_rows"] == "same_rows" and r["n_rule_reps"] == 2
+    assert r["rules_recall"] == 1.0 and r["rules_normal_false_alarm_rate"] == 1.0
+    assert r["better"] is False                                   # 전체 값(0.5/0.5)과 비교했다면 "낫다"였다
+    assert rs.compare_with_rules(model["by_exercise"]["squat"], whole["any_error"])["better"] is True
+    # 반복별 규칙 출력이 없으면 영상 후보는 비교하지 않고, 관절 후보는 전체 값(표시와 함께)
+    assert rs.compare_rule_rows(vid, model, sub, {"squat": {"any_error": whole["any_error"]}}, None)["better"] is None
+    j = rs.compare_rule_rows(_gru_cdef(), model, sub, {"squat": {"any_error": whole["any_error"]}}, None)
+    assert j["rule_rows"] == "all_rule_reps" and j["better"] is True
+
+
+def test_rule_key_own2_uses_file_index():
+    assert rs._rule_key({"source": "own2", "file": "a.json", "index": 3}) == ("a.json", 3)
+    assert rs._rule_key({"source": "zenodo"}) is None
+
+
+# ---------------------------------------------------------------- 최종 리뷰 8: full_pick 미완료 표시
+def test_incomplete_full_pick_warns_in_train_and_blocks_final(tmp_path, monkeypatch):
+    runs, cfg, cands = _full_world(tmp_path, monkeypatch)
+    rs._write(runs / "full_pick.json", {"picked": [3, 1], "allow_incomplete_used": True, "stage1_complete": False})
+    rank = rs.run_full_train(cfg, cands, runs, None, include_attn=True)
+    assert len(rank["full_pick_warning"]) == 2
+    monkeypatch.setattr(rs, "final_eval_data", lambda reps, c: _fake_final())
+    with pytest.raises(ValueError, match="미완료"):
+        rs.run_final(cfg, cands, runs, None)
+    assert not (runs / "final" / "LOCK").exists()                     # LOCK 전에 거부
+
+
+# ---------------------------------------------------------------- 최종 리뷰 9: report --smoke는 커밋 대상을 덮지 않음
+def test_report_smoke_default_output_under_runs(tmp_path):
+    runs = tmp_path / "ms_smoke"
+    md, pdf = rs.report_defaults(runs, smoke=True)
+    assert md.parent == runs / "report" and pdf.parent == runs / "report"
+    assert rs.report_defaults(runs, smoke=False) == (rs.REPORT_MD, rs.REPORT_PDF)
+    before = rs.REPORT_MD.stat().st_mtime_ns if rs.REPORT_MD.exists() else None
+    assert rs.main(["--stage", "report", "--smoke", "--runs", str(runs), "--no-pdf"]) == 0
+    assert (runs / "report" / rs.REPORT_MD.name).is_file()
+    assert (rs.REPORT_MD.stat().st_mtime_ns if rs.REPORT_MD.exists() else None) == before

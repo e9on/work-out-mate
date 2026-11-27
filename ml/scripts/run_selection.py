@@ -80,6 +80,7 @@ STAGES = ("attn_decision", "stage1", "stage2", "aux", "full_pick", "full_train",
 RULE_SOURCES = ("mendeley", "rehab")          # rules_v2가 입력을 만들 수 있는 학습 데이터 소스(스쿼트)
 VIDEO_TRAIN_SOURCES = tuple(s for s in clips.VIDEO_SOURCES if s not in ("own", "own2"))
 EVAL_KEYS_FORBIDDEN = ("final", "test_own", "test_own2")
+FINAL_OWN_VIDEO_SOURCES = ("own2",)   # 최종 관문 전용: 영상 후보를 채점할 본인 녹화(own은 원본 영상이 없다, 설계 6.7 보충)
 ENSEMBLE = types.SimpleNamespace(id=16, name="ensemble", dirname="16_ensemble")
 
 
@@ -268,14 +269,16 @@ def prepare_data(reps, cfg: dict, sources_out=frozenset(), attn_include: bool = 
     return d
 
 
-def clip_rows(split, root: Path | None = None) -> list[int]:
-    """영상 클립이 있는 행(영상 소스, 본인 녹화 제외). 클립이 아직 없으면 그 행은 빠진다."""
+def clip_rows(split, root: Path | None = None, sources=VIDEO_TRAIN_SOURCES) -> list[int]:
+    """영상 클립이 있는 행. 기본은 학습용 영상 소스(본인 녹화 제외)이고, 최종 관문만 sources=FINAL_OWN_VIDEO_SOURCES로
+    본인 녹화 2(own2)의 클립 행을 쓴다. 클립이 아직 없으면 그 행은 빠진다."""
+    src = frozenset(sources)
     return [i for i, m in enumerate(split[2])
-            if m.get("source") in VIDEO_TRAIN_SOURCES and clips.clip_path(m, root).exists()]
+            if m.get("source") in src and clips.clip_path(m, root).exists()]
 
 
-def video_split(split, root: Path | None = None):
-    rows = clip_rows(split, root)
+def video_split(split, root: Path | None = None, sources=VIDEO_TRAIN_SOURCES):
+    rows = clip_rows(split, root, sources)
     X, Y, meta = subset((None, split[1], split[2]), rows)
     return (LazyClips(meta, root), Y, meta)
 
@@ -659,14 +662,16 @@ def _mendeley_rule_sets(metas: list[dict]) -> list[dict]:
     return out
 
 
-def run_rules_eval(splits: dict, out_dir: Path) -> dict:
-    """0번 규칙을 분할마다 채점해 <out_dir>/<분할>.json에 쓴다(집계만). 학습 없음."""
+def run_rules_eval(splits: dict, out_dir: Path, rows_out: dict | None = None, force: bool = False) -> dict:
+    """0번 규칙을 분할마다 채점해 <out_dir>/<분할>.json에 쓴다(집계만). 학습 없음.
+    rows_out(dict)을 주면 분할마다 반복별 [(규칙 키, 정답 라벨, 규칙 출력)]을 메모리로만 돌려준다(파일에 쓰지 않음) —
+    최종 관문이 후보가 채점된 같은 행으로 규칙 점수를 다시 집계할 때 쓴다. force면 done.json이 있어도 다시 채점한다."""
     import zipfile
 
     from wom_ml import rules_v2 as rv
 
     out_dir = Path(out_dir)
-    if (out_dir / "done.json").is_file():
+    if (out_dir / "done.json").is_file() and not force:
         print(f"[00_rules] 이미 끝남(done.json) — 건너뜀", flush=True)
         return _read(out_dir / "done.json")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -706,6 +711,8 @@ def run_rules_eval(splits: dict, out_dir: Path) -> dict:
             meta = splits[name][2]
             labs = [lab for _, lab in items]
             outs = [pred[(name, *k)] for k, _ in items]
+            if rows_out is not None:
+                rows_out[name] = [(tuple(k), lab, o) for (k, lab), o in zip(items, outs)]
             srcs = [meta[i]["source"] for i in rows_of[name]]
             views = [f"{meta[i]['source']}/{meta[i].get('view') or meta[i].get('orientation')}" for i in rows_of[name]]
 
@@ -1524,24 +1531,36 @@ def run_full_pick(cfg: dict, cands: dict, runs: Path, allow_incomplete: bool = F
 
 
 # ---------------------------------------------------------------- 제대로 학습(설계 6.7 (3))
-def val_ci(cdir: Path, seeds, val) -> list:
-    """고른 설정의 시드마다 val 주 지표(운동 평균 anyError AUC)의 사람 단위 부트스트랩 95% 구간 → 시드 평균 [하한, 상한]."""
-    los, his = [], []
+def _val_per_ex(p: Path, val, keep: dict | None = None) -> dict:
+    """probs_val.npz 한 개 → {운동: (y anyError, p anyError, 사람 그룹)}(채점 가능 행만). keep({운동: 행 키 집합})을 주면
+    그 키(save_probs의 행 정체)가 있는 행만 남긴다 — 관절·영상 공통 val 행 비교용(설계 6.7 보충)."""
     meta = val[2]
+    per = {}
+    for ex, (pr, k) in load_probs(p).items():
+        if keep is not None and ex not in keep:
+            continue
+        rows = st._rows(val, ex)
+        if len(pr) != len(rows):
+            raise ValueError(f"{p}: {ex} 확률 행 수 {len(pr)} != val 행 수 {len(rows)}")
+        ok = st._scorable(meta, rows)
+        if keep is not None:
+            ok &= np.isin(np.asarray(k, dtype=str), np.asarray(sorted(keep[ex]), dtype=str))
+        j = ALL_HEAD_LABELS[ex].index(ANY)
+        if ok.any():
+            per[ex] = (np.asarray(val[1][ex])[rows[ok], j], np.asarray(pr)[ok, j],
+                       st.person_groups([meta[i] for i in rows[ok]]))
+    return per
+
+
+def val_ci(cdir: Path, seeds, val, keep: dict | None = None) -> list:
+    """고른 설정의 시드마다 val 주 지표(운동 평균 anyError AUC)의 사람 단위 부트스트랩 95% 구간 → 시드 평균 [하한, 상한].
+    keep을 주면 그 행 키(공통 val 행)만으로 구한다."""
+    los, his = [], []
     for s in seeds:
         p = Path(cdir) / f"seed{s}" / "probs_val.npz"
         if not p.is_file():
             continue
-        per = {}
-        for ex, (pr, _) in load_probs(p).items():
-            rows = st._rows(val, ex)
-            if len(pr) != len(rows):
-                raise ValueError(f"{p}: {ex} 확률 행 수 {len(pr)} != val 행 수 {len(rows)}")
-            ok = st._scorable(meta, rows)
-            j = ALL_HEAD_LABELS[ex].index(ANY)
-            if ok.any():
-                per[ex] = (np.asarray(val[1][ex])[rows[ok], j], np.asarray(pr)[ok, j],
-                           st.person_groups([meta[i] for i in rows[ok]]))
+        per = _val_per_ex(p, val, keep)
         if not per:
             continue
         lo, hi = st.bootstrap_mean_auc_ci(per)
@@ -1549,6 +1568,72 @@ def val_ci(cdir: Path, seeds, val) -> list:
             los.append(lo)
             his.append(hi)
     return [float(np.mean(los)), float(np.mean(his))] if los else [None, None]
+
+
+def _val_mean_on(cdir: Path, seeds, val, keep: dict) -> tuple:
+    """공통 행(keep)에서 운동별 anyError AUC의 운동 평균 → 시드 평균, 운동별 행 수(첫 시드)."""
+    means, n = [], {}
+    for s in seeds:
+        p = Path(cdir) / f"seed{s}" / "probs_val.npz"
+        if not p.is_file():
+            continue
+        per = _val_per_ex(p, val, keep)
+        m, _, _ = st.mean_over_exercises({ex: st._auc_fast(y, pr) for ex, (y, pr, _g) in per.items()})
+        if not n:
+            n = {ex: int(len(y)) for ex, (y, _p, _g) in per.items()}
+        if m is not None:
+            means.append(m)
+    return (float(np.mean(means)) if means else None), n
+
+
+COMMON_VAL_RULE = ("관절·영상 후보를 함께 비교할 때는 관절 후보 확률을 영상 클립이 있는 공통 val 행(모든 후보의 probs_val.npz 행 키의 "
+                   "교집합)으로 잘라 낸 공통 val 점수와 그 부트스트랩 95% 구간으로 비교·동률 판정한다(설계 6.7 (4) 보충)")
+
+
+def common_val(sel_root: Path, ranking: list, cands: dict, seeds, data: dict, vdata) -> dict:
+    """full 고르기 결과(ranking, 고르기 완료 후보)에 관절·영상이 섞여 있으면 공통 val 행에서 점수·구간을 붙인다.
+    공통 행 = 운동마다 모든 후보 probs_val.npz 행 키(빈 키 = 영상 소스가 아닌 행 제외)의 교집합. 한 후보라도 그 운동이
+    없으면 그 운동은 공통 행에서 뺀다. → {"needed", "available", "keys_n", ...}, 각 entry에 common_val_mean·ci·n."""
+    entries = [e for e in ranking if e.get("complete")]
+    fams = {cands[int(e["id"])].family() for e in entries}
+    if "video" not in fams or len(fams) < 2:
+        return {"needed": False, "note": "고르기가 끝난 후보가 한 묶음(관절 또는 영상)뿐이라 공통 val 비교가 필요 없음"}
+    keysets = {}
+    for e in entries:
+        cdir = Path(sel_root) / cands[int(e["id"])].dirname / f"c{e['config_index']}"
+        per_ex = {}
+        for s in seeds:
+            p = cdir / f"seed{s}" / "probs_val.npz"
+            if p.is_file():
+                for ex, (_pr, k) in load_probs(p).items():
+                    per_ex.setdefault(ex, set()).update(x for x in np.asarray(k, dtype=str).tolist() if x)
+                break   # 시드마다 행이 같다(같은 val)
+        for ex, ks in per_ex.items():
+            keysets.setdefault(ex, []).append(ks)
+    keep = {}
+    for ex, sets in keysets.items():
+        if len(sets) == len(entries):
+            inter = set.intersection(*sets)
+            if inter:
+                keep[ex] = inter
+    if not keep:
+        for e in entries:
+            e.update(common_val_mean=None, common_val_ci=[None, None], common_val_n={})
+        return {"needed": True, "available": False, "rule": COMMON_VAL_RULE,
+                "note": "관절·영상 후보의 공통 val 행이 없음 → 관절 1위와 영상 1위를 각각 추천하고 둘 다 보고한다"}
+    ns = {}
+    for e in entries:
+        cdef = cands[int(e["id"])]
+        val = (vdata if cdef.input == "video" else data)["val"]
+        cdir = Path(sel_root) / cdef.dirname / f"c{e['config_index']}"
+        m, n = _val_mean_on(cdir, seeds, val, keep)
+        e.update(common_val_mean=m, common_val_ci=val_ci(cdir, seeds, val, keep), common_val_n=n)
+        ns[int(e["id"])] = n
+    same_n = len({json.dumps(v, sort_keys=True) for v in ns.values()}) == 1
+    return {"needed": True, "available": True, "rule": COMMON_VAL_RULE,
+            "keys_n": {ex: len(v) for ex, v in sorted(keep.items())}, "rows_n_by_candidate": ns,
+            "rows_n_equal": same_n,
+            **({} if same_n else {"warning": "후보마다 공통 행 수가 다름(행 키 중복 등) — 같은 행 비교가 아닐 수 있음"})}
 
 
 def prepare_refit_data(reps, cfg: dict, attn_include: bool = True) -> dict:
@@ -1666,8 +1751,13 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
     fp_p = runs / "full_pick.json"
     if not fp_p.is_file():
         raise ValueError(f"{fp_p}가 없음 — --stage full_pick을 먼저 돌릴 것")
-    picked = [int(c) for c in _read(fp_p)["picked"]]                 # 순위·picked는 언제나 full_pick 전체
+    fp = _read(fp_p)
+    picked = [int(c) for c in fp["picked"]]                          # 순위·picked는 언제나 full_pick 전체
     train_ids = [c for c in picked if ids is None or c in ids]       # --candidates는 이번에 학습할 범위만
+    fp_warn = full_pick_flags(fp)
+    if fp_warn:
+        print(f"경고: full_pick.json이 미완료 상태로 만들어짐({'; '.join(fp_warn)}) — full_train은 진행하지만 final은 거부한다",
+              flush=True)
     cfg = {**cfg, "_attn_include": include_attn}
     if clip_root is not None:
         cfg["_clip_root"] = clip_root
@@ -1705,6 +1795,9 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
                 continue
         val = (vdata if cdef.input == "video" else data)["val"]
         e["val_ci"] = val_ci(root / "select" / cdef.dirname / f"c{e['config_index']}", cfg["seeds"], val)
+    rank["common_val"] = common_val(root / "select", rank["ranking"], cands, cfg["seeds"], data, vdata)
+    if fp_warn:
+        rank["full_pick_warning"] = fp_warn
     rank.update(picked=picked, trained_this_run=train_ids, attn_include=include_attn,
                 clip_root=None if clip_root is None else str(clip_root), stage="full", ci_note="val 주 지표의 사람 단위 부트스트랩 95% 구간(시드마다 구해 평균)",
                 note="최종 추천은 이 val 점수로 고른다(final은 고르는 데 쓰지 않는다, 설계 6.7 (4))")
@@ -1733,40 +1826,132 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
         for seed in cfg["seeds"]:
             refit_one(cdef, e["conf"], seed, dd, root / "refit" / cdef.dirname / f"seed{seed}", cfg,
                       root / "select" / cdef.dirname / f"c{gid}" / f"seed{seed}")
+    # 동률 규칙용 처리 시간: refit이 끝난 고른 설정 모델(첫 시드)로 CPU 1스레드 ONNX(더미 입력, final 데이터 없음)
+    for e in rank["ranking"]:
+        if e.get("complete"):
+            measure_refit_latency(cands[e["id"]], e["conf"], root, cfg)
     return rank
 
 
+def full_pick_flags(fp: dict) -> list:
+    """full_pick.json의 미완료 표시(앞 단계가 다 끝나지 않은 채 --allow-incomplete로 만든 경우)."""
+    out = []
+    if fp.get("allow_incomplete_used"):
+        out.append("2단계 미완료 상태에서 --allow-incomplete로 고름(allow_incomplete_used)")
+    if fp.get("stage1_complete") is False:
+        out.append("1단계가 다 끝나지 않은 순위로 고름(stage1_complete=false)")
+    return out
+
+
+def refit_latency(cdef, conf: dict, rdir: Path, cfg: dict, n: int = 50) -> dict:
+    """다시 학습한(refit) 모델을 불러 더미 입력(무작위, final·본인 데이터 아님)으로 CPU 1스레드 처리 시간을 잰다.
+    재는 방식은 보조 평가와 같은 _latency(ONNX, 안 되면 torch 대체; 특징 모델은 파이썬 predict)."""
+    rf = _read(Path(rdir) / "refit.json")
+    exercises = list(rf["exercises"])
+    ex = "squat" if "squat" in exercises else exercises[0]
+    rng = np.random.default_rng(0)
+    if cdef.input == "video":
+        example = rng.integers(0, 256, size=(1, clips.CLIP_FRAMES, 3, clips.CLIP_SIZE, clips.CLIP_SIZE), dtype=np.uint8)
+    else:
+        example = rng.normal(size=(1, 64, 17, 3)).astype(np.float32)
+        example[..., 2] = 1.0   # conf 칸
+    if cdef.kind == "feature":
+        from wom_ml import features as fe
+        res = fe.load(rdir)
+        r = {"export_model": None, "feature_res": res, "predict": lambda split: fe.predict_probs(res, split, [ex])}
+    else:
+        heads = {e: len(ALL_HEAD_LABELS[e]) for e in exercises}
+        m = cdef.build(heads, conf)
+        holder = HeadOnly(m) if cd.conf_freeze(cdef, conf) == "probe" else m
+        holder.load_state_dict(torch.load(Path(rdir) / "model.pt", map_location="cpu"))
+        r = {"export_model": m.cpu().eval()}
+    lat = _latency(r, example, ex, n)
+    return {**lat, "exercise_head": ex, "note": LATENCY_NOTE, "input": "더미 입력(무작위, 배치 1). final·본인 데이터 아님"}
+
+
+def measure_refit_latency(cdef, conf: dict, root: Path, cfg: dict):
+    """root/latency/<후보>.json: 첫 시드 refit 모델의 처리 시간. 그 refit의 refit_hash가 같으면 건너뛴다."""
+    seed = cfg["seeds"][0]
+    rdir = Path(root) / "refit" / cdef.dirname / f"seed{seed}"
+    done = _read(rdir / "done.json") if (rdir / "done.json").is_file() else {}
+    if done.get("status") != "ok":
+        return None
+    p = Path(root) / "latency" / f"{cdef.dirname}.json"
+    if p.is_file() and _read(p).get("refit_hash") == done.get("refit_hash"):
+        return _read(p)
+    lat = refit_latency(cdef, conf, rdir, cfg, int(cfg.get("latency_n", 50)))
+    rec = {"candidate": cdef.id, "name": cdef.name, "conf": conf, "seed": seed, "refit_hash": done.get("refit_hash"),
+           "latency": lat, "note": "full에서 고른 설정으로 다시 학습한 모델(refit)로 잰 값(설계 6.7 (4) 보충)"}
+    _write(p, rec)
+    print(f"[latency {cdef.dirname}] p50 {lat.get('ms_p50')}ms ({lat.get('backend')})", flush=True)
+    gc.collect()
+    return rec
+
+
 # ---------------------------------------------------------------- 최종 관문(설계 6.5·6.7 (4), 한 번만)
-def choose_recommendation(entries: list[dict], latency: dict) -> dict:
-    """설계 6.6 "2단계 이후 선정"을 full val 점수에 적용(6.7 (4)): val 1위와 부트스트랩 95% 구간이 겹치는 후보는 동률,
-    그중 처리 시간(ms)이 가장 짧은 것. 동률 후보 중 처리 시간이 없는 것이 있으면 규칙을 적용하지 못한 사실을 적고 val 1위.
-    final 점수는 받지 않는다."""
-    es = sorted(entries, key=lambda e: (-float(e["val_mean"]), int(e["id"])))
-    if not es:
-        raise ValueError("추천할 후보가 없음")
+def _tie_pick(es: list, latency: dict, mkey: str, cikey: str) -> dict:
+    """es 안에서 mkey 1위와 cikey 구간이 겹치면 동률, 그중 처리 시간이 가장 짧은 것(없으면 1위와 그 사실)."""
+    es = sorted(es, key=lambda e: (-float(e[mkey]), int(e["id"])))
     top = es[0]
-    lo1, hi1 = (list(top.get("val_ci") or []) + [None, None])[:2]
+    lo1, hi1 = (list(top.get(cikey) or []) + [None, None])[:2]
     tie = [top]
     if lo1 is not None and hi1 is not None:
         for e in es[1:]:
-            lo, hi = (list(e.get("val_ci") or []) + [None, None])[:2]
+            lo, hi = (list(e.get(cikey) or []) + [None, None])[:2]
             if lo is not None and hi is not None and hi >= lo1 and lo <= hi1:
                 tie.append(e)
     ids = [int(e["id"]) for e in tie]
     miss = [i for i in ids if latency.get(i) is None]
     if len(tie) == 1:
-        rec, note = int(top["id"]), "val 1위와 구간이 겹치는 후보 없음 — full val 1위"
+        rec, note = int(top["id"]), "1위와 구간이 겹치는 후보 없음 — 1위"
     elif miss:
-        rec, note = int(top["id"]), f"동률 후보 {miss}의 처리 시간이 없어 동률 규칙(처리 시간)을 적용하지 못함 — full val 1위"
+        rec, note = int(top["id"]), f"동률 후보 {miss}의 처리 시간이 없어 동률 규칙(처리 시간)을 적용하지 못함 — 1위"
     else:
-        rec = int(min(tie, key=lambda e: (float(latency[int(e["id"])]), -float(e["val_mean"]), int(e["id"])))["id"])
-        note = "val 1위와 구간이 겹치는 동률 후보 중 처리 시간이 가장 짧은 후보"
-    return {"recommended": rec, "top_by_val": int(top["id"]), "tie_group": ids, "latency_missing": miss, "note": note,
-            "rule": "full val 주 지표 1위와 부트스트랩 95% 구간이 겹치면 동률 → 처리 시간 짧은 쪽(설계 6.6·6.7 (4))",
-            "candidates": [{"id": int(e["id"]), "name": e.get("name"), "family": e.get("family"),
-                            "val_mean": e["val_mean"], "val_ci": e.get("val_ci"),
-                            "latency_ms_p50": latency.get(int(e["id"]))} for e in es],
-            "video_note": "영상 후보의 val은 영상 클립이 있는 행(부분집합)이라 관절 후보와 같은 행의 값이 아니다"}
+        rec = int(min(tie, key=lambda e: (float(latency[int(e["id"])]), -float(e[mkey]), int(e["id"])))["id"])
+        note = "1위와 구간이 겹치는 동률 후보 중 처리 시간이 가장 짧은 후보"
+    return {"recommended": rec, "top": int(top["id"]), "tie_group": ids, "latency_missing": miss, "note": note}
+
+
+def choose_recommendation(entries: list, latency: dict, common: dict | None = None) -> dict:
+    """설계 6.6 "2단계 이후 선정"을 full val 점수에 적용(6.7 (4)): 1위와 부트스트랩 95% 구간이 겹치는 후보는 동률,
+    그중 처리 시간(ms)이 가장 짧은 것. final 점수는 받지 않는다.
+    관절·영상 후보가 섞이면(6.7 (4) 보충) 공통 val 행 점수(common_val_mean·ci)로 비교·동률 판정한다. 공통 행이 없으면
+    관절 1위와 영상 1위를 각각 추천한다(recommended=None, recommended_by_family에 둘 다)."""
+    es = sorted(entries, key=lambda e: (-float(e["val_mean"]), int(e["id"])))
+    if not es:
+        raise ValueError("추천할 후보가 없음")
+    fams = {e.get("family") or "joint" for e in es}
+    mixed = "video" in fams and len(fams) > 1
+    cands_out = [{"id": int(e["id"]), "name": e.get("name"), "family": e.get("family"),
+                  "val_mean": e["val_mean"], "val_ci": e.get("val_ci"),
+                  "common_val_mean": e.get("common_val_mean"), "common_val_ci": e.get("common_val_ci"),
+                  "latency_ms_p50": latency.get(int(e["id"]))} for e in es]
+    base = {"candidates": cands_out, "common_val": common,
+            "rule": "full val 주 지표 1위와 부트스트랩 95% 구간이 겹치면 동률 → 처리 시간 짧은 쪽(설계 6.6·6.7 (4)). "
+                    "관절·영상이 섞이면 공통 val 행 점수로 비교(6.7 (4) 보충)"}
+    if not mixed:
+        t = _tie_pick(es, latency, "val_mean", "val_ci")
+        return {**base, "mode": "single_family", "recommended": t["recommended"], "recommended_ids": [t["recommended"]],
+                "recommended_by_family": None, "top_by_val": t["top"], "tie_group": t["tie_group"],
+                "latency_missing": t["latency_missing"], "note": "full val: " + t["note"]}
+    if all(e.get("common_val_mean") is not None for e in es) and (common or {}).get("available", True):
+        t = _tie_pick(es, latency, "common_val_mean", "common_val_ci")
+        return {**base, "mode": "common_val", "recommended": t["recommended"], "recommended_ids": [t["recommended"]],
+                "recommended_by_family": None, "top_by_val": t["top"], "tie_group": t["tie_group"],
+                "latency_missing": t["latency_missing"],
+                "note": "관절·영상 공통 val 행 점수: " + t["note"]}
+    by, tie, miss, tops = {}, [], [], {}
+    for fam in ("joint", "video"):
+        grp = [e for e in es if (e.get("family") or "joint") == fam]
+        if grp:
+            t = _tie_pick(grp, latency, "val_mean", "val_ci")
+            by[fam], tops[fam] = t["recommended"], t["top"]
+            tie += t["tie_group"]
+            miss += t["latency_missing"]
+    return {**base, "mode": "per_family", "recommended": None, "recommended_ids": [by[f] for f in ("joint", "video") if f in by],
+            "recommended_by_family": by, "top_by_val": None, "top_by_family": tops, "tie_group": tie,
+            "latency_missing": miss,
+            "note": "관절·영상 공통 val 행이 없어 묶음마다 따로 고름(관절 1위·영상 1위를 각각 추천, 둘 다 보고)"}
 
 
 def compare_with_rules(model_any: dict | None, rule_any: dict | None) -> dict:
@@ -1783,17 +1968,42 @@ def compare_with_rules(model_any: dict | None, rule_any: dict | None) -> dict:
             "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하"}
 
 
-def final_latency(runs: Path, cands: dict, ids) -> dict:
-    """PC 처리 시간(aux 결과). 없으면 그 사실을 적는다."""
+def compare_rule_rows(cdef, agg: dict, split, rule_res: dict | None, items: list | None) -> dict:
+    """후보 한 분할의 규칙 비교. 규칙 점수는 그 후보가 채점된 같은 행으로 다시 집계한 값을 쓴다(설계 6.7 보충).
+    반복별 규칙 출력이 없을 때: 관절 후보는 규칙 전체 반복 값(행 대조 안 됨 표시), 영상 후보는 비교하지 않는다."""
+    model_sq = (agg.get("by_exercise") or {}).get("squat")
+    same = rules_same_rows(items, split[2]) if split is not None and items else None
+    if same is not None:
+        r = compare_with_rules(model_sq, same["any_error"])
+        r.update(rule_rows="same_rows", n_rule_reps=same["n_rule_reps"], n_model_keys=same["n_model_keys"])
+        return r
+    if cdef.input == "video":
+        return {"better": None, "rule_rows": "none",
+                "note": "후보가 채점된 같은 행의 규칙 결과가 없어 비교하지 않음(영상 후보는 행이 달라 전체 값으로 비교하지 않는다)"}
+    r = compare_with_rules(model_sq, ((rule_res or {}).get("squat") or {}).get("any_error"))
+    r.update(rule_rows="all_rule_reps", rule_rows_note="반복별 규칙 출력이 없어 규칙 전체 반복 값으로 비교(행 대조 안 됨)")
+    return r
+
+
+def final_latency(runs: Path, cands: dict, ids, seed) -> dict:
+    """동률 규칙용 PC 처리 시간: full_train이 refit 모델로 잰 값(runs/full/latency). 그 값의 refit_hash가 지금
+    refit(첫 시드)과 다르거나 없으면 None과 이유를 적는다(빠른 선별 aux 값으로 대신하지 않는다)."""
     out = {}
     for cid in ids:
-        p = Path(runs) / "aux_eval" / cands[cid].dirname / "aux_result.json"
-        if p.is_file():
-            lat = _read(p).get("latency") or {}
-            out[int(cid)] = {"ms_p50": lat.get("ms_p50"), "backend": lat.get("backend"),
-                             "note": "aux 측정값(1단계 screening 설정 모델) — full에서 고른 설정과 크기가 다를 수 있다"}
-        else:
-            out[int(cid)] = {"ms_p50": None, "note": "aux 결과 없음(PC 처리 시간 미측정)"}
+        dirn = cands[cid].dirname
+        p = Path(runs) / "full" / "latency" / f"{dirn}.json"
+        rd = Path(runs) / "full" / "refit" / dirn / f"seed{seed}" / "done.json"
+        rh = _read(rd).get("refit_hash") if rd.is_file() else None
+        if not p.is_file():
+            out[int(cid)] = {"ms_p50": None, "note": "full refit 모델의 처리 시간 미측정(full_train을 지금 코드로 다시 돌리면 잰다)"}
+            continue
+        d = _read(p)
+        lat = d.get("latency") or {}
+        if d.get("refit_hash") != rh:
+            out[int(cid)] = {"ms_p50": None, "note": "처리 시간 파일의 refit_hash가 지금 refit과 다름(다시 재야 함)"}
+            continue
+        out[int(cid)] = {"ms_p50": lat.get("ms_p50"), "ms_p90": lat.get("ms_p90"), "size_mb": lat.get("size_mb"),
+                         "backend": lat.get("backend"), "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"}
     return out
 
 
@@ -1823,15 +2033,32 @@ def final_eval_data(reps, cfg: dict) -> dict:
     return ev
 
 
+NO_VIDEO_OWN = ("no_video", "영상 없음(본인 녹화 1은 원본 영상이 없어 영상 모델은 채점하지 않는다)")
+SMOKE_OWN = ("skipped", "스모크: 본인 녹화는 채점하지 않음")
+NO_CLIPS = ("no_clips", "영상 클립이 있는 행이 없음(클립 생성 여부를 확인할 것)")
+
+
 def final_splits_for(cdef, ev: dict, clip_root: Path | None = None) -> dict:
     """후보가 채점할 분할: final, final_rule_rows(규칙과 같은 mendeley·rehab 스쿼트 행), test_own, test_own2.
-    영상 후보는 클립이 있는 행만이고 본인 녹화는 영상 클립이 없어 None("영상 없음")."""
+    영상 후보는 클립이 있는 행만: final은 학습용 영상 소스의 클립 행, test_own2는 본인 녹화 2(own2)의 클립 행
+    (설계 6.7 보충). test_own은 원본 영상이 없어 None("영상 없음"). 본인 녹화가 None(스모크)이면 그대로 None."""
     fr = ev["final"]
     rr = subset(fr, rule_rows(fr[2]))
     if cdef.input == "video":
+        o2 = ev.get("test_own2")
         return {"final": video_split(fr, clip_root), "final_rule_rows": video_split(rr, clip_root),
-                "test_own": None, "test_own2": None}
+                "test_own": None,
+                "test_own2": None if o2 is None else video_split(o2, clip_root, FINAL_OWN_VIDEO_SOURCES)}
     return {"final": fr, "final_rule_rows": rr, "test_own": ev.get("test_own"), "test_own2": ev.get("test_own2")}
+
+
+def final_none_status(cdef, name: str, smoke: bool) -> tuple:
+    """채점할 분할이 None일 때의 상태: 스모크의 본인 녹화는 skipped, 영상 후보의 test_own은 "영상 없음"."""
+    if smoke and name in OWN_SPLITS:
+        return SMOKE_OWN
+    if cdef.input == "video" and name == "test_own":
+        return NO_VIDEO_OWN
+    return ("no_rows", "채점할 행 없음")
 
 
 def load_refit_predict(cdef, conf: dict, rdir: Path, cfg: dict, cache_dir: Path | None = None):
@@ -1864,9 +2091,11 @@ def load_refit_predict(cdef, conf: dict, rdir: Path, cfg: dict, cache_dir: Path 
     return lambda split: _predict_model(m, split, exercises, tcfg)
 
 
-def _score_split(predict, split, th: dict, none_status: tuple = ("no_video", "영상 없음(본인 녹화는 영상 클립이 없어 영상 모델은 채점하지 않는다)")) -> dict:
+def _score_split(predict, split, th: dict, none_status: tuple = NO_VIDEO_OWN) -> dict:
     if split is None:
         return {"status": none_status[0], "note": none_status[1]}
+    if isinstance(split[0], LazyClips) and len(split[2]) == 0:
+        return {"status": NO_CLIPS[0], "note": NO_CLIPS[1]}
     if n_scorable(split) == 0:
         return {"status": "no_rows"}
     probs = predict(split)
@@ -1923,7 +2152,8 @@ def run_final_rules(ev: dict, out_dir: Path) -> dict:
     from wom_ml import rules_v2 as rv
 
     out_dir = Path(out_dir)
-    run_rules_eval({"final_rule_rows": ev["final"]}, out_dir / "public")
+    rows: dict = {}
+    run_rules_eval({"final_rule_rows": ev["final"]}, out_dir / "public", rows_out=rows, force=True)
     res = {"final_rule_rows": _read(out_dir / "public" / "final_rule_rows.json")}
     inputs = {}
     for name, fn, d in (("test_own", rv.own_inputs, paths.PRIVATE_OWN),
@@ -1942,14 +2172,53 @@ def run_final_rules(ev: dict, out_dir: Path) -> dict:
         inp.write_text(json.dumps(rv.combined_input(inputs)), encoding="utf8")
         try:
             ra._load_rules_baseline().run_node(inp, outp, bundle=od / "run_rules.cjs")
-            got = rv.collect(inputs, _read(outp))
+            output = _read(outp)
+            got = rv.collect(inputs, output)
         finally:
             inp.unlink(missing_ok=True)   # 좌표가 든 입력은 남기지 않는다
             outp.unlink(missing_ok=True)
+        pred = {}
+        for st_ in output["sets"]:
+            sp, f = st_["file"].split("|", 1)
+            for r in st_["reps"]:
+                pred[(sp, f, r["index"])] = r
+        for name, (_, items) in inputs.items():
+            rows[name] = [(tuple(k), lab, pred[(name, *k)]) for k, lab in items]
         for name, met in got.items():
             res[name] = {"status": "ok", "squat": met, "n_reps_rules": len(inputs[name][1])}
             _write(od / f"{name}.json", res[name])
+    res["_rows"] = rows   # 메모리 전용(반복별 규칙 출력). run_final이 꺼내 쓰고 파일에는 쓰지 않는다
     return res
+
+
+def _rule_key(m: dict):
+    """후보 채점 행 → 규칙 반복 키(run_rules_eval·rules_v2 입력과 같은 형식). 규칙이 없는 소스는 None."""
+    src = m.get("source")
+    if src == "mendeley":
+        return (str(m["file"]), int(m["rep"]))
+    if src == "rehab":
+        from wom_ml import rules_v2 as rv
+        return (rv.rehab_set_name(m), int(m["rep"]))
+    if src in ("own", "own2"):
+        return (str(m["file"]), int(m["index"]))
+    return None
+
+
+def rules_same_rows(items: list, meta: list[dict]) -> dict | None:
+    """규칙 반복별 출력(items) 중 후보가 채점한 스쿼트 행(meta, 채점 가능만)과 키가 같은 반복만 다시 집계(설계 6.7 보충:
+    규칙과의 비교는 같은 행끼리). 겹치는 반복이 없으면 None."""
+    from wom_ml import rules_v2 as rv
+    want = set()
+    for m in meta:
+        if m.get("exercise") == "squat" and m.get("scorable", True):
+            k = _rule_key(m)
+            if k is not None:
+                want.add(k)
+    sel = [(lab, out) for k, lab, out in items if tuple(k) in want]
+    if not sel:
+        return None
+    met = rv.split_metrics([a for a, _ in sel], [b for _, b in sel])
+    return {"any_error": met["any_error"], "n_rule_reps": len(sel), "n_model_keys": len(want)}
 
 
 def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None = None,
@@ -1974,7 +2243,12 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
     fp_p = runs / "full_pick.json"
     if not fp_p.is_file():
         raise ValueError(f"{fp_p}가 없음 — full_pick·full_train을 먼저")
-    picked = [int(c) for c in _read(fp_p)["picked"]]                   # full_rank의 picked가 아니라 full_pick 전체와 대조
+    fp = _read(fp_p)
+    fp_warn = full_pick_flags(fp)
+    if fp_warn:
+        raise ValueError(f"full_pick.json이 미완료 상태로 만들어졌다({'; '.join(fp_warn)}) — 1·2단계를 다 끝내고 "
+                         "full_pick부터 다시 돌린 뒤 최종 관문을 연다")
+    picked = [int(c) for c in fp["picked"]]                          # full_rank의 picked가 아니라 full_pick 전체와 대조
     extra = sorted(set(int(c) for c in rank.get("picked") or []) - set(picked))
     if extra:
         raise ValueError(f"full_rank.json에 full_pick에 없는 후보 {extra}가 있음")
@@ -2006,8 +2280,9 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
                 raise ValueError(f"후보 {e['id']} seed{sd}: refit 설정 {rf.get('conf')}가 full_rank 설정 {e['conf']}와 다름")
             if rf.get("select_run_hash") != h:
                 raise ValueError(f"후보 {e['id']} seed{sd}: refit의 고르기 해시가 지금 설정 해시와 다름")
-    latency = final_latency(runs, cands, ready)
-    rec = choose_recommendation(entries, {k: v["ms_p50"] for k, v in latency.items() if v.get("ms_p50") is not None})
+    latency = final_latency(runs, cands, ready, cfg["seeds"][0])
+    rec = choose_recommendation(entries, {k: v["ms_p50"] for k, v in latency.items() if v.get("ms_p50") is not None},
+                                rank.get("common_val"))
     rec.update(decided_before_final_scoring=True, source="full/full_rank.json(full의 val)", pc_latency=latency,
                smoke=smoke)
     froot.mkdir(parents=True, exist_ok=True)
@@ -2018,6 +2293,7 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
     ev = final_eval_data(reps, cfg)
     cache = froot / "_feat_cache"
     rules = run_final_rules(ev, froot / "00_rules")
+    rule_items = rules.pop("_rows", None) or {}
     per_cand, comp = {}, {}
     for cid in ready:
         cdef = cands[cid]
@@ -2029,9 +2305,7 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
             th = _read(rdir / "refit.json")["thresholds"]
             predict = load_refit_predict(cdef, e["conf"], rdir, cfg, cache)
             for name, sp in splits.items():
-                none = (("skipped", "스모크: 본인 녹화는 채점하지 않음") if smoke and name in OWN_SPLITS
-                        and cdef.input != "video" else ("no_video", "영상 없음(본인 녹화는 영상 클립이 없어 영상 모델은 채점하지 않는다)"))
-                sc = _score_split(predict, sp, th, none)
+                sc = _score_split(predict, sp, th, final_none_status(cdef, name, smoke))
                 _write(froot / cdef.dirname / f"seed{seed}" / f"{name}.json", sc)
                 got[name].append(sc)
             del predict
@@ -2041,9 +2315,8 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
         agg = {name: _agg_seeds(v) for name, v in got.items()}
         per_cand[cdef.dirname] = {"id": cid, "name": cdef.name, "family": cdef.family(),
                                   "config_index": e["config_index"], "conf": e["conf"], **agg}
-        comp[cdef.dirname] = {name: compare_with_rules((agg[name].get("by_exercise") or {}).get("squat"),
-                                                       ((rules.get(name) or {}).get("squat") or {}).get("any_error"))
-                              for name in RULE_COMPARE_SPLITS}
+        comp[cdef.dirname] = {name: compare_rule_rows(cdef, agg[name], splits.get(name), rules.get(name),
+                                                      rule_items.get(name)) for name in RULE_COMPARE_SPLITS}
     shutil.rmtree(cache, ignore_errors=True)
     s23_p = froot / "s23_latency.json"
     s23 = _read(s23_p) if s23_p.is_file() else {
@@ -2057,12 +2330,13 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
                        "final_rule_rows": "final 중 규칙이 채점하는 mendeley·rehab 스쿼트 행(규칙 비교용)",
                        "test_own": "본인 녹화 1", "test_own2": "본인 녹화 2"},
             "caveats": ["본인 녹화 두 개는 1·2차에서 결과를 봤고 규칙 임계값 결정에 영향을 줬다(완전히 새 시험이 아님, 설계 6.5)",
-                        "영상 후보는 클립이 있는 행만 채점한다(관절 후보와 행이 다름). 본인 녹화는 영상 없음",
+                        "영상 후보는 클립이 있는 행만 채점한다(관절 후보와 행이 다름). 본인 녹화 2(test_own2)는 영상 클립이 "
+                        "있는 행으로 채점하고, 본인 녹화 1(test_own)은 원본 영상이 없어 \"영상 없음\"",
                         "규칙의 본인 녹화 반복 집합은 rules_v2 입력(모델 평가 반복보다 조금 많을 수 있음)",
                         "16번(합치기)은 제대로 학습 후보가 아니라 최종 관문에서 빠진다"]}
     _write(froot / "final_summary.json", summ)
     _write(lock, {"status": "done", "time": time.strftime("%Y-%m-%d %H:%M:%S"), "candidates": ready, "note": lock_note})
-    print(f"최종 관문 채점 끝: 후보 {ready}, 추천 {rec['recommended']}(full val 기준). 결과는 final/final_summary.json",
+    print(f"최종 관문 채점 끝: 후보 {ready}, 추천 {rec['recommended_ids']}(full val 기준). 결과는 final/final_summary.json",
           flush=True)
     return summ
 
@@ -2279,16 +2553,26 @@ REPORT_MD = ML.parent / "docs" / "model-selection-results.md"
 REPORT_PDF = ML.parent / "reports" / "모델 선정 비교 결과.pdf"
 
 
-def run_report(runs: Path, out_md=None, out_pdf=None, no_pdf: bool = False) -> int:
-    """--stage report(Task 22): 결과 파일로 보고서(md)를 만들고 PDF(Chrome 헤드리스)로 바꾼다. 단계가 안 끝난 절은 "아직 실행 전"."""
+def report_defaults(runs: Path, smoke: bool) -> tuple[Path, Path]:
+    """보고서 기본 출력. 스모크는 커밋 대상(docs/model-selection-results.md)을 덮지 않게 스모크 결과 폴더 아래 report/."""
+    if smoke:
+        d = Path(runs) / "report"
+        return d / REPORT_MD.name, d / REPORT_PDF.name
+    return REPORT_MD, REPORT_PDF
+
+
+def run_report(runs: Path, out_md=None, out_pdf=None, no_pdf: bool = False, smoke: bool = False) -> int:
+    """--stage report(Task 22): 결과 파일로 보고서(md)를 만들고 PDF(Chrome 헤드리스)로 바꾼다. 단계가 안 끝난 절은 "아직 실행 전".
+    smoke면 기본 출력이 스모크 결과 폴더 아래(report_defaults)다."""
     from wom_ml import report_ms
-    md = Path(out_md) if out_md else REPORT_MD
+    def_md, def_pdf = report_defaults(runs, smoke)
+    md = Path(out_md) if out_md else def_md
     md.parent.mkdir(parents=True, exist_ok=True)
     md.write_text(report_ms.build_report(runs), encoding="utf-8")
     print(f"보고서(md): {md}", flush=True)
     if not no_pdf:
         import md2pdf
-        pdf = md2pdf.md_to_pdf(md, Path(out_pdf) if out_pdf else REPORT_PDF)
+        pdf = md2pdf.md_to_pdf(md, Path(out_pdf) if out_pdf else def_pdf)
         print(f"보고서(pdf): {pdf} ({pdf.stat().st_size} bytes)", flush=True)
     return 0
 
@@ -2303,8 +2587,10 @@ def main(argv=None) -> int:
     ap.add_argument("--runs", default=None, help="결과 폴더(기본: 설정의 runs_dir, 스모크는 runs/ms_smoke)")
     ap.add_argument("--aux-pose-dir", default=None, help="aux 입력(plan.json, segments/, ref/) 폴더(기본 data/interim/pose_aux)")
     ap.add_argument("--aux-prepare", action="store_true", help="aux 입력 계획·참고 사진 목록만 만든다(GPU 없음)")
-    ap.add_argument("--out-md", default=None, help="report: 마크다운 출력(기본 docs/model-selection-results.md, 커밋 대상)")
-    ap.add_argument("--out-pdf", default=None, help="report: PDF 출력(기본 reports/모델 선정 비교 결과.pdf, 커밋 안 함)")
+    ap.add_argument("--out-md", default=None, help="report: 마크다운 출력(기본 docs/model-selection-results.md, 커밋 대상. "
+                                                   "--smoke면 스모크 결과 폴더/report/)")
+    ap.add_argument("--out-pdf", default=None, help="report: PDF 출력(기본 reports/모델 선정 비교 결과.pdf, 커밋 안 함. "
+                                                    "--smoke면 스모크 결과 폴더/report/)")
     ap.add_argument("--no-pdf", action="store_true", help="report: PDF를 만들지 않는다")
     ap.add_argument("--allow-incomplete", action="store_true",
                     help="앞 단계가 다 끝나지 않아도 진행(결과 파일에 표시). 기본은 멈춘다")
@@ -2327,7 +2613,7 @@ def main(argv=None) -> int:
     if unknown:
         raise ValueError(f"모르는 후보 번호: {unknown}")
     if a.stage == "report":   # GPU·데이터 없음: 결과 파일만 읽는다(final은 LOCK이 done일 때만)
-        return run_report(runs, a.out_md, a.out_pdf, a.no_pdf)
+        return run_report(runs, a.out_md, a.out_pdf, a.no_pdf, smoke=a.smoke)
     if a.aux_prepare:
         print(json.dumps(aux_prepare(), ensure_ascii=False), flush=True)
         return 0
