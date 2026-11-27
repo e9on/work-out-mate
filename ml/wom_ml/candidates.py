@@ -186,8 +186,9 @@ PROFILE_KEYS = ("runs_dir", "seeds", "stage2")
 
 
 def apply_profile(cfg: dict) -> dict:
-    """cfg["profile"](기본 screening)의 값을 덮어쓴다: runs_dir·seeds·stage2, 후보별 설정 하나(pick), epoch 규칙.
-    빠른 선별(screening) — 사용자 결정 2026-11-27. full은 원래 설정(후보별 grid 전부, 시드 3개)."""
+    """cfg["profile"](기본 screening)의 값을 덮어쓴다: runs_dir·seeds·stage2, 후보별 설정 하나(pick) 또는 여러 개(select),
+    epoch 규칙. 빠른 선별(screening) — 사용자 결정 2026-11-27. full은 제대로 학습(설계 6.7 (3)): 후보마다 설정 4개(select),
+    시드 3개, epoch 공통 규칙."""
     if cfg.get("_profile_applied"):
         return cfg
     name = cfg.get("profile", "screening")
@@ -200,6 +201,7 @@ def apply_profile(cfg: dict) -> dict:
         if k in pr:
             out[k] = {**cfg.get(k, {}), **pr[k]} if isinstance(pr[k], dict) else pr[k]
     out["_pick"] = {int(k): int(v) for k, v in (pr.get("pick") or {}).items()}
+    out["_select"] = {int(k): [int(i) for i in v] for k, v in (pr.get("select") or {}).items()}
     out["_epoch_rule"] = pr.get("epochs") or {}
     return out
 
@@ -231,10 +233,22 @@ def load_candidates(cfg: dict | None = None, path: Path | None = None) -> dict[i
         raise ValueError(f"설정에 모르는 후보 번호: {sorted(unknown)}")
     validate_grids(out)
     pick = cfg.get("_pick") or {}
+    select = cfg.get("_select") or {}
+    if select:   # 설계 6.7 (3): 모든 후보가 같은 개수, 번호 중복 없음
+        need = sorted(c for c, d in out.items() if d.kind != "rules")
+        if sorted(select) != need:
+            raise ValueError(f"select에 빠지거나 모르는 후보: {sorted(set(need) ^ set(select))}")
+        if len({len(v) for v in select.values()}) != 1:
+            raise ValueError(f"select의 설정 개수가 후보마다 다름: { {c: len(v) for c, v in select.items()} }")
     for cid, c in list(out.items()):
         if c.kind == "rules":
             continue
-        if cid in pick:
+        if cid in select:
+            ix = select[cid]
+            if len(set(ix)) != len(ix) or not all(0 <= i < len(c.grid) for i in ix):
+                raise ValueError(f"후보 {cid}의 select {ix}가 grid 범위 밖이거나 중복")
+            out[cid] = dataclasses.replace(c, grid=[c.grid[i] for i in ix], grid_ids=tuple(ix))
+        elif cid in pick:
             i = pick[cid]
             if not 0 <= i < len(c.grid):
                 raise ValueError(f"후보 {cid}의 pick {i}가 grid 범위 밖")
