@@ -1915,8 +1915,9 @@ def _tie_pick(es: list, latency: dict, mkey: str, cikey: str) -> dict:
 def choose_recommendation(entries: list, latency: dict, common: dict | None = None) -> dict:
     """설계 6.6 "2단계 이후 선정"을 full val 점수에 적용(6.7 (4)): 1위와 부트스트랩 95% 구간이 겹치는 후보는 동률,
     그중 처리 시간(ms)이 가장 짧은 것. final 점수는 받지 않는다.
-    관절·영상 후보가 섞이면(6.7 (4) 보충) 공통 val 행 점수(common_val_mean·ci)로 비교·동률 판정한다. 공통 행이 없으면
-    관절 1위와 영상 1위를 각각 추천한다(recommended=None, recommended_by_family에 둘 다)."""
+    관절·영상 후보가 섞이면(6.7 (4) 보충, 판단 22) 묶음 안 순위·동률은 묶음 자신의 full val로 정해 묶음 대표를 고르고,
+    묶음 대표끼리 비교·동률 판정만 공통 val 행 점수(common_val_mean·ci)로 한다. 대표 중 공통 val이 없으면
+    관절 대표와 영상 대표를 각각 추천한다(recommended=None, recommended_by_family에 둘 다)."""
     es = sorted(entries, key=lambda e: (-float(e["val_mean"]), int(e["id"])))
     if not es:
         raise ValueError("추천할 후보가 없음")
@@ -1928,18 +1929,28 @@ def choose_recommendation(entries: list, latency: dict, common: dict | None = No
                   "latency_ms_p50": latency.get(int(e["id"]))} for e in es]
     base = {"candidates": cands_out, "common_val": common,
             "rule": "full val 주 지표 1위와 부트스트랩 95% 구간이 겹치면 동률 → 처리 시간 짧은 쪽(설계 6.6·6.7 (4)). "
-                    "관절·영상이 섞이면 공통 val 행 점수로 비교(6.7 (4) 보충)"}
+                    "관절·영상이 섞이면 묶음 안 순위·동률은 자기 full val, 묶음 대표끼리 비교·동률은 공통 val 행 점수(6.7 (4) 보충)"}
     if not mixed:
         t = _tie_pick(es, latency, "val_mean", "val_ci")
         return {**base, "mode": "single_family", "recommended": t["recommended"], "recommended_ids": [t["recommended"]],
                 "recommended_by_family": None, "top_by_val": t["top"], "tie_group": t["tie_group"],
                 "latency_missing": t["latency_missing"], "note": "full val: " + t["note"]}
-    if all(e.get("common_val_mean") is not None for e in es) and (common or {}).get("available", True):
-        t = _tie_pick(es, latency, "common_val_mean", "common_val_ci")
+    reps, ftops, fties, fmiss = {}, {}, {}, []
+    for fam in ("joint", "video"):
+        grp = [e for e in es if (e.get("family") or "joint") == fam]
+        if grp:
+            t = _tie_pick(grp, latency, "val_mean", "val_ci")
+            reps[fam], ftops[fam], fties[fam] = t["recommended"], t["top"], t["tie_group"]
+            fmiss += [i for i in t["latency_missing"] if i not in fmiss]
+    rep_es = [e for e in es if int(e["id"]) in reps.values()]
+    if all(e.get("common_val_mean") is not None for e in rep_es) and (common or {}).get("available", True):
+        t = _tie_pick(rep_es, latency, "common_val_mean", "common_val_ci")
+        miss2 = fmiss + [i for i in t["latency_missing"] if i not in fmiss]
         return {**base, "mode": "common_val", "recommended": t["recommended"], "recommended_ids": [t["recommended"]],
-                "recommended_by_family": None, "top_by_val": t["top"], "tie_group": t["tie_group"],
-                "latency_missing": t["latency_missing"],
-                "note": "관절·영상 공통 val 행 점수: " + t["note"]}
+                "recommended_by_family": None, "by_family": reps, "top_by_family": ftops, "family_tie_groups": fties,
+                "top_by_val": t["top"], "tie_group": t["tie_group"], "latency_missing": miss2,
+                "note": "묶음 안 순위·동률은 묶음 자신의 full val(처리 시간 규칙 포함), 묶음 대표끼리 비교·동률은 공통 val 행 점수: "
+                        + t["note"]}
     by, tie, miss, tops = {}, [], [], {}
     for fam in ("joint", "video"):
         grp = [e for e in es if (e.get("family") or "joint") == fam]

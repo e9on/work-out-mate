@@ -624,6 +624,54 @@ def test_common_val_missing_recommends_each_family():
     assert r["recommended_ids"] == [4, 14]
 
 
+def _fam_entries():
+    return [{"id": 1, "name": "A", "family": "joint", "val_mean": 0.80, "val_ci": [0.78, 0.82],
+             "common_val_mean": 0.70, "common_val_ci": [0.68, 0.72]},
+            {"id": 2, "name": "B", "family": "joint", "val_mean": 0.75, "val_ci": [0.73, 0.77],
+             "common_val_mean": 0.74, "common_val_ci": [0.72, 0.76]},
+            {"id": 3, "name": "V", "family": "video", "val_mean": 0.79, "val_ci": [0.77, 0.81],
+             "common_val_mean": 0.71, "common_val_ci": [0.69, 0.73]}]
+
+
+def test_choose_recommendation_family_rank_uses_own_val():
+    cv = {"needed": True, "available": True}
+    r = rs.choose_recommendation(_fam_entries(), {1: 5.0, 2: 1.0, 3: 2.0}, cv)
+    assert r["mode"] == "common_val"
+    assert r["by_family"]["joint"] == 1                       # 관절 안 순위는 자기 val: A (B는 구간 안 겹침)
+    assert r["top_by_family"] == {"joint": 1, "video": 3}
+    assert r["family_tie_groups"]["joint"] == [1]
+    assert r["tie_group"] == [3, 1] or sorted(r["tie_group"]) == [1, 3]   # 묶음 대표 A·V가 공통 val로 겹침
+    assert r["recommended"] == 3 and r["recommended_ids"] == [3]          # 처리 시간 짧은 V
+    assert r["top_by_val"] == 3                                           # 대표 중 공통 val 1위
+    assert r["recommended"] != 2                                          # B는 공통 val 최고여도 추천 안 됨
+    assert "묶음" in r["note"] and "공통 val" in r["note"]
+    assert r["latency_missing"] == []
+
+
+def test_choose_recommendation_latency_missing_merged_without_dups():
+    es = _fam_entries()
+    es[1]["val_ci"] = [0.70, 0.79]                            # B가 A와 겹쳐 동률
+    r = rs.choose_recommendation(es, {1: 5.0, 3: 2.0}, {"needed": True, "available": True})   # 2의 처리 시간 없음
+    assert r["latency_missing"] == [2]
+
+
+def test_choose_recommendation_nonrep_missing_common_keeps_common_mode():
+    es = _fam_entries()
+    es[1]["common_val_mean"] = None                           # 대표가 아닌 B
+    es[1]["common_val_ci"] = None
+    r = rs.choose_recommendation(es, {1: 5.0, 2: 1.0, 3: 2.0}, {"needed": True, "available": True})
+    assert r["mode"] == "common_val" and r["recommended"] == 3
+
+
+def test_choose_recommendation_rep_missing_common_goes_per_family():
+    es = _fam_entries()
+    es[0]["common_val_mean"] = None                           # 관절 대표 A
+    es[0]["common_val_ci"] = None
+    r = rs.choose_recommendation(es, {1: 5.0, 2: 1.0, 3: 2.0}, {"needed": True, "available": True})
+    assert r["mode"] == "per_family" and r["recommended"] is None
+    assert r["recommended_by_family"] == {"joint": 1, "video": 3}
+
+
 def test_common_val_not_needed_for_one_family(tmp_path):
     sel, cands, data, vdata, ranking = _common_world(tmp_path)
     cv = rs.common_val(sel, ranking[:1], cands, [0], data, vdata)
