@@ -77,7 +77,6 @@ from wom_ml.sources import ALL_HEAD_LABELS, ANY  # noqa: E402
 
 CONFIG = cd.CONFIG
 STAGES = ("attn_decision", "stage1", "stage2", "aux", "full_pick", "full_train", "final", "report")
-LATER_STAGES = ("report",)
 RULE_SOURCES = ("mendeley", "rehab")          # rules_v2가 입력을 만들 수 있는 학습 데이터 소스(스쿼트)
 VIDEO_TRAIN_SOURCES = tuple(s for s in clips.VIDEO_SOURCES if s not in ("own", "own2"))
 EVAL_KEYS_FORBIDDEN = ("final", "test_own", "test_own2")
@@ -2276,6 +2275,24 @@ def _print_plan(stage: str, cfg: dict, cands: dict, ids, runs: Path) -> None:
         print(f"    2단계 후보 {cands[cid].dirname}: {_h(cost[cid][0])} (최대 {_h(cost[cid][1])})")
 
 
+REPORT_MD = ML.parent / "docs" / "model-selection-results.md"
+REPORT_PDF = ML.parent / "reports" / "모델 선정 비교 결과.pdf"
+
+
+def run_report(runs: Path, out_md=None, out_pdf=None, no_pdf: bool = False) -> int:
+    """--stage report(Task 22): 결과 파일로 보고서(md)를 만들고 PDF(Chrome 헤드리스)로 바꾼다. 단계가 안 끝난 절은 "아직 실행 전"."""
+    from wom_ml import report_ms
+    md = Path(out_md) if out_md else REPORT_MD
+    md.parent.mkdir(parents=True, exist_ok=True)
+    md.write_text(report_ms.build_report(runs), encoding="utf-8")
+    print(f"보고서(md): {md}", flush=True)
+    if not no_pdf:
+        import md2pdf
+        pdf = md2pdf.md_to_pdf(md, Path(out_pdf) if out_pdf else REPORT_PDF)
+        print(f"보고서(pdf): {pdf} ({pdf.stat().st_size} bytes)", flush=True)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="모델 선정 실행기(1·2단계, 보조 평가, 제대로 학습, 최종 관문)")
     ap.add_argument("--stage", required=True, choices=STAGES)
@@ -2286,6 +2303,9 @@ def main(argv=None) -> int:
     ap.add_argument("--runs", default=None, help="결과 폴더(기본: 설정의 runs_dir, 스모크는 runs/ms_smoke)")
     ap.add_argument("--aux-pose-dir", default=None, help="aux 입력(plan.json, segments/, ref/) 폴더(기본 data/interim/pose_aux)")
     ap.add_argument("--aux-prepare", action="store_true", help="aux 입력 계획·참고 사진 목록만 만든다(GPU 없음)")
+    ap.add_argument("--out-md", default=None, help="report: 마크다운 출력(기본 docs/model-selection-results.md, 커밋 대상)")
+    ap.add_argument("--out-pdf", default=None, help="report: PDF 출력(기본 reports/모델 선정 비교 결과.pdf, 커밋 안 함)")
+    ap.add_argument("--no-pdf", action="store_true", help="report: PDF를 만들지 않는다")
     ap.add_argument("--allow-incomplete", action="store_true",
                     help="앞 단계가 다 끝나지 않아도 진행(결과 파일에 표시). 기본은 멈춘다")
     a = ap.parse_args(argv)
@@ -2306,9 +2326,8 @@ def main(argv=None) -> int:
     unknown = [i for i in ids if i not in cands]
     if unknown:
         raise ValueError(f"모르는 후보 번호: {unknown}")
-    if a.stage in LATER_STAGES:
-        print(f"{a.stage} 단계는 다음 Task(21~22)에서 만든다")
-        return 2
+    if a.stage == "report":   # GPU·데이터 없음: 결과 파일만 읽는다(final은 LOCK이 done일 때만)
+        return run_report(runs, a.out_md, a.out_pdf, a.no_pdf)
     if a.aux_prepare:
         print(json.dumps(aux_prepare(), ensure_ascii=False), flush=True)
         return 0
