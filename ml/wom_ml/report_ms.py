@@ -524,7 +524,8 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
           "여러 후보를 final로 보고 가장 높은 것을 고르면 final 점수가 낙관적으로 부풀기 때문이다.",
           "- 동률: val 1위와 부트스트랩 95% 구간이 겹치면 동률로 보고, 그중 처리 시간이 가장 짧은 후보를 고른다.", ""]
     L += ["- **관절·영상 후보를 함께 비교할 때:** 영상 후보의 val은 클립이 있는 부분집합이라, 관절 후보 확률을 그 공통 val 행으로 잘라 "
-          "\"공통 val\" 점수와 구간을 내고 묶음을 넘는 비교·동률 판정은 이 값으로 한다. 공통 행이 없으면 관절 1위·영상 1위를 각각 추천한다.",
+          "\"공통 val\" 점수와 구간을 낸다. 묶음 안 순위·동률은 그 묶음 자신의 full val로 정하고, 묶음을 넘는 비교·동률 판정만 공통 val로 한다"
+          "(묶음 대표끼리 비교). 대표 중 공통 val이 없으면 관절 대표·영상 대표를 각각 추천한다.",
           "- 동률 판정의 처리 시간은 제대로 학습(refit)한 고른 설정 모델로 잰 값이다(더미 입력, CPU 1스레드 ONNX, final 데이터 안 씀).", ""]
     if fr and fr.get("ranking"):
         cv = fr.get("common_val") or {}
@@ -558,8 +559,19 @@ def _sec_final(runs: Path, s1, fp, fr, rec, fs, final_state) -> list[str]:
             L.append("- 추천(묶음별, 공통 val 행 없음): " + ", ".join(f"{'관절' if f == 'joint' else '영상'} {_label(c)}"
                                                          for f, c in by.items()) + f". {rec.get('note')}")
         else:
-            L.append(f"- 추천 {_label(rec['recommended'])} (1위 {_label(rec.get('top_by_val'))}, 동률 후보 {rec.get('tie_group')}, "
+            cvm = rec.get("mode") == "common_val"
+            top_txt = (f"묶음 대표 중 공통 val 1위 {_label(rec.get('top_by_val'))}" if cvm
+                       else f"1위 {_label(rec.get('top_by_val'))}")
+            L.append(f"- 추천 {_label(rec['recommended'])} ({top_txt}, 동률 후보 {rec.get('tie_group')}, "
                      f"비교 방식 {rec.get('mode', 'single_family')}). {rec.get('note')}")
+            if cvm and rec.get("by_family"):
+                fam = {"joint": "관절", "video": "영상"}
+                fmt = lambda d: ", ".join(f"{fam.get(f, f)} {_label(c)}" for f, c in d.items())
+                L.append("  - 묶음 대표(자기 full val 기준): " + fmt(rec["by_family"]))
+                if rec.get("top_by_family"):
+                    L.append("  - 묶음별 자기 val 1위: " + fmt(rec["top_by_family"]))
+                if rec.get("family_tie_groups"):
+                    L.append("  - 묶음별 동률 후보: " + ", ".join(f"{fam.get(f, f)} {g}" for f, g in rec["family_tie_groups"].items()))
         L.append("- 추천은 채점 전에 파일로 고정했다(`decided_before_final_scoring`: " + _f(rec.get("decided_before_final_scoring")) + ").")
         miss = rec.get("latency_missing") or []
         if miss:

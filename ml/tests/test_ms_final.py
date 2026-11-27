@@ -640,7 +640,7 @@ def test_choose_recommendation_family_rank_uses_own_val():
     assert r["by_family"]["joint"] == 1                       # 관절 안 순위는 자기 val: A (B는 구간 안 겹침)
     assert r["top_by_family"] == {"joint": 1, "video": 3}
     assert r["family_tie_groups"]["joint"] == [1]
-    assert r["tie_group"] == [3, 1] or sorted(r["tie_group"]) == [1, 3]   # 묶음 대표 A·V가 공통 val로 겹침
+    assert sorted(r["tie_group"]) == [1, 3]                              # 묶음 대표 A·V가 공통 val로 겹침
     assert r["recommended"] == 3 and r["recommended_ids"] == [3]          # 처리 시간 짧은 V
     assert r["top_by_val"] == 3                                           # 대표 중 공통 val 1위
     assert r["recommended"] != 2                                          # B는 공통 val 최고여도 추천 안 됨
@@ -650,9 +650,11 @@ def test_choose_recommendation_family_rank_uses_own_val():
 
 def test_choose_recommendation_latency_missing_merged_without_dups():
     es = _fam_entries()
-    es[1]["val_ci"] = [0.70, 0.79]                            # B가 A와 겹쳐 동률
-    r = rs.choose_recommendation(es, {1: 5.0, 3: 2.0}, {"needed": True, "available": True})   # 2의 처리 시간 없음
-    assert r["latency_missing"] == [2]
+    es[1]["val_ci"] = [0.70, 0.79]                            # B가 A와 겹쳐 관절 안 동률 -> A 처리 시간 없음(1단계 누락)
+    # A(1)는 관절 동률 후보라 1단계에서 누락, 대표(A 또는 B)가 공통 val 동률에 들어가면 2단계에서도 누락 -> 중복 없어야 함
+    r = rs.choose_recommendation(es, {2: 1.0, 3: 2.0}, {"needed": True, "available": True})
+    assert r["by_family"]["joint"] == 1                       # 처리 시간 없어 동률 규칙 못 쓰고 자기 val 1위
+    assert r["latency_missing"] == [1]                        # 1단계와 2단계 모두 1이 누락이지만 한 번만
 
 
 def test_choose_recommendation_nonrep_missing_common_keeps_common_mode():

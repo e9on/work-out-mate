@@ -365,3 +365,23 @@ def test_common_val_and_per_family_recommendation_shown(full_runs):
     sec93 = md.split("### 9.3")[1].split("\n## 10.")[0]
     assert "★ 03 gru" in sec93 and "★ 13 tsm_mbv2" in sec93
     assert "03 gru, 13" in md.split("## 1. 요약")[1].split("\n## 2.")[0]
+
+
+def test_common_val_mode_recommendation_shows_family_keys(full_runs):
+    """common_val 모드: 묶음 대표·묶음별 1위·묶음별 동률과 '묶음 대표 중 공통 val 1위' 문구(판단 22)."""
+    fr = json.loads((full_runs / "full" / "full_rank.json").read_text(encoding="utf-8"))
+    fr["common_val"] = {"needed": True, "available": True, "keys_n": {"squat": 10}}
+    w(full_runs / "full" / "full_rank.json", fr)
+    w(full_runs / "final" / "recommendation.json", {
+        "mode": "common_val", "recommended": 13, "recommended_ids": [13], "top_by_val": 13, "tie_group": [13, 3],
+        "by_family": {"joint": 3, "video": 13}, "top_by_family": {"joint": 3, "video": 13},
+        "family_tie_groups": {"joint": [3, 10], "video": [13]}, "latency_missing": [],
+        "note": "묶음 안은 자기 full val, 대표끼리는 공통 val", "decided_before_final_scoring": True,
+        "candidates": [{"id": 3, "name": "gru"}, {"id": 13, "name": "tsm_mbv2"}]})
+    md = rm.build_report(full_runs)
+    sec92 = md.split("### 9.2")[1].split("### 9.3")[0]
+    assert "묶음 대표 중 공통 val 1위" in sec92
+    assert "묶음 대표(자기 full val 기준): 관절 03, 영상 13" in sec92
+    assert "묶음별 자기 val 1위: 관절 03, 영상 13" in sec92
+    assert "묶음별 동률 후보: 관절 [3, 10], 영상 [13]" in sec92
+    assert "묶음 안 순위·동률은 그 묶음 자신의 full val" in sec92
