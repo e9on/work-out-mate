@@ -210,6 +210,11 @@ def _build_videomae(path: Path | None) -> tuple[VideoMAEBody, dict | None]:
     if path is None:
         m = VideoMAEForVideoClassification(_videomae_config())
         return VideoMAEBody(m.videomae, m.fc_norm), None
+    path = Path(path)
+    if not path.is_dir() or not (path / "config.json").is_file() or not (
+            (path / "model.safetensors").is_file() or (path / "pytorch_model.bin").is_file()):
+        raise NoWeightsError(_missing_message("videomae_s", path)
+                             + " (폴더에 config.json과 model.safetensors가 있어야 함)")
     m, info = VideoMAEForVideoClassification.from_pretrained(str(path), output_loading_info=True)
     rep = {"missing": list(info.get("missing_keys", [])), "unexpected": list(info.get("unexpected_keys", []))}
     bad = [k for k in rep["missing"] if not k.startswith("classifier")]
@@ -244,6 +249,8 @@ class VideoClassifier(nn.Module):
             raise ValueError(f"arch는 {sorted(ARCHS)} 중 하나: {arch}")
         if pretrained is not None and not Path(pretrained).exists():
             raise NoWeightsError(_missing_message(arch, Path(pretrained)))
+        if pretrained is not None and arch == "videomae_s" and not Path(pretrained).is_dir():
+            raise NoWeightsError(_missing_message(arch, Path(pretrained)) + " (파일이 아니라 HF 폴더여야 함)")
         self.arch, self.freeze = arch, freeze
         cfg = ARCHS[arch]
         self.size = cfg["size"]
@@ -278,6 +285,8 @@ class VideoClassifier(nn.Module):
             p.requires_grad = self.freeze == "full"
         for p in self.heads.parameters():
             p.requires_grad = True
+        if self.freeze == "probe":
+            self.backbone.eval()  # 생성 직후에도 BatchNorm 이동 통계가 바뀌지 않게
 
     def trainable_parameters(self) -> list[nn.Parameter]:
         return [p for p in self.parameters() if p.requires_grad]

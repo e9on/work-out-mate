@@ -132,3 +132,39 @@ def test_train_defaults_and_clips_to_input():
     assert t.shape == (2, 16, 3, 24, 24) and t.dtype == torch.uint8 and t[0, 0, :, 5, 7].tolist() == [1, 2, 3]
     with pytest.raises(ValueError):
         V.clips_to_input(np.zeros((2, 16, 24, 24), np.uint8))
+
+
+@pytest.mark.parametrize("arch", ARCHS)
+def test_probe_backbone_is_eval_right_after_construction(arch):
+    """train()/eval()을 부르지 않아도 probe 몸통은 eval이라 BatchNorm 통계가 변하지 않는다."""
+    m = V.VideoClassifier(HEADS, arch, None, "probe")
+    assert m.backbone.training is False
+    before = {k: v.clone() for k, v in m.backbone.state_dict().items()}
+    m(_clip(2), "squat")  # 모드 호출 없이 바로 사용
+    assert all(torch.equal(before[k], v) for k, v in m.backbone.state_dict().items())
+    assert V.VideoClassifier(HEADS, arch, None, "full").backbone.training is True
+
+
+def test_missing_keys_rejected(tmp_path):
+    src = V.TSMMobileNetV2()
+    sd = {k: v for k, v in src.state_dict().items() if not k.startswith("features.5.")}
+    ck = tmp_path / "tsm_bad.pth"
+    torch.save(sd, ck)
+    with pytest.raises(RuntimeError, match="가중치에 없는 몸통 키"):
+        V.VideoClassifier(HEADS, "tsm_mbv2", ck, "probe")
+    net = V._build_x3d_s()
+    sd = {k: v for k, v in net.state_dict().items() if not k.startswith("blocks.2.")}
+    ck2 = tmp_path / "x3d_bad.pyth"
+    torch.save({"model_state": sd}, ck2)
+    with pytest.raises(RuntimeError, match="가중치에 없는 몸통 키"):
+        V.VideoClassifier(HEADS, "x3d_s", ck2, "probe")
+
+
+def test_videomae_empty_or_file_path_skips(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    f = tmp_path / "file.bin"
+    f.write_bytes(b"x")
+    for p in (empty, f):
+        model, status = V.build_or_skip(HEADS, "videomae_s", p, "probe")
+        assert model is None and status == "skipped_no_weights"
