@@ -223,6 +223,25 @@ def test_missing_person_raises(tmp_path):
         data_ms.build_data_ms(reps=reps, split_file=f)
 
 
+def test_fixed_file_duplicate_person_raises(tmp_path):
+    """고정 파일에 같은 (source, subject)가 두 분할에 적혀 있으면 조용히 덮지 않고 거부한다(최종 리뷰 5)."""
+    f = _freeze_file(tmp_path)
+    js = json.loads(f.read_text(encoding="utf8"))
+    z = js["assign"]["zenodo"]
+    who = z["train"][0]
+    other = next(k for k in z if k != "train")
+    z[other] = z[other] + [who]
+    f.write_text(json.dumps(js), encoding="utf8")
+    with pytest.raises(ValueError, match="두 번"):
+        data_ms.build_data_ms(reps=_world(), split_file=f)
+    # 같은 분할에 두 번 적어도 거부
+    js = json.loads(_freeze_file(tmp_path).read_text(encoding="utf8"))
+    js["assign"]["zenodo"]["train"] = js["assign"]["zenodo"]["train"] + [js["assign"]["zenodo"]["train"][0]]
+    f.write_text(json.dumps(js), encoding="utf8")
+    with pytest.raises(ValueError, match="두 번"):
+        data_ms.split_fixed(_world(), js["assign"])
+
+
 def test_freeze_refuses_overwrite(tmp_path):
     js = {"assign": {"a": {"train": ["x"]}}}
     t = tmp_path / "c" / "split_ms.json"

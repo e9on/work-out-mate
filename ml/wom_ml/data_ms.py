@@ -224,6 +224,9 @@ def split_fixed(reps: list[Rep], assign: dict[str, dict[str, list[str]]]) -> dic
             if k not in SPLITS_MS:
                 raise ValueError(f"고정 분할 파일에 알 수 없는 분할 이름: {k}")
             for n in names:
+                if (src, n) in where:   # 같은 사람을 두 번 적으면 뒤 배정이 조용히 덮으므로 거부
+                    raise ValueError(f"고정 분할 파일에 같은 사람이 두 번 있음: (source={src}, subject={n}) — "
+                                     f"{where[(src, n)]}와 {k}")
                 where[(src, n)] = k
     have = {(r.source, r.subject) for r in reps}
     new, gone = sorted(have - where.keys()), sorted(where.keys() - have)
