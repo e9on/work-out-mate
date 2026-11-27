@@ -242,6 +242,8 @@ def _predict_model(kind: str, mdl: dict, F: np.ndarray) -> np.ndarray:
     """한 운동 모델 + 특징 (n,D) -> 확률 (n,칸)."""
     n, cols = len(F), mdl["cols"]
     out = np.zeros((n, len(cols)), np.float64)
+    if n == 0:  # val·채점 분할에 그 운동 행이 없음(예: train에만 있는 벤치). LightGBM은 0행을 받지 못한다
+        return out
     if kind == "lr":
         p = mdl["prep"]
         Z = (np.where(np.isfinite(F), F, p["median"][None]) - p["mean"]) / p["scale"]

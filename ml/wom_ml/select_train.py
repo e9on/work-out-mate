@@ -57,6 +57,8 @@ DEFAULT_CFG_MS: dict = {
     "split_json": None,          # 오염 검사용 고정 분할(경로 | dict). None이면 paths.SPLIT_MS_JSON
     "allow_test_people": False,  # refit(train+val+test 합침)일 때만 True. epochs 필수·val 금지. final·본인 녹화는 언제나 막는다
     "allow_unfrozen_split": False,  # 테스트·스모크 전용: 고정 분할도 meta split도 없을 때 소스 규칙만으로 허용
+    "amp": False,                # True면 CUDA에서 fp16 autocast + GradScaler(PoseC3D·영상). CPU에서는 무시
+    "grad_accum": 1,             # 배치 몇 개마다 옵티마이저 한 번(실효 배치 = batch_size x grad_accum, 영상)
 }
 
 
@@ -234,6 +236,11 @@ def fit_multi(model, data: dict, cfg: dict, seed: int, out_dir, sample_weight=No
     groups = cfg["param_groups"](model) if callable(cfg["param_groups"]) else \
         [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(groups, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    amp = bool(cfg["amp"]) and device.type == "cuda"
+    scaler = torch.amp.GradScaler("cuda", enabled=amp)
+    accum = int(cfg["grad_accum"])
+    if accum < 1:
+        raise ValueError(f"grad_accum은 1 이상: {accum}")
     gen = torch.Generator().manual_seed(seed)   # 운동 안 행 섞기
     rng = np.random.default_rng(seed)           # 라운드마다 운동 순서 섞기
 
@@ -262,6 +269,8 @@ def fit_multi(model, data: dict, cfg: dict, seed: int, out_dir, sample_weight=No
         ptr = {ex: 0 for ex in exercises}
         loss_sum = {ex: 0.0 for ex in exercises}
         nb = {ex: 0 for ex in exercises}
+        pending = 0  # 아직 옵티마이저에 반영하지 않은 배치 수(grad_accum)
+        opt.zero_grad(set_to_none=True)
         while True:
             live = [ex for ex in exercises if ptr[ex] < len(queues[ex])]
             if not live:
@@ -275,12 +284,22 @@ def fit_multi(model, data: dict, cfg: dict, seed: int, out_dir, sample_weight=No
                 xb = torch.as_tensor(np.asarray(Xtr[idx]), device=device)
                 yb = torch.as_tensor(np.asarray(Ytr[ex])[idx], device=device)
                 wb = None if w_np is None else torch.as_tensor(w_np[idx], device=device)
-                opt.zero_grad(set_to_none=True)
-                loss = tr._masked_bce(model(xb, ex), yb, pos_weight[ex], wb)
-                loss.backward()
-                opt.step()
+                with torch.autocast(device.type, dtype=torch.float16, enabled=amp):
+                    logits = model(xb, ex)
+                loss = tr._masked_bce(logits.float(), yb, pos_weight[ex], wb)
+                scaler.scale(loss / accum).backward()
+                pending += 1
+                if pending == accum:
+                    scaler.step(opt)
+                    scaler.update()
+                    opt.zero_grad(set_to_none=True)
+                    pending = 0
                 loss_sum[ex] += loss.item()
                 nb[ex] += 1
+        if pending:  # 에폭 끝에 남은 누적 기울기도 반영한다
+            scaler.step(opt)
+            scaler.update()
+            opt.zero_grad(set_to_none=True)
         if sum(nb.values()) == 0:
             raise ValueError("학습한 배치가 없음(BatchNorm 모델은 크기 1 배치를 건너뜀)")
         rec = {"epoch": epoch, "train_loss": {ex: (loss_sum[ex] / nb[ex] if nb[ex] else None) for ex in exercises}}
@@ -326,7 +345,7 @@ def fit_multi(model, data: dict, cfg: dict, seed: int, out_dir, sample_weight=No
             "val_score": best if has_val else None, "val_by_exercise": best_by, "val_excluded": best_excl,
             "thresholds": thresholds, "threshold_rule": rule, "history": history,
             "n_train": {ex: int(len(r)) for ex, r in tr_rows.items()},
-            "batch_size": bs, "seconds": round(time.time() - t0, 1), "guard": guard_mode,
+            "batch_size": bs, "grad_accum": accum, "amp": amp, "seconds": round(time.time() - t0, 1), "guard": guard_mode,
             "sample_weight": sample_weight is not None}
 
 

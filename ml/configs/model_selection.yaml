@@ -1,0 +1,142 @@
+# 모델 선정 비교 설정(설계 docs/specs/2026-11-26-model-selection-design.md 5·6절, Task 19).
+# scripts/run_selection.py와 wom_ml/candidates.py가 읽는다. 설계 6.2: 설정 후보는 실행 전에 이 파일에 적고 커밋한다.
+# 실행(ml 폴더에서): python scripts/run_selection.py --stage {attn_decision,stage1,stage2} [--candidates 1,2] [--dry-run] [--smoke]
+# 모든 값은 test·final·본인 녹화를 보지 않고 정했다. 설정 선택·조기 종료·임계값은 val만 쓴다.
+# 이미 끝난 실행(runs/ms/.../done.json)은 건너뛰므로, 다시 돌리려면 그 폴더를 지운다.
+runs_dir: runs/ms          # ml 폴더 기준
+seeds: [0, 1, 2]           # 모델 시드(전역 제약)
+data_seed: 0               # 증강 시드(분할은 configs/split_ms.json 고정, 시드와 무관)
+vram_margin_gib: 0.5       # R17: 상한 = (시작 때 남은 VRAM - 0.5GiB) / 전체
+keep_checkpoints: false    # 1·2단계 model.pt는 채점 뒤 지운다(최종 관문은 다시 학습, 설계 6.5). 19개 머리 모델은 수백 MB
+balance_sources: true      # v2와 같이 운동 안 소스별 손실 가중치 합을 같게(스쿼트 train의 대부분이 Mendeley)
+min_clip_coverage: 0.95    # 영상 후보는 영상 소스 행의 95% 이상에 클립이 있어야 돈다(클립 생성 중 일부 데이터로 학습 방지)
+
+train:                     # 모든 신경망 후보의 공통 학습값(후보별 train이 덮어쓴다)
+  max_epochs: 60           # 1단계 예산(설계 7절 2~3일)에 맞춘 상한. val 운동 평균 AUC로 조기 종료
+  patience: 10
+  min_delta: 1.0e-4
+  weight_decay: 1.0e-4
+  pos_weight: auto         # 운동·칸마다 train 음성/양성 비율(Task 12)
+
+attn_decision:             # 설계 4.2·브리프 Step 7: AttentiveSkel 포함 여부
+  candidates: [2, 4]       # 각 후보의 첫 설정(grid[0])·첫 시드로 포함/제외 데이터 학습
+  exercises: [squat, deadlift]   # 이 운동들의 val anyError AUC 평균을 비교(AttentiveSkel이 있는 채점 운동)
+
+stage2:
+  n_joint: 4               # 설계 6.3: 관절 상위 4개(입력 joint·feature·heatmap)
+  n_video: 2               # 영상 상위 2개
+  loso_exercises: [squat, lunge, pushup, curl]   # 소스가 2개 이상인 운동(설계 6.3)
+
+smoke:                     # --smoke: 후보마다 설정 1개, 1 epoch, 운동 2개. 결과는 runs/ms_smoke
+  exercises: [squat, pushup]     # 둘 다 영상 소스(mendeley)가 있어 영상 후보도 돈다
+  max_epochs: 1
+  patience: 1
+  rows_train: 256          # 운동마다 train 최대 행 수
+  rows_eval: 128           # 운동마다 val·test·loso 최대 행 수
+  folds: [mendeley, rehab] # 2단계 스모크 소스(관절·영상 둘 다 있는 소스)
+
+candidates:
+  0:                       # 규칙(rules_v2): 학습·설정 없음. mendeley·rehab 스쿼트만 채점, 나머지는 "없음"
+    grid: []
+  1:                       # 각도 특징 + 로지스틱 회귀(운동·칸마다 따로)
+    grid:                  # 근거: 특징 88개·운동별 수백~수천 행이라 규제 C를 로그 간격으로 넓게 훑는다
+      - {C: 0.003}
+      - {C: 0.01}
+      - {C: 0.03}
+      - {C: 0.1}
+      - {C: 0.3}
+      - {C: 1.0}
+  2:                       # 각도 특징 + LightGBM
+    grid:                  # 근거: Task 13 기본 그리드. 얕은 트리 x 학습률 x 트리 수로 과적합 정도를 val로 가린다
+      - {num_leaves: 7, learning_rate: 0.05, n_estimators: 100}
+      - {num_leaves: 7, learning_rate: 0.05, n_estimators: 300}
+      - {num_leaves: 7, learning_rate: 0.1, n_estimators: 100}
+      - {num_leaves: 7, learning_rate: 0.1, n_estimators: 300}
+      - {num_leaves: 15, learning_rate: 0.05, n_estimators: 100}
+      - {num_leaves: 15, learning_rate: 0.05, n_estimators: 300}
+      - {num_leaves: 15, learning_rate: 0.1, n_estimators: 100}
+      - {num_leaves: 15, learning_rate: 0.1, n_estimators: 300}
+  3:                       # GRU(v2 small 확장)
+    grid:                  # 근거: v2 small(hidden 128, lr 1e-3) 중심으로 폭 x 학습률
+      - {hidden: 128, dropout: 0.2, lr: 1.0e-3}
+      - {hidden: 64, dropout: 0.2, lr: 1.0e-3}
+      - {hidden: 256, dropout: 0.2, lr: 1.0e-3}
+      - {hidden: 128, dropout: 0.2, lr: 3.0e-4}
+      - {hidden: 256, dropout: 0.3, lr: 3.0e-4}
+      - {hidden: 128, dropout: 0.4, lr: 1.0e-3}
+  4:                       # TCN
+    grid:                  # 근거: Task 14 기본값(128채널, 4층) 중심으로 폭·깊이·학습률·dropout
+      - {channels: 128, levels: 4, kernel: 5, dropout: 0.2, lr: 1.0e-3}
+      - {channels: 64, levels: 4, kernel: 5, dropout: 0.2, lr: 1.0e-3}
+      - {channels: 192, levels: 4, kernel: 5, dropout: 0.2, lr: 1.0e-3}
+      - {channels: 128, levels: 3, kernel: 5, dropout: 0.2, lr: 1.0e-3}
+      - {channels: 128, levels: 4, kernel: 5, dropout: 0.2, lr: 3.0e-4}
+      - {channels: 128, levels: 4, kernel: 5, dropout: 0.4, lr: 1.0e-3}
+  5:                       # 작은 Transformer
+    grid:                  # 근거: Task 14 기본값(dim 128, 깊이 4) 중심으로 크기·학습률(Transformer는 낮은 lr이 안정적)
+      - {dim: 128, depth: 4, heads_attn: 4, dropout: 0.1, lr: 5.0e-4}
+      - {dim: 64, depth: 4, heads_attn: 4, dropout: 0.1, lr: 5.0e-4}
+      - {dim: 128, depth: 2, heads_attn: 4, dropout: 0.1, lr: 5.0e-4}
+      - {dim: 128, depth: 4, heads_attn: 4, dropout: 0.1, lr: 1.0e-4}
+      - {dim: 128, depth: 4, heads_attn: 4, dropout: 0.1, lr: 1.0e-3}
+      - {dim: 128, depth: 4, heads_attn: 4, dropout: 0.3, lr: 5.0e-4}
+  6:                       # ST-GCN
+    grid:                  # 근거: 논문 기본(base 64)과 절반 폭 x 학습률 두 개. 무거워서 4개
+      - {base: 64, dropout: 0.1, lr: 1.0e-3}
+      - {base: 32, dropout: 0.1, lr: 1.0e-3}
+      - {base: 64, dropout: 0.1, lr: 3.0e-4}
+      - {base: 32, dropout: 0.3, lr: 1.0e-3}
+  7:                       # CTR-GCN
+    grid:                  # 근거: ST-GCN과 같은 축(폭 x 학습률 x dropout)으로 같은 예산
+      - {base: 64, dropout: 0.1, lr: 1.0e-3}
+      - {base: 32, dropout: 0.1, lr: 1.0e-3}
+      - {base: 64, dropout: 0.1, lr: 3.0e-4}
+      - {base: 32, dropout: 0.3, lr: 1.0e-3}
+  8:                       # EfficientGCN-B0
+    grid:                  # 근거: 구조 고정(B0), 학습률 x dropout
+      - {variant: B0, dropout: 0.1, lr: 1.0e-3}
+      - {variant: B0, dropout: 0.1, lr: 3.0e-4}
+      - {variant: B0, dropout: 0.3, lr: 1.0e-3}
+      - {variant: B0, dropout: 0.3, lr: 3.0e-4}
+  9:                       # MotionBERT-Lite 고정 + joint_mlp 머리(특징 캐시 위에서 머리만 학습)
+    train: {batch_size: 64, eval_batch_size: 256, oom_fallback_batch: 32}
+    grid:                  # 근거: v2 mb2_probe(lr 1e-3, 숨은층 2048) 중심으로 머리 학습률. 19개 머리 실측 4.6GB라 2048 유지
+      - {head_hidden: 2048, lr: 1.0e-3}
+      - {head_hidden: 2048, lr: 3.0e-4}
+      - {head_hidden: 2048, lr: 3.0e-3}
+  10:                      # MotionBERT-Lite 전체(몸통 lr = 머리 x 0.1)
+    train: {max_epochs: 25, patience: 6, batch_size: 12, oom_fallback_batch: 8}   # v2 R21과 같음. 실측 19개 머리 x 512, 배치 12 = 5.8GB
+    grid:                  # 근거: v2 mb2_full(머리 lr 1e-4). 19개 머리 x 숨은층 2048은 배치 16 실측 10.1GB > 8GB → 숨은층 512(실행 가능성 조정)
+      - {head_hidden: 512, lr: 1.0e-4}
+      - {head_hidden: 512, lr: 3.0e-4}
+  11:                      # MotionAGFormer-S 사전학습 몸통
+    train: {max_epochs: 25, patience: 6}
+    grid:                  # 근거: probe(머리만, 9번과 같은 lr)와 full(10번과 같은 lr) 두 방식을 같은 예산으로
+      - {freeze: probe, head_hidden: 2048, lr: 1.0e-3, batch_size: 64}
+      - {freeze: probe, head_hidden: 2048, lr: 3.0e-4, batch_size: 64}
+      - {freeze: full, head_hidden: 512, lr: 1.0e-4, batch_size: 8, amp: true, oom_fallback_batch: 4}   # full fp32 배치 16 실측 12.6GB → AMP 배치 8 = 5.1GB
+      - {freeze: full, head_hidden: 512, lr: 3.0e-4, batch_size: 8, amp: true, oom_fallback_batch: 4}
+  12:                      # PoseC3D(열 지도, AMP)
+    train: {max_epochs: 25, patience: 6}
+    grid:                  # 근거: pyskl SlowOnly-R50 골격 설정(base 32) x 학습률 두 개. 무거워서 3개
+      - {base_channels: 32, dropout: 0.5, lr: 1.0e-3}
+      - {base_channels: 32, dropout: 0.5, lr: 3.0e-4}
+      - {base_channels: 32, dropout: 0.5, lr: 1.0e-3, weight_decay: 3.0e-4}
+  13:                      # TSM-MobileNetV2(영상, Ruling 16: MoViNet 대신)
+    train: {max_epochs: 20, patience: 5}
+    grid:                  # 근거: probe(특징 캐시) 1개 + full 학습률 두 개(몸통 lr = 머리 x 0.1). 영상은 epoch이 비싸 3개
+      - {freeze: probe, lr: 1.0e-3, batch_size: 64}
+      - {freeze: full, lr: 1.0e-4}
+      - {freeze: full, lr: 3.0e-4}
+  14:                      # X3D-S(영상)
+    train: {max_epochs: 20, patience: 5}
+    grid:                  # 근거: 13번과 같은 예산·축
+      - {freeze: probe, lr: 1.0e-3, batch_size: 64}
+      - {freeze: full, lr: 1.0e-4}
+      - {freeze: full, lr: 3.0e-4}
+  15:                      # VideoMAE-S(영상, 가중치 비상업 → 실험 비교용만)
+    train: {max_epochs: 20, patience: 5}
+    grid:                  # 근거: 13번과 같은 예산·축
+      - {freeze: probe, lr: 1.0e-3, batch_size: 64}
+      - {freeze: full, lr: 1.0e-4}
+      - {freeze: full, lr: 3.0e-4}

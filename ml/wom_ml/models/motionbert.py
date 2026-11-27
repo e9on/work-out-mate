@@ -142,8 +142,9 @@ def load_backbone_weights(backbone: nn.Module, path: Path) -> dict:
 
 class MotionBertClassifier(nn.Module):
     def __init__(self, heads: dict[str, int], weights: Path | None, freeze: FreezeMode,
-                 partial_blocks: int = 2, head: HeadKind = "mean_linear"):
-        """weights=None은 테스트·메모리 측정 전용 무작위 초기화. 실험은 반드시 가중치 경로를 준다."""
+                 partial_blocks: int = 2, head: HeadKind = "mean_linear", head_hidden: int = JOINT_MLP_HIDDEN):
+        """weights=None은 테스트·메모리 측정 전용 무작위 초기화. 실험은 반드시 가중치 경로를 준다.
+        head_hidden: joint_mlp 머리 숨은층 크기(기본 2048 = v2). 모델 선정은 19개 운동 머리라 8GB에 맞게 줄일 수 있다."""
         super().__init__()
         if freeze not in ("probe", "partial", "full"):
             raise ValueError(f"freeze는 probe/partial/full 중 하나: {freeze}")
@@ -172,7 +173,7 @@ class MotionBertClassifier(nn.Module):
         if head == "mean_linear":
             self.heads = nn.ModuleDict({ex: nn.Linear(dim_rep, n) for ex, n in heads.items()})
         else:
-            self.heads = nn.ModuleDict({ex: _joint_mlp(dim_rep, n) for ex, n in heads.items()})
+            self.heads = nn.ModuleDict({ex: _joint_mlp(dim_rep, n, head_hidden) for ex, n in heads.items()})
         self._apply_freeze()
 
     def backbone_fingerprint(self) -> str:
@@ -271,8 +272,8 @@ class MotionBertClassifier(nn.Module):
         return self.heads[exercise](self.features_joint(x))
 
 
-def _joint_mlp(dim_rep: int, n_out: int) -> nn.Sequential:
-    """(B,17,dim_rep) -> (B,n_out). 설계 3절 #1: 숨은층 2048, BatchNorm, dropout 0.5."""
+def _joint_mlp(dim_rep: int, n_out: int, hidden: int = JOINT_MLP_HIDDEN) -> nn.Sequential:
+    """(B,17,dim_rep) -> (B,n_out). 설계 3절 #1: 숨은층 2048(hidden), BatchNorm, dropout 0.5."""
     nj = LITE_CFG["num_joints"]
-    return nn.Sequential(nn.Flatten(1), nn.Linear(nj * dim_rep, JOINT_MLP_HIDDEN), nn.BatchNorm1d(JOINT_MLP_HIDDEN),
-                         nn.ReLU(), nn.Dropout(JOINT_MLP_DROPOUT), nn.Linear(JOINT_MLP_HIDDEN, n_out))
+    return nn.Sequential(nn.Flatten(1), nn.Linear(nj * dim_rep, hidden), nn.BatchNorm1d(hidden),
+                         nn.ReLU(), nn.Dropout(JOINT_MLP_DROPOUT), nn.Linear(hidden, n_out))

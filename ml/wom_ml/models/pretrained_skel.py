@@ -35,7 +35,7 @@ import torch.nn.functional as F
 from torch import nn
 
 from wom_ml import paths
-from wom_ml.models.motionbert import BACKBONE_LR_RATIO, _joint_mlp, _numpy_safe_globals
+from wom_ml.models.motionbert import BACKBONE_LR_RATIO, JOINT_MLP_HIDDEN, _joint_mlp, _numpy_safe_globals
 
 AGF_ROOT = paths.THIRD_PARTY / "MotionAGFormer"
 # 받아야 할 가중치(사용자 허락 뒤에 둔다). 업스트림 파일명은 motionagformer-s-h36m.pth.tr 이고 우리는 이 이름으로 둔다.
@@ -125,8 +125,9 @@ def load_backbone_weights(backbone: nn.Module, path: Path) -> dict:
 
 class AGFormerClassifier(nn.Module):
     def __init__(self, heads: dict[str, int], weights: Path | None = DEFAULT_WEIGHTS,
-                 freeze: FreezeMode = "probe", variant: str = "s"):
-        """weights=None은 테스트·메모리 측정 전용 무작위 초기화. 파일이 없으면 NoWeightsError."""
+                 freeze: FreezeMode = "probe", variant: str = "s", head_hidden: int = JOINT_MLP_HIDDEN):
+        """weights=None은 테스트·메모리 측정 전용 무작위 초기화. 파일이 없으면 NoWeightsError.
+        head_hidden: joint_mlp 머리 숨은층 크기(기본 2048)."""
         super().__init__()
         if freeze not in ("probe", "full"):
             raise ValueError(f"freeze는 probe/full 중 하나: {freeze}")
@@ -142,7 +143,7 @@ class AGFormerClassifier(nn.Module):
         self.weights_path = None if weights is None else Path(weights)
         self.load_report = None if weights is None else load_backbone_weights(self.backbone, Path(weights))
         self.loaded_fingerprint = self.backbone_fingerprint()
-        self.heads = nn.ModuleDict({ex: _joint_mlp(DIM_REP, n) for ex, n in heads.items()})
+        self.heads = nn.ModuleDict({ex: _joint_mlp(DIM_REP, n, head_hidden) for ex, n in heads.items()})
         self._apply_freeze()
 
     def backbone_fingerprint(self) -> str:
@@ -212,9 +213,9 @@ class AGFormerClassifier(nn.Module):
 
 
 def build_or_skip(heads: dict[str, int], weights: Path | None, freeze: FreezeMode,
-                  variant: str = "s") -> tuple[AGFormerClassifier | None, str]:
+                  variant: str = "s", head_hidden: int = JOINT_MLP_HIDDEN) -> tuple[AGFormerClassifier | None, str]:
     """가중치가 없으면 (None, "skipped_no_weights"), 있으면 (모델, "ok")."""
     try:
-        return AGFormerClassifier(heads, weights=weights, freeze=freeze, variant=variant), "ok"
+        return AGFormerClassifier(heads, weights=weights, freeze=freeze, variant=variant, head_hidden=head_hidden), "ok"
     except NoWeightsError as e:
         return None, e.status
