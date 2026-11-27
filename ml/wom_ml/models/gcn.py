@@ -10,7 +10,8 @@
 출처와 라이선스
 - ST-GCN: yysijie/st-gcn (BSD-2-Clause)의 net/st_gcn.py·net/utils/tgcn.py 구조를 따라 옮겼다.
   Copyright (c) 2018, Multimedia Laboratary, The Chinese University of Hong Kong. All rights reserved.
-  소스 재배포 조건에 따라 이 고지문을 유지하고, 라이선스 전문은 `third_party/st-gcn/LICENSE`에 둔다.
+  소스 재배포 조건에 따라 이 고지문을 유지하고, 라이선스 전문(저작권 표시·조건·면책)은 저장소에 커밋한
+  `ml/licenses/st-gcn-LICENSE.txt`에 둔다(원본 third_party/st-gcn/LICENSE를 그대로 옮김, third_party는 gitignore).
 - CTR-GCN: 원 저장소(Uason-Chen/CTR-GCN, CC BY-NC 4.0 비상업)의 코드는 복사하지 않았다. 처음 구현이 원 코드와
   식별자·구성이 겹쳐 리뷰에서 지적되어, 논문(Chen et al., ICCV 2021) 수식만 근거로 이름·연산·층 구성을 다시 썼다
   (층 구성·시간 합성곱은 이 파일의 ST-GCN 재사용).

@@ -23,6 +23,11 @@ torch.load(weights_only=True)로만 읽고, numpy 스칼라 허용 목록은 mot
 
 third_party/MotionAGFormer(Apache-2.0)는 수정하지 않는다. 그 파일들이 `from model.modules...`로 서로를 부르므로 불러오는
 동안만 sys.path에 그 루트를 더하고, 끝나면 sys.path와 'model*' 이름을 원래대로 되돌린다.
+
+출처와 라이선스: TaatiTeam/MotionAGFormer (Apache-2.0, 커밋 4756fd1). 이 파일은 그 코드를 복사하지 않고 경로로 불러 쓰는
+감싸개다(업스트림 코드는 gitignore인 ml/third_party/에만 있고 커밋하지 않는다). 업스트림에는 NOTICE 파일이 없다(확인함).
+나중에 업스트림 코드나 그 코드로 만든 모델을 함께 배포할 때를 위해 라이선스 전문을 `ml/licenses/MotionAGFormer-LICENSE.txt`에
+그대로 옮겨 커밋해 둔다(Apache-2.0 4(a): 배포물에 라이선스 사본 포함).
 """
 from __future__ import annotations
 

@@ -110,3 +110,20 @@ def test_efficientgcn_branches_use_parent():
     assert torch.equal(bone[:, :2, :, p], torch.zeros_like(bone[:, :2, :, p]))  # 뿌리는 0
     assert torch.allclose(vel[:, :, 3], x[:, :, 4] - x[:, :, 3])
     assert torch.equal(vel[:, :, -1], torch.zeros_like(vel[:, :, -1]))
+
+
+def test_stgcn_license_text_committed():
+    """ST-GCN(BSD-2) 전문이 커밋 경로에 있고 gcn.py 고지가 그 경로를 가리킨다(최종 리뷰 4). MotionAGFormer(Apache-2.0)도."""
+    from pathlib import Path
+
+    import wom_ml.models.gcn as g
+    import wom_ml.models.pretrained_skel as ps
+    root = Path(__file__).resolve().parents[1]
+    bsd = (root / "licenses" / "st-gcn-LICENSE.txt").read_text(encoding="utf8")
+    for key in ("Copyright (c) 2018, Multimedia Laboratary", "Redistributions of source code must retain",
+                "Redistributions in binary form", "THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS"):
+        assert key in bsd, key
+    assert "ml/licenses/st-gcn-LICENSE.txt" in g.__doc__
+    apache = (root / "licenses" / "MotionAGFormer-LICENSE.txt").read_text(encoding="utf8")
+    assert "Apache License" in apache and "Version 2.0" in apache
+    assert "ml/licenses/MotionAGFormer-LICENSE.txt" in ps.__doc__
