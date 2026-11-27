@@ -19,7 +19,11 @@
   모델을 영상 클립이 있는 같은 행(loso_test_video)으로도 채점한다.
   → runs/ms/stage2/<후보>/fold_<s>/seed<k>/{val.json, loso_test.json[, loso_test_video.json], probs_*.npz, done.json}
   → runs/ms/stage2/stage2_pick.json, stage2_summary.json
-- aux·final·report: 다음 Task(20~22)에서 만든다.
+- aux(설계 6.4, Task 20): 2단계 후보(stage2_pick.json)의 흔들림 판정 바뀜 비율·추출 실패율·ONNX 처리 시간, 관절 후보의 참고 평가(사진).
+  1단계는 keep_checkpoints=false라 model.pt가 없으므로 **1단계 최고 설정·첫 시드로 다시 학습**한다(순위와 같은 train·val).
+  입력은 `--aux-prepare`가 만든 계획과 extract_pose.py 결과(data/interim/pose_aux). → runs/ms/aux_eval/{<후보>/aux_result.json, aux_summary.json,
+  reference.json, exercise_map.json, failure.json}. 순위·선정에는 쓰지 않는다.
+- final·report: 다음 Task(21~22)에서 만든다.
 
 평가 오염 방지
 - 학습 함수에는 {"train", "val"}만 넘긴다. test·loso_test는 학습이 끝난 뒤 채점에만 쓰고 결과는 파일에만.
@@ -63,7 +67,7 @@ from wom_ml.sources import ALL_HEAD_LABELS  # noqa: E402
 
 CONFIG = cd.CONFIG
 STAGES = ("attn_decision", "stage1", "stage2", "aux", "final", "report")
-LATER_STAGES = ("aux", "final", "report")
+LATER_STAGES = ("final", "report")
 RULE_SOURCES = ("mendeley", "rehab")          # rules_v2가 입력을 만들 수 있는 학습 데이터 소스(스쿼트)
 VIDEO_TRAIN_SOURCES = tuple(s for s in clips.VIDEO_SOURCES if s not in ("own", "own2"))
 EVAL_KEYS_FORBIDDEN = ("final", "test_own", "test_own2")
@@ -462,7 +466,8 @@ def train_candidate(cdef: cd.CandidateDef, conf: dict, seed: int, tdata: dict, o
         def predict(split):  # 행이 없는 운동은 건너뛴다(빈 exercises는 predict_probs가 '전부'로 읽으므로 따로)
             exs = [ex for ex in res["exercises"] if len(st._rows(split, ex))]
             return fe.predict_probs(res, split, exs) if exs else {}
-        return {"status": "ok", "predict": predict, "thresholds": res["thresholds"], "info": info}
+        return {"status": "ok", "predict": predict, "thresholds": res["thresholds"], "info": info,
+                "export_model": None, "freeze": None, "feature_res": res}
 
     freeze = cd.conf_freeze(cdef, conf)
     device = torch.device(tcfg.get("device", st.DEFAULT_CFG_MS["device"]))
@@ -489,7 +494,8 @@ def train_candidate(cdef: cd.CandidateDef, conf: dict, seed: int, tdata: dict, o
         def predict(split):
             F = probe_features(model.model, split[0], device, ebs)
             return _predict_model(model, (F, split[1], split[2]), info["exercises"], tcfg)
-        return {"status": "ok", "predict": predict, "thresholds": info["thresholds"], "info": _fit_info(info)}
+        return {"status": "ok", "predict": predict, "thresholds": info["thresholds"], "info": _fit_info(info),
+                "export_model": model.model, "freeze": "probe"}   # 몸통 + 학습된 머리 = 전체 모델
 
     pool = [first]
 
@@ -500,7 +506,7 @@ def train_candidate(cdef: cd.CandidateDef, conf: dict, seed: int, tdata: dict, o
         tcfg = {**tcfg, "param_groups": lambda m: m.param_groups(lr)}
     model, info = st.fit_multi_oom(make, tdata, tcfg, seed, out, sw, fb)
     return {"status": "ok", "predict": lambda split: _predict_model(model, split, info["exercises"], tcfg),
-            "thresholds": info["thresholds"], "info": _fit_info(info)}
+            "thresholds": info["thresholds"], "info": _fit_info(info), "export_model": model, "freeze": freeze}
 
 
 def _fit_info(info: dict) -> dict:
@@ -1093,6 +1099,221 @@ def run_stage2(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids
     return summ
 
 
+
+# ---------------------------------------------------------------- 보조 평가(aux, Task 20)
+AUX_POSE = paths.DATA_INTERIM / "pose_aux"
+AUX_CLIPS = paths.DATA_INTERIM / "clips_aux"
+KAGGLE = paths.DATA_RAW / "kaggle"
+AUX_SEGMENTS = "segments"
+FLIP_KINDS_JOINT = ("flip", "crop5", "skip1")
+FLIP_KINDS_VIDEO = ("flip", "crop5", "bright20", "skip1")
+LATENCY_NOTE = ("CPU 1스레드, 반복 1회(배치 1), 모델 forward만. 관절 모델은 RTMPose·반복 자르기 제외(후보 사이에 같다), "
+                "영상 모델은 프레임 읽기·사람 상자 자르기·RTMPose 제외(uint8->실수 정규화는 forward 안이면 포함), "
+                "PoseC3D 열 지도는 모델 안이면 포함. 후보 1·2(특징+LR/LightGBM)는 ONNX가 아니라 파이썬 predict(각도 특징 계산 포함).")
+
+
+def aux_prepare(out: Path | None = None, per_exercise: int = 1, per_class: int = 300) -> dict:
+    """추출 계획(plan.json)과 참고 사진 목록을 쓴다(GPU 없음). 컨트롤러가 이어서 extract_pose로 추출한다."""
+    from wom_ml import aux_data as ad
+    out = Path(out or AUX_POSE)
+    (out / AUX_SEGMENTS).mkdir(parents=True, exist_ok=True)
+    plan = ad.make_plan(paths.DATA_RAW / "mmfit" / "mm-fit.zip", paths.DATA_RAW / "mmfit" / "videos",
+                        KAGGLE / "hasyimabdillah__workoutfitness-video", per_exercise)
+    _write(out / "plan.json", plan)
+    _write(out / "exercise_map.json", ad.exercise_map())
+    refs = {}
+    for name in ad.REFERENCE_SETS:
+        items = ad.reference_images(KAGGLE, name, per_class)
+        _write(out / "ref" / name / "ref_list.json", items)
+        refs[name] = len(items)
+    return {"plan": len(plan), "refs": refs, "out": str(out)}
+
+
+class _ExWrap(nn.Module):
+    """forward(x) = sigmoid(model(x, 운동)): ONNX로 내보내려면 입력이 텐서 하나여야 한다."""
+
+    def __init__(self, model: nn.Module, ex: str):
+        super().__init__()
+        self.model, self.ex = model, ex
+
+    def forward(self, x):
+        return torch.sigmoid(self.model(x, self.ex))
+
+
+def _latency(r: dict, example, ex: str, n: int) -> dict:
+    from wom_ml import robustness as rb
+    if r.get("export_model") is None:    # 특징 + LR/LightGBM: 파이썬 predict 시간
+        import pickle
+        split = (example, {ex: np.zeros((1, len(ALL_HEAD_LABELS[ex])), np.int8)}, [{}])
+        ms = []
+        for i in range(n + 3):
+            t = time.perf_counter()
+            r["predict"](split)
+            if i >= 3:
+                ms.append((time.perf_counter() - t) * 1000)
+        size = len(pickle.dumps(r["feature_res"]["model"])) / 2**20
+        return {"backend": "python_predict", "threads": 1, "n": n, "ms_p50": float(np.percentile(ms, 50)),
+                "ms_p90": float(np.percentile(ms, 90)), "size_mb": size}
+    torch.set_num_threads(1)
+    import copy
+    m = _ExWrap(copy.deepcopy(r["export_model"]).cpu(), ex)   # 채점용 모델은 장치에 그대로 둔다
+    x = torch.as_tensor(np.asarray(example)[:1]).cpu()
+    try:
+        res = rb.onnx_latency(m, x, threads=1, n=n)
+    except RuntimeError as e:   # onnxruntime 없음 등: 측정 실패를 기록하고 torch로 대신 잰다
+        res = {"backend": "export_failed", "error": str(e)}
+    if res["backend"] != "onnxruntime":
+        res = {**rb.torch_latency(m, x, threads=1, n=n), "onnx_error": res.get("error")}
+    return res
+
+
+def _reference_inputs(ref_dir: Path) -> dict:
+    """참고 사진 관절(ref_pose.json)과 목록 -> {데이터셋: (X, y, 사람 못 찾음 수, 목록 수)}."""
+    from wom_ml import aux_data as ad
+    out = {}
+    for name in ad.REFERENCE_SETS:
+        lp, pp = ref_dir / name / "ref_list.json", ref_dir / name / "ref_pose.json"
+        if not (lp.is_file() and pp.is_file()):
+            continue
+        items, poses = _read(lp), _read(pp)
+        xs, ys, none = [], [], 0
+        for it in items:
+            v = poses.get(it["rel"])
+            x = ad.photo_sequence(v["k"], v["s"]) if v and "k" in v else None
+            if x is None:
+                none += 1
+                continue
+            xs.append(x)
+            ys.append(it["label"])
+        if xs:
+            out[name] = (np.stack(xs), np.asarray(ys), none, len(items))
+    return out
+
+
+def run_aux(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids=None, clip_root: Path | None = None,
+            aux_pose: Path | None = None, n: int = 2000, latency_n: int = 50) -> dict:
+    from wom_ml import aux_data as ad
+    from wom_ml import robustness as rb
+    runs = Path(runs)
+    aux_pose = Path(aux_pose or AUX_POSE)
+    aroot = runs / "aux_eval"   # Windows 예약 이름(aux 등)은 폴더·파일로 못 쓴다
+    pick_p = runs / "stage2" / "stage2_pick.json"
+    if not pick_p.is_file():
+        raise ValueError(f"{pick_p}가 없음 - 2단계(--stage stage2)를 먼저 끝낼 것")
+    if clip_root is not None:
+        cfg = {**cfg, "_clip_root": clip_root}
+    pick = _read(pick_p)
+    rank = rank_stage1(runs / "stage1", cands, cfg["seeds"], cfg)
+    selected = [c for c in pick["joint"] + pick["video"] if ids is None or c in ids]
+    plan_p = aux_pose / "plan.json"
+    if not plan_p.is_file():
+        raise ValueError(f"{plan_p}가 없음 - python scripts/run_selection.py --stage aux --aux-prepare 로 계획을 만들고 추출할 것")
+    plan = _read(plan_p)
+    seg_dir = aux_pose / AUX_SEGMENTS
+    un = ad.load_unlabeled(seg_dir, plan)
+    if not un["X"]:
+        raise ValueError(f"추출된 포즈 JSON이 없음({seg_dir}) - extract_pose.py --segments {plan_p} 로 먼저 추출할 것")
+    fr = rb.failure_rate(un["summary"], un["excluded"])
+    by_source = {s: rb.failure_rate({k: v for k, v in un["summary"].items() if k.startswith(s + "__")},
+                                    [e for e in un["excluded"] if e["file"].startswith(s + "__")])
+                 for s in ("mmfit", "hasyim")}
+    _write(aroot / "failure.json", {**fr, "excluded": un["excluded"], "by_source": by_source,
+                                    "note": "영상(구간) 단위. 정답 없는 데이터에서 추출·반복 자르기가 실패한 비율"})
+    n_reps = {e: len(x) for e, x in un["X"].items()}
+    _write(aroot / "exercise_map.json", {**ad.exercise_map(), "n_reps": n_reps,
+                                         "rule": "대응 없는 운동은 흔들림 평가에서 뺀다(가까운 머리에 억지로 넣지 않음)"})
+    refs = _reference_inputs(aux_pose / "ref")
+    heads = ALL_HEAD_LABELS
+    base = prepare_data(reps, cfg, attn_include=include_attn)
+    vdata, vinputs = None, None
+    out: dict = {"candidates": {}, "failure": fr, "n_reps": n_reps}
+    ref_p = aroot / "reference.json"
+    reference = _read(ref_p) if ref_p.is_file() else {
+        "note": "참고 평가(순위 제외): 사진 한 장을 64프레임으로 반복해 관절 모델만 채점. 학습에 쓰지 않은 외부 사진.",
+        "threshold": "val에서 정한 anyError 임계값", "candidates": {}}
+    for cid in selected:
+        cdef = cands[cid]
+        _, conf = _best_conf(rank, cid, cdef)
+        seed = int(cfg["seeds"][0])
+        h = hashlib.sha256(json.dumps({"run": run_hash(cdef, conf, cfg), "n": n, "latency_n": latency_n, "reps": n_reps,
+                                       "plan": hashlib.sha256(plan_p.read_bytes()).hexdigest()[:12]},
+                                      sort_keys=True).encode()).hexdigest()[:16]
+        cp = aroot / cdef.dirname / "aux_result.json"
+        if cp.is_file() and _read(cp).get("aux_hash") == h:
+            print(f"[{cdef.dirname}] aux 이미 끝남 - 건너뜀", flush=True)
+            out["candidates"][cdef.dirname] = _read(cp)
+            continue
+        video = cdef.input == "video"
+        if video:
+            ok, cov = video_ready(cfg, base, clip_root)
+            if not ok:
+                print(f"[{cdef.dirname}] 영상 클립이 부족해 건너뜀: {cov['below']}", flush=True)
+                continue
+            vdata = vdata if vdata is not None else video_data(base, clip_root)
+            if vinputs is None:
+                print("보조 평가 영상 클립 만드는 중(CPU)...", flush=True)
+                print(ad.build_aux_clips(plan, un, seg_dir, AUX_CLIPS), flush=True)
+                vinputs = ad.video_inputs(un, AUX_CLIPS)
+        d = vdata if video else base
+        odir = aroot / cdef.dirname
+        odir.mkdir(parents=True, exist_ok=True)
+        r = train_candidate(cdef, conf, seed, {"train": d["train"], "val": d["val"]}, odir, cfg)
+        (odir / "model.pt").unlink(missing_ok=True)
+        if r["status"] != "ok":
+            print(f"[{cdef.dirname}] 학습 건너뜀: {r['status']}", flush=True)
+            continue
+        dm = rb.DecisionModel(r["predict"], r["thresholds"], list(r["thresholds"]), heads)
+        kinds = FLIP_KINDS_VIDEO if video else FLIP_KINDS_JOINT
+        src = (vinputs or {}) if video else un["X"]
+        if video and r.get("freeze") == "probe":
+            flips, detail = None, "영상 probe는 배치 입력 경로가 없어 흔들림을 재지 않음"
+        else:
+            detail = rb.flip_rate_detail(dm, src, kinds, n=n, seed=0)
+            flips = {k: sum(v["changed"] for v in per.values()) / max(1, sum(v["n"] for v in per.values()))
+                     for k, per in detail.items()}
+        ex0 = "squat" if "squat" in dm.exercises and "squat" in src else next((e for e in dm.exercises if e in src), None)
+        if ex0 is not None:
+            example = np.asarray(src[ex0][np.array([0])])
+        else:
+            ex0 = dm.exercises[0]
+            example = np.zeros((1, 16, 3, 224, 224), np.uint8) if video else np.zeros((1, 64, 17, 3), np.float32)
+        lat = _latency(r, example, ex0, latency_n)
+        rec = {"candidate": cid, "name": cdef.name, "conf": conf, "seed": seed, "aux_hash": h,
+               "flip_rate": flips, "flip_detail": detail, "flip_n": n, "latency": {**lat, "exercise_head": ex0, "note": LATENCY_NOTE},
+               "n_reps": {e: len(x) for e, x in src.items()}}
+        if not video and refs and "squat" in dm.exercises:
+            sc, allp, ally = {}, [], []
+            thr = float(r["thresholds"]["squat"]["anyError"])
+            j = heads["squat"].index("anyError")
+            for name, (Xr, yr, none, tot) in refs.items():
+                split = (Xr, {"squat": np.zeros((len(Xr), len(heads["squat"])), np.int8)}, [{} for _ in range(len(Xr))])
+                pr = np.asarray(r["predict"](split)["squat"])[:, j]
+                sc[name] = {**rb.reference_scores(yr, pr, thr), "n_no_person": none, "n_listed": tot}
+                allp.append(pr)
+                ally.append(yr)
+            sc["all"] = rb.reference_scores(np.concatenate(ally), np.concatenate(allp), thr)
+            reference["candidates"][cdef.dirname] = sc
+            _write(ref_p, reference)
+        _write(cp, rec)
+        out["candidates"][cdef.dirname] = rec
+        shown = None if flips is None else {k: round(v, 3) for k, v in flips.items()}
+        print(f"[{cdef.dirname}] aux 끝: 처리 시간 p50 {lat.get('ms_p50')}ms ({lat.get('backend')}), 흔들림 {shown}", flush=True)
+        r.clear()
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    ens = pick.get("ensemble")
+    if ens:   # 16번은 두 후보를 다 돌리므로 처리 시간·크기는 합
+        a = out["candidates"].get(cands[ens["joint"]].dirname, {}).get("latency", {})
+        b = out["candidates"].get(cands[ens["video"]].dirname, {}).get("latency", {})
+        if a.get("ms_p50") is not None and b.get("ms_p50") is not None:
+            out["ensemble_16"] = {"ms_p50": a["ms_p50"] + b["ms_p50"], "ms_p90": a["ms_p90"] + b["ms_p90"],
+                                  "size_mb": a["size_mb"] + b["size_mb"], "note": "두 후보를 차례로 돌린 합(상한)"}
+    _write(aroot / "aux_summary.json", out)
+    print("보조 평가를 aux_summary.json·reference.json에 썼다(순위 제외)", flush=True)
+    return out
+
+
 # ---------------------------------------------------------------- 스모크 메모리 측정(19개 머리)
 def measure_heads_memory(cands: dict, ids, out: Path) -> dict:
     """9·10·11번을 19개 운동 머리 전부로 만들어 운동마다 학습 한 스텝 → 최대 할당 메모리(컨트롤러 결정 5)."""
@@ -1229,6 +1450,8 @@ def main(argv=None) -> int:
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--config", default=None)
     ap.add_argument("--runs", default=None, help="결과 폴더(기본: 설정의 runs_dir, 스모크는 runs/ms_smoke)")
+    ap.add_argument("--aux-pose-dir", default=None, help="aux 입력(plan.json, segments/, ref/) 폴더(기본 data/interim/pose_aux)")
+    ap.add_argument("--aux-prepare", action="store_true", help="aux 입력 계획·참고 사진 목록만 만든다(GPU 없음)")
     ap.add_argument("--allow-incomplete", action="store_true",
                     help="1단계가 다 끝나지 않아도 2단계를 시작(순위 파일에 표시). 기본은 멈춘다")
     a = ap.parse_args(argv)
@@ -1242,8 +1465,11 @@ def main(argv=None) -> int:
     if unknown:
         raise ValueError(f"모르는 후보 번호: {unknown}")
     if a.stage in LATER_STAGES:
-        print(f"{a.stage} 단계는 다음 Task(20~22)에서 만든다")
+        print(f"{a.stage} 단계는 다음 Task(21~22)에서 만든다")
         return 2
+    if a.aux_prepare:
+        print(json.dumps(aux_prepare(), ensure_ascii=False), flush=True)
+        return 0
     if a.dry_run:
         _print_plan(a.stage, cfg, cands, ids, runs)
         return 0
@@ -1264,6 +1490,10 @@ def main(argv=None) -> int:
             measure_heads_memory(full_cands, ids, runs / "mem_probe_19heads.json")  # 스모크도 모든 설정을 잰다
         data = prepare_data(reps, cfg, attn_include=inc)
         run_stage1(cfg, cands, ids, runs, data)
+        return 0
+    if a.stage == "aux":
+        run_aux(cfg, cands, runs, reps, inc, None if a.candidates is None else ids,
+                aux_pose=Path(a.aux_pose_dir) if a.aux_pose_dir else None)
         return 0
     run_stage2(cfg, cands, runs, reps, inc, None if a.candidates is None else ids,
                allow_incomplete=a.allow_incomplete)

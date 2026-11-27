@@ -89,7 +89,9 @@ def box_from_keypoints(kp: np.ndarray, sc: np.ndarray, w: int, h: int, thr: floa
     return np.array([[max(x0 - px, 0), max(y0 - py, 0), min(x1 + px, w - 1), min(y1 + py, h - 1)]])
 
 
-def extract_video(video: Path, models, stride: int) -> dict:
+def extract_video(video: Path, models, stride: int, f0: int | None = None, f1: int | None = None) -> dict:
+    """f0·f1(영상 프레임 번호, f1 포함)을 주면 그 구간만 처리한다(MM-Fit처럼 긴 영상의 운동 구간). 이때 JSON의 프레임 i는
+    영상 프레임 f0 + i*stride이고 t(ms)는 구간 시작 기준이다."""
     import cv2
     det, pose = models
     cap = cv2.VideoCapture(str(video))
@@ -98,10 +100,13 @@ def extract_video(video: Path, models, stride: int) -> dict:
     fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
     if fps <= 0:
         raise RuntimeError("fps를 읽을 수 없음")
+    if f0:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(f0))
+    limit = None if f1 is None else int(f1) - int(f0 or 0) + 1
     frames, i, n_det = [], 0, 0
     w = h = 0
     box, since = None, 0
-    while True:
+    while limit is None or i < limit:
         ok, img = cap.read()
         if not ok:
             break
@@ -124,7 +129,36 @@ def extract_video(video: Path, models, stride: int) -> dict:
     if i == 0:
         raise RuntimeError("프레임이 없음")
     return {"file": video.name, "fps": fps, "stride": stride, "w": w, "h": h, "n_src_frames": i,
-            "n_detector_calls": n_det, "frames": frames}
+            "n_detector_calls": n_det, "frame0": int(f0 or 0), "frames": frames}
+
+
+def extract_images(items: list[dict], root: Path, out_file: Path, models, save_every: int = 200) -> dict:
+    """사진(참고 평가용)마다 RTMPose 관절. items: [{rel, ...}]. out_file: {rel: {k, s, box} | null(사람 못 찾음) | {"error"}}.
+    있는 항목은 건너뛰고 save_every장마다 저장한다."""
+    import cv2
+    det, pose = models
+    res = json.loads(out_file.read_text(encoding="utf8")) if out_file.exists() else {}
+    t0 = time.time()
+    for n, it in enumerate(items, start=1):
+        rel = it["rel"]
+        if rel in res:
+            continue
+        img = cv2.imread(str(root / rel))
+        if img is None:
+            res[rel] = {"error": "읽을 수 없음"}
+            continue
+        box = pick_person(det(img))
+        if box is None:
+            res[rel] = None
+        else:
+            kp, sc = pose(img, bboxes=box)
+            res[rel] = {"k": np.round(kp[0], 2).tolist(), "s": np.round(sc[0], 4).tolist(),
+                        "box": np.round(box[0], 1).tolist()}
+        if n % save_every == 0:
+            out_file.write_text(json.dumps(res, separators=(",", ":")), encoding="utf8")
+            print(f"[{n}/{len(items)}] 사진 {time.time() - t0:.0f}초", flush=True)
+    out_file.write_text(json.dumps(res, separators=(",", ":")), encoding="utf8")
+    return res
 
 
 def main(argv=None) -> int:
@@ -134,19 +168,30 @@ def main(argv=None) -> int:
     ap.add_argument("--glob", default="**/*", help="--video-root 아래 패턴(기본 **/*, mp4·mov만 남김)")
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--stride", type=int, default=1, help="N프레임마다 하나만 처리(기본 1=전부)")
+    ap.add_argument("--segments", type=Path,
+                    help="추출 계획 JSON([{video, name, f0, f1}], f0·f1 없으면 영상 전체). 출력 이름은 name")
+    ap.add_argument("--images", type=Path, help="참고 평가 사진 목록 JSON([{rel}]). --images-root 기준. 결과는 <out-dir>/ref_pose.json")
+    ap.add_argument("--images-root", type=Path)
     ap.add_argument("--legacy-dir", type=Path, help="여기에 <영상 stem>.json이 있으면 건너뜀(기존 mendeley_pose)")
     args = ap.parse_args(argv)
-    vids = [(v, args.video_root) for v in args.videos]
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    if args.images:
+        items = json.loads(args.images.read_text(encoding="utf8"))
+        extract_images(items, args.images_root, args.out_dir / "ref_pose.json", build_models())
+        return 0
+    vids = [(v, args.video_root, None, None, None) for v in args.videos]
     if args.video_root:
-        vids += [(v, args.video_root) for v in find_videos(args.video_root, args.glob)]
+        vids += [(v, args.video_root, None, None, None) for v in find_videos(args.video_root, args.glob)]
+    if args.segments:
+        for it in json.loads(args.segments.read_text(encoding="utf8")):
+            vids.append((Path(it["video"]), None, it["name"], it.get("f0"), it.get("f1")))
     if not vids:
         ap.error("영상이 없음")
-    args.out_dir.mkdir(parents=True, exist_ok=True)
     summary_path = args.out_dir / "_summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf8")) if summary_path.exists() else {}
     models = None
-    for n, (v, root) in enumerate(vids, start=1):
-        name = output_name(v, root)
+    for n, (v, root, seg_name, f0, f1) in enumerate(vids, start=1):
+        name = seg_name or output_name(v, root)
         if should_skip(args.out_dir, name, v, args.legacy_dir):
             print(f"[{n}/{len(vids)}] 건너뜀(이미 있음): {name}", flush=True)
             continue
@@ -154,7 +199,7 @@ def main(argv=None) -> int:
             models = build_models()
         t0 = time.time()
         try:
-            res = extract_video(v, models, args.stride)
+            res = extract_video(v, models, args.stride, f0, f1)
         except Exception as e:  # 영상 하나가 실패해도 나머지는 계속
             summary[name] = {"status": "failed", "error": f"{type(e).__name__}: {e}"}
             print(f"[{n}/{len(vids)}] 실패 {name}: {e}", flush=True)
