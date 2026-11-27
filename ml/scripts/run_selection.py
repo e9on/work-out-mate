@@ -1452,7 +1452,7 @@ def select_full(rank: dict, summary: dict, pick: dict, cands: dict, cfg: dict) -
         cap = stage1_cap(cands[cid], e.get("conf") or {}, cfg)
         be = [int(b) for b in (e.get("best_epochs") or []) if b is not None]
         a = cap is not None and any(b >= cap for b in be)
-        b = thr is not None and float(e["val_mean"]) >= thr - 1e-12
+        b = thr is not None and (thr + gap) - float(e["val_mean"]) < gap - 1e-9   # 차이 < 0.05(0.05 이상 낮지 않음)
         considered.append({"id": cid, "name": cands[cid].name, "family": cands[cid].family(),
                            "stage1_val": float(e["val_mean"]), "config_index": e.get("config_index"),
                            "best_epochs": e.get("best_epochs"), "cap": cap, "a_cap_hit": a, "b_small_gap": b,
@@ -1462,7 +1462,7 @@ def select_full(rank: dict, summary: dict, pick: dict, cands: dict, cfg: dict) -
         if c["a_cap_hit"] and c["b_small_gap"] and len(under) < max_u:
             c["picked"] = True
             under.append({**c, "reason": f"(a) best_epoch {c['best_epochs']} >= 상한 기준 {c['cap']}, "
-                                         f"(b) 1단계 val >= {thr:.4f}, (c) 조건 만족 후보 중 1단계 val {len(under) + 1}위"})
+                                         f"(b) 1단계 val > {thr:.4f}(차이 < {gap}), (c) 조건 만족 후보 중 1단계 val {len(under) + 1}위"})
     for c in considered:
         if not c["picked"]:
             c["why_not"] = ("(a) epoch 개념 없음(특징 모델)" if c["cap"] is None else
@@ -1667,7 +1667,8 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
     fp_p = runs / "full_pick.json"
     if not fp_p.is_file():
         raise ValueError(f"{fp_p}가 없음 — --stage full_pick을 먼저 돌릴 것")
-    picked = [int(c) for c in _read(fp_p)["picked"] if ids is None or int(c) in ids]
+    picked = [int(c) for c in _read(fp_p)["picked"]]                 # 순위·picked는 언제나 full_pick 전체
+    train_ids = [c for c in picked if ids is None or c in ids]       # --candidates는 이번에 학습할 범위만
     cfg = {**cfg, "_attn_include": include_attn}
     if clip_root is not None:
         cfg["_clip_root"] = clip_root
@@ -1675,7 +1676,7 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
     sub = {c: cands[c] for c in picked}
     data = prepare_data(reps, cfg, attn_include=include_attn)
     vdata = None
-    for cid in picked:
+    for cid in train_ids:
         cdef = cands[cid]
         d = data
         if cdef.input == "video":
@@ -1694,9 +1695,19 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
     rank = rank_stage1(root / "select", sub, cfg["seeds"], cfg)
     for e in rank["ranking"]:
         cdef = cands[e["id"]]
+        if cdef.input == "video" and vdata is None:
+            ok, cov = video_ready(cfg, data, clip_root)
+            if ok:
+                vdata = video_data(data, clip_root)
+            else:   # 클립이 부족하면 구간을 낼 수 없다 → 미완료로 둔다(다시 학습·final 안 함)
+                e.update(complete=False, val_ci=[None, None], note_incomplete=f"영상 클립 부족: {cov['below']}")
+                rank["incomplete"].append({"id": e["id"], "name": e["name"], "missing": [{"reason": "영상 클립 부족"}]})
+                rank["complete"] = False
+                continue
         val = (vdata if cdef.input == "video" else data)["val"]
         e["val_ci"] = val_ci(root / "select" / cdef.dirname / f"c{e['config_index']}", cfg["seeds"], val)
-    rank.update(picked=picked, stage="full", ci_note="val 주 지표의 사람 단위 부트스트랩 95% 구간(시드마다 구해 평균)",
+    rank.update(picked=picked, trained_this_run=train_ids, attn_include=include_attn,
+                clip_root=None if clip_root is None else str(clip_root), stage="full", ci_note="val 주 지표의 사람 단위 부트스트랩 95% 구간(시드마다 구해 평균)",
                 note="최종 추천은 이 val 점수로 고른다(final은 고르는 데 쓰지 않는다, 설계 6.7 (4))")
     _write(root / "full_rank.json", rank)
     for e in rank["ranking"]:
@@ -1709,7 +1720,7 @@ def run_full_train(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool,
     rdata, rvideo = prepare_refit_data(reps, cfg, include_attn), None
     for e in rank["ranking"]:
         cdef = cands[e["id"]]
-        if not e.get("complete"):
+        if not e.get("complete") or e["id"] not in train_ids:
             continue
         dd = rdata
         if cdef.input == "video":
@@ -1788,7 +1799,17 @@ def final_latency(runs: Path, cands: dict, ids) -> dict:
 
 
 def final_eval_data(reps, cfg: dict) -> dict:
-    """최종 관문 채점 데이터만: final(공개 정답 사람), test_own, test_own2. 학습 키는 쓰지 않는다."""
+    """최종 관문 채점 데이터만: final(공개 정답 사람), test_own, test_own2. 학습 키는 쓰지 않는다.
+    스모크는 final·본인 녹화를 요청하지 않는다: "final" 자리에 test 분할을 넣고 본인 녹화는 None(채점 안 함)."""
+    if cfg.get("_smoke"):
+        d = data_ms.build_data_ms(data_seed=int(cfg.get("data_seed", 0)), include_final=False, reps=reps)
+        ev = {"final": _f32(d["test"]), "test_own": None, "test_own2": None}
+        del d
+        if cfg.get("_exercises"):
+            ev["final"] = restrict_exercises(ev["final"], cfg["_exercises"])
+        if cfg.get("_limits"):
+            ev["final"] = limit_rows(ev["final"], cfg["_limits"]["eval"])
+        return ev
     d = data_ms.build_data_ms(data_seed=int(cfg.get("data_seed", 0)), include_final=True, reps=reps)
     ev = {k: _f32(d[k]) for k in ("final",) + OWN_SPLITS}
     del d
@@ -1844,9 +1865,9 @@ def load_refit_predict(cdef, conf: dict, rdir: Path, cfg: dict, cache_dir: Path 
     return lambda split: _predict_model(m, split, exercises, tcfg)
 
 
-def _score_split(predict, split, th: dict) -> dict:
+def _score_split(predict, split, th: dict, none_status: tuple = ("no_video", "영상 없음(본인 녹화는 영상 클립이 없어 영상 모델은 채점하지 않는다)")) -> dict:
     if split is None:
-        return {"status": "no_video", "note": "영상 없음(본인 녹화는 영상 클립이 없어 영상 모델은 채점하지 않는다)"}
+        return {"status": none_status[0], "note": none_status[1]}
     if n_scorable(split) == 0:
         return {"status": "no_rows"}
     probs = predict(split)
@@ -1908,6 +1929,9 @@ def run_final_rules(ev: dict, out_dir: Path) -> dict:
     inputs = {}
     for name, fn, d in (("test_own", rv.own_inputs, paths.PRIVATE_OWN),
                         ("test_own2", rv.own2_inputs, paths.PRIVATE_DEPTH3D)):
+        if ev.get(name) is None:
+            res[name] = {"status": "skipped", "note": "스모크: 본인 녹화는 채점하지 않음"}
+            continue
         try:
             inputs[name] = fn(d)
         except (FileNotFoundError, OSError) as e:
@@ -1933,7 +1957,12 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
               allow_incomplete: bool = False) -> dict:
     """--stage final(설계 6.5·6.7 (4)): full_train이 끝난 후보 전부와 규칙을 final·test_own·test_own2로 **한 번만** 채점.
     추천은 채점 전에 full val로 정해 recommendation.json에 쓴다(final 점수는 고르는 데 쓰지 않는다).
-    runs/final/LOCK이 있으면 거부(사람이 지워야 함). LOCK은 채점을 시작하기 전에 쓰므로 중간에 실패해도 남는다."""
+    runs/final/LOCK이 있으면 거부(사람이 지워야 함). LOCK은 채점을 시작하기 전에 쓰므로 중간에 실패해도 남는다.
+    --allow-incomplete는 쓸 수 없다. 후보는 full_pick.json의 picked 전부여야 하고, refit.json의 고르기 해시·설정이
+    지금 full_rank·설정과 같아야 한다. 스모크(cfg _smoke)는 final 대신 test 분할로만 채점하고 "final 아님"을 적는다."""
+    if allow_incomplete:
+        raise ValueError("최종 관문은 모든 후보가 끝난 뒤 한 번만 채점한다 — --allow-incomplete는 final에서 쓸 수 없음")
+    smoke = bool(cfg.get("_smoke"))
     runs = Path(runs)
     froot = runs / "final"
     lock = froot / "LOCK"
@@ -1943,7 +1972,13 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
     if not rank_p.is_file():
         raise ValueError(f"full_train이 끝나지 않음: {rank_p}가 없음")
     rank = _read(rank_p)
-    picked = [int(c) for c in rank.get("picked") or [e["id"] for e in rank["ranking"]]]
+    fp_p = runs / "full_pick.json"
+    if not fp_p.is_file():
+        raise ValueError(f"{fp_p}가 없음 — full_pick·full_train을 먼저")
+    picked = [int(c) for c in _read(fp_p)["picked"]]                   # full_rank의 picked가 아니라 full_pick 전체와 대조
+    extra = sorted(set(int(c) for c in rank.get("picked") or []) - set(picked))
+    if extra:
+        raise ValueError(f"full_rank.json에 full_pick에 없는 후보 {extra}가 있음")
     ready, missing = [], []
     for e in rank["ranking"]:
         dirs = [runs / "full" / "refit" / cands[e["id"]].dirname / f"seed{s}" for s in cfg["seeds"]]
@@ -1951,18 +1986,35 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
                                              for d in dirs)
         (ready if ok else missing).append(int(e["id"]))
     missing += [c for c in picked if c not in ready and c not in missing]
-    if missing and not allow_incomplete:
-        raise ValueError(f"full_train이 끝나지 않은 후보: {missing} — 끝내거나 --allow-incomplete")
-    if not ready:
-        raise ValueError("full_train이 끝난 후보가 없음")
+    if missing:
+        raise ValueError(f"full_train이 끝나지 않은 후보: {sorted(missing)} — 최종 관문은 모든 후보가 끝난 뒤 한 번만")
     entries = [{**e, "family": cands[e["id"]].family()} for e in rank["ranking"] if int(e["id"]) in ready]
+    # 다시 학습 결과가 지금 full_rank·설정과 같은지(고르기 해시·설정) 검사 — 다르면 채점하지 않고 멈춘다
+    att = rank.get("attn_include")
+    if "_attn_include" in cfg and att is not None and bool(cfg["_attn_include"]) != bool(att):
+        raise ValueError(f"AttentiveSkel 결정이 full_train 때({att})와 지금({cfg['_attn_include']}) 다름")
+    hcfg = {**cfg, "_attn_include": att if att is not None else cfg.get("_attn_include")}
+    if clip_root is not None:
+        hcfg["_clip_root"] = clip_root
+    for e in entries:
+        cdef = cands[int(e["id"])]
+        if e["conf"] not in cdef.grid:
+            raise ValueError(f"후보 {e['id']}: full_rank의 설정 {e['conf']}가 지금 설정 표에 없음")
+        h = run_hash(cdef, e["conf"], hcfg)
+        for sd in cfg["seeds"]:
+            rf = _read(runs / "full" / "refit" / cdef.dirname / f"seed{sd}" / "refit.json")
+            if rf.get("conf") != e["conf"]:
+                raise ValueError(f"후보 {e['id']} seed{sd}: refit 설정 {rf.get('conf')}가 full_rank 설정 {e['conf']}와 다름")
+            if rf.get("select_run_hash") != h:
+                raise ValueError(f"후보 {e['id']} seed{sd}: refit의 고르기 해시가 지금 설정 해시와 다름")
     latency = final_latency(runs, cands, ready)
     rec = choose_recommendation(entries, {k: v["ms_p50"] for k, v in latency.items() if v.get("ms_p50") is not None})
     rec.update(decided_before_final_scoring=True, source="full/full_rank.json(full의 val)", pc_latency=latency,
-               not_scored_in_final=missing)
+               smoke=smoke)
     froot.mkdir(parents=True, exist_ok=True)
     _write(froot / "recommendation.json", rec)
-    lock_note = "최종 관문은 한 번만. 다시 채점하려면 사람이 이 파일을 지워야 한다"
+    lock_note = ("smoke: final 아님(test 분할로 채점). " if smoke else "") + \
+        "최종 관문은 한 번만. 다시 채점하려면 사람이 이 파일을 지워야 한다"
     _write(lock, {"status": "started", "time": time.strftime("%Y-%m-%d %H:%M:%S"), "candidates": ready, "note": lock_note})
     ev = final_eval_data(reps, cfg)
     cache = froot / "_feat_cache"
@@ -1978,7 +2030,9 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
             th = _read(rdir / "refit.json")["thresholds"]
             predict = load_refit_predict(cdef, e["conf"], rdir, cfg, cache)
             for name, sp in splits.items():
-                sc = _score_split(predict, sp, th)
+                none = (("skipped", "스모크: 본인 녹화는 채점하지 않음") if smoke and name in OWN_SPLITS
+                        and cdef.input != "video" else ("no_video", "영상 없음(본인 녹화는 영상 클립이 없어 영상 모델은 채점하지 않는다)"))
+                sc = _score_split(predict, sp, th, none)
                 _write(froot / cdef.dirname / f"seed{seed}" / f"{name}.json", sc)
                 got[name].append(sc)
             del predict
@@ -1995,7 +2049,9 @@ def run_final(cfg: dict, cands: dict, runs: Path, reps, clip_root: Path | None =
     s23_p = froot / "s23_latency.json"
     s23 = _read(s23_p) if s23_p.is_file() else {
         "status": "미측정", "note": "S23 처리 시간은 폰 연결이 필요해 final 단계에서 재지 않는다(나중에 이 파일로 채운다)"}
-    summ = {"note": "최종 관문 채점(한 번만). 추천은 full val로 채점 전에 정했다(recommendation.json). final 점수는 확인용",
+    summ = {"note": ("smoke: final 아님(test 분할로 채점, 본인 녹화 채점 안 함). " if smoke else "") +
+                    "최종 관문 채점(한 번만). 추천은 full val로 채점 전에 정했다(recommendation.json). final 점수는 확인용",
+            "smoke": smoke,
             "recommendation": rec, "candidates": per_cand, "rules": rules, "rules_comparison": comp,
             "pc_latency": latency, "s23_latency": s23, "seeds": cfg["seeds"],
             "splits": {"final": "공개 정답 데이터 final 사람(모든 운동)",
@@ -2241,7 +2297,11 @@ def main(argv=None) -> int:
     if a.smoke:
         cfg, cands = apply_smoke(cfg, cands)
     # 결과 폴더: full_train·final도 빠른 선별 폴더(runs/ms) 아래 full/·final/에 쓴다(full_pick.json을 읽는다)
-    runs = resolve_runs(load_config(cpath, profile="screening") if prof == "full" else cfg, a.smoke, a.runs)
+    base_cfg = load_config(cpath, profile="screening") if prof == "full" else cfg
+    runs = resolve_runs(base_cfg, a.smoke, a.runs)
+    if a.stage == "final" and not a.smoke and runs.resolve() != resolve_runs(base_cfg, False, None).resolve():
+        raise ValueError(f"final은 기본 결과 폴더({resolve_runs(base_cfg, False, None)})에서만 돈다(지금 {runs}) — "
+                         "실데이터 최종 관문은 정식 경로 한 곳에서 한 번만")
     ids = sorted(cands) if a.candidates is None else [int(x) for x in a.candidates.split(",") if x.strip()]
     unknown = [i for i in ids if i not in cands]
     if unknown:

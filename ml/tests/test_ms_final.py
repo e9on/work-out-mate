@@ -456,3 +456,91 @@ def test_summarize_stage2_records_common_row_fold_means(tmp_path):
     assert sorted(j["by_fold"]) == ["mendeley", "rehab"]
     assert j["by_fold"]["mendeley"]["mean"] == pytest.approx(0.61) and j["mean"] == pytest.approx(0.71)
     assert v["mean"] == pytest.approx(0.61)
+
+
+# ---------------------------------------------------------------- 리뷰 수정(한 번뿐인 최종 관문 보호)
+def test_full_train_candidates_subset_keeps_full_picked(tmp_path, monkeypatch):
+    """--candidates는 학습 범위만: full_rank.json의 picked는 full_pick 전체, 빠진 후보가 있으면 final이 멈춘다."""
+    runs, cfg, cands = _full_world(tmp_path, monkeypatch)
+    rank = rs.run_full_train(cfg, cands, runs, None, include_attn=True, ids=[1])
+    assert rank["picked"] == [3, 1]
+    assert 3 in [e["id"] for e in rank["incomplete"]]
+    assert not (runs / "full" / "refit" / "03_gru").exists()
+    monkeypatch.setattr(rs, "final_eval_data", lambda reps, c: _fake_final())
+    with pytest.raises(ValueError, match="full_train이 끝나지 않은"):
+        rs.run_final(cfg, cands, runs, None)
+    # full_rank.json의 picked가 (옛 코드처럼) 일부만 적혀 있어도 full_pick.json과 대조해 멈춘다
+    fr = json.loads((runs / "full" / "full_rank.json").read_text("utf8"))
+    fr["picked"], fr["incomplete"] = [1], []
+    (runs / "full" / "full_rank.json").write_text(json.dumps(fr), encoding="utf8")
+    with pytest.raises(ValueError, match="full_train이 끝나지 않은"):
+        rs.run_final(cfg, cands, runs, None)
+    assert not (runs / "final" / "LOCK").exists()
+
+
+def test_final_rejects_allow_incomplete(tmp_path, monkeypatch):
+    runs, cfg, cands = _full_world(tmp_path, monkeypatch)
+    rs.run_full_train(cfg, cands, runs, None, include_attn=True)
+    with pytest.raises(ValueError, match="모든 후보가 끝난 뒤 한 번만"):
+        rs.run_final(cfg, cands, runs, None, allow_incomplete=True)
+    assert not (runs / "final" / "LOCK").exists()
+
+
+def test_final_rejects_refit_hash_or_conf_mismatch(tmp_path, monkeypatch):
+    runs, cfg, cands = _full_world(tmp_path, monkeypatch)
+    rs.run_full_train(cfg, cands, runs, None, include_attn=True)
+    monkeypatch.setattr(rs, "final_eval_data", lambda reps, c: _fake_final())
+    p = runs / "full" / "refit" / "03_gru" / "seed1" / "refit.json"
+    rf = json.loads(p.read_text("utf8"))
+    bad = {**rf, "select_run_hash": "0000"}
+    p.write_text(json.dumps(bad), encoding="utf8")
+    with pytest.raises(ValueError, match="해시"):
+        rs.run_final(cfg, cands, runs, None)
+    p.write_text(json.dumps({**rf, "conf": {**rf["conf"], "hidden": 99}}), encoding="utf8")
+    with pytest.raises(ValueError, match="설정"):
+        rs.run_final(cfg, cands, runs, None)
+    # 지금 설정이 바뀌어도(AttentiveSkel 결정 등) 거부
+    p.write_text(json.dumps(rf), encoding="utf8")
+    with pytest.raises(ValueError, match="AttentiveSkel|해시"):
+        rs.run_final({**cfg, "_attn_include": False}, cands, runs, None)
+    assert not (runs / "final" / "LOCK").exists()
+
+
+def test_smoke_final_does_not_request_final_split(tmp_path, monkeypatch):
+    seen = {}
+    fake = {"train": _fake_split("train", 8, 0), "val": _fake_split("val", 8, 1), "test": _fake_split("test", 8, 2)}
+
+    def fake_build(**kw):
+        seen.update(kw)
+        if kw.get("include_final"):
+            raise AssertionError("smoke가 final을 요청함")
+        return fake
+    monkeypatch.setattr(rs.data_ms, "build_data_ms", fake_build)
+    ev = rs.final_eval_data(None, {"_smoke": True})
+    assert seen.get("include_final") is False
+    assert ev["test_own"] is None and ev["test_own2"] is None
+    assert {m["split"] for m in ev["final"][2]} == {"test"}
+    # 끝까지: smoke final 결과 파일에 "final 아님" 표시, 본인 녹화는 채점하지 않음
+    runs, cfg, cands = _full_world(tmp_path, monkeypatch)
+    cfg = {**cfg, "_smoke": True}
+    rs.run_full_train(cfg, cands, runs, None, include_attn=True)
+    summ = rs.run_final(cfg, cands, runs, None)
+    assert summ["smoke"] is True and "final 아님" in summ["note"]
+    assert summ["candidates"]["03_gru"]["test_own"]["status"] == "skipped"
+    assert "final 아님" in json.loads((runs / "final" / "LOCK").read_text("utf8"))["note"]
+
+
+def test_final_rejects_non_default_runs(tmp_path):
+    with pytest.raises(ValueError, match="기본 결과 폴더"):
+        rs.main(["--stage", "final", "--runs", str(tmp_path / "elsewhere")])
+
+
+def test_full_pick_b_boundary_exact_gap_excluded():
+    """(b)는 "0.05 이상 낮지 않다" = 차이 < 0.05. 정확히 0.05 낮으면 제외."""
+    cands = _pick_cands()
+    cfg = {"_epoch_rule": {"scratch": {"max_epochs": 20, "patience": 5}}, "full_pick": {"top": 1}}
+    rank = {"ranking": [_entry(3, 0.70), _entry(4, 0.65, best_epochs=(20,)), _entry(6, 0.6501, best_epochs=(20,))]}
+    summ = {"candidates": {"03_gru": {"loso": {"mean": 0.7}}}}
+    res = rs.select_full(rank, summ, {"joint": [3], "video": []}, cands, cfg)
+    why = {e["id"]: e for e in res["considered"]}
+    assert why[4]["b_small_gap"] is False and why[6]["b_small_gap"] is True
