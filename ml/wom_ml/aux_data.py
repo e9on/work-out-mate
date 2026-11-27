@@ -177,6 +177,8 @@ def load_unlabeled(pose_dir: Path, plan: list[dict]) -> dict:
             metas.setdefault(it["ours"], []).append(
                 {"id": f"{Path(it['name']).stem}_r{n}", "name": it["name"], "source": it["source"], "label": it["label"],
                  "start": r["start"], "end": r["end"], "rep": n})
+    names = {it["name"] for it in plan}   # 요약 JSON에는 이전 계획 항목도 있을 수 있어 지금 계획만 센다
+    summary = {k: v for k, v in summary.items() if k in names}
     return {"X": {ex: np.stack(v) for ex, v in xs.items()}, "meta": metas, "excluded": excluded, "summary": summary}
 
 

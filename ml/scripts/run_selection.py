@@ -1154,17 +1154,24 @@ def _latency(r: dict, example, ex: str, n: int) -> dict:
         size = len(pickle.dumps(r["feature_res"]["model"])) / 2**20
         return {"backend": "python_predict", "threads": 1, "n": n, "ms_p50": float(np.percentile(ms, 50)),
                 "ms_p90": float(np.percentile(ms, 90)), "size_mb": size}
-    torch.set_num_threads(1)
     import copy
     m = _ExWrap(copy.deepcopy(r["export_model"]).cpu(), ex)   # 채점용 모델은 장치에 그대로 둔다
     x = torch.as_tensor(np.asarray(example)[:1]).cpu()
     try:
-        res = rb.onnx_latency(m, x, threads=1, n=n)
+        res = rb.onnx_latency(m, x, threads=1, n=n)   # onnx 내보내기는 스레드 수와 무관, 측정은 ort가 1스레드
     except RuntimeError as e:   # onnxruntime 없음 등: 측정 실패를 기록하고 torch로 대신 잰다
         res = {"backend": "export_failed", "error": str(e)}
     if res["backend"] != "onnxruntime":
         res = {**rb.torch_latency(m, x, threads=1, n=n), "onnx_error": res.get("error")}
     return res
+
+
+def _ref_hash(ref_dir: Path) -> str:
+    """참고 사진 목록·관절 파일 내용 해시(이어받기 해시용). 파일이 바뀌면 참고 평가를 다시 한다."""
+    h = hashlib.sha256()
+    for f in sorted(Path(ref_dir).glob("*/ref_*.json")):
+        h.update(f.relative_to(ref_dir).as_posix().encode() + f.read_bytes())
+    return h.hexdigest()[:12]
 
 
 def _reference_inputs(ref_dir: Path) -> dict:
@@ -1236,7 +1243,8 @@ def run_aux(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids=No
         _, conf = _best_conf(rank, cid, cdef)
         seed = int(cfg["seeds"][0])
         h = hashlib.sha256(json.dumps({"run": run_hash(cdef, conf, cfg), "n": n, "latency_n": latency_n, "reps": n_reps,
-                                       "plan": hashlib.sha256(plan_p.read_bytes()).hexdigest()[:12]},
+                                       "plan": hashlib.sha256(plan_p.read_bytes()).hexdigest()[:12],
+                                       "ref": _ref_hash(aux_pose / "ref")},
                                       sort_keys=True).encode()).hexdigest()[:16]
         cp = aroot / cdef.dirname / "aux_result.json"
         if cp.is_file() and _read(cp).get("aux_hash") == h:

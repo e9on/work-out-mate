@@ -214,3 +214,55 @@ def test_decision_model_uses_anyerror_threshold():
     X = np.zeros((2, 64, 17, 3))
     X[1, :, :, 0] = 0.9
     assert list(m.predict_any("squat", X)) == [False, True]
+
+
+# ---------------------------------------------------------------- 리뷰 수정
+def test_torch_latency_restores_threads():
+    import torch
+    from torch import nn
+    before = torch.get_num_threads()
+    torch.set_num_threads(max(2, before))
+    before = torch.get_num_threads()
+    rb.torch_latency(nn.Linear(4, 2), torch.zeros(1, 4), threads=1, n=2)
+    assert torch.get_num_threads() == before
+    with pytest.raises(RuntimeError):
+        with rb.torch_threads(1):
+            assert torch.get_num_threads() == 1
+            raise RuntimeError("x")
+    assert torch.get_num_threads() == before
+
+
+def test_ort_timeout_becomes_runtime_error(monkeypatch, tmp_path):
+    import subprocess
+    monkeypatch.setattr(rb.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(subprocess.TimeoutExpired("x", 1)))
+    monkeypatch.setattr(rb, "find_ort_python", lambda: "python")
+    with pytest.raises(RuntimeError, match="시간 초과"):
+        rb._default_bench(tmp_path / "m.onnx", {"x0": np.zeros(1)}, 1, 1)
+
+
+def test_ref_hash_changes_with_files(tmp_path):
+    rs = _rs()
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "ref_pose.json").write_text("{}")
+    h1 = rs._ref_hash(tmp_path)
+    (tmp_path / "a" / "ref_pose.json").write_text('{"x":1}')
+    assert rs._ref_hash(tmp_path) != h1
+
+
+def test_unlabeled_summary_filtered_to_plan(tmp_path):
+    (tmp_path / "_summary.json").write_text(json.dumps({"old.json": {"status": "failed"},
+                                                        "a.json": {"status": "ok", "n_processed": 1, "n_no_person": 0}}))
+    d = ad.load_unlabeled(tmp_path, [{"name": "a.json", "ours": "squat", "source": "x", "label": "l"}])
+    assert set(d["summary"]) == {"a.json"}   # a.json은 파일이 없어 failed로 덮이지 않고 요약 그대로
+    d2 = ad.load_unlabeled(tmp_path, [{"name": "b.json", "ours": "squat", "source": "x", "label": "l"}])
+    assert d2["summary"] == {"b.json": {"status": "failed", "error": "포즈 JSON 없음"}}
+
+
+def test_real_latency_without_env():
+    """전역 파이썬에 onnxruntime이 있으면 WOM_ORT_PYTHON 없이 실제로 잰다."""
+    if rb.find_ort_python() is None:
+        pytest.skip("onnxruntime 없음")
+    import torch
+    from torch import nn
+    r = rb.onnx_latency(nn.Linear(8, 2), torch.zeros(1, 8), n=3)
+    assert r["backend"] == "onnxruntime" and r["ms_p50"] > 0

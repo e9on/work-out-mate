@@ -178,8 +178,11 @@ def _default_bench(path: Path, inputs: dict, threads: int, n: int) -> list[float
     with tempfile.TemporaryDirectory() as td:
         npz = Path(td) / "in.npz"
         np.savez(npz, **inputs)
-        r = subprocess.run([py, "-I", str(_BENCH_PY), str(path), str(npz), str(threads), str(n)],
-                           capture_output=True, text=True, timeout=1800)
+        try:
+            r = subprocess.run([py, "-I", str(_BENCH_PY), str(path), str(npz), str(threads), str(n)],
+                               capture_output=True, text=True, timeout=1800)
+        except subprocess.TimeoutExpired as e:   # 호출자가 RuntimeError를 받아 torch 대체로 간다
+            raise RuntimeError("ort_bench 시간 초과(1800초)") from e
     if r.returncode:
         raise RuntimeError(f"ort_bench 실패: {r.stderr[-400:]}")
     return json.loads(r.stdout.strip().splitlines()[-1])
@@ -210,16 +213,33 @@ def onnx_latency(model, example, threads: int = 1, n: int = 50, bench: Callable 
             "ms_p90": _pct(ms, 90), "size_mb": size}
 
 
+class torch_threads:
+    """with 안에서만 torch 스레드 수를 바꾸고 나올 때 원래대로 되돌린다(재학습·perturb가 느려지지 않게)."""
+
+    def __init__(self, n: int):
+        self.n = n
+
+    def __enter__(self):
+        import torch
+        self.old = torch.get_num_threads()
+        torch.set_num_threads(self.n)
+        return self
+
+    def __exit__(self, *exc):
+        import torch
+        torch.set_num_threads(self.old)
+        return False
+
+
 def torch_latency(model, example, threads: int = 1, n: int = 50) -> dict:
     """ONNX를 못 쓸 때의 대체: torch CPU 1스레드. size_mb는 파라미터 바이트(ONNX 크기와 다름을 backend로 표시)."""
     import time
 
     import torch
-    torch.set_num_threads(threads)
     model = model.eval().cpu()
     ex = tuple(example) if isinstance(example, (tuple, list)) else (example,)
     ms = []
-    with torch.no_grad():
+    with torch_threads(threads), torch.no_grad():
         for i in range(n + 3):
             t = time.perf_counter()
             model(*ex)
