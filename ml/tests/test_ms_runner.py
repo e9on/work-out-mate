@@ -446,3 +446,37 @@ def test_lazy_clips_shape_and_flip(tmp_path):
     assert np.array_equal(a[1], np.load(clips.clip_path(meta[1], tmp_path)).transpose(0, 3, 1, 2))
     v = rs.video_split(data["val"], tmp_path)
     assert len(v[2]) == 2 and isinstance(v[0], rs.LazyClips)
+
+
+def test_clip_shortage_is_incomplete_not_skipped(tmp_path):
+    """클립 부족은 일시적 → 미완료. --allow-incomplete 없이 2단계가 멈춘다(가중치 없음만 skipped)."""
+    root = tmp_path / "stage1"
+    cands = _rank_world(root, {(c, i): 0.5 for c in (3, 4, 6, 13) for i in (0, 1)})
+    shutil.rmtree(root / "13_tsm_mbv2")
+    (root / "13_tsm_mbv2").mkdir()
+    (root / "13_tsm_mbv2" / "skipped_clips.json").write_text(
+        json.dumps({"status": "skipped_clips_incomplete", "below": ["rehab"]}), encoding="utf8")
+    r = rs.rank_stage1(root, cands, seeds=[0, 1, 2])
+    assert r["complete"] is False and not r["skipped"]
+    e = next(x for x in r["incomplete"] if x["id"] == 13)
+    assert "클립 부족" in e["missing"][0]["reason"]
+    with pytest.raises(ValueError, match="1단계가 끝나지 않음"):
+        rs.stage1_complete_check(r, allow_incomplete=False)
+
+
+def test_split_file_change_rejects_resume(tmp_path, monkeypatch):
+    sp = tmp_path / "split_ms.json"
+    sp.write_text(json.dumps({"assign": {"a": {"train": ["1"]}}}), encoding="utf8")
+    monkeypatch.setattr(rs.paths, "SPLIT_MS_JSON", sp)
+    cfg = _cfg(tmp_path)
+    data = _fake_data()
+    cdef = _gru_cdef()
+    out = tmp_path / "run"
+    rs.run_one(cdef, cdef.grid[0], 0, data, out, cfg, {})
+    assert rs.run_one(cdef, cdef.grid[0], 0, data, out, cfg, {})["skipped_done"] is True
+    sp.write_text(json.dumps({"assign": {"a": {"train": ["2"]}}}), encoding="utf8")
+    with pytest.raises(ValueError, match="해시"):
+        rs.run_one(cdef, cdef.grid[0], 0, data, out, cfg, {})
+    sp.write_text(json.dumps({"assign": {"a": {"train": ["1"]}}}), encoding="utf8")
+    with pytest.raises(ValueError, match="해시"):                 # 클립 루트가 달라도 거부
+        rs.run_one(cdef, cdef.grid[0], 0, data, out, {**cfg, "_clip_root": tmp_path / "other"}, {})

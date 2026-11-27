@@ -394,6 +394,12 @@ def train_cfg(cdef: cd.CandidateDef, conf: dict, cfg: dict) -> tuple[dict, int |
     return t, fb
 
 
+def split_sha16() -> str:
+    """고정 분할 파일(paths.SPLIT_MS_JSON) 내용의 sha256 앞 16자. 없으면 "missing"."""
+    p = Path(paths.SPLIT_MS_JSON)
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:16] if p.is_file() else "missing"
+
+
 def run_hash(cdef, conf: dict, cfg: dict) -> str:
     """실행 정체 해시: 후보·설정·실효 학습 설정·AttentiveSkel 결정·balance_sources·프로필·data_seed·스모크.
     이어받기 때 이 값이 다르면 설정이 바뀐 것이라 섞지 않고 멈춘다(리뷰 Important 1)."""
@@ -402,7 +408,9 @@ def run_hash(cdef, conf: dict, cfg: dict) -> str:
     doc = {"candidate": cdef.id, "name": cdef.name, "conf": conf, "train": tcfg, "oom_fallback_batch": fb,
            "attn_include": cfg.get("_attn_include"), "balance_sources": bool(cfg.get("balance_sources")),
            "profile": cfg.get("profile"), "data_seed": cfg.get("data_seed", 0), "smoke": bool(cfg.get("_smoke")),
-           "limits": cfg.get("_limits"), "exercises": cfg.get("_exercises")}
+           "limits": cfg.get("_limits"), "exercises": cfg.get("_exercises"),
+           "split_sha": split_sha16(),                                   # 고정 분할 파일 내용(재검토 B)
+           "clip_root": str(Path(cfg.get("_clip_root") or paths.DATA_INTERIM / "clips").resolve())}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, default=_np_default).encode("utf8")).hexdigest()[:16]
 
 
@@ -706,15 +714,19 @@ def run_rules_eval(splits: dict, out_dir: Path) -> dict:
 
 
 # ---------------------------------------------------------------- 1단계
-def _skip_reason(cdir: Path, run_dir: Path) -> str | None:
-    """건너뛴 실행의 이유(skipped.json의 상태·사유, 또는 후보 폴더의 skipped_clips.json)."""
+PERMANENT_SKIPS = ("skipped_no_weights", "skipped_no_dep")   # 다시 돌려도 바뀌지 않는 건너뜀
+
+
+def _skip_reason(cdir: Path, run_dir: Path) -> tuple[str, bool] | None:
+    """건너뛴 실행의 (이유, 영구 여부). 가중치·의존성 없음만 영구(skipped)이고, 클립 부족·데이터 없음은 일시적이라
+    미완료(missing)로 센다(재검토 A: 클립이 덜 만들어진 영상 후보 없이 2단계가 진행되지 않게)."""
     if (run_dir / "skipped.json").is_file():
         d = _read(run_dir / "skipped.json")
         v = _read(run_dir / "val.json") if (run_dir / "val.json").is_file() else {}
-        return f"{d.get('status')}: {v.get('reason') or ''}".strip(": ")
+        return f"{d.get('status')}: {v.get('reason') or ''}".strip(": "), d.get("status") in PERMANENT_SKIPS
     if (cdir / "skipped_clips.json").is_file():
         d = _read(cdir / "skipped_clips.json")
-        return f"{d.get('status')}: 클립 부족 소스 {d.get('below')}"
+        return f"{d.get('status')}: 클립 부족 소스 {d.get('below')}", False
     return None
 
 
@@ -742,8 +754,8 @@ def rank_stage1(root: Path, cands: dict, seeds=None, cfg: dict | None = None) ->
                 done_p, val_p = sd / "done.json", sd / "val.json"
                 if not (done_p.is_file() and _read(done_p).get("status") == "ok"):
                     why = _skip_reason(cdir, sd)
-                    (skips if why else missing).append({"config_index": gid, "seed": sd_seed, **({"reason": why}
-                                                                                                if why else {})})
+                    item = {"config_index": gid, "seed": sd_seed, **({"reason": why[0]} if why else {})}
+                    (skips if why and why[1] else missing).append(item)
                     continue
                 done, v = _read(done_p), _read(val_p)
                 if v.get("conf") != conf:
@@ -787,6 +799,8 @@ def rank_stage1(root: Path, cands: dict, seeds=None, cfg: dict | None = None) ->
 
 def run_stage1(cfg: dict, cands: dict, ids, runs: Path, data: dict, clip_root: Path | None = None) -> dict:
     root = Path(runs) / "stage1"
+    if clip_root is not None:
+        cfg = {**cfg, "_clip_root": clip_root}   # 실행 해시에 클립 루트가 들어간다
     vdata = None
     for cid in ids:
         cdef = cands[cid]
@@ -915,10 +929,16 @@ def ensemble_fold(cfg: dict, cands: dict, runs: Path, pick: dict, fold: str, d: 
     lt = d["loso_test"]
     for seed in cfg["seeds"]:
         out = root / ENSEMBLE.dirname / f"fold_{fold}" / f"seed{seed}"
-        if (out / "done.json").is_file():
-            continue
         dirs = [root / c.dirname / f"fold_{fold}" / f"seed{seed}" for c in (j, v)]
-        if not all((x / "done.json").is_file() and (x / "probs_val.npz").is_file() for x in dirs):
+        ready = all((x / "done.json").is_file() and (x / "probs_val.npz").is_file() for x in dirs)
+        members = {c.dirname: (_read(x / "done.json").get("run_hash") if (x / "done.json").is_file() else None)
+                   for c, x in zip((j, v), dirs)}
+        if (out / "done.json").is_file():
+            old = _read(out / "done.json").get("member_hashes")
+            if old != members:
+                raise ValueError(f"16번 {out}: 구성 후보 실행 해시 {old}가 지금 {members}와 다름 — 폴더를 지우고 다시")
+            continue
+        if not ready:
             continue
         avg = {}
         for name, split in (("val", d["val"]), ("loso_test", lt)):
@@ -951,7 +971,8 @@ def ensemble_fold(cfg: dict, cands: dict, runs: Path, pick: dict, fold: str, d: 
                 continue
             th[ex] = tr.tune_thresholds(vsub[1][ex][r][ok], p[ok], names, [vsub[2][i] for i in r[ok]],
                                         guard=st._guard(cfgm))
-        rec = {"candidate": 16, "name": "ensemble", "members": pick["ensemble"], "seed": seed, "status": "ok"}
+        rec = {"candidate": 16, "name": "ensemble", "members": pick["ensemble"], "seed": seed, "status": "ok",
+               "member_hashes": members}
         vs = st.score(vprobs, vsub, th)
         rec["val_score"] = vs["mean_any_auc"]
         _write(out / "val.json", {**rec, "mean_any_auc": vs["mean_any_auc"], "thresholds": th, "score": vs})
@@ -1007,6 +1028,8 @@ def summarize_stage2(runs: Path, ids_dirs: list[str]) -> dict:
 def run_stage2(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids=None,
                clip_root: Path | None = None, allow_incomplete: bool = False) -> dict:
     runs = Path(runs)
+    if clip_root is not None:
+        cfg = {**cfg, "_clip_root": clip_root}
     rank = rank_stage1(runs / "stage1", cands, cfg["seeds"], cfg)   # 파일 대신 지금 다시 계산·검증
     rank["allow_incomplete_used"] = bool(rank["incomplete"]) and allow_incomplete
     stage1_complete_check(rank, allow_incomplete)
