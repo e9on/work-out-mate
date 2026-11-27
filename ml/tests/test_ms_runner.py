@@ -1,11 +1,13 @@
 """Task 19: 후보 등록·설정·1·2단계 실행기(run_selection) 시험. 가짜 데이터·작은 모델만 쓴다(CPU, 실데이터 없음)."""
 import json
+import shutil
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 import torch
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import run_selection as rs  # noqa: E402
@@ -59,13 +61,21 @@ def _gru_cdef():
 # ---------------------------------------------------------------- 브리프 테스트
 def test_grid_max_8():
     cfg = rs.load_config()
+    assert cfg["profile"] == "screening"            # 빠른 선별(사용자 결정 2026-11-27)이 기본
+    assert cfg["seeds"] == [0] and cfg["runs_dir"] == "runs/ms"
     cands = cd.load_candidates(cfg)
     assert set(cands) == set(range(16))
     for c in cands.values():
+        if c.kind != "rules":
+            assert len(c.grid) == 1 and len(c.conf_ids()) == 1, c.name   # 모든 후보 설정 1개(같은 규칙)
+    # 원래(full) 프로필: 후보별 grid 최대 8개, 시드 3개, 결과 폴더 분리
+    raw = yaml.safe_load(cd.CONFIG.read_text(encoding="utf8"))
+    full = cd.apply_profile({**raw, "profile": "full"})
+    assert full["seeds"] == [0, 1, 2] and full["runs_dir"] != cfg["runs_dir"]
+    for c in cd.load_candidates(full).values():
         assert len(c.grid) <= cd.MAX_GRID, c.name
         if c.kind != "rules":
             assert c.grid, c.name
-    assert cfg["seeds"] == [0, 1, 2] and cfg["runs_dir"] == "runs/ms"
     bad = {**cfg, "candidates": {**cfg["candidates"], 3: {"grid": [{"hidden": h} for h in range(9)]}}}
     with pytest.raises(ValueError, match="최대 8"):
         cd.load_candidates(bad)
@@ -73,17 +83,36 @@ def test_grid_max_8():
         rs.validate(bad)
 
 
-def _write_run(root, cdef, conf_i, seed, val, test, extra_val=None):
-    d = root / cdef.dirname / f"c{conf_i}" / f"seed{seed}"
+def test_screening_epoch_rule_same_for_same_kind():
+    cfg = rs.load_config()
+    cands = cd.load_candidates(cfg)
+    ep = {cid: rs.train_cfg(c, c.grid[0], cfg)[0] for cid, c in cands.items() if c.kind in ("nn", "pretrained")}
+    for cid in (3, 4, 5, 6, 7, 8, 12, 9, 11):                # 처음부터 학습·probe: 20/5
+        assert (ep[cid]["max_epochs"], ep[cid]["patience"]) == (20, 5), cid
+    for cid in (10, 13, 14, 15):                             # 사전학습·영상 full: 8/3
+        assert (ep[cid]["max_epochs"], ep[cid]["patience"]) == (8, 3), cid
+
+
+def _cands_for_rank():
+    def g(n):
+        return [{"lr": 0.1 * (i + 1)} for i in range(n)]
+    return {3: cd.CandidateDef(3, "gru", "joint", None, g(2), "nn", grid_ids=(0, 1)),
+            4: cd.CandidateDef(4, "tcn", "joint", None, g(2), "nn", grid_ids=(0, 1)),
+            6: cd.CandidateDef(6, "stgcn", "joint", None, g(2), "nn", grid_ids=(0, 1)),
+            13: cd.CandidateDef(13, "tsm_mbv2", "video", None, g(2), "pretrained", grid_ids=(0, 1))}
+
+
+def _write_run(root, cdef, k, seed, val, test, run_hash="h"):
+    d = root / cdef.dirname / f"c{cdef.conf_ids()[k]}" / f"seed{seed}"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "val.json").write_text(json.dumps({"status": "ok", "mean_any_auc": val, "conf": cdef.grid[conf_i],
-                                            "kind_f1_mean": None, **(extra_val or {})}), encoding="utf8")
+    (d / "val.json").write_text(json.dumps({"status": "ok", "mean_any_auc": val, "conf": cdef.grid[k],
+                                            "kind_f1_mean": None, "run_hash": run_hash}), encoding="utf8")
     (d / "test.json").write_text(json.dumps({"mean_any_auc": test}), encoding="utf8")
-    (d / "done.json").write_text(json.dumps({"status": "ok"}), encoding="utf8")
+    (d / "done.json").write_text(json.dumps({"status": "ok", "run_hash": run_hash}), encoding="utf8")
 
 
 def _rank_world(root, test_scores):
-    cands = cd.load_candidates(rs.load_config())
+    cands = _cands_for_rank()
     vals = {3: [0.70, 0.80], 4: [0.75, 0.60], 6: [0.90, 0.50], 13: [0.65, 0.66]}
     for cid, vs in vals.items():
         for ci, v in enumerate(vs):
@@ -108,6 +137,89 @@ def test_rank_uses_val_only(tmp_path):
     best = {e["id"]: e["config_index"] for e in r1["ranking"]}
     assert best == {6: 0, 3: 1, 4: 0, 13: 1}
     assert "test" not in json.dumps(r1)
+    assert r1["complete"] is True
+    assert next(e for e in r1["ranking"] if e["id"] == 13)["comparable_with_joint"] is False   # 영상은 val 부분집합
+
+
+def test_rank_counts_only_done_and_marks_incomplete(tmp_path):
+    root = tmp_path / "stage1"
+    cands = _rank_world(root, {(c, i): 0.5 for c in (3, 4, 6, 13) for i in (0, 1)})
+    # 6번 c0 seed2: val.json은 있지만 done.json이 없다(학습 도중) → 순위 계산에서 빠지고 미완료로 표시
+    (root / "06_stgcn" / "c0" / "seed2" / "done.json").unlink()
+    r = rs.rank_stage1(root, cands, seeds=[0, 1, 2])
+    e6 = next(e for e in r["ranking"] if e["id"] == 6)
+    assert e6["configs"][0]["n_seeds"] == 2
+    assert r["complete"] is False and r["incomplete"][0]["id"] == 6
+    with pytest.raises(ValueError, match="1단계가 끝나지 않음"):
+        rs.stage1_complete_check(r, allow_incomplete=False)
+    rs.stage1_complete_check(r, allow_incomplete=True)
+    # 건너뛴 후보(가중치 없음)는 이유와 함께 skipped로 남고 완료 검사는 통과
+    shutil.rmtree(root / "13_tsm_mbv2")
+    for k in (0, 1):
+        for seed in (0, 1, 2):
+            d = root / "13_tsm_mbv2" / f"c{k}" / f"seed{seed}"
+            d.mkdir(parents=True)
+            (d / "skipped.json").write_text(json.dumps({"status": "skipped_no_weights"}), encoding="utf8")
+            (d / "val.json").write_text(json.dumps({"status": "skipped_no_weights", "reason": "가중치 없음"}),
+                                        encoding="utf8")
+    (root / "06_stgcn" / "c0" / "seed2" / "done.json").write_text(json.dumps({"status": "ok", "run_hash": "h"}),
+                                                                   encoding="utf8")
+    r = rs.rank_stage1(root, cands, seeds=[0, 1, 2])
+    assert r["complete"] is True
+    assert r["skipped"][0]["id"] == 13 and "skipped_no_weights" in r["skipped"][0]["reasons"][0]
+    rs.stage1_complete_check(r, allow_incomplete=False)
+
+
+def test_rank_rejects_changed_config(tmp_path):
+    import dataclasses
+    root = tmp_path / "stage1"
+    cands = _rank_world(root, {(c, i): 0.5 for c in (3, 4, 6, 13) for i in (0, 1)})
+    changed = {**cands, 3: dataclasses.replace(cands[3], grid=[{"lr": 9.0}, cands[3].grid[1]])}
+    with pytest.raises(ValueError, match="설정"):
+        rs.rank_stage1(root, changed, seeds=[0, 1, 2])
+    (root / "04_tcn" / "c0" / "seed0" / "done.json").write_text(json.dumps({"status": "ok", "run_hash": "other"}),
+                                                                 encoding="utf8")
+    with pytest.raises(ValueError, match="해시"):
+        rs.rank_stage1(root, cands, seeds=[0, 1, 2])
+
+
+def test_resume_rejects_changed_settings(tmp_path):
+    cfg = _cfg(tmp_path)
+    data = _fake_data()
+    cdef = _gru_cdef()
+    out = tmp_path / "run"
+    rs.run_one(cdef, cdef.grid[0], 0, data, out, cfg, {})
+    h = json.loads((out / "done.json").read_text(encoding="utf8"))["run_hash"]
+    assert h == json.loads((out / "val.json").read_text(encoding="utf8"))["run_hash"]
+    assert h == rs.run_hash(cdef, cdef.grid[0], cfg)
+    for changed in ({**cfg, "balance_sources": True}, {**cfg, "_attn_include": False},
+                    {**cfg, "train": {**cfg["train"], "max_epochs": 3}}, {**cfg, "profile": "full"}):
+        with pytest.raises(ValueError, match="해시"):
+            rs.run_one(cdef, cdef.grid[0], 0, data, out, changed, {})
+    with pytest.raises(ValueError, match="해시"):
+        rs.run_one(cdef, {**cdef.grid[0], "lr": 0.5}, 0, data, out, cfg, {})
+    assert rs.run_one(cdef, cdef.grid[0], 0, data, out, cfg, {})["skipped_done"] is True
+
+
+def test_clip_coverage_is_per_source(tmp_path):
+    """전체 비율이 높아도 한 소스가 95% 미만이면 준비 안 됨. 행이 0인 소스는 따지지 않는다."""
+    from wom_ml import clips
+    cfg = {**_cfg(tmp_path), "min_clip_coverage": 0.95}
+    X, Y, meta = _fake_split("train", 40, 0, sources=("mendeley",))
+    meta = [dict(m) for m in meta]
+    for m in meta[:2]:
+        m.update(source="rehab", video_id="PM_001", cam="c17", exercise="squat")
+    split = (X, Y, meta)
+    root = tmp_path / "clips"
+    for m in meta[2:]:                                   # mendeley는 전부, rehab은 0/2
+        pth = clips.clip_path(m, root)
+        pth.parent.mkdir(parents=True, exist_ok=True)
+        pth.write_bytes(b"x")
+    ok, cov = rs.video_ready(cfg, {"train": split}, root)
+    assert cov["by_source"]["mendeley"]["coverage"] == 1.0 and cov["by_source"]["rehab"]["coverage"] == 0.0
+    assert not ok and cov["below"] == ["rehab"]           # 전체 78/80 = 97.5%여도 rehab 때문에 멈춘다
+    ok2, _ = rs.video_ready(cfg, {"train": rs.subset(split, range(2, len(meta)))}, root)   # rehab 행 없음
+    assert ok2
 
 
 def test_stage2_picks_4_joint_2_video():

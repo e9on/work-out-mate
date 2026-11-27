@@ -85,14 +85,17 @@ def validate(cfg: dict) -> None:
 
 
 def load_config(path: Path | None = None) -> dict:
+    """yaml을 읽고 프로필(기본 screening, 빠른 선별 — 사용자 결정 2026-11-27)을 적용한다."""
     cfg = yaml.safe_load(Path(path or CONFIG).read_text(encoding="utf8"))
+    if "profiles" in cfg:
+        cfg = cd.apply_profile(cfg)
     validate(cfg)
     return cfg
 
 
 def resolve_runs(cfg: dict, smoke: bool, override: str | None = None) -> Path:
     if override:
-        return Path(override)
+        return Path(override).resolve()   # node 규칙 실행이 다른 작업 폴더에서 돌아 상대 경로가 어긋나지 않게
     return ML / ("runs/ms_smoke" if smoke else cfg["runs_dir"])
 
 
@@ -266,22 +269,33 @@ def video_data(data: dict, root: Path | None = None) -> dict:
 
 
 def clip_coverage(data: dict, root: Path | None = None) -> dict:
-    """영상 소스(본인 녹화 제외) 행 중 클립이 있는 비율. 클립 생성이 끝나기 전에 영상 후보가 일부 데이터로
-    조용히 학습되지 않게 실행기가 검사한다(설정 min_clip_coverage)."""
-    n_all = n_have = 0
+    """영상 소스(본인 녹화 제외)마다 행 중 클립이 있는 비율. 클립 생성이 끝나기 전에 영상 후보가 일부 데이터로
+    조용히 학습되지 않게 실행기가 검사한다(설정 min_clip_coverage). → {소스: {rows, with_clip, coverage}}."""
+    out: dict[str, dict] = {}
     for split in data.values():
-        n_all += sum(1 for m in split[2] if m.get("source") in VIDEO_TRAIN_SOURCES)
-        n_have += len(clip_rows(split, root))
-    return {"rows_video_sources": n_all, "rows_with_clip": n_have,
-            "coverage": (n_have / n_all) if n_all else 0.0}
+        meta = split[2]
+        have = set(clip_rows(split, root))
+        for i, m in enumerate(meta):
+            src = m.get("source")
+            if src not in VIDEO_TRAIN_SOURCES:
+                continue
+            d = out.setdefault(src, {"rows": 0, "with_clip": 0})
+            d["rows"] += 1
+            d["with_clip"] += int(i in have)
+    for d in out.values():
+        d["coverage"] = d["with_clip"] / d["rows"] if d["rows"] else 0.0
+    return out
 
 
 def video_ready(cfg: dict, data: dict, root: Path | None = None) -> tuple[bool, dict]:
-    cov = clip_coverage(data, root)
+    """소스마다 커버리지 >= min_clip_coverage(행이 없는 소스는 따로 따지지 않음)이고 클립이 하나라도 있어야 준비됨."""
+    by = clip_coverage(data, root)
     need = 0.0 if cfg.get("_smoke") else float(cfg.get("min_clip_coverage", 0.95))
-    ok = cov["coverage"] >= need and cov["rows_with_clip"] > 0
-    cov["required"] = need
-    return ok, cov
+    low = sorted(s for s, d in by.items() if d["rows"] and d["coverage"] < need)
+    total = sum(d["with_clip"] for d in by.values())
+    ok = not low and total > 0
+    return ok, {"by_source": by, "required": need, "below": low, "rows_with_clip": total,
+                "rows_video_sources": sum(d["rows"] for d in by.values())}
 
 
 def train_exercises(split) -> list[str]:
@@ -372,10 +386,24 @@ def probe_features(model, X, device, batch: int, cache_dir: Path | None = None) 
 
 # ---------------------------------------------------------------- 학습
 def train_cfg(cdef: cd.CandidateDef, conf: dict, cfg: dict) -> tuple[dict, int | None]:
-    """공통 train → 후보 train → 설정의 학습 키 → (스모크) 강제값. (fit_multi cfg, OOM 대체 배치)."""
-    t = {**cfg.get("train", {}), **cdef.train, **cd.train_kwargs(conf), **cfg.get("_force_train", {})}
+    """공통 train → 후보 train → 프로필 epoch 규칙(학습 방식 묶음별) → 설정의 학습 키 → (스모크) 강제값.
+    → (fit_multi cfg, OOM 대체 배치)."""
+    rule = (cfg.get("_epoch_rule") or {}).get(cd.epoch_category(cdef, conf)) or {}
+    t = {**cfg.get("train", {}), **cdef.train, **rule, **cd.train_kwargs(conf), **cfg.get("_force_train", {})}
     fb = t.pop("oom_fallback_batch", None)
     return t, fb
+
+
+def run_hash(cdef, conf: dict, cfg: dict) -> str:
+    """실행 정체 해시: 후보·설정·실효 학습 설정·AttentiveSkel 결정·balance_sources·프로필·data_seed·스모크.
+    이어받기 때 이 값이 다르면 설정이 바뀐 것이라 섞지 않고 멈춘다(리뷰 Important 1)."""
+    tcfg, fb = train_cfg(cdef, conf, cfg) if getattr(cdef, "kind", None) != "rules" else ({}, None)
+    tcfg = {k: v for k, v in tcfg.items() if k not in ("device", "param_groups") and not callable(v)}
+    doc = {"candidate": cdef.id, "name": cdef.name, "conf": conf, "train": tcfg, "oom_fallback_batch": fb,
+           "attn_include": cfg.get("_attn_include"), "balance_sources": bool(cfg.get("balance_sources")),
+           "profile": cfg.get("profile"), "data_seed": cfg.get("data_seed", 0), "smoke": bool(cfg.get("_smoke")),
+           "limits": cfg.get("_limits"), "exercises": cfg.get("_exercises")}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, default=_np_default).encode("utf8")).hexdigest()[:16]
 
 
 def _sample_weight(cfg: dict, split):
@@ -509,8 +537,12 @@ def run_one(cdef, conf: dict, seed: int, data: dict, out: Path, cfg: dict, evals
     """한 후보·설정·시드. done.json이 있으면 건너뛴다. 학습은 train·val만, evals(test·loso_test 등)는 채점해 파일에만."""
     out = Path(out)
     tag = tag or f"{cdef.dirname} seed{seed}"
+    h = run_hash(cdef, conf, cfg)
     if (out / "done.json").is_file():
         d = _read(out / "done.json")
+        if d.get("run_hash") != h:
+            raise ValueError(f"[{tag}] 이미 끝난 실행의 설정 해시({d.get('run_hash')})가 지금 설정({h})과 다름 — "
+                             f"설정이 바뀌었으면 그 폴더({out})를 지우고 다시 돌릴 것")
         print(f"[{tag}] 이미 끝남(done.json) — 건너뜀", flush=True)
         return {**d, "skipped_done": True}
     out.mkdir(parents=True, exist_ok=True)
@@ -522,7 +554,8 @@ def run_one(cdef, conf: dict, seed: int, data: dict, out: Path, cfg: dict, evals
     tdata = {"train": data["train"], "val": data["val"]}   # 학습·선택에는 이것만
     r = train_candidate(cdef, conf, seed, tdata, out, cfg)
     rec = {"candidate": cdef.id, "name": cdef.name, "conf": conf, "seed": seed, "status": r["status"],
-           "smoke": bool(cfg.get("_smoke"))}
+           "smoke": bool(cfg.get("_smoke")), "run_hash": h, "profile": cfg.get("profile"),
+           "attn_include": cfg.get("_attn_include"), "balance_sources": bool(cfg.get("balance_sources"))}
     if r["status"] == "ok":
         vprobs = r["predict"](data["val"])
         vs = st.score(vprobs, data["val"], r["thresholds"])
@@ -544,12 +577,14 @@ def run_one(cdef, conf: dict, seed: int, data: dict, out: Path, cfg: dict, evals
     rec["vram"] = ({"peak_allocated_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
                     "peak_reserved_gib": round(torch.cuda.max_memory_reserved() / 2**30, 2)} if cuda else None)
     info = r.get("info") or {}
-    done = {k: rec.get(k) for k in ("candidate", "name", "seed", "status", "seconds", "vram", "val_score")}
+    done = {k: rec.get(k) for k in ("candidate", "name", "seed", "status", "seconds", "vram", "val_score",
+                                    "run_hash", "profile", "attn_include", "balance_sources")}
     done.update(conf=conf, epochs_run=info.get("epochs_run"), best_epoch=info.get("best_epoch"),
                 batch_size=info.get("batch_size"), oom_retries=info.get("oom_retries"),
                 vram_cap=cfg.get("_vram_cap"))
     if rec["status"] == "ok":
         _write(out / "done.json", done)
+        (out / "skipped.json").unlink(missing_ok=True)
     else:  # 건너뛴 실행(가중치·데이터·클립 없음)은 done.json을 쓰지 않아 다음 실행에서 다시 시도한다
         _write(out / "skipped.json", done)
     print(_val_line(tag, rec), flush=True)
@@ -671,51 +706,83 @@ def run_rules_eval(splits: dict, out_dir: Path) -> dict:
 
 
 # ---------------------------------------------------------------- 1단계
-def rank_stage1(root: Path, cands: dict, seeds=None) -> dict:
-    """1단계 순위. **val.json만 읽는다.** 설정마다 val 운동 평균 AUC의 시드 평균, 후보마다 가장 좋은 설정
-    (동점이면 앞 설정), 후보는 그 값으로 내림차순(동점이면 번호순). 규칙(0번)은 순위에 넣지 않는다."""
+def _skip_reason(cdir: Path, run_dir: Path) -> str | None:
+    """건너뛴 실행의 이유(skipped.json의 상태·사유, 또는 후보 폴더의 skipped_clips.json)."""
+    if (run_dir / "skipped.json").is_file():
+        d = _read(run_dir / "skipped.json")
+        v = _read(run_dir / "val.json") if (run_dir / "val.json").is_file() else {}
+        return f"{d.get('status')}: {v.get('reason') or ''}".strip(": ")
+    if (cdir / "skipped_clips.json").is_file():
+        d = _read(cdir / "skipped_clips.json")
+        return f"{d.get('status')}: 클립 부족 소스 {d.get('below')}"
+    return None
+
+
+def rank_stage1(root: Path, cands: dict, seeds=None, cfg: dict | None = None) -> dict:
+    """1단계 순위. **done.json(ok)이 있는 실행의 val.json만 읽는다**(test는 순위에 쓰지 않는다).
+    설정마다 val 운동 평균 AUC의 시드 평균, 후보마다 가장 좋은 설정(동점이면 앞 설정), 후보는 그 값으로 내림차순.
+    검증: val.json의 conf가 지금 설정과 같고 val.json·done.json의 run_hash가 같아야 한다. cfg를 주면 지금 설정으로
+    계산한 해시와도 같아야 한다(다르면 ValueError — 바뀐 설정의 결과를 섞지 않는다).
+    완료 표시: 후보마다 missing(아직 안 끝난 설정·시드)·skipped(가중치·클립 없음 등, 이유와 함께).
+    규칙(0번)은 순위에 넣지 않는다. 영상 후보는 val의 영상 클립 있는 부분집합이라 관절 후보와 값을 직접 비교하지 않는다."""
     root = Path(root)
-    ranking, skipped = [], []
+    ranking, skipped, incomplete = [], [], []
     for cid, cdef in sorted(cands.items()):
         if cdef.kind == "rules":
             continue
         cdir = root / cdef.dirname
-        if not cdir.is_dir():
-            continue
-        confs, statuses = [], set()
-        for ci in range(len(cdef.grid)):
-            seed_dirs = ([cdir / f"c{ci}" / f"seed{s}" for s in seeds] if seeds is not None
-                         else sorted((cdir / f"c{ci}").glob("seed*")))
+        confs, missing, skips = [], [], []
+        for k, gid in enumerate(cdef.conf_ids()):
+            conf = cdef.grid[k]
+            seed_list = seeds if seeds is not None else sorted(
+                int(p.name[4:]) for p in (cdir / f"c{gid}").glob("seed*"))
             vals, f1s, used = [], [], []
-            for sd in seed_dirs:
-                p = sd / "val.json"
-                if not p.is_file():
+            for sd_seed in seed_list:
+                sd = cdir / f"c{gid}" / f"seed{sd_seed}"
+                done_p, val_p = sd / "done.json", sd / "val.json"
+                if not (done_p.is_file() and _read(done_p).get("status") == "ok"):
+                    why = _skip_reason(cdir, sd)
+                    (skips if why else missing).append({"config_index": gid, "seed": sd_seed, **({"reason": why}
+                                                                                                if why else {})})
                     continue
-                v = _read(p)
-                statuses.add(v.get("status"))
-                if v.get("status") == "ok" and v.get("mean_any_auc") is not None:
-                    vals.append(float(v["mean_any_auc"]))
-                    used.append(sd.name)
-                    if v.get("kind_f1_mean") is not None:
-                        f1s.append(float(v["kind_f1_mean"]))
+                done, v = _read(done_p), _read(val_p)
+                if v.get("conf") != conf:
+                    raise ValueError(f"{sd}: val.json 설정 {v.get('conf')}이 지금 설정 {conf}와 다름")
+                if v.get("run_hash") != done.get("run_hash"):
+                    raise ValueError(f"{sd}: val.json과 done.json의 실행 해시가 다름")
+                if cfg is not None and done.get("run_hash") != run_hash(cdef, conf, cfg):
+                    raise ValueError(f"{sd}: 끝난 실행의 해시가 지금 설정의 해시와 다름 — 설정이 바뀜(폴더를 지우고 다시)")
+                vals.append(float(v["mean_any_auc"]))
+                used.append(sd.name)
+                if v.get("kind_f1_mean") is not None:
+                    f1s.append(float(v["kind_f1_mean"]))
             if vals:
-                confs.append({"config_index": ci, "conf": cdef.grid[ci], "val_mean": float(np.mean(vals)),
+                confs.append({"config_index": gid, "conf": conf, "val_mean": float(np.mean(vals)),
                               "val_std": float(np.std(vals)), "n_seeds": len(vals), "seeds_used": used,
                               "val_kind_f1_mean": float(np.mean(f1s)) if f1s else None})
+        extra = {"complete": not missing, "missing": missing, "skipped_runs": skips}
+        if not missing and not skips and not confs:
+            extra["complete"] = False
         if confs:
             best = max(confs, key=lambda c: (c["val_mean"], -c["config_index"]))
-            ranking.append({"id": cid, "name": cdef.name, "input": cdef.input, "family": cdef.family(),
-                            "status": "ok", **best,
-                            "configs": [{k: c[k] for k in ("config_index", "val_mean", "val_std", "n_seeds")}
-                                        for c in confs]})
-        else:
-            skipped.append({"id": cid, "name": cdef.name, "status": ",".join(sorted(str(s) for s in statuses))
-                            or "not_run"})
+            e = {"id": cid, "name": cdef.name, "input": cdef.input, "family": cdef.family(), "status": "ok",
+                 **best, "configs": [{k: c[k] for k in ("config_index", "val_mean", "val_std", "n_seeds")}
+                                     for c in confs], **extra}
+            if cdef.family() == "video":
+                e["comparable_with_joint"] = False
+                e["note"] = "영상 후보의 val은 영상 클립이 있는 행(부분집합)이라 관절 후보 값과 직접 비교하지 않는다"
+            ranking.append(e)
+        elif skips and not missing:
+            skipped.append({"id": cid, "name": cdef.name, "status": "skipped",
+                            "reasons": sorted({s["reason"] for s in skips}), **extra})
+        if missing:
+            incomplete.append({"id": cid, "name": cdef.name, "missing": missing})
     ranking.sort(key=lambda e: (-e["val_mean"], e["id"]))
     for k, e in enumerate(ranking, start=1):
         e["rank"] = k
-    return {"metric": "val 운동별 anyError AUC의 운동 평균(같은 가중치), 시드 평균", "ranking": ranking,
-            "skipped": skipped}
+    return {"metric": "val 운동별 anyError AUC의 운동 평균(같은 가중치), 시드 평균. 관절과 영상은 묶음 안에서만 비교",
+            "profile": None if cfg is None else cfg.get("profile"),
+            "ranking": ranking, "skipped": skipped, "incomplete": incomplete, "complete": not incomplete}
 
 
 def run_stage1(cfg: dict, cands: dict, ids, runs: Path, data: dict, clip_root: Path | None = None) -> dict:
@@ -730,22 +797,25 @@ def run_stage1(cfg: dict, cands: dict, ids, runs: Path, data: dict, clip_root: P
         if cdef.input == "video":
             ok, cov = video_ready(cfg, data, clip_root)
             if not ok:
-                print(f"[{cdef.dirname}] 영상 클립이 부족해 건너뜀: {cov}", flush=True)
+                print(f"[{cdef.dirname}] 영상 클립이 부족해 건너뜀: 부족한 소스 {cov['below']}", flush=True)
                 _write(root / cdef.dirname / "skipped_clips.json", {"status": "skipped_clips_incomplete", **cov})
                 continue
+            (root / cdef.dirname / "skipped_clips.json").unlink(missing_ok=True)
             vdata = vdata if vdata is not None else video_data(data, clip_root)
             d = vdata
-        for ci, conf in enumerate(cdef.grid):
+        for k, gid in enumerate(cdef.conf_ids()):
             for seed in cfg["seeds"]:
-                run_one(cdef, conf, seed, d, root / cdef.dirname / f"c{ci}" / f"seed{seed}", cfg, {"test": d["test"]},
-                        tag=f"{cdef.dirname} c{ci} seed{seed}")
-    rank = rank_stage1(root, cands, cfg["seeds"])
+                run_one(cdef, cdef.grid[k], seed, d, root / cdef.dirname / f"c{gid}" / f"seed{seed}", cfg,
+                        {"test": d["test"]}, tag=f"{cdef.dirname} c{gid} seed{seed}")
+    rank = rank_stage1(root, cands, cfg["seeds"], cfg)
     _write(root / "stage1_rank.json", rank)
     for e in rank["ranking"]:
-        print(f"순위 {e['rank']}: {e['id']:02d} {e['name']} c{e['config_index']} val {e['val_mean']:.4f}"
+        print(f"순위 {e['rank']}: {e['id']:02d} {e['name']} [{e['family']}] c{e['config_index']} val {e['val_mean']:.4f}"
               f" ± {e['val_std']:.4f} (시드 {e['n_seeds']})", flush=True)
     for e in rank["skipped"]:
-        print(f"순위 없음: {e['id']:02d} {e['name']} ({e['status']})", flush=True)
+        print(f"순위 없음: {e['id']:02d} {e['name']} ({'; '.join(e['reasons'])})", flush=True)
+    for e in rank["incomplete"]:
+        print(f"미완료: {e['id']:02d} {e['name']} {len(e['missing'])}회 남음", flush=True)
     return rank
 
 
@@ -768,7 +838,8 @@ def run_attn_decision(cfg: dict, cands: dict, runs: Path, reps) -> dict:
         numbers[cdef.id] = {}
         for tag, d in datas.items():
             out = Path(runs) / "attn" / cdef.dirname / tag
-            run_one(cdef, cdef.grid[0], seed, d, out, cfg, {}, tag=f"attn {cdef.dirname} {tag}")
+            run_one(cdef, cdef.grid[0], seed, d, out, {**cfg, "_attn_include": tag == "include"}, {},
+                    tag=f"attn {cdef.dirname} {tag}")
             v = _read(out / "val.json")
             by = {ex: ((v.get("score") or {}).get("exercises", {}).get(ex) or {}).get("any_auc") for ex in exs}
             got = [x for x in by.values() if x is not None]
@@ -817,9 +888,24 @@ def loso_folds(data: dict, exercises) -> list[str]:
     return sorted(folds)
 
 
-def _best_conf(rank: dict, cid: int) -> tuple[int, dict]:
+def _best_conf(rank: dict, cid: int, cdef=None) -> tuple[int, dict]:
+    """순위의 가장 좋은 설정(원래 설정 번호, 설정). cdef를 주면 지금 설정 표에 그 번호·값이 그대로 있는지 검사."""
     e = next(e for e in rank["ranking"] if e["id"] == cid)
-    return int(e["config_index"]), e["conf"]
+    gid, conf = int(e["config_index"]), e["conf"]
+    if cdef is not None:
+        ids = cdef.conf_ids()
+        if gid not in ids or cdef.grid[ids.index(gid)] != conf:
+            raise ValueError(f"후보 {cid}: 순위의 설정 c{gid} {conf}가 지금 설정 표와 다름")
+    return gid, conf
+
+
+def stage1_complete_check(rank: dict, allow_incomplete: bool) -> None:
+    """2단계 시작 전 검사(리뷰 Important 2): 규칙이 아닌 모든 후보 x 설정 x 시드가 ok(또는 이유 있는 skipped)여야 한다.
+    빠진 것이 있으면 ValueError. --allow-incomplete일 때만 진행하고 순위 파일에 표시한다."""
+    if rank.get("incomplete") and not allow_incomplete:
+        raise ValueError("1단계가 끝나지 않음: " + ", ".join(f"{e['id']:02d} {e['name']} {len(e['missing'])}회"
+                                                     for e in rank["incomplete"])
+                         + " — 다 돌리거나 --allow-incomplete로 명시할 것")
 
 
 def ensemble_fold(cfg: dict, cands: dict, runs: Path, pick: dict, fold: str, d: dict) -> None:
@@ -919,12 +1005,18 @@ def summarize_stage2(runs: Path, ids_dirs: list[str]) -> dict:
 
 
 def run_stage2(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids=None,
-               clip_root: Path | None = None) -> dict:
+               clip_root: Path | None = None, allow_incomplete: bool = False) -> dict:
     runs = Path(runs)
-    rank = _read(runs / "stage1" / "stage1_rank.json")
+    rank = rank_stage1(runs / "stage1", cands, cfg["seeds"], cfg)   # 파일 대신 지금 다시 계산·검증
+    rank["allow_incomplete_used"] = bool(rank["incomplete"]) and allow_incomplete
+    stage1_complete_check(rank, allow_incomplete)
+    _write(runs / "stage1" / "stage1_rank.json", rank)
     s2 = cfg.get("stage2", {})
     pick = pick_stage2(rank, cands, int(s2.get("n_joint", 4)), int(s2.get("n_video", 2)))
-    _write(runs / "stage2" / "stage2_pick.json", {**pick, "from": "stage1_rank.json(val만)"})
+    _write(runs / "stage2" / "stage2_pick.json", {**pick, "from": "stage1_rank.json(val만)",
+                                                   "stage1_complete": rank["complete"],
+                                                   "stage1_incomplete": rank["incomplete"],
+                                                   "stage1_skipped": rank["skipped"]})
     loso_ex = list(s2.get("loso_exercises", ["squat", "lunge", "pushup", "curl"]))
     if cfg.get("_exercises"):
         loso_ex = [e for e in loso_ex if e in cfg["_exercises"]]
@@ -940,20 +1032,27 @@ def run_stage2(cfg: dict, cands: dict, runs: Path, reps, include_attn: bool, ids
         vd = None
         for cid in selected:
             cdef = cands[cid]
-            ci, conf = _best_conf(rank, cid)
+            ci, conf = _best_conf(rank, cid, cdef)
             if cdef.input == "video":
                 if s not in VIDEO_TRAIN_SOURCES:
                     continue
-                ok, cov = video_ready(cfg, d, clip_root)
+                ok, cov = video_ready(cfg, d, clip_root)   # 소스마다(빠진 소스 s는 loso_test 행으로) 검사
                 if not ok:
-                    print(f"[{cdef.dirname} fold {s}] 영상 클립이 부족해 건너뜀: {cov}", flush=True)
+                    print(f"[{cdef.dirname} fold {s}] 영상 클립이 부족해 건너뜀: 부족한 소스 {cov['below']}", flush=True)
+                    _write(runs / "stage2" / cdef.dirname / f"fold_{s}" / "skipped_clips.json",
+                           {"status": "skipped_clips_incomplete", **cov})
                     continue
+                (runs / "stage2" / cdef.dirname / f"fold_{s}" / "skipped_clips.json").unlink(missing_ok=True)
                 vd = vd if vd is not None else video_data(d, clip_root)
                 dd, evals = vd, {"loso_test": vd["loso_test"]}
             else:
                 dd, evals = d, {"loso_test": lt}
-                if s in VIDEO_TRAIN_SOURCES:
-                    evals["loso_test_video"] = subset(lt, clip_rows(lt, clip_root))
+                if s in VIDEO_TRAIN_SOURCES:   # 같은 행 비교는 그 fold의 loso 행 커버리지가 충분할 때만
+                    ok_l, cov_l = video_ready(cfg, {"loso_test": lt}, clip_root)
+                    if ok_l:
+                        evals["loso_test_video"] = subset(lt, clip_rows(lt, clip_root))
+                    else:
+                        print(f"[{cdef.dirname} fold {s}] loso 행 클립 부족 — 같은 행 비교 생략", flush=True)
             for seed in cfg["seeds"]:
                 run_one(cdef, conf, seed, dd, runs / "stage2" / cdef.dirname / f"fold_{s}" / f"seed{seed}", cfg,
                         evals, keep_probs=True, tag=f"{cdef.dirname} fold {s} seed{seed}")
@@ -1018,18 +1117,85 @@ def measure_heads_memory(cands: dict, ids, out: Path) -> dict:
 
 
 # ---------------------------------------------------------------- 실행
+def estimate_run_s(cdef, gid: int, conf: dict, cfg: dict) -> tuple[float, float] | None:
+    """실측 1 epoch 시간(yaml timing.epoch_s, '후보/설정 번호')으로 실행 1회의 (보통, 최대) 초.
+    보통 = 상한 epoch x early_stop_fraction, 최대 = 상한 epoch. probe는 특징 추출 1회 + 머리 epoch."""
+    tm = cfg.get("timing") or {}
+    es = (tm.get("epoch_s") or {}).get(f"{cdef.id}/{gid}")
+    if es is None:
+        return None
+    es = float(es)
+    if cdef.kind == "feature":
+        return es, es
+    tcfg, _ = train_cfg(cdef, conf, cfg)
+    E = int(tcfg.get("max_epochs", st.DEFAULT_CFG_MS["max_epochs"]))
+    frac = float(tm.get("early_stop_fraction", 0.7))
+    if cd.epoch_category(cdef, conf) == "probe":
+        head = float(tm.get("probe_head_epoch_s", 10))
+        return es + head * E * frac, es + head * E
+    return es * E * frac, es * E
+
+
+def _h(sec: float) -> str:
+    return f"{sec / 3600:.1f}h"
+
+
 def _print_plan(stage: str, cfg: dict, cands: dict, ids, runs: Path) -> None:
-    print(f"단계 {stage}, 시드 {cfg['seeds']}, 결과 폴더 {runs}" + (" [smoke]" if cfg.get("_smoke") else ""))
+    """계획 + 실측 epoch 시간 기반 단계별 예상 시간(1단계 목표 약 10h, 2단계 약 24h)."""
+    print(f"단계 {stage}, 프로필 {cfg.get('profile')}, 시드 {cfg['seeds']}, 결과 폴더 {runs}"
+          + (" [smoke]" if cfg.get("_smoke") else ""))
+    nseed = len(cfg["seeds"])
+    tot_t = tot_m = 0.0
     n = 0
+    per_cand: dict[int, tuple[float, float]] = {}
     for cid in ids:
         c = cands[cid]
         if c.kind == "rules":
             print(f"  {c.dirname}: 규칙(학습 없음, mendeley·rehab 스쿼트만)")
             continue
-        k = len(c.grid) * len(cfg["seeds"])
+        ct = cm = 0.0
+        unknown = False
+        for k, gid in enumerate(c.conf_ids()):
+            est = estimate_run_s(c, gid, c.grid[k], cfg)
+            if est is None:
+                unknown = True
+                continue
+            ct += est[0] * nseed
+            cm += est[1] * nseed
+        per_cand[cid] = (ct / max(nseed, 1), cm / max(nseed, 1))
+        k = len(c.grid) * nseed
         n += k
-        print(f"  {c.dirname}: 입력 {c.input}, 설정 {len(c.grid)}개 x 시드 {len(cfg['seeds'])} = {k}회")
-    print(f"  학습 합계 {n}회")
+        tot_t += ct
+        tot_m += cm
+        tcfg, _ = train_cfg(c, c.grid[0], cfg)
+        ep = "" if c.kind == "feature" else f", epoch 상한 {tcfg.get('max_epochs')}/참을성 {tcfg.get('patience')}"
+        print(f"  {c.dirname}: 입력 {c.input}, 설정 c{c.conf_ids()} x 시드 {nseed} = {k}회{ep}, "
+              f"예상 {_h(ct)} (최대 {_h(cm)})" + (" [실측 없음 포함]" if unknown else ""))
+    print(f"  1단계 학습 {n}회, 예상 {_h(tot_t)} (최대 {_h(tot_m)})")
+    # 2단계: 순위가 있으면 그 고르기로, 없으면 가장 비싼/싼 경우
+    tm = cfg.get("timing") or {}
+    fj, fv = int(tm.get("folds_joint", 7)), int(tm.get("folds_video", 3))
+    ff = float(tm.get("loso_fold_fraction", 0.9))
+    s2 = cfg.get("stage2", {})
+    nj, nv = int(s2.get("n_joint", 4)), int(s2.get("n_video", 2))
+    cost = {cid: (v[0] * ff * nseed * (fv if cands[cid].family() == "video" else fj),
+                  v[1] * ff * nseed * (fv if cands[cid].family() == "video" else fj)) for cid, v in per_cand.items()}
+    joint = sorted((c for c in cost if cands[c].family() == "joint"), key=lambda c: cost[c][0])
+    video = sorted((c for c in cost if cands[c].family() == "video"), key=lambda c: cost[c][0])
+    rank_p = Path(runs) / "stage1" / "stage1_rank.json"
+    if rank_p.is_file():
+        pick = pick_stage2(_read(rank_p), cands, nj, nv)
+        chosen = [c for c in pick["joint"] + pick["video"] if c in cost]
+        t = sum(cost[c][0] for c in chosen)
+        m = sum(cost[c][1] for c in chosen)
+        print(f"  2단계(순위 기준 {chosen}): fold 관절 {fj}개·영상 {fv}개, 예상 {_h(t)} (최대 {_h(m)})")
+    for label, js, vs in (("가장 비싼 경우", joint[-nj:], video[-nv:]), ("가장 싼 경우", joint[:nj], video[:nv])):
+        chosen = js + vs
+        t = sum(cost[c][0] for c in chosen)
+        m = sum(cost[c][1] for c in chosen)
+        print(f"  2단계 {label} {chosen}: 예상 {_h(t)} (최대 {_h(m)})")
+    for cid in sorted(cost, key=lambda c: -cost[c][0]):
+        print(f"    2단계 후보 {cands[cid].dirname}: {_h(cost[cid][0])} (최대 {_h(cost[cid][1])})")
 
 
 def main(argv=None) -> int:
@@ -1040,6 +1206,8 @@ def main(argv=None) -> int:
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--config", default=None)
     ap.add_argument("--runs", default=None, help="결과 폴더(기본: 설정의 runs_dir, 스모크는 runs/ms_smoke)")
+    ap.add_argument("--allow-incomplete", action="store_true",
+                    help="1단계가 다 끝나지 않아도 2단계를 시작(순위 파일에 표시). 기본은 멈춘다")
     a = ap.parse_args(argv)
     cfg = load_config(Path(a.config) if a.config else None)
     cands = full_cands = cd.load_candidates(cfg)
@@ -1066,6 +1234,7 @@ def main(argv=None) -> int:
         run_attn_decision(cfg, cands, runs, reps)
         return 0
     inc = attn_include(runs, bool(cfg.get("_smoke")))
+    cfg["_attn_include"] = inc   # 실행 해시에 들어간다
     print(f"AttentiveSkel {'포함' if inc else '제외'}(attn_decision)", flush=True)
     if a.stage == "stage1":
         if cfg.get("_smoke") and torch.cuda.is_available():
@@ -1073,7 +1242,8 @@ def main(argv=None) -> int:
         data = prepare_data(reps, cfg, attn_include=inc)
         run_stage1(cfg, cands, ids, runs, data)
         return 0
-    run_stage2(cfg, cands, runs, reps, inc, None if a.candidates is None else ids)
+    run_stage2(cfg, cands, runs, reps, inc, None if a.candidates is None else ids,
+               allow_incomplete=a.allow_incomplete)
     return 0
 
 

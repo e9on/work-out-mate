@@ -40,6 +40,10 @@ class CandidateDef:
     grid: list[dict]
     kind: str = "nn"
     train: dict = dataclasses.field(default_factory=dict)
+    grid_ids: tuple = ()   # grid 각 항목의 원래(full) 설정 번호. 결과 폴더 c<번호>에 쓴다(프로필이 달라도 섞이지 않게)
+
+    def conf_ids(self) -> list[int]:
+        return list(self.grid_ids) if self.grid_ids else list(range(len(self.grid)))
 
     @property
     def dirname(self) -> str:
@@ -178,10 +182,44 @@ def validate_grids(cands: dict[int, CandidateDef]) -> None:
                 raise ValueError(f"후보 {c.id} 설정은 dict여야 함: {g!r}")
 
 
+PROFILE_KEYS = ("runs_dir", "seeds", "stage2")
+
+
+def apply_profile(cfg: dict) -> dict:
+    """cfg["profile"](기본 screening)의 값을 덮어쓴다: runs_dir·seeds·stage2, 후보별 설정 하나(pick), epoch 규칙.
+    빠른 선별(screening) — 사용자 결정 2026-11-27. full은 원래 설정(후보별 grid 전부, 시드 3개)."""
+    if cfg.get("_profile_applied"):
+        return cfg
+    name = cfg.get("profile", "screening")
+    profs = cfg.get("profiles") or {}
+    if name not in profs:
+        raise ValueError(f"모르는 프로필: {name} (있는 것: {sorted(profs)})")
+    pr = profs[name] or {}
+    out = {**cfg, "_profile_applied": True, "profile": name}
+    for k in PROFILE_KEYS:
+        if k in pr:
+            out[k] = {**cfg.get(k, {}), **pr[k]} if isinstance(pr[k], dict) else pr[k]
+    out["_pick"] = {int(k): int(v) for k, v in (pr.get("pick") or {}).items()}
+    out["_epoch_rule"] = pr.get("epochs") or {}
+    return out
+
+
+def epoch_category(cdef: "CandidateDef", conf: dict) -> str | None:
+    """epoch 규칙 묶음: scratch(처음부터 학습), probe(사전학습 고정), full(사전학습·영상 전체). 특징·규칙은 None."""
+    if cdef.kind == "nn":
+        return "scratch"
+    if cdef.kind == "pretrained":
+        return conf_freeze(cdef, conf)
+    return None
+
+
 def load_candidates(cfg: dict | None = None, path: Path | None = None) -> dict[int, CandidateDef]:
-    """yaml(cfg 또는 path, 기본 configs/model_selection.yaml)의 후보별 grid·train을 표에 채운다."""
+    """yaml(cfg 또는 path, 기본 configs/model_selection.yaml)의 후보별 grid·train을 표에 채운다.
+    grid 검사(최대 8개)는 원래 grid로 하고, 프로필 pick이 있으면 그 설정 하나만 남긴다(grid_ids에 원래 번호)."""
     if cfg is None:
         cfg = yaml.safe_load(Path(path or CONFIG).read_text(encoding="utf8"))
+        if "profiles" in cfg:
+            cfg = apply_profile(cfg)
     ccfg = {int(k): v or {} for k, v in (cfg.get("candidates") or {}).items()}
     out = {}
     for c in _base_table():
@@ -192,6 +230,17 @@ def load_candidates(cfg: dict | None = None, path: Path | None = None) -> dict[i
     if unknown:
         raise ValueError(f"설정에 모르는 후보 번호: {sorted(unknown)}")
     validate_grids(out)
+    pick = cfg.get("_pick") or {}
+    for cid, c in list(out.items()):
+        if c.kind == "rules":
+            continue
+        if cid in pick:
+            i = pick[cid]
+            if not 0 <= i < len(c.grid):
+                raise ValueError(f"후보 {cid}의 pick {i}가 grid 범위 밖")
+            out[cid] = dataclasses.replace(c, grid=[c.grid[i]], grid_ids=(i,))
+        else:
+            out[cid] = dataclasses.replace(c, grid_ids=tuple(range(len(c.grid))))
     return out
 
 
