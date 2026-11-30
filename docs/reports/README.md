@@ -14,6 +14,7 @@
 | 모델 선정 비교 구현 계획 | 계획 문서의 PDF본. 원본은 `docs/superpowers/plans/2026-11-26-model-selection.md` |
 | 모델 선정 결정 기록 | 사용자 결정, 사용자 대신 내린 판단, 사건. 원본은 `docs/model-selection-decisions.md` |
 | 모델 선정 비교 결과 | 결과 보고서의 PDF본(중간본). 원본은 `docs/model-selection-results.md` |
+| 운동 관절 모델 파인튜닝 논문 | RTMPose-m 운동 영상 파인튜닝 설계 기준 논문 조사(정확도 우선) |
 
 `research_notes/`에는 데이터셋 조사 보고서 두 편을 쓸 때 근거로 삼은 조사 노트(출처 링크 포함)가 있다.
 
