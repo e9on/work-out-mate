@@ -1,0 +1,128 @@
+import { useRef, useState } from 'react';
+import { createLlmEngine, type LlmDevice, type LlmEngine, type LlmTimings } from '../platform/llm';
+
+/**
+ * 개발용 LLM 확인 화면: 앱 프로세스(JNI)에서 llama.cpp가 Hexagon NPU로 도는지 잰다.
+ * 개발 빌드(import.meta.env.DEV)나 VITE_LLM_PROBE=1로 만든 빌드에서만 보인다(App.tsx의 LLM_PROBE_ENABLED).
+ */
+export const LLM_PROBE_ENABLED = import.meta.env.DEV || import.meta.env.VITE_LLM_PROBE === '1';
+
+const MODEL_DIR = '/sdcard/Android/data/com.workoutmate.app/files/models';
+export const PROBE_MODELS = {
+  Q4_0: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_0.gguf`,
+  Q4_K_M: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_K_M.gguf`,
+} as const;
+type ProbeFormat = keyof typeof PROBE_MODELS;
+
+/** ml/llm_coach/prompt.py의 SYSTEM과 같다 */
+export const PROBE_SYSTEM = `당신은 운동 앱의 코치입니다. 사용자가 방금 마친 운동을 지난번 운동과 비교해 말해 줍니다.
+
+지켜야 할 것:
+1. 입력에 있는 사실만 말하십시오. 입력에 없는 숫자, 횟수, 무게, 날짜, 원인, 논문을 지어내지 마십시오.
+2. '좋아진 점'과 '나빠진 점'과 '결론'은 이미 정해져 있습니다. 바꾸거나 반대로 말하지 말고, 결론의 권고를 반드시 전달하십시오.
+3. 순서: 좋아진 점 → 나빠진 점 → 왜 중요한지(근거 한 문장) → 다음 운동에서 할 것. 없는 항목은 건너뛰십시오.
+4. 모든 문장은 '-습니다', '-입니다', '-십시오'로 끝나는 다나까체로 쓰십시오. '-요'로 끝내지 마십시오.
+5. 3~6문장, 한 문단으로 쓰십시오. 목록·제목·이모지·영어 문장을 쓰지 마십시오.
+6. 지난번 기록이 없으면 비교하지 말고 오늘 기록만 말하십시오.`;
+
+/** ml/llm_coach/eval_cases.jsonl 첫 사례(sq_weight_up_worse)의 input */
+const PROBE_INPUT = {
+  운동: '바벨 스쿼트',
+  오늘: { 날짜: '12/03', 무게: '60kg', 세트: '3세트 10·10·8회', '덜 앉은 반복': '28회 중 7회', '평균 내려가는 시간': '1.6초' },
+  지난번: { 날짜: '11/26', 무게: '55kg', 세트: '3세트 10·10·10회', '덜 앉은 반복': '30회 중 1회', '평균 내려가는 시간': '1.8초' },
+  '좋아진 점': [],
+  '나빠진 점': ['덜 앉은 반복이 1회에서 7회로 늘었습니다', '무게를 55kg에서 60kg으로 올린 뒤 깊이가 얕아졌습니다'],
+  결론: '아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 평행 깊이를 먼저 지키십시오',
+  근거: [
+    '평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다(Schoenfeld & Grgic 2020, Krause Neto 2025)',
+    '평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다(Myer 2014)',
+  ],
+};
+
+/** prompt.py의 user_message와 같다(json.dumps(ensure_ascii=False, indent=1)) */
+export const PROBE_USER = '다음 운동 기록으로 코치 말을 써 주십시오.\n' + JSON.stringify(PROBE_INPUT, null, 1);
+
+/** Kanana 답 끝에 <|eot_id|>가 글자로 새어 나오는 일이 있어 stop에 넣는다 */
+const GEN_OPTS = { maxTokens: 400, temperature: 0.3, stop: ['<|eot_id|>'] };
+
+type Result = { label: string; loadMs: number; timings: LlmTimings; text: string };
+
+const tokPerSec = (tokens: number, ms: number) => (ms > 0 ? ((tokens * 1000) / ms).toFixed(1) : '-');
+
+export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onBack: () => void }) {
+  const engine = useRef<LlmEngine | null>(injected ?? null);
+  const [busy, setBusy] = useState('');
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState('');
+
+  const run = async (format: ProbeFormat, device: LlmDevice) => {
+    const label = `${format} ${device.toUpperCase()}`;
+    engine.current ??= createLlmEngine();
+    const e = engine.current;
+    setBusy(label);
+    setError('');
+    setResult(null);
+    try {
+      await e.unload();
+      const t0 = performance.now();
+      await e.load(PROBE_MODELS[format], device);
+      const loadMs = performance.now() - t0;
+      const { text, timings } = await e.generate(PROBE_SYSTEM, PROBE_USER, GEN_OPTS);
+      setResult({ label, loadMs, timings, text });
+    } catch (err) {
+      setError(`${label} 실패: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const buttons: Array<[ProbeFormat, LlmDevice]> = [
+    ['Q4_0', 'npu'],
+    ['Q4_0', 'cpu'],
+    ['Q4_K_M', 'npu'],
+    ['Q4_K_M', 'cpu'],
+  ];
+
+  return (
+    <main className="screen settings">
+      <h1 className="settings-title">LLM 확인(개발용)</h1>
+      <p className="label settings-note">Kanana 2.1B로 코치 답 하나를 만들고 시간을 잽니다. 모델 파일은 {MODEL_DIR}에 있어야 합니다.</p>
+      {buttons.map(([format, device]) => (
+        <button key={`${format}-${device}`} type="button" className="btn btn-primary" disabled={busy !== ''} onClick={() => void run(format, device)}>
+          {format} {device.toUpperCase()}
+        </button>
+      ))}
+      {busy && <p role="status" className="label settings-note">{busy} 실행 중입니다…</p>}
+      {error && (
+        <p role="alert" className="error-text">
+          {error}
+        </p>
+      )}
+      {result && (
+        <section className="panel" aria-label="측정 결과">
+          <p className="label settings-group">{result.label} 결과</p>
+          <p className="list-item">장치 <span className="num">{result.timings.device}</span></p>
+          <p className="list-item">
+            모델 불러오기 <span className="num">{Math.round(result.loadMs)} ms</span>
+          </p>
+          <p className="list-item">
+            질문 읽기 <span className="num">{Math.round(result.timings.promptMs)} ms</span> · <span className="num">{result.timings.promptTokens}</span>토큰 ·{' '}
+            <span className="num">{tokPerSec(result.timings.promptTokens, result.timings.promptMs)}</span> tok/s
+          </p>
+          <p className="list-item">
+            답 만들기 <span className="num">{Math.round(result.timings.genMs)} ms</span> · <span className="num">{result.timings.genTokens}</span>토큰 ·{' '}
+            <span className="num">{tokPerSec(result.timings.genTokens, result.timings.genMs)}</span> tok/s
+          </p>
+          <p className="list-item">
+            전체(질문 읽기+답 만들기) <span className="num">{((result.timings.promptMs + result.timings.genMs) / 1000).toFixed(1)}초</span>
+          </p>
+          <p className="label settings-group">답 본문</p>
+          <p className="list-item">{result.text}</p>
+        </section>
+      )}
+      <button type="button" className="btn btn-ghost" disabled={busy !== ''} onClick={onBack}>
+        돌아가기
+      </button>
+    </main>
+  );
+}

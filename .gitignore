@@ -10,3 +10,6 @@ apps/spike/out/
 apps/spike/electron-dist/
 apps/app/out/
 apps/app/electron-dist/
+
+# LLM 코치: llama.cpp .so 복사본(app/build.gradle의 copyLlamaLibs가 만든다)
+apps/app/android/app/src/main/jniLibs/

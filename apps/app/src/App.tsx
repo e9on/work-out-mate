@@ -22,6 +22,7 @@ import { RepPlayer } from './screens/RepPlayer';
 import type { AppSettings, SetKey } from './form/types';
 import { WorkoutFlow, type WorkoutFlowDeps } from './workout/WorkoutFlow';
 import { useBackHandler } from './platform/backButton';
+import { LLM_PROBE_ENABLED, LlmProbe } from './screens/LlmProbe';
 
 // 라우터 라이브러리 없이 상태 하나로 화면을 고른다.
 type Screen =
@@ -31,7 +32,9 @@ type Screen =
   | { kind: 'settings' }
   | { kind: 'detail'; sessionId: string }
   | { kind: 'player'; sessionId: string; setKey: SetKey; index: number }
-  | { kind: 'workout'; routine: Routine };
+  | { kind: 'workout'; routine: Routine }
+  /** 개발용 LLM 확인 화면(LLM_PROBE_ENABLED일 때만) */
+  | { kind: 'llmProbe' };
 
 /** 시작 화면을 최소한 이 시간(ms)은 보여 준다 */
 export const SPLASH_MIN_MS = 600;
@@ -156,12 +159,22 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
     case 'settings':
       return withTabs(
         'settings',
-        <Settings
-          mediaStore={mediaStore}
-          storage={storage}
-          onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
-        />,
+        <>
+          <Settings
+            mediaStore={mediaStore}
+            storage={storage}
+            onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
+          />
+          {/* 개발용 LLM 확인 화면 진입 버튼(LLM_PROBE_ENABLED일 때만) */}
+          {LLM_PROBE_ENABLED && (
+            <button type="button" className="btn btn-ghost" onClick={() => setScreen({ kind: 'llmProbe' })}>
+              LLM 확인(개발용)
+            </button>
+          )}
+        </>,
       );
+    case 'llmProbe':
+      return LLM_PROBE_ENABLED ? <LlmProbe onBack={() => setScreen({ kind: 'settings' })} /> : null;
     case 'history':
       return withTabs('history', <History storage={storage} onOpen={(sessionId) => setScreen({ kind: 'detail', sessionId })} />);
     case 'detail':
