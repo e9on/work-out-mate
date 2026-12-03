@@ -1,3 +1,36 @@
+/* ---- 운동 흐름 ---- */
+.workout-flow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000; /* 영상 뒤 검정: 대응 토큰 없음 */
+}
+.camera-video,
+.pose-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 영상과 오버레이를 같은 방식으로 맞춰야 관절 위치가 겹친다 */
+  object-fit: contain;
+}
+.mirror {
+  transform: scaleX(-1);
+}
+.workout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.player-host {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
 /* 운동 중 화면: 가운데는 비워 카메라 영상과 관절선이 보이게 한다 */
 .workout {
   pointer-events: none;

@@ -67,12 +67,3 @@
 .summary-footer .btn {
   flex: 1;
 }
-.session-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.session-detail > * {
-  margin-top: 0;
-  margin-bottom: 0;
-}

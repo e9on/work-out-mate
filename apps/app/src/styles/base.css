@@ -134,3 +134,12 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* 오류 문구 */
+.error-text {
+  color: var(--danger);
+}
+.error-list {
+  color: var(--danger);
+  padding-left: 20px;
+}

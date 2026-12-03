@@ -59,8 +59,8 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
   }, [storage, sessionId]);
 
   return (
-    <main className="app session-detail">
-      <h1 className="app-title">{session ? session.routineName : '기록 상세'}</h1>
+    <main className="screen session-detail">
+      <h1 className="session-detail-title">{session ? session.routineName : '기록 상세'}</h1>
       {session === null && <p>기록을 찾을 수 없습니다</p>}
       {session && (
         <>
@@ -73,13 +73,13 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
         </>
       )}
       {notice && <p role="status">{notice}</p>}
-      <div className="home-footer">
+      <div className="session-detail-footer">
         {mediaStore && session && (
-          <button type="button" onClick={() => setConfirming(true)}>
+          <button type="button" className="btn btn-ghost btn-danger" onClick={() => setConfirming(true)}>
             이 기록의 영상 삭제
           </button>
         )}
-        <button type="button" onClick={onBack}>
+        <button type="button" className="btn btn-ghost" onClick={onBack}>
           기록으로
         </button>
       </div>
