@@ -382,6 +382,26 @@ describe('FormFindings', () => {
   });
 });
 
+describe('FormFindings 줄바꿈', () => {
+  it('요약 줄의 이름·횟수·"회"는 한 덩어리(.form-summary-head)로 묶여 한 줄에 놓인다', async () => {
+    const store = await setup({ analyses: [analysis(0, { findings: [{ index: 1, kind: 'heel', value: 1 }], notes: [{ kind: 'shallow', count: 2, total: 5 }] })] });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    const name = await screen.findByText('깊이 부족', { selector: 'b' });
+    const head = name.parentElement as HTMLElement;
+    expect(head).toHaveClass('form-summary-head');
+    expect(head.textContent).toBe('깊이 부족 2회');
+  });
+
+  it('세트별 지적 줄의 ⚠는 문장과 같은 덩어리(.form-finding-main) 안에 있다', async () => {
+    const store = await setup({ videos: [0], analyses: [analysis(0, { findings: [{ index: 4, kind: 'heel', value: 1 }] })] });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    const icon = await screen.findByText('⚠');
+    const main = icon.parentElement as HTMLElement;
+    expect(main).toHaveClass('form-finding-main');
+    expect(main.querySelector('.form-finding-text')).not.toBeNull();
+  });
+});
+
 describe('FormFindings 최종 검토 수정', () => {
   const mm = (index: number) => ({ index, bottomT: 0, kneeDeg: 80, kneeAnkleRatio: 1.3, heelRise: 0, descentMs: 900, skipped: null });
   const keyOf = (e: number, i: number) => setKey(SID, e, i);

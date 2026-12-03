@@ -30,4 +30,16 @@ describe('레이아웃 CSS', () => {
     expect(inner).toMatch(/min-height:\s*100vh/);
     expect(inner).toMatch(/box-sizing:\s*border-box/);
   });
+
+  it('자세 분석 요약 글은 블록 흐름이라 이름·숫자·"회"가 따로 줄을 차지하지 않는다', () => {
+    const f = css('form');
+    expect(rule(f, '.form-summary-text')).not.toMatch(/display:\s*flex/);
+    expect(rule(f, '.form-summary-hint')).toMatch(/display:\s*block/);
+  });
+
+  it('지적 줄은 아이콘+문장 덩어리가 한 줄을 다 쓰고 버튼은 그 아래로 간다', () => {
+    const f = css('form');
+    expect(rule(f, '.form-finding-main')).toMatch(/flex:\s*1 1 100%/);
+    expect(rule(f, '.form-finding-text')).not.toMatch(/flex:\s*1 1 100%/);
+  });
 });
