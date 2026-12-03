@@ -4,6 +4,7 @@ import type { WorkoutSession } from '@wom/core';
 import { setKey, type SetAnalysis, type VideoClip } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { dispatchBack } from '../src/platform/backButton';
 import { RepPlayer } from '../src/screens/RepPlayer';
 
 const SID = 's1';
@@ -209,6 +210,15 @@ describe('RepPlayer', () => {
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={onBack} />);
     expect(await screen.findByText('2/3')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '뒤로' }));
-    expect(onBack).toHaveBeenCalled();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('폰 뒤로 가기도 onBack을 부른다', async () => {
+    const onBack = vi.fn();
+    const { store, storage } = await setup();
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={1} onBack={onBack} />);
+    expect(await screen.findByText('1번째 반복')).toBeInTheDocument();
+    expect(dispatchBack()).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

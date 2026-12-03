@@ -225,8 +225,7 @@ describe('FormFindings', () => {
   it('옛 분석의 depth 지적(notes 비어 있음)은 기존 문구로 계속 보인다', async () => {
     const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'depth', value: 1 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    // 요약 줄과 세트 줄에 같은 문구가 한 번씩 나온다
-    expect(await screen.findAllByText(/허벅지가 바닥과 평행해질 때까지 앉지 않았습니다/)).toHaveLength(2);
+    expect(await screen.findByText(/허벅지가 바닥과 평행해질 때까지 앉지 않았습니다/)).toBeInTheDocument();
     expect(screen.queryByText('자세 지적 없음')).toBeNull();
   });
 
@@ -294,8 +293,8 @@ describe('FormFindings', () => {
       ],
     });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps), log(1, reps)])} />);
-    const row = (await screen.findByText('뒤꿈치가 바닥에서 떨어졌습니다', { selector: 'b' })).closest('.form-summary-row') as HTMLElement;
-    expect(row).toHaveTextContent('뒤꿈치가 바닥에서 떨어졌습니다');
+    const row = (await screen.findByText('뒤꿈치 들림', { selector: 'b' })).closest('.form-summary-row') as HTMLElement;
+    expect(row).toHaveTextContent('뒤꿈치 들림');
     expect(row).toHaveTextContent('3회');
     expect(row).toHaveTextContent('2세트에 가장 많았습니다');
     const shallow = screen.getByText('깊이 부족', { selector: 'b' }).closest('.form-summary-row') as HTMLElement;
@@ -311,18 +310,50 @@ describe('FormFindings', () => {
   it('지적 없는 반복이 0이면 "나머지" 줄을 숨기고, 지적도 없으면 요약 줄이 없다', async () => {
     const store = await setup({ analyses: [analysis(0, { findings: [{ index: 1, kind: 'heel', value: 1 }], metrics: [m(1, null)] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText('뒤꿈치가 바닥에서 떨어졌습니다', { selector: 'b' })).toBeInTheDocument();
+    expect(await screen.findByText('뒤꿈치 들림', { selector: 'b' })).toBeInTheDocument();
     expect(screen.queryByText(/나머지/)).toBeNull();
     cleanup();
     const store2 = await setup({ analyses: [analysis(0, { metrics: [m(1, null)] })] });
     render(<FormFindings store={store2} sessionId={SID} session={session([log(0, reps)])} />);
     expect(await screen.findByText('나머지 1회는 좋았습니다')).toBeInTheDocument();
-    expect(screen.queryByText('뒤꿈치가 바닥에서 떨어졌습니다', { selector: 'b' })).toBeNull();
+    expect(screen.queryByText('뒤꿈치 들림', { selector: 'b' })).toBeNull();
   });
 
   it('스쿼트 유형 줄의 ⓘ는 정보 색 class를 쓴다', async () => {
     const store = await setup({ analyses: [analysis(0, { notes: [{ kind: 'squatBias', bias: 'hip', medianDeg: 14, n: 10 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
     expect(await screen.findByText('ⓘ')).toHaveClass('form-icon-info');
+  });
+
+  it('요약 줄의 보기를 누르면 그 종류가 가장 많은 세트의 첫 지적 반복을 연다', async () => {
+    const onPlay = vi.fn();
+    const store = await setup({
+      videos: [0, 1],
+      analyses: [
+        analysis(0, { findings: [{ index: 1, kind: 'heel', value: 1 }] }),
+        analysis(1, { findings: [{ index: 5, kind: 'heel', value: 1 }, { index: 3, kind: 'heel', value: 1 }], notes: [{ kind: 'shallow', count: 2, total: 5 }] }),
+      ],
+    });
+    const two = [
+      { index: 2, startT: STARTED + 1000, bottomT: STARTED + 2000, endT: STARTED + 3000 },
+      { index: 3, startT: STARTED + 4000, bottomT: STARTED + 5000, endT: STARTED + 6000 },
+    ];
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps), log(1, two)])} onPlay={onPlay} />);
+    fireEvent.click(await screen.findByRole('button', { name: '뒤꿈치 들림 보기' }));
+    expect(onPlay).toHaveBeenLastCalledWith(setKey(SID, 0, 1), 3);
+    fireEvent.click(screen.getByRole('button', { name: '깊이 부족 보기' }));
+    expect(onPlay).toHaveBeenLastCalledWith(setKey(SID, 0, 1), 2);
+  });
+
+  it('onPlay가 없거나 영상 없는 세트면 요약 줄의 보기가 없다', async () => {
+    const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'heel', value: 1 }] })] });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    expect(await screen.findByText('뒤꿈치 들림', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '뒤꿈치 들림 보기' })).toBeNull();
+    cleanup();
+    const store2 = await setup({ analyses: [analysis(0, { reason: 'noVideo', findings: [{ index: 4, kind: 'heel', value: 1 }] })] });
+    render(<FormFindings store={store2} sessionId={SID} session={session([log(0, reps)])} onPlay={vi.fn()} />);
+    expect(await screen.findByText('뒤꿈치 들림', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '뒤꿈치 들림 보기' })).toBeNull();
   });
 });

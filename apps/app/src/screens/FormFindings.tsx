@@ -130,6 +130,20 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
     const flagged = new Set(a.findings.map((f) => f.index));
     return n + a.metrics.filter((m) => m.skipped === null && !flagged.has(m.index)).length;
   }, 0);
+  const firstRepOf = (key: SetKey): number => {
+    const [e, i] = parseKey(key);
+    const reps = session.sets.find((s) => s.exerciseIndex === e && s.setIndex === i)?.reps;
+    return reps && reps.length > 0 ? Math.min(...reps.map((r) => r.index)) : 1;
+  };
+  /** 요약 줄의 보기: topSet 세트에서 그 종류의 첫 지적 반복(지적이 없는 shallow는 그 세트의 첫 반복) */
+  const openRow = (r: (typeof rows)[number]) => {
+    const a = doneAnalyses.find((x) => parseKey(x.key)[1] + 1 === r.topSet && (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))));
+    if (!a || !onPlay) return;
+    const idx = a.findings.filter((f) => r.kinds.includes(f.kind)).map((f) => f.index);
+    onPlay(a.key, idx.length > 0 ? Math.min(...idx) : firstRepOf(a.key));
+  };
+  const canOpen = (r: (typeof rows)[number]) =>
+    !!onPlay && doneAnalyses.some((x) => x.reason !== 'noVideo' && parseKey(x.key)[1] + 1 === r.topSet && (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))));
   const summary =
     rows.length > 0 || goodReps > 0 ? (
       <div className="panel form-summary">
@@ -142,6 +156,11 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
                 <b>{r.label}</b> <span className="num">{r.count}</span>회
                 <span className="label form-summary-hint">{summaryHint(r)}</span>
               </span>
+              {canOpen(r) && (
+                <button type="button" className="btn btn-ghost btn-sm form-summary-open" aria-label={`${r.label} 보기`} onClick={() => openRow(r)}>
+                  보기 ›
+                </button>
+              )}
             </div>
           );
         })}

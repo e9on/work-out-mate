@@ -232,3 +232,7 @@
   margin: 24px 0;
   color: var(--muted);
 }
+.form-summary-open {
+  margin-left: auto;
+  color: var(--accent);
+}

@@ -1,7 +1,9 @@
 import type { SetAnalysis, SetKey } from '../form/types';
-import { FINDING_PHRASES } from './formPhrases';
+import type { FindingKind } from '@wom/core';
+import { FINDING_NAMES } from './formPhrases';
 
-export type FindingSummaryRow = { label: string; count: number; topSet: number; setsWithAny: number };
+/** kinds: 이 줄에 묶인 지적 종류(shallow는 세트 조언). 보기에서 첫 반복을 찾는 데 쓴다 */
+export type FindingSummaryRow = { label: string; kinds: (FindingKind | 'shallow')[]; count: number; topSet: number; setsWithAny: number };
 
 /** 깊이 부족은 지적이 아니라 세트 조언(shallow)으로 나오므로 같은 문구로 센다 */
 export const SHALLOW_LABEL = '깊이 부족';
@@ -15,16 +17,18 @@ export const summaryHint = (r: FindingSummaryRow): string => (r.setsWithAny === 
  */
 export function summarizeFindings(analyses: SetAnalysis[], keyToSet: (key: SetKey) => number): FindingSummaryRow[] {
   const bySet = new Map<string, Map<number, number>>();
-  const add = (label: string, set: number, n: number) => {
+  const kindsOf = new Map<string, Set<FindingKind | 'shallow'>>();
+  const add = (label: string, kind: FindingKind | 'shallow', set: number, n: number) => {
     if (n <= 0) return;
+    kindsOf.set(label, (kindsOf.get(label) ?? new Set()).add(kind));
     const m = bySet.get(label) ?? new Map<number, number>();
     m.set(set, (m.get(set) ?? 0) + n);
     bySet.set(label, m);
   };
   for (const a of analyses) {
     const set = keyToSet(a.key);
-    for (const f of a.findings) add(FINDING_PHRASES[f.kind], set, 1);
-    for (const n of a.notes) if (n.kind === 'shallow') add(SHALLOW_LABEL, set, n.count);
+    for (const f of a.findings) add(FINDING_NAMES[f.kind], f.kind, set, 1);
+    for (const n of a.notes) if (n.kind === 'shallow') add(SHALLOW_LABEL, 'shallow', set, n.count);
   }
   const rows: FindingSummaryRow[] = [];
   for (const [label, m] of bySet) {
@@ -39,7 +43,7 @@ export function summarizeFindings(analyses: SetAnalysis[], keyToSet: (key: SetKe
         topSet = set;
       }
     }
-    rows.push({ label, count, topSet, setsWithAny: m.size });
+    rows.push({ label, kinds: [...kindsOf.get(label)!], count, topSet, setsWithAny: m.size });
   }
   return rows.sort((x, y) => y.count - x.count || x.label.localeCompare(y.label, 'ko'));
 }
