@@ -166,7 +166,9 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
             <div className="form-summary-row" key={r.label}>
               <span className={`form-dot ${shallow ? 'form-dot-warn' : 'form-dot-danger'}`} aria-hidden="true" />
               <span className="form-summary-text">
-                <b>{r.label}</b> <span className="num">{r.count}</span>회
+                <span className="form-summary-head">
+                  <b>{r.label}</b> <span className="num">{r.count}</span>회
+                </span>
                 <span className="label form-summary-hint">{summaryHint(r)}</span>
               </span>
               {onPlay && findTarget(r) && (
@@ -223,8 +225,10 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
               const verdict = data.labels.get(`${a.key}#${f.index}`)?.verdicts.find((v) => v.kind === f.kind);
               return (
                 <div className="form-finding" key={`${f.index}-${f.kind}`}>
-                  <span className="form-icon form-icon-warn" aria-hidden="true">⚠</span>
-                  <span className="form-finding-text">{findingLine(f.index, offset, FINDING_PHRASES[f.kind])}</span>
+                  <span className="form-finding-main">
+                    <span className="form-icon form-icon-warn" aria-hidden="true">⚠</span>
+                    <span className="form-finding-text">{findingLine(f.index, offset, FINDING_PHRASES[f.kind])}</span>
+                  </span>
                   {/* 영상이 정리됐어도 재생 화면이 클립 재생이나 삭제 안내를 맡는다 */}
                   {onPlay && (
                     <button type="button" className="btn btn-ghost btn-sm form-play" aria-label={`${f.index}번째 다시 보기`} onClick={() => onPlay(a.key, f.index)}>

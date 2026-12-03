@@ -34,10 +34,14 @@
 .form-dot-warn {
   background: var(--warn);
 }
+/* 글은 블록 흐름: 이름·숫자·"회"는 한 줄, 힌트만 아랫줄 */
 .form-summary-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.form-summary-hint {
+  display: block;
+  margin-top: 2px;
 }
 .form-summary-good {
   margin: 0;
@@ -59,7 +63,8 @@
   align-items: center;
   gap: 8px;
 }
-.form-finding-text {
+/* 아이콘과 문장은 한 덩어리로 한 줄을 다 쓰고, 버튼은 그 아랫줄 */
+.form-finding-main {
   flex: 1 1 100%;
 }
 .form-vote[aria-pressed='true'],
