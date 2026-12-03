@@ -1,8 +1,21 @@
 import type { ExerciseId } from '../exercises/definitions';
-import { evidenceFor } from './evidence';
+import { EVIDENCE, evidenceFor } from './evidence';
 import type { CoachFacts, ConclusionKind } from './types';
 
 const ALL_KINDS: ConclusionKind[] = ['first', 'camera', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'fatigue', 'condition', 'tempo', 'heel', 'allBetter', 'biasInfo', 'keepGoing'];
+
+/**
+ * 결론별 근거만으로 120자가 안 되는 운동(근거 문장이 1~2개뿐인 푸시업·턱걸이 등)을 위한 채움 문장.
+ * 운동에 맞는 일반 근거를 먼저, 그래도 모자라면 숫자·평가어 없는 안내 문장을 쓴다.
+ */
+const EXTRA_EVIDENCE: Partial<Record<ExerciseId, string[]>> = {
+  squat: [EVIDENCE.squat_parallel, EVIDENCE.failure],
+  pushup: [EVIDENCE.pushup_line, EVIDENCE.failure],
+  pullup: [EVIDENCE.failure],
+  negative: [EVIDENCE.failure],
+};
+const FILLER_FIRST = '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다';
+const FILLER = '다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다';
 
 const MIN_LEN = 120;
 const MAX_LEN = 600;
@@ -52,8 +65,9 @@ export function renderTemplate(f: CoachFacts): string {
   const given = f.근거.map(sentence);
   const ex = exerciseId(f.운동);
   // 결론에 맞는 근거를 먼저, 그다음 다른 결론의 근거를 길이 채우기용으로 쓴다.
-  const pool = [f.kind, ...ALL_KINDS].flatMap((k) => evidenceFor(k, ex)).map(period);
-  const evidence = [...new Set([...given, ...pool])];
+  const pool = [f.kind, ...ALL_KINDS].flatMap((k) => evidenceFor(k, ex));
+  const extra = [...(EXTRA_EVIDENCE[ex] ?? []), f.지난번 === null ? FILLER_FIRST : FILLER];
+  const evidence = [...new Set([...given, ...[...pool, ...extra].map(period)])];
 
   const build = (n: number) => [...head, ...good, ...bad, ...evidence.slice(0, n), ...concl].join(' ');
   // 근거는 먼저 한 문장만 쓰고, 120자 미만이면 더 붙인다.
