@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App, SPLASH_MIN_MS, type AppProps } from '../src/App';
+import { App, SPLASH_MAX_WAIT_MS, SPLASH_MIN_MS, type AppProps } from '../src/App';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { makeFakeWorkout } from './fakeWorkout';
@@ -49,6 +49,28 @@ describe('App', () => {
         expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
         await act(async () => {
           await vi.advanceTimersByTimeAsync(SPLASH_MIN_MS - 100);
+        });
+        expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('읽기가 끝나지 않아도 3초 뒤 홈으로 간다', async () => {
+      vi.useFakeTimers();
+      try {
+        const storage = createMemoryStorage();
+        storage.listRoutines = () => new Promise(() => undefined);
+        storage.listSessions = () => new Promise(() => undefined);
+        render(<App storage={storage} mediaStore={createMemoryMediaStore()} />);
+        expect(SPLASH_MAX_WAIT_MS).toBe(3000);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SPLASH_MAX_WAIT_MS - 100);
         });
         expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
         await act(async () => {

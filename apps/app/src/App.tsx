@@ -35,6 +35,8 @@ type Screen =
 
 /** 시작 화면을 최소한 이 시간(ms)은 보여 준다 */
 export const SPLASH_MIN_MS = 600;
+/** 데이터 읽기가 끝나지 않을 때 시작 화면에서 기다리는 최대 시간(ms) */
+export const SPLASH_MAX_WAIT_MS = 3000;
 
 export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQueue?: AnalysisQueue; workoutDeps?: WorkoutFlowDeps;
   /** 시작 화면 최소 표시 시간(ms). 시험에서만 줄인다. */
@@ -54,11 +56,13 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   useEffect(() => {
     analysisQueue.resumePending().catch((e) => console.warn('분석 이어서 하기 실패', e));
   }, [analysisQueue]);
-  // 시작 화면: 루틴·기록 읽기가 끝나고(실패해도) 최소 시간이 지나면 넘어간다. 오류 표시는 홈이 다시 읽어서 한다.
+  // 시작 화면: 루틴·기록 읽기가 끝나고(실패해도, 최대 3초까지만 기다림) 최소 시간이 지나면 넘어간다. 오류 표시는 홈이 다시 읽어서 한다.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    Promise.allSettled([storage.listRoutines(), storage.listSessions(), new Promise((r) => setTimeout(r, splashMinMs))]).then(() => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const reads = Promise.race([Promise.allSettled([storage.listRoutines(), storage.listSessions()]), wait(SPLASH_MAX_WAIT_MS)]);
+    Promise.allSettled([reads, wait(splashMinMs)]).then(() => {
       if (alive) setReady(true);
     });
     return () => {
