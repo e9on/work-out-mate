@@ -1,4 +1,5 @@
 import { BackHandlerOn, useBackHandler } from '../platform/backButton';
+import { Sheet } from './Sheet';
 import { useEffect, useRef, useState } from 'react';
 import { LM, type PoseFrame, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
@@ -88,12 +89,14 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
 
       {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
       {confirming && (
-        <div className="dialog-backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="stop-title" className="dialog">
-            <p id="stop-title">운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.</p>
+        <Sheet labelledBy="stop-title">
+          <p id="stop-title" className="sheet-title">
+            운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.
+          </p>
+          <div className="sheet-actions">
             <button
               type="button"
-              className="danger"
+              className="btn btn-danger"
               onClick={() => {
                 setConfirming(false);
                 onStop();
@@ -101,11 +104,11 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
             >
               그만하기
             </button>
-            <button type="button" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)}>
               계속하기
             </button>
           </div>
-        </div>
+        </Sheet>
       )}
     </section>
   );

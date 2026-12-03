@@ -1,4 +1,5 @@
 import { BackHandlerOn } from '../platform/backButton';
+import { Sheet } from './Sheet';
 import { useRef, useState } from 'react';
 import type { ExerciseId, Routine } from '@wom/core';
 import type { Storage } from '../ports/storage';
@@ -205,17 +206,19 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
 
       {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
       {confirming && (
-        <div className="dialog-backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="del-title" className="dialog">
-            <p id="del-title">이 루틴을 삭제하겠습니까? 되돌릴 수 없습니다.</p>
-            <button type="button" className="danger" onClick={remove}>
+        <Sheet labelledBy="del-title">
+          <p id="del-title" className="sheet-title">
+            이 루틴을 삭제하겠습니까? 되돌릴 수 없습니다.
+          </p>
+          <div className="sheet-actions">
+            <button type="button" className="btn btn-danger" onClick={remove}>
               삭제
             </button>
-            <button type="button" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)}>
               취소
             </button>
           </div>
-        </div>
+        </Sheet>
       )}
     </main>
   );

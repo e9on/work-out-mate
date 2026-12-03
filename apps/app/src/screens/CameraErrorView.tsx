@@ -11,15 +11,22 @@ const MESSAGE: Record<CameraErrorViewProps['kind'], string> = {
 /** 카메라를 켜지 못했을 때: 이유별 문구, 다시 시도, 홈으로 */
 export function CameraErrorView({ kind, onRetry, onHome }: CameraErrorViewProps) {
   return (
-    <section className="camera-error screen-cover" aria-label="카메라 오류">
-      <p className="error-text camera-error-text" role="alert">
+    <section className="screen camera-error" aria-label="카메라 오류">
+      <div className="camera-error-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M23 7l-7 5 7 5V7z" />
+          <rect x="1" y="5" width="15" height="14" rx="2" />
+          <line x1="2" y1="22" x2="22" y2="2" />
+        </svg>
+      </div>
+      <p className="camera-error-text" role="alert">
         {MESSAGE[kind]}
       </p>
-      <div className="home-footer">
-        <button type="button" onClick={onRetry}>
+      <div className="camera-error-actions">
+        <button type="button" className="btn btn-primary" onClick={onRetry}>
           다시 시도
         </button>
-        <button type="button" onClick={onHome}>
+        <button type="button" className="btn btn-ghost" onClick={onHome}>
           홈으로
         </button>
       </div>

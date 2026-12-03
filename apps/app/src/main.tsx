@@ -14,6 +14,8 @@ import './styles/placement.css';
 import './styles/rest.css';
 import './styles/summary.css';
 import './styles/form.css';
+import './styles/settings.css';
+import './styles/dialog.css';
 import { installBackButton } from './platform/backButton';
 
 createRoot(document.getElementById('root')!).render(

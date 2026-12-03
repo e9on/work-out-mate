@@ -13,6 +13,9 @@ export type SettingsProps = {
   onExport?: () => Promise<string | void> | void;
 };
 
+/** 용량 막대의 기준 최대값(1GB). 모양만 나타낸다 */
+const USAGE_METER_MAX = 1024 * 1024 * 1024;
+
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
 export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
@@ -118,8 +121,8 @@ export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
   const agreed = settings?.consent?.agreed ?? false;
 
   return (
-    <main className="app settings">
-      <h1 className="app-title">설정</h1>
+    <main className="screen settings">
+      <h1 className="settings-title">설정</h1>
       {error && (
         <p role="alert" className="error-text">
           {error}
@@ -127,48 +130,50 @@ export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
       )}
       {settings && (
         <>
-          <section className="settings-section">
-            <label className="consent-check">
-              <input type="checkbox" checked={settings.videoEnabled} onChange={(e) => toggleVideo(e.target.checked)} />
-              <span>영상 저장</span>
-            </label>
-            <p className="hint">영상은 폰 안에만 저장되고, 운동이 끝난 뒤 자세 분석에 쓰입니다. 끄면 그 뒤 운동은 녹화하지 않습니다.</p>
-          </section>
-
-          <section className="settings-section">
-            <label className="consent-check">
-              <input type="checkbox" checked={agreed} onChange={(e) => toggleConsent(e.target.checked)} />
-              <span>{CONSENT_TEXT}</span>
-            </label>
-            {CONSENT_NOTES.map((n) => (
-              <p key={n} className="hint">
-                {n}
-              </p>
-            ))}
-            {settings.consent !== null && !agreed && <p className="hint">이미 내보낸 파일은 지울 수 없습니다.</p>}
-          </section>
-
-          <section className="settings-section">
-            <p>영상 용량 {usage === null ? '-' : formatMegabytes(usage)}</p>
-            <button type="button" disabled={busy} onClick={() => setDialog('deleteAll')}>
-              영상 전체 삭제
+          <p className="label settings-group">영상과 자세 분석</p>
+          <label className="list-item settings-row">
+            <span className="settings-name">
+              <span id="sw-video">영상 저장</span>
+              <span id="sw-video-sub" className="label settings-sub">영상은 폰 안에만 저장되고, 운동이 끝난 뒤 자세 분석에 쓰입니다. 끄면 그 뒤 운동은 녹화하지 않습니다.</span>
+            </span>
+            <input type="checkbox" role="switch" className="switch" aria-labelledby="sw-video" aria-describedby="sw-video-sub" checked={settings.videoEnabled} onChange={(e) => toggleVideo(e.target.checked)} />
+          </label>
+          <label className="list-item settings-row">
+            <span className="settings-name">
+              <span id="sw-consent">{CONSENT_TEXT}</span>
+              {CONSENT_NOTES.map((n) => (
+                <span key={n} className="label settings-sub">
+                  {n}
+                </span>
+              ))}
+            </span>
+            <input type="checkbox" role="switch" className="switch" aria-labelledby="sw-consent" checked={agreed} onChange={(e) => toggleConsent(e.target.checked)} />
+          </label>
+          {settings.consent !== null && !agreed && <p className="label settings-note">이미 내보낸 파일은 지울 수 없습니다.</p>}
+          {(settings.placementHidden?.length ?? 0) > 0 && (
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void save({ ...settings, placementHidden: [] })}>
+              카메라 배치 안내 다시 보기
             </button>
-            {onExport && (
-              <button type="button" disabled={busy} onClick={() => void runExport()}>
-                학습 데이터 내보내기
-              </button>
-            )}
-            {(settings.placementHidden?.length ?? 0) > 0 && (
-              <button type="button" disabled={busy} onClick={() => void save({ ...settings, placementHidden: [] })}>
-                카메라 배치 안내 다시 보기
-              </button>
-            )}
-            {exportMsg && (
-              <p role="status" className="hint">
-                {exportMsg}
-              </p>
-            )}
-          </section>
+          )}
+
+          <p className="label settings-group">저장 공간</p>
+          <div className="list-item settings-usage">
+            <span className="num settings-usage-num">{`영상 용량 ${usage === null ? '-' : formatMegabytes(usage)}`}</span>
+            {usage !== null && <meter className="usage-meter" min={0} max={USAGE_METER_MAX} value={Math.min(usage, USAGE_METER_MAX)} aria-label="영상 용량" />}
+          </div>
+          {onExport && (
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void runExport()}>
+              학습 데이터 내보내기
+            </button>
+          )}
+          <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setDialog('deleteAll')}>
+            영상 전체 삭제
+          </button>
+          {exportMsg && (
+            <p role="status" className="label settings-note">
+              {exportMsg}
+            </p>
+          )}
         </>
       )}
       {dialog === 'consent' && <ConsentPrompt onConfirm={(a) => void confirmConsent(a)} onCancel={() => setDialog(null)} />}

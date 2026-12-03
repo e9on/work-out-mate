@@ -119,6 +119,8 @@ describe('RoutineEdit', () => {
     const { onDone } = setup({ routine: existing, storage });
     fireEvent.click(screen.getByRole('button', { name: '루틴 삭제' }));
     const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('sheet');
+    expect(within(dialog).getByRole('button', { name: '삭제' })).toHaveClass('btn', 'btn-danger');
     fireEvent.click(within(dialog).getByRole('button', { name: '취소' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await storage.listRoutines()).toHaveLength(1);
