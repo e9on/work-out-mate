@@ -356,4 +356,28 @@ describe('FormFindings', () => {
     expect(await screen.findByText('뒤꿈치 들림', { selector: 'b' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '뒤꿈치 들림 보기' })).toBeNull();
   });
+
+  it('재생 화면에서 저장한 라벨이 요약 화면 투표 뒤에도 남는다', async () => {
+    const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'heel', value: 1 }, { index: 4, kind: 'kneeIn', value: 1 }] })] });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    await screen.findAllByRole('button', { name: '맞음' });
+    // 재생 화면(RepPlayer)이 같은 반복에 저장한 라벨을 흉내 낸다
+    await store.putLabel({ key: `${setKey(SID, 0, 0)}#4`, sessionId: SID, setKey: setKey(SID, 0, 0), index: 4, verdicts: [{ kind: 'heel', agree: true }], manual: ['bounce'], normal: false, note: '메모', updatedAt: Date.now() });
+    fireEvent.click(screen.getAllByRole('button', { name: '틀림' })[1]!);
+    await waitFor(async () => expect((await store.listLabels(SID))[0]!.verdicts).toHaveLength(2));
+    const saved = (await store.listLabels(SID))[0]!;
+    expect(saved.verdicts).toEqual(expect.arrayContaining([{ kind: 'heel', agree: true }, { kind: 'kneeIn', agree: false }]));
+    expect(saved.manual).toEqual(['bounce']);
+    expect(saved.note).toBe('메모');
+  });
+
+  it('reloadKey가 바뀌면 저장소의 라벨을 다시 읽어 표시한다', async () => {
+    const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'heel', value: 1 }] })] });
+    const ui = (k: number) => <FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} reloadKey={k} />;
+    const { rerender } = render(ui(0));
+    expect(await screen.findByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'false');
+    await store.putLabel({ key: `${setKey(SID, 0, 0)}#4`, sessionId: SID, setKey: setKey(SID, 0, 0), index: 4, verdicts: [{ kind: 'heel', agree: true }], manual: [], normal: false, note: '', updatedAt: 1 });
+    rerender(ui(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'true'));
+  });
 });

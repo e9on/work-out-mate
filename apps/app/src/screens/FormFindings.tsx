@@ -15,6 +15,8 @@ export type FormFindingsProps = {
   sessionId: string;
   session: WorkoutSession;
   onPlay?: (setKey: SetKey, index: number) => void;
+  /** 값이 바뀌면 라벨을 저장소에서 다시 읽는다(재생 화면이 닫힌 뒤 갱신용) */
+  reloadKey?: number;
 };
 
 type Data = {
@@ -35,7 +37,7 @@ function parseKey(key: SetKey): [number, number] {
  * 세트는 기록의 스쿼트 세트(반복 1회 이상)와 분석·영상이 있는 세트를 합쳐 그린다.
  * 녹화가 실패해 영상도 분석도 없는 세트는 "영상 없음" 사유를 보인다.
  */
-export function FormFindings({ store, queue, sessionId, session, onPlay }: FormFindingsProps) {
+export function FormFindings({ store, queue, sessionId, session, onPlay, reloadKey }: FormFindingsProps) {
   const [data, setData] = useState<Data | null>(null);
   const [saveError, setSaveError] = useState(false);
   /** 저장이 끝나기 전 연속 클릭에도 최신 라벨을 합치려고 렌더 밖에서 들고 있는다 */
@@ -79,16 +81,19 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
       alive = false;
       off?.();
     };
-  }, [load, queue, sessionId]);
+  }, [load, queue, sessionId, reloadKey]);
 
   if (!data) return null;
 
   const videoKeys = new Set(data.videoStart.keys());
   const done = data.analyses.filter((a) => videoKeys.has(a.key)).length;
 
-  const vote = (a: SetAnalysis, index: number, kind: FindingKind, agree: boolean) => {
+  const vote = async (a: SetAnalysis, index: number, kind: FindingKind, agree: boolean) => {
     const key = `${a.key}#${index}`;
-    const old = labelsRef.current.get(key);
+    // 재생 화면 등 다른 곳이 저장한 최신 라벨을 덮어쓰지 않도록 저장 직전에 저장소를 읽는다
+    const fresh = (await store.listLabels(sessionId).catch(() => [] as RepLabel[])).find((l) => l.key === key);
+    const cur = labelsRef.current.get(key);
+    const old = fresh && (!cur || fresh.updatedAt > cur.updatedAt) ? fresh : cur;
     const label = withVerdict(old, { sessionId, setKey: a.key, index }, kind, agree);
     const apply = (l: RepLabel | undefined) => {
       const next = new Map(labelsRef.current);
@@ -135,15 +140,20 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
     const reps = session.sets.find((s) => s.exerciseIndex === e && s.setIndex === i)?.reps;
     return reps && reps.length > 0 ? Math.min(...reps.map((r) => r.index)) : 1;
   };
-  /** 요약 줄의 보기: topSet 세트에서 그 종류의 첫 지적 반복(지적이 없는 shallow는 그 세트의 첫 반복) */
+  /** 요약 줄의 보기 대상: topSet 세트에서 그 줄의 종류가 있고 영상이 있는 분석 */
+  const findTarget = (r: (typeof rows)[number]) =>
+    doneAnalyses.find(
+      (x) =>
+        x.reason !== 'noVideo' &&
+        parseKey(x.key)[1] + 1 === r.topSet &&
+        (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))),
+    );
   const openRow = (r: (typeof rows)[number]) => {
-    const a = doneAnalyses.find((x) => parseKey(x.key)[1] + 1 === r.topSet && (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))));
+    const a = findTarget(r);
     if (!a || !onPlay) return;
     const idx = a.findings.filter((f) => r.kinds.includes(f.kind)).map((f) => f.index);
     onPlay(a.key, idx.length > 0 ? Math.min(...idx) : firstRepOf(a.key));
   };
-  const canOpen = (r: (typeof rows)[number]) =>
-    !!onPlay && doneAnalyses.some((x) => x.reason !== 'noVideo' && parseKey(x.key)[1] + 1 === r.topSet && (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))));
   const summary =
     rows.length > 0 || goodReps > 0 ? (
       <div className="panel form-summary">
@@ -156,7 +166,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
                 <b>{r.label}</b> <span className="num">{r.count}</span>회
                 <span className="label form-summary-hint">{summaryHint(r)}</span>
               </span>
-              {canOpen(r) && (
+              {onPlay && findTarget(r) && (
                 <button type="button" className="btn btn-ghost btn-sm form-summary-open" aria-label={`${r.label} 보기`} onClick={() => openRow(r)}>
                   보기 ›
                 </button>
@@ -218,10 +228,10 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
                       ▶
                     </button>
                   )}
-                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(a, f.index, f.kind, true)}>
+                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === true} onClick={() => void vote(a, f.index, f.kind, true)}>
                     맞음
                   </button>
-                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === false} onClick={() => vote(a, f.index, f.kind, false)}>
+                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === false} onClick={() => void vote(a, f.index, f.kind, false)}>
                     틀림
                   </button>
                 </div>

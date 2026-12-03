@@ -12,10 +12,12 @@ export type SummaryProps = {
   mediaStore?: MediaStore;
   analysisQueue?: AnalysisQueue;
   onPlay?: (setKey: SetKey, index: number) => void;
+  /** 재생 화면이 열리고 닫힐 때 바뀌는 값. 분석 라벨을 다시 읽게 한다 */
+  reloadKey?: number;
 };
 
 /** 완료 화면: 요약 3칸, 자세 분석, 세트 기록 줄(목표 대비 실제, 쉰 시간), 홈으로 */
-export function Summary({ session, onHome, mediaStore, analysisQueue, onPlay }: SummaryProps) {
+export function Summary({ session, onHome, mediaStore, analysisQueue, onPlay, reloadKey }: SummaryProps) {
   return (
     <section className="summary screen" aria-label="운동 완료">
       <div>
@@ -23,7 +25,7 @@ export function Summary({ session, onHome, mediaStore, analysisQueue, onPlay }: 
         <p className="summary-title">{session.routineName}</p>
       </div>
       <SessionStats session={session} />
-      {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
+      {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} reloadKey={reloadKey} />}
       {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p className="label">기록된 세트가 없습니다</p>}
       <div className="summary-footer">
         <button type="button" className="btn btn-primary" onClick={onHome}>
