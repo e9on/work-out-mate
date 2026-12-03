@@ -609,6 +609,21 @@ describe('extendRest', () => {
   });
 });
 
+describe('extendRest와 restTick 중복 방지', () => {
+  it('늘린 뒤 같은 초가 다시 오면 restTick을 낸다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    d.tick(t0 + 25500);
+    expect(restTicks(d.log).at(-1)).toBe(5);
+    const n = restTicks(d.log).length;
+    d.rr.extendRest(t0 + 25500, 10000);
+    d.t = t0 + 25500;
+    d.tick(t0 + 35000);
+    expect(restTicks(d.log).slice(n)).toEqual([5]);
+  });
+});
+
 describe('RoutineRunner: 일시정지 중 건너뛰기', () => {
   it('pause → skipExercise → 일시정지가 풀리고 다음 운동 세트가 push로 진행된다', () => {
     const d = runner([sq(2, 3, 10), pu(1, 2, 10)]);

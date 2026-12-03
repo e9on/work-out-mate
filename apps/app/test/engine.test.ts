@@ -646,6 +646,7 @@ describe('WorkoutEngine: 진행', () => {
     expect(r.last.rest!.totalMs).toBe(before.totalMs + REST_EXTEND_MS);
     expect(r.last.rest!.remainingMs).toBeGreaterThan(before.remainingMs);
     expect(r.views.length).toBeGreaterThan(n);
+    extendRest.mockRestore();
   });
 
   it('pause·resume 직후 알리고, tick은 이벤트가 없어도 알리며, 이벤트 없는 프레임은 알리지 않는다', async () => {

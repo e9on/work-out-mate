@@ -228,6 +228,7 @@ export class RoutineRunner {
     r.ms += ms;
     const remaining = this.restRemainingMs(this.nowFor(t));
     r.startSec = Math.ceil(remaining / 1000);
+    r.lastTick = null;
     if (remaining > NEXT_UP_MS) r.nextUpSent = false;
     return out;
   }
