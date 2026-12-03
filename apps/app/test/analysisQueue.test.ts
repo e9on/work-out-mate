@@ -1,6 +1,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Kp2, SetLog, WorkoutSession } from '@wom/core';
+import { SQUAT_ENABLED, type FindingKind } from '@wom/core';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
 import { createAnalysisQueue, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
@@ -108,17 +109,19 @@ function session(id: string, sets: SetLog[]): WorkoutSession {
   return { id, routineId: 'r1', routineName: '루틴', startedAt: STARTED, endedAt: STARTED + 5000, completed: true, sets };
 }
 
-async function setup(opts: { reader?: ReturnType<typeof fakeReader>; model?: ReturnType<typeof fakeModel>; storage?: Storage; store?: MediaStore } = {}) {
+async function setup(opts: { reader?: ReturnType<typeof fakeReader>; model?: ReturnType<typeof fakeModel>; storage?: Storage; store?: MediaStore; findingsEnabled?: Record<FindingKind, boolean> } = {}) {
   const store = opts.store ?? createMemoryMediaStore();
   const storage = opts.storage ?? createMemoryStorage();
   const reader = opts.reader ?? fakeReader();
   const model = opts.model ?? fakeModel();
   const modelFactory = vi.fn(async () => model as FormPoseModel);
-  const queue = createAnalysisQueue({ store, storage, model: modelFactory, reader, now: () => 777, retryDelayMs: 0 });
+  const queue = createAnalysisQueue({ store, storage, model: modelFactory, reader, now: () => 777, retryDelayMs: 0, findingsEnabled: opts.findingsEnabled });
   queues.push(queue);
   return { store, storage, reader, model, modelFactory, queue };
 }
 const queues: AnalysisQueue[] = [];
+/** history 연결은 상대 무릎 모임 지적으로 확인한다. 측면 고정으로 기본값에서 꺼져 있어 여기서만 켠다 */
+const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true };
 afterEach(() => {
   for (const q of queues.splice(0)) q.dispose();
   vi.restoreAllMocks();
@@ -391,6 +394,7 @@ describe('분석 대기열', () => {
     // 앞선 세트 5개의 무릎 모임 비율이 1.5이고 이번 세트는 1.2라 상대 비교에서 지적된다
     const { store, storage, queue } = await setup({
       model: fakeModel({ kps: (ms) => buildHalpe({ t: ms, kneeDeg: ms >= 600 && ms <= 1400 ? 80 : 175, kneeAnkleRatio: ms >= 600 && ms <= 1400 ? 1.2 : 1, heelRise: 0.05 }).kps! }),
+      findingsEnabled: KNEE_ON,
     });
     const peers = [1, 2, 3, 4, 5].map((i) => ({ index: i, bottomT: i, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 1500, skipped: null }));
     await storage.saveSession(session('s1', [log(0, 0), log(0, 1)]));
@@ -455,7 +459,7 @@ describe('분석 대기열', () => {
     fakeModel({ kps: (ms) => buildHalpe({ t: ms, kneeDeg: ms >= 600 && ms <= 1400 ? 80 : 175, kneeAnkleRatio: ms >= 600 && ms <= 1400 ? 1.2 : 1, heelRise: 0.05 }).kps! });
 
   it('history에 같은 세션의 뒤 세트 분석은 넣지 않는다', async () => {
-    const { store, storage, queue } = await setup({ model: lowRatioModel() });
+    const { store, storage, queue } = await setup({ model: lowRatioModel(), findingsEnabled: KNEE_ON });
     await storage.saveSession(session('s1', [log(0, 0), log(0, 1)]));
     await store.putAnalysis(doneWith(setKey('s1', 0, 1), 's1', peers(5))); // 뒤 세트
     await store.putVideo(video('s1', 0, 0));
@@ -465,7 +469,7 @@ describe('분석 대기열', () => {
   });
 
   it('history에 이번 세션보다 늦게 시작한 세션의 분석은 넣지 않고, 먼저 시작한 세션은 넣는다', async () => {
-    const { store, storage, queue } = await setup({ model: lowRatioModel() });
+    const { store, storage, queue } = await setup({ model: lowRatioModel(), findingsEnabled: KNEE_ON });
     await storage.saveSession(session('s1', [log(0, 0)]));
     await storage.saveSession({ ...session('late', [log(0, 0)]), startedAt: STARTED + 1000 });
     await storage.saveSession({ ...session('early', [log(0, 0)]), startedAt: STARTED - 1000 });
@@ -477,7 +481,7 @@ describe('분석 대기열', () => {
     await store.deleteVideo(setKey('s1', 0, 0));
     await store.putVideo(video('s1', 0, 0));
     queues.push(queue);
-    const q2 = createAnalysisQueue({ store, storage, model: async () => lowRatioModel(), reader: fakeReader(), now: () => 2, retryDelayMs: 0 });
+    const q2 = createAnalysisQueue({ store, storage, model: async () => lowRatioModel(), reader: fakeReader(), now: () => 2, retryDelayMs: 0, findingsEnabled: KNEE_ON });
     queues.push(q2);
     q2.enqueue(setKey('s1', 0, 0));
     await vi.waitFor(async () => expect((await store.getAnalysis(setKey('s1', 0, 0)))!.analyzedAt).toBe(2));
