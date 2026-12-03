@@ -15,10 +15,9 @@ function period(s: string): string {
 /**
  * 사실 문장을 문단 문장으로 다듬는다. 숫자는 그대로 둔다.
  * - 끝이 괄호로 끝나는 문장("…했습니다(3°에서 11°)")은 다나까체 끝 검사에 걸리므로 괄호 안을 다음 문장으로 뺀다.
- * - 조건 결론의 "쉰 뒤"는 mustTerms '쉬'에 걸리지 않으므로 "쉬고 난 뒤"로 푼다.
  */
 function sentence(s: string): string {
-  let t = s.trim().replace('충분히 쉰 뒤', '충분히 쉬고 난 뒤');
+  let t = s.trim();
   const m = /^(.+니다)\(([^()]+)\)$/.exec(t);
   if (m) t = `${m[1]}. ${m[2]}입니다`;
   return period(t);

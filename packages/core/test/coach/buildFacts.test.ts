@@ -132,7 +132,7 @@ describe('buildCoachFacts — 우선순위 12단계', () => {
     const f = buildCoachFacts(sum({ repsPerSet: [8, 8, 8], shallow: { count: 6, total: 24 } }), prev({}));
     expect(f.kind).toBe('condition');
     expect(f.결론).toBe('오늘은 컨디션이 떨어진 것으로 보입니다. 충분히 쉰 뒤 지난번 기록을 다시 목표로 하십시오');
-    expect(f.mustTerms).toEqual(['쉬']);
+    expect(f.mustTerms).toEqual(['쉬', '쉰']);
     expect(f['나빠진 점']).toContain('총 반복이 30회에서 24회로 줄었습니다');
   });
   test('8 tempo: 문장', () => {

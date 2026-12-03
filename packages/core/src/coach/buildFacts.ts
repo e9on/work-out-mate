@@ -221,7 +221,7 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
 
   // 7 condition
   if (worseKeys.length >= 2 && c.reps === 'worse') {
-    return finish('condition', '오늘은 컨디션이 떨어진 것으로 보입니다. 충분히 쉰 뒤 지난번 기록을 다시 목표로 하십시오', better, worse, ['쉬']);
+    return finish('condition', '오늘은 컨디션이 떨어진 것으로 보입니다. 충분히 쉰 뒤 지난번 기록을 다시 목표로 하십시오', better, worse, ['쉬', '쉰']);
   }
 
   // 8 tempo
