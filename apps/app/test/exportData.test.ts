@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KpFrame, SetLog, WorkoutSession } from '@wom/core';
-import { buildExportRows, exportFileName, runExport, toJsonl, type ExportFile } from '../src/form/exportData';
+import { SIDE_VIEW_SINCE, buildExportRows, cameraAngleAt, exportFileName, runExport, toJsonl, type ExportFile } from '../src/form/exportData';
 import { setKey, type RepLabel, type SetAnalysis } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
@@ -51,6 +51,14 @@ describe('buildExportRows', () => {
     });
     expect(rows[0]!.metrics.index).toBe(0);
     expect(rows[1]!.findings).toEqual(['depth']);
+  });
+
+  it('측면 안내로 바꾼 시각 이후 세션은 side, 이전은 45deg', async () => {
+    expect(cameraAngleAt(SIDE_VIEW_SINCE - 1)).toBe('45deg');
+    expect(cameraAngleAt(SIDE_VIEW_SINCE)).toBe('side');
+    const { storage, store } = await seed({ startedAt: SIDE_VIEW_SINCE + 1000 });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows.map((r) => r.cameraAngle)).toEqual(['side', 'side']);
   });
 
   it('동의를 끈 세션이나 메타 없는 세션은 빠진다', async () => {

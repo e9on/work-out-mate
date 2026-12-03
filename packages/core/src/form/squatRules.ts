@@ -7,7 +7,12 @@ export type FindingKind = 'depth' | 'kneeIn' | 'kneeInRelative' | 'heel';
  * 정확도 기준(설계 8.1)을 못 넘는 항목은 false로 꺼서 내보내지 않는다.
  * depth: 깊이는 반복별 지적에서 세트 조언(notes의 shallow)으로 옮겼다. kind는 옛 분석 표시용으로만 남긴다.
  */
-export const SQUAT_ENABLED: Record<FindingKind, boolean> = { depth: false, kneeIn: true, kneeInRelative: true, heel: true };
+/**
+ * kneeIn·kneeInRelative: 2026-12-03 스쿼트 촬영을 측면으로 고정하면서 껐다(사용자 결정). 측면에서는 두 무릎이 겹쳐
+ * 무릎/발목 간격비가 정상 반복에서도 기준 아래로 나온다(Mendeley 25명 측면 정상 중앙값 0.88 < kneeInAbs 0.9, 헛경보 0.55).
+ * 판정 코드는 남겨 둔다(정면 촬영을 다시 지원하면 켤 수 있게).
+ */
+export const SQUAT_ENABLED: Record<FindingKind, boolean> = { depth: false, kneeIn: false, kneeInRelative: false, heel: true };
 
 export const SQUAT_RULES = {
   /** 3D 최저점이 없을 때만 쓰는 대체 기준: 2D 무릎 각도가 이보다 크면 무릎 모임 판정을 건너뛴다 */

@@ -3,6 +3,14 @@ import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 import { setKey, type RepLabel } from './types';
 
+export type CameraAngle = '45deg' | 'side';
+/**
+ * 스쿼트 촬영 안내를 대각선(45도)에서 측면으로 바꾼 시각(2026-12-03 00:00 KST). 세션에 각도를 저장하지 않으므로
+ * 이 시각 전에 시작한 세션은 45도, 이후는 측면으로 본다.
+ */
+export const SIDE_VIEW_SINCE = Date.UTC(2026, 11, 2, 15, 0, 0);
+export const cameraAngleAt = (startedAt: number): CameraAngle => (startedAt >= SIDE_VIEW_SINCE ? 'side' : '45deg');
+
 export type ExportRow = {
   source: 'own-app';
   consentAgreed: true;
@@ -14,7 +22,7 @@ export type ExportRow = {
   setIndex: number;
   index: number;
   rep: RepTiming;
-  cameraAngle: '45deg';
+  cameraAngle: CameraAngle;
   model: 'rtmpose-m-halpe26';
   appVersion: string;
   /** 반복 [startT-500, endT+500] 구간의 관절점 */
@@ -67,7 +75,7 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           setIndex: set.setIndex,
           index: rep.index,
           rep,
-          cameraAngle: '45deg',
+          cameraAngle: cameraAngleAt(session.startedAt),
           model: analysis.model,
           appVersion,
           frames: analysis.frames.filter((f) => f.t >= rep.startT - PAD_MS && f.t <= rep.endT + PAD_MS),

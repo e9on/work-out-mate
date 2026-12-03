@@ -153,7 +153,7 @@ const view = (p: Partial<EngineView> = {}): EngineView => ({
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
   rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
 });
-const GUIDE = '폰을 몸 앞쪽 대각선(45도), 허리 높이에 두세요';
+const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두세요';
 
 describe('Placement 스쿼트 촬영 안내', () => {
   it('영상 저장이 켜진 스쿼트에서 안내를 보이고 본 횟수를 1 올린다', async () => {
