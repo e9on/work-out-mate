@@ -149,6 +149,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHom
           onSkip={() => engine.skipExercise()}
           onEndSet={() => engine.endSet()}
           onStop={() => void engine.stop()}
+          mediaStore={mediaStore}
         />
       );
   }

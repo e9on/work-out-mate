@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LM, type PoseFrame, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { PoseSource } from '../ports/pose';
+import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
 import { phraseFor } from '../domain/phrases';
 
@@ -19,15 +20,49 @@ export type WorkoutProps = {
   onStop: () => void;
   /** 세트 끝 버튼(세트 중 active일 때만 보인다) */
   onEndSet: () => void;
+  /** 있으면 관절선 켜기/끄기를 설정에 기억한다 */
+  mediaStore?: MediaStore;
 };
+
+/** 관절선 켜기/끄기. 설정(poseOverlay, 없으면 켜짐)을 읽고, 누르면 최신 설정을 다시 읽어 합쳐 저장한다 */
+function usePoseOverlaySetting(store: MediaStore | undefined): [boolean, () => void] {
+  const [on, setOn] = useState(true);
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!store) return;
+    let alive = true;
+    store.getSettings().then(
+      (s) => {
+        // 읽는 사이에 사용자가 이미 눌렀으면 그 선택을 덮지 않는다
+        if (alive && !touched.current) setOn(s.poseOverlay !== false);
+      },
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [store]);
+  const toggle = () => {
+    touched.current = true;
+    const next = !on;
+    setOn(next);
+    if (!store) return;
+    store
+      .getSettings()
+      .then((s) => store.putSettings({ ...s, poseOverlay: next }))
+      .catch((e) => console.warn('관절선 설정 저장 실패', e));
+  };
+  return [on, toggle];
+}
 
 /**
  * 세트 중 화면: 관절 오버레이, 위 왼쪽 "{운동} {세트+1}/{세트 수}세트"와 세트 막대, 위 오른쪽 횟수 상자(또는 버틴 초),
  * 아래 상태 문구와 버튼. 가운데는 비워 내 자세가 보이게 한다.
  * 카메라 <video>는 WorkoutFlow가 늘 마운트해 두고, 이 화면은 그 위에 겹친다.
  */
-export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSkip, onStop, onEndSet }: WorkoutProps) {
+export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSkip, onStop, onEndSet, mediaStore }: WorkoutProps) {
   const [confirming, setConfirming] = useState(false);
+  const [showPose, togglePose] = usePoseOverlaySetting(mediaStore);
   // 운동 중 폰 뒤로 가기: 바로 끝내지 않고 '그만하겠습니까?'를 묻는다
   useBackHandler(() => setConfirming(true));
   const hint = useLastHint(view, routine);
@@ -44,7 +79,7 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
 
   return (
     <section className="workout" aria-label="운동">
-      <PoseOverlay pose={pose} getVideo={getVideo} />
+      {showPose && <PoseOverlay pose={pose} getVideo={getVideo} />}
       <div className="hud-top">
         <div className="hud-set">
           <p className="hud-set-title">{ex ? `${EXERCISE_NAMES[ex.exercise]} ${view.setIndex + 1}/${ex.sets}세트` : ''}</p>
@@ -53,6 +88,9 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
               <span key={i} className={`seg ${i < view.setIndex ? 'seg-done' : i === view.setIndex ? 'seg-current' : 'seg-todo'}`} />
             ))}
           </div>
+          <button type="button" className="hud-pose-toggle" aria-pressed={showPose} onClick={togglePose}>
+            관절선
+          </button>
         </div>
         <p className="hud-count">
           <span className="num hud-num">{seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0)}</span>

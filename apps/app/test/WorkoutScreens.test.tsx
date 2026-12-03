@@ -197,6 +197,51 @@ describe('Workout 화면', () => {
     expect(cb.onStop).toHaveBeenCalledTimes(1);
   });
 
+  describe('관절선 켜기/끄기', () => {
+    const renderWith = (store: ReturnType<typeof createMemoryMediaStore>) => {
+      const cb = { onPause: vi.fn(), onResume: vi.fn(), onSkip: vi.fn(), onStop: vi.fn(), onEndSet: vi.fn() };
+      const pose = new FakePose();
+      const r = render(<Workout view={view()} routine={ROUTINE} pose={pose} mediaStore={store} {...cb} />);
+      return { ...r, pose };
+    };
+
+    it('처음에는 관절선이 켜져 있고, 버튼을 누르면 꺼지며 설정에 저장된다', async () => {
+      const store = createMemoryMediaStore();
+      const { container, pose } = renderWith(store);
+      const btn = await screen.findByRole('button', { name: '관절선' });
+      expect(btn).toHaveAttribute('aria-pressed', 'true');
+      expect(container.querySelector('canvas')).not.toBeNull();
+      fireEvent.click(btn);
+      expect(btn).toHaveAttribute('aria-pressed', 'false');
+      expect(container.querySelector('canvas')).toBeNull();
+      expect(pose.listeners).toBe(0);
+      await waitFor(async () => expect((await store.getSettings()).poseOverlay).toBe(false));
+    });
+
+    it('꺼 둔 설정은 다음 운동에도 유지되고, 다시 누르면 켜진다', async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ ...(await store.getSettings()), guideSeen: 2, poseOverlay: false });
+      const { container } = renderWith(store);
+      const btn = await screen.findByRole('button', { name: '관절선' });
+      await waitFor(() => expect(btn).toHaveAttribute('aria-pressed', 'false'));
+      expect(container.querySelector('canvas')).toBeNull();
+      fireEvent.click(btn);
+      expect(container.querySelector('canvas')).not.toBeNull();
+      await waitFor(async () => {
+        const s = await store.getSettings();
+        expect(s.poseOverlay).toBe(true);
+        expect(s.guideSeen).toBe(2);
+      });
+    });
+
+    it('설정 저장소가 없으면 버튼은 동작하지만 저장하지 않는다', () => {
+      const { container } = renderWorkout(view());
+      const btn = screen.getByRole('button', { name: '관절선' });
+      fireEvent.click(btn);
+      expect(container.querySelector('canvas')).toBeNull();
+    });
+  });
+
   it('pose 프레임을 구독하고, canvas context가 없어도(jsdom) 오류 없이 넘어간다', () => {
     const { pose, unmount, container } = renderWorkout(view());
     expect(container.querySelector('canvas')).not.toBeNull();
