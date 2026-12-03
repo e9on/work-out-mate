@@ -70,7 +70,10 @@ function nearestFrame(frames: KpFrame[], t: number): KpFrame | null {
   return best && bestD <= FRAME_TOLERANCE_MS ? best : null;
 }
 
-function drawSkeleton(ctx: CanvasRenderingContext2D, w: number, h: number, frame: KpFrame | null): void {
+/** 변수가 비면(테스트 환경 등) 예전 하늘색을 쓴다 */
+const FALLBACK_LINE = 'rgba(120, 220, 255, 0.9)';
+
+function drawSkeleton(ctx: CanvasRenderingContext2D, w: number, h: number, frame: KpFrame | null, color: string): void {
   ctx.clearRect(0, 0, w, h);
   const k = frame?.kps;
   if (!k) return;
@@ -79,7 +82,7 @@ function drawSkeleton(ctx: CanvasRenderingContext2D, w: number, h: number, frame
     return p !== undefined && p.score >= MIN_SCORE;
   };
   ctx.lineWidth = Math.max(3, w / 120);
-  ctx.strokeStyle = 'rgba(120, 220, 255, 0.9)';
+  ctx.strokeStyle = color;
   ctx.beginPath();
   for (const [a, b] of BONES) {
     if (!ok(a) || !ok(b)) continue;
@@ -185,11 +188,15 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
 
   // 관절 선: 재생 시각에 가장 가까운 프레임을 그린다(2D context가 없으면 조용히 건너뜀)
   const base = source?.startedAt ?? 0;
+  const flagged = findings.some((f) => f.index === cur);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!overlay || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    // canvas는 CSS 변수를 못 읽으니 색을 직접 읽는다: 지적된 반복은 주의색, 아니면 강조색
+    const css = getComputedStyle(document.documentElement);
+    const color = css.getPropertyValue(flagged ? '--warn' : '--accent').trim() || FALLBACK_LINE;
     let raf = 0;
     const tick = () => {
       const v = videoRef.current;
@@ -198,13 +205,13 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
           canvas.width = v.videoWidth;
           canvas.height = v.videoHeight;
         }
-        drawSkeleton(ctx, canvas.width, canvas.height, nearestFrame(frames, base + v.currentTime * 1000));
+        drawSkeleton(ctx, canvas.width, canvas.height, nearestFrame(frames, base + v.currentTime * 1000), color);
       }
       raf = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [overlay, frames, base, url]);
+  }, [overlay, frames, base, url, flagged]);
 
   const labelKey = `${key}#${cur}`;
   const label = labels.get(labelKey);

@@ -222,3 +222,43 @@ describe('RepPlayer', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('RepPlayer 관절 선 색', () => {
+  const kps = Array.from({ length: 26 }, (_, i) => ({ x: 10 + i, y: 10 + i, score: 1 }));
+  /** 관절 선 겹치기를 켜고 canvas가 처음 쓴 strokeStyle을 돌려준다 */
+  async function strokeFor(index: number, findings: SetAnalysis['findings']) {
+    const { store, storage } = await setup({ findings });
+    await store.putAnalysis({
+      key: KEY, sessionId: SID, status: 'done', reason: null, metrics: [], findings, notes: [], uncertain: [], frames: [VIDEO_AT + 4_000, VIDEO_AT + 11_000].map((t) => ({ t, kps })), model: 'rtmpose-m-halpe26', analyzedAt: 1,
+    });
+    const styles: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k) => (k in t ? t[k as string] : () => undefined),
+      set: (t, k, v) => {
+        if (k === 'strokeStyle') styles.push(String(v));
+        t[k as string] = v;
+        return true;
+      },
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    document.documentElement.style.setProperty('--warn', '#ffaa00');
+    document.documentElement.style.setProperty('--accent', '#33dd88');
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={index} onBack={noop} />);
+    fireEvent.click(await screen.findByRole('button', { name: '관절 선 보기' }));
+    await waitFor(() => expect(styles.length).toBeGreaterThan(0));
+    return styles[0];
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.style.removeProperty('--warn');
+    document.documentElement.style.removeProperty('--accent');
+  });
+
+  it('지적된 반복의 관절 선은 주의색(--warn)이다', async () => {
+    expect(await strokeFor(2, [{ index: 2, kind: 'heel', value: 1 }])).toBe('#ffaa00');
+  });
+
+  it('지적이 없는 반복의 관절 선은 강조색(--accent)이다', async () => {
+    expect(await strokeFor(1, [{ index: 2, kind: 'heel', value: 1 }])).toBe('#33dd88');
+  });
+});
