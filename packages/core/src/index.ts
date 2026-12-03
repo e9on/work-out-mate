@@ -46,5 +46,5 @@ export type { Kp2, KpFrame } from './form/halpe';
 export { SQUAT_ENABLED, SQUAT_RULES, computeSquatRepMetrics, judgeSquat } from './form/squatRules';
 export type { FindingKind, FormFinding, SetNote, SquatJudgement, SquatRepMetrics } from './form/squatRules';
 export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
-export { EVIDENCE, evidenceFor } from './coach/evidence';
+export { EVIDENCE, EVIDENCE_SOURCES, evidenceFor } from './coach/evidence';
 export { buildCoachFacts } from './coach/buildFacts';
