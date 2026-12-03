@@ -381,3 +381,49 @@ describe('FormFindings', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'true'));
   });
 });
+
+describe('FormFindings 최종 검토 수정', () => {
+  const mm = (index: number) => ({ index, bottomT: 0, kneeDeg: 80, kneeAnkleRatio: 1.3, heelRise: 0, descentMs: 900, skipped: null });
+  const keyOf = (e: number, i: number) => setKey(SID, e, i);
+  const logAt = (exerciseIndex: number, setIndex: number, rs: SetLog['reps']): SetLog => ({ ...log(setIndex, rs), exerciseIndex });
+  const analysisAt = (e: number, i: number, over: Partial<SetAnalysis> = {}): SetAnalysis => ({ ...analysis(i, over), key: keyOf(e, i) });
+  const videoAt = (e: number, i: number): SetVideo => ({ ...video(i), key: keyOf(e, i), exerciseIndex: e });
+
+  it('같은 세트에 shallow 4/10, 지적 없는 metrics 10개면 나머지 6회는 좋았습니다', async () => {
+    const store = await setup({
+      analyses: [analysis(0, { metrics: Array.from({ length: 10 }, (_, i) => mm(i + 1)), notes: [{ kind: 'shallow', count: 4, total: 10 }] })],
+    });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    expect(await screen.findByText('나머지 6회는 좋았습니다')).toBeInTheDocument();
+  });
+
+  it('스쿼트가 두 번 든 루틴에서 1번 운동 2세트와 2번 운동 2세트는 따로 센다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putCaptureMeta({ sessionId: SID, videoEnabled: true, consentAgreed: true, consentVersion: '1' });
+    await store.putVideo(videoAt(0, 1));
+    await store.putVideo(videoAt(1, 1));
+    await store.putAnalysis(analysisAt(0, 1, { findings: [{ index: 1, kind: 'heel', value: 1 }] }));
+    await store.putAnalysis(analysisAt(1, 1, { findings: [{ index: 1, kind: 'heel', value: 1 }] }));
+    render(<FormFindings store={store} sessionId={SID} session={session([logAt(0, 1, reps), logAt(1, 1, reps)])} />);
+    const row = (await screen.findByText('뒤꿈치 들림', { selector: 'b' })).closest('.form-summary-row') as HTMLElement;
+    expect(row).toHaveTextContent('2회');
+    // 서로 다른 운동의 같은 세트 번호를 합치면 "2세트에서 나왔습니다"가 된다
+    expect(row).toHaveTextContent('2세트에 가장 많았습니다');
+  });
+
+  it('보기는 실제 가장 많은 세트를 연다', async () => {
+    const onPlay = vi.fn();
+    const store = createMemoryMediaStore();
+    await store.putCaptureMeta({ sessionId: SID, videoEnabled: true, consentAgreed: true, consentVersion: '1' });
+    for (const [e, i] of [[0, 1], [1, 1]] as const) await store.putVideo(videoAt(e, i));
+    await store.putAnalysis(analysisAt(0, 1, { findings: [{ index: 1, kind: 'heel', value: 1 }] }));
+    await store.putAnalysis(analysisAt(1, 1, { findings: [{ index: 2, kind: 'heel', value: 1 }, { index: 3, kind: 'heel', value: 1 }] }));
+    const r2 = [
+      { index: 2, startT: STARTED + 1000, bottomT: STARTED + 2000, endT: STARTED + 3000 },
+      { index: 3, startT: STARTED + 4000, bottomT: STARTED + 5000, endT: STARTED + 6000 },
+    ];
+    render(<FormFindings store={store} sessionId={SID} session={session([logAt(0, 1, reps), logAt(1, 1, r2)])} onPlay={onPlay} />);
+    fireEvent.click(await screen.findByRole('button', { name: '뒤꿈치 들림 보기' }));
+    expect(onPlay).toHaveBeenLastCalledWith(keyOf(1, 1), 2);
+  });
+});

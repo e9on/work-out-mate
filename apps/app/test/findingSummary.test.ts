@@ -23,17 +23,17 @@ const keyToSet = (k: string) => Number(k.split('/').pop()) + 1;
 describe('summarizeFindings', () => {
   it('heel 3개(2세트 2개, 3세트 1개)는 count 3, topSet 2, 설명은 가장 많았습니다', () => {
     const rows = summarizeFindings([a(1, { findings: [f(1), f(2)] }), a(2, { findings: [f(1)] })], keyToSet);
-    expect(rows).toEqual([{ label: '뒤꿈치 들림', kinds: ['heel'], count: 3, topSet: 2, setsWithAny: 2 }]);
+    expect(rows).toEqual([{ label: '뒤꿈치 들림', kinds: ['heel'], count: 3, topSet: 2, topKey: setKey('s', 0, 1), setsWithAny: 2 }]);
   });
 
   it('한 세트에만 있으면 세트에서 나왔습니다', () => {
     const rows = summarizeFindings([a(0, { findings: [f(1)] }), a(1, {})], keyToSet);
-    expect(rows).toEqual([{ label: '뒤꿈치 들림', kinds: ['heel'], count: 1, topSet: 1, setsWithAny: 1 }]);
+    expect(rows).toEqual([{ label: '뒤꿈치 들림', kinds: ['heel'], count: 1, topSet: 1, topKey: setKey('s', 0, 0), setsWithAny: 1 }]);
   });
 
   it('shallow note의 count를 깊이 부족으로 센다', () => {
     const rows = summarizeFindings([a(0, { notes: [{ kind: 'shallow', count: 4, total: 12 }] }), a(1, { notes: [{ kind: 'shallow', count: 0, total: 12 }] })], keyToSet);
-    expect(rows).toEqual([{ label: '깊이 부족', kinds: ['shallow'], count: 4, topSet: 1, setsWithAny: 1 }]);
+    expect(rows).toEqual([{ label: '깊이 부족', kinds: ['shallow'], count: 4, topSet: 1, topKey: setKey('s', 0, 0), setsWithAny: 1 }]);
   });
 
   it('squatBias와 fastDescent는 요약에 없다', () => {
@@ -42,6 +42,12 @@ describe('summarizeFindings', () => {
       keyToSet,
     );
     expect(rows).toEqual([]);
+  });
+
+  it('운동 순서가 다른 같은 세트 번호는 합치지 않는다', () => {
+    const b = (e: number, set: number, over: Partial<SetAnalysis>) => ({ ...a(set, over), key: setKey('s', e, set) });
+    const rows = summarizeFindings([b(0, 1, { findings: [f(1)] }), b(1, 1, { findings: [f(1), f(2)] })], keyToSet);
+    expect(rows).toEqual([{ label: '뒤꿈치 들림', kinds: ['heel'], count: 3, topSet: 2, topKey: setKey('s', 1, 1), setsWithAny: 2 }]);
   });
 
   it('분석이 없으면 []', () => {

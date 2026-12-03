@@ -131,21 +131,24 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   // 요약 판: 종류별 합계와, 분석한 반복 중 지적 없는 반복 수(판정 못 한 반복은 뺀다)
   const doneAnalyses = data.analyses.filter((a) => a.status === 'done');
   const rows = summarizeFindings(doneAnalyses, (k) => parseKey(k)[1] + 1);
+  // 깊이 부족은 findings가 아니라 notes.shallow(count)로만 나오므로 세트마다 그 수를 뺀다
   const goodReps = doneAnalyses.reduce((n, a) => {
     const flagged = new Set(a.findings.map((f) => f.index));
-    return n + a.metrics.filter((m) => m.skipped === null && !flagged.has(m.index)).length;
+    const clean = a.metrics.filter((m) => m.skipped === null && !flagged.has(m.index)).length;
+    const shallow = a.notes.reduce((c, note) => (note.kind === 'shallow' ? c + note.count : c), 0);
+    return n + Math.max(0, clean - shallow);
   }, 0);
   const firstRepOf = (key: SetKey): number => {
     const [e, i] = parseKey(key);
     const reps = session.sets.find((s) => s.exerciseIndex === e && s.setIndex === i)?.reps;
     return reps && reps.length > 0 ? Math.min(...reps.map((r) => r.index)) : 1;
   };
-  /** 요약 줄의 보기 대상: topSet 세트에서 그 줄의 종류가 있고 영상이 있는 분석 */
+  /** 요약 줄의 보기 대상: topKey 세트에서 그 줄의 종류가 있고 영상이 있는 분석 */
   const findTarget = (r: (typeof rows)[number]) =>
     doneAnalyses.find(
       (x) =>
         x.reason !== 'noVideo' &&
-        parseKey(x.key)[1] + 1 === r.topSet &&
+        x.key === r.topKey &&
         (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))),
     );
   const openRow = (r: (typeof rows)[number]) => {
