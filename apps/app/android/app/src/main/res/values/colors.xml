@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱을 켤 때 처음 뜨는 화면 바탕(앱 바탕색과 같음) -->
+    <color name="splash_background">#0B0B0C</color>
+</resources>
