@@ -53,15 +53,16 @@ function view(p: Partial<EngineView> = {}): EngineView {
   };
 }
 
-function renderWorkout(v: EngineView) {
+function renderWorkout(v: EngineView, routine: Routine = ROUTINE) {
   const cb = { onPause: vi.fn(), onResume: vi.fn(), onSkip: vi.fn(), onStop: vi.fn(), onEndSet: vi.fn() };
   const pose = new FakePose();
-  const r = render(<Workout view={v} routine={ROUTINE} pose={pose} {...cb} />);
-  const rerender = (nv: EngineView) => r.rerender(<Workout view={nv} routine={ROUTINE} pose={pose} {...cb} />);
+  const r = render(<Workout view={v} routine={routine} pose={pose} {...cb} />);
+  const rerender = (nv: EngineView) => r.rerender(<Workout view={nv} routine={routine} pose={pose} {...cb} />);
   return { ...r, cb, pose, rerender };
 }
 const bigNumber = (c: HTMLElement) => c.querySelector('.big-number')?.textContent;
-const status = (c: HTMLElement) => c.querySelector('.workout-status')?.textContent ?? '';
+const hudCount = (c: HTMLElement) => c.querySelector('.hud-count')?.textContent;
+const status = (c: HTMLElement) => c.querySelector('.hud-status')?.textContent ?? '';
 
 describe('Workout 화면', () => {
   it('세트 번호는 1부터 센다: "스쿼트 2/3세트"', () => {
@@ -71,10 +72,43 @@ describe('Workout 화면', () => {
 
   it('반복 운동은 횟수를, 매달리기는 버틴 초를 크게 보여 준다', () => {
     const { container, rerender } = renderWorkout(view({ set: setPart({ count: 7 }) }));
-    expect(bigNumber(container)).toBe('7회');
+    expect(hudCount(container)).toBe('7/10');
     rerender(view({ exerciseIndex: 1, set: setPart({ heldMs: 12400 }) }));
-    expect(bigNumber(container)).toBe('12초');
+    expect(hudCount(container)).toBe('12초');
     expect(screen.getByText('매달리기 1/2세트')).toBeInTheDocument();
+  });
+
+  it('횟수 상자는 .hud-count 안에 있고 "8"과 "/12"를 보인다', () => {
+    const r12: Routine = { ...ROUTINE, exercises: [{ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 12 }, restSec: 60 }] };
+    const { container } = renderWorkout(view({ set: setPart({ count: 8 }) }), r12);
+    const box = container.querySelector('.hud-count');
+    expect(box).not.toBeNull();
+    expect(box!.querySelector('.num')?.textContent).toBe('8');
+    expect(box!.textContent).toContain('/12');
+    expect(container.querySelector('.big-number')).toBeNull();
+  });
+
+  it('초 운동은 "/목표" 없이 "N초"만 보인다', () => {
+    const { container } = renderWorkout(view({ exerciseIndex: 1, set: setPart({ heldMs: 5000 }) }));
+    expect(hudCount(container)).toBe('5초');
+    expect(container.querySelector('.hud-count')!.textContent).not.toContain('/');
+  });
+
+  it('상태 문구와 버튼은 .hud-bottom 안에 있고 .hud-count보다 DOM에서 뒤에 있다', () => {
+    const { container } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }));
+    const bottom = container.querySelector('.hud-bottom')!;
+    const count = container.querySelector('.hud-count')!;
+    expect(bottom).not.toBeNull();
+    expect(bottom.querySelector('.hud-status[aria-live="polite"]')).not.toBeNull();
+    expect(bottom.querySelectorAll('button').length).toBeGreaterThanOrEqual(3);
+    expect(count.compareDocumentPosition(bottom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bottom.contains(count)).toBe(false);
+  });
+
+  it('세트 진행 막대는 세트 수만큼 칸이 있고 끝남/현재/남음을 class로 나타낸다', () => {
+    const { container } = renderWorkout(view({ setIndex: 1 }));
+    const segs = [...container.querySelectorAll('.hud-set .seg')];
+    expect(segs.map((e) => e.className)).toEqual(['seg seg-done', 'seg seg-current', 'seg seg-todo']);
   });
 
   it('준비 대기 중이면 "준비 자세를 잡으십시오", 카운트다운이면 올림한 숫자를 보여 준다', () => {
