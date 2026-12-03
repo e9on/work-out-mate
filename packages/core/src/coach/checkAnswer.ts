@@ -20,6 +20,7 @@ export type CheckReason =
   | 'length' // 120~600자 밖
   | 'markdown' // 목록·제목 형식
   | 'reversedDirection' // 좋아진 점·나빠진 점의 방향을 반대로 말함
+  | 'reversedJudgement' // 나빠진 점을 좋게(또는 반대로) 평가하거나 반대 칸에 넣음
   | 'citation'; // 입력에 없는 4자리 연도(논문 출처)
 
 const NUM = /\p{Nd}+(?:\.\p{Nd}+)?/gu;
@@ -131,6 +132,98 @@ function hasReversedDirection(f: CoachFacts, sents: string[]): boolean {
   return false;
 }
 
+// ---- 평가어 ----
+
+/** 긍정·부정 평가어(고정). 바로 뒤에 "~지 않/못"이 오면 반대로 본다("개선되지 않았" = 부정). */
+export const POSITIVE_WORDS = ['긍정', '개선', '향상', '좋아졌', '좋은 신호', '잘하고', '발전'];
+export const NEGATIVE_WORDS = ['악화', '나빠졌', '부정적', '문제가 있', '떨어졌'];
+const NEGATION_AFTER = /^[^\s.,!?]{0,4}지\s*(않|못)/;
+/** 주어가 이 말이면 너무 흔해서 앞 낱말을 붙인다(덜 앉은 반복 → "앉은 반복"). */
+const GENERIC_NOUNS = ['반복', '시간', '횟수', '들림'];
+/** 한 문장에 두 칸 항목이 같이 있으면 이 경계로 나눠 본다. */
+const CLAUSE_SPLIT = /,|지만|반면|고\s|며\s/;
+
+/** 문장 속 평가어의 극성 목록(+1 긍정, -1 부정). */
+export function judgementPolarities(s: string): (1 | -1)[] {
+  const out: (1 | -1)[] = [];
+  for (const [words, sign] of [
+    [POSITIVE_WORDS, 1],
+    [NEGATIVE_WORDS, -1],
+  ] as const) {
+    for (const w of words) {
+      let i = s.indexOf(w);
+      while (i >= 0) {
+        const negated = NEGATION_AFTER.test(s.slice(i + w.length));
+        out.push(negated ? (-sign as 1 | -1) : sign);
+        i = s.indexOf(w, i + w.length);
+      }
+    }
+  }
+  return out;
+}
+
+/** 입력 항목의 "이/가" 앞 주어(흔한 말이면 앞 낱말 붙임). 없거나 1글자면 null. */
+export function itemNoun(item: string): string | null {
+  const words = item.split(/\s+/);
+  for (let i = 0; i < words.length; i++) {
+    const m = /^(.+?)(이|가)$/u.exec(words[i]!);
+    if (!m || /\p{Nd}/u.test(m[1]!)) continue;
+    const noun = m[1]!;
+    if (GENERIC_NOUNS.includes(noun)) return i > 0 ? `${words[i - 1]} ${noun}` : null;
+    return [...noun].length >= 2 ? noun : null;
+  }
+  return null;
+}
+
+type ItemMarks = { keys: Set<string>; nouns: string[] };
+function marksOf(items: string[]): ItemMarks {
+  const keys = new Set<string>();
+  const nouns: string[] = [];
+  for (const it of items) {
+    for (const p of directionPairs(it)) keys.add(p.key);
+    const n = itemNoun(it);
+    if (n) nouns.push(n);
+  }
+  return { keys, nouns };
+}
+function mentions(s: string, m: ItemMarks): boolean {
+  return m.nouns.some((n) => s.includes(n)) || directionPairs(s).some((p) => m.keys.has(p.key));
+}
+function hasPair(s: string, m: ItemMarks): boolean {
+  return directionPairs(s).some((p) => m.keys.has(p.key));
+}
+
+/** "좋아진 점"/"나빠진 점" 칸 바로 뒤(같은 문장, 콜론이면 다음 줄까지)에 반대 칸의 숫자 쌍이 오는가. */
+function wrongSlot(text: string, label: string, other: ItemMarks): boolean {
+  let i = text.indexOf(label);
+  while (i >= 0) {
+    let rest = text.slice(i + label.length);
+    const colon = /^\s*[:：]\s*/.exec(rest);
+    if (colon) rest = rest.slice(colon[0].length);
+    if (!/^\s*(은|는|이)?\s*없/.test(rest)) {
+      const end = rest.search(/[.!?](?=\s|$)|\n/);
+      if (hasPair(end >= 0 ? rest.slice(0, end) : rest, other)) return true;
+    }
+    i = text.indexOf(label, i + label.length);
+  }
+  return false;
+}
+
+function hasReversedJudgement(f: CoachFacts, text: string, sents: string[]): boolean {
+  const good = marksOf(f['좋아진 점']);
+  const bad = marksOf(f['나빠진 점']);
+  for (const s of sents) {
+    const both = mentions(s, good) && mentions(s, bad);
+    const parts = both ? s.split(CLAUSE_SPLIT) : [s];
+    for (const p of parts) {
+      const pol = judgementPolarities(p);
+      if (mentions(p, bad) && pol.includes(1)) return true;
+      if (mentions(p, good) && pol.includes(-1)) return true;
+    }
+  }
+  return wrongSlot(text, '좋아진 점', bad) || wrongSlot(text, '나빠진 점', good);
+}
+
 // ---- 검사 ----
 
 export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
@@ -161,6 +254,8 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   if (MARKDOWN.test(text)) reasons.push('markdown');
 
   if (hasReversedDirection(f, sents)) reasons.push('reversedDirection');
+
+  if (hasReversedJudgement(f, text, sents)) reasons.push('reversedJudgement');
 
   const inYears = new Set(inp.match(YEAR) ?? []);
   if ((text.match(YEAR) ?? []).some((y) => !inYears.has(y))) reasons.push('citation');

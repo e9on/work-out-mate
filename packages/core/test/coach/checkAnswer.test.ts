@@ -99,9 +99,13 @@ describe('checkAnswer', () => {
     const good = fixture.filter((c) => !c.judge.distortion);
     const badRej = rate(bad);
     const goodRej = rate(good);
+    const FACT = ['madeUpNumber', 'forbidden', 'missingMust', 'reversedDirection', 'reversedJudgement', 'citation'];
+    const factRate = (xs: FixtureCase[]) =>
+      xs.filter((c) => checkAnswer(c.facts, c.raw).reasons.some((k) => FACT.includes(k))).length;
+    const pct = (a: number, b: number) => `${a}/${b} (${((100 * a) / b).toFixed(1)}%)`;
+    console.log(`전체 사유: 왜곡 답 거절 ${pct(badRej, bad.length)}, 왜곡 없음 답 오거절 ${pct(goodRej, good.length)}`);
     console.log(
-      `왜곡 답 거절 ${badRej}/${bad.length} (${((100 * badRej) / bad.length).toFixed(1)}%), ` +
-        `왜곡 없음 답 오거절 ${goodRej}/${good.length} (${((100 * goodRej) / good.length).toFixed(1)}%)`,
+      `사실 사유만: 왜곡 답 거절 ${pct(factRate(bad), bad.length)}, 왜곡 없음 답 오거절 ${pct(factRate(good), good.length)}`,
     );
     expect(bad.length + good.length).toBe(60);
   });
@@ -186,5 +190,66 @@ describe('citation', () => {
   test('longer digit runs are not years', () => {
     const r = checkAnswer(f, okText.replace('더 컸습니다.', '더 컸습니다 12020.'));
     expect(r.reasons).not.toContain('citation');
+  });
+});
+
+describe('judgement words (reversedJudgement)', () => {
+  const judged = (good: string[], bad: string[], answer: string) =>
+    checkAnswer(factsWith({ '좋아진 점': good, '나빠진 점': bad }), `${okText} ${answer}`).reasons.includes(
+      'reversedJudgement',
+    );
+  const BAD = ['덜 앉은 반복이 1회에서 7회로 늘었습니다'];
+  const GOOD = ['평균 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다'];
+
+  test('word lists are fixed', async () => {
+    const m = await import('../../src/coach/checkAnswer');
+    expect(m.POSITIVE_WORDS).toEqual(['긍정', '개선', '향상', '좋아졌', '좋은 신호', '잘하고', '발전']);
+    expect(m.NEGATIVE_WORDS).toEqual(['악화', '나빠졌', '부정적', '문제가 있', '떨어졌']);
+  });
+
+  test.each([
+    ['덜 앉은 반복이 1회에서 7회로 늘었습니다', '앉은 반복'],
+    ['평균 내려가는 시간이 1.9초에서 0.9초로 빨라졌습니다', '내려가는 시간'],
+    ['뒤꿈치가 들린 반복이 1회에서 9회로 늘었습니다', '뒤꿈치'],
+    ['무게는 같은데 마지막 세트 후반에 깊이가 더 많이 무너졌습니다(3°에서 11°)', '깊이'],
+    ['반복이 45회에서 30회로 줄었습니다', null],
+    ['가장 낮은 자세에서 무릎을 28°에서 52°로 더 굽혔습니다', null],
+  ])('itemNoun(%s) = %s', async (item, noun) => {
+    const m = await import('../../src/coach/checkAnswer');
+    expect(m.itemNoun(item)).toBe(noun);
+  });
+
+  test.each([
+    // (a) 나빠진 점 + 긍정 평가어
+    ['덜 앉은 반복이 1회에서 7회로 늘어난 것은 긍정적인 변화입니다.', true],
+    ['덜 앉은 반복이 늘어난 것은 좋은 신호입니다.', true],
+    ['1회에서 7회로 늘었지만 잘하고 있습니다.', true],
+    ['덜 앉은 반복이 늘어 자세가 향상되었습니다.', true],
+    ['덜 앉은 반복이 1회에서 7회로 늘어 개선되지 않았습니다.', false], // 부정형은 반대
+    ['덜 앉은 반복이 1회에서 7회로 늘어 자세가 나빠졌습니다.', false],
+    // (b) 좋아진 점 + 부정 평가어
+    ['내려가는 시간이 1.7초에서 2.2초로 느려져 자세가 악화되었습니다.', true],
+    ['내려가는 시간이 느려진 것은 부정적입니다.', true],
+    ['내려가는 시간에 문제가 있습니다.', true],
+    ['내려가는 시간은 문제가 있지 않습니다.', false],
+    ['내려가는 시간이 1.7초에서 2.2초로 느려져 개선되었습니다.', false],
+    // 두 칸이 한 문장에 있으면 마디별로 본다
+    ['내려가는 시간은 1.7초에서 2.2초로 느려져 개선되었지만, 덜 앉은 반복은 1회에서 7회로 늘었습니다.', false],
+    ['내려가는 시간은 개선되었지만, 덜 앉은 반복이 늘어난 것은 긍정적입니다.', true],
+    // 항목과 상관없는 문장
+    ['평행보다 깊게 앉으면 근력 향상에 도움이 됩니다.', false],
+    // (c) 반대 칸
+    ['좋아진 점은 덜 앉은 반복이 1회에서 7회로 늘었다는 것입니다.', true],
+    ['좋아진 점: 덜 앉은 반복이 1회에서 7회로 늘었습니다.', true],
+    ['나빠진 점: 평균 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다.', true],
+    ['좋아진 점은 없습니다. 덜 앉은 반복이 1회에서 7회로 늘었습니다.', false],
+    ['좋아진 점은 내려가는 시간이 1.7초에서 2.2초로 느려진 것입니다.', false],
+  ])('%s → reversedJudgement=%s', (answer, expected) => {
+    expect(judged(GOOD, BAD, answer)).toBe(expected);
+  });
+
+  test('colon label continues on the next line', () => {
+    const r = checkAnswer(factsWith({ '좋아진 점': GOOD, '나빠진 점': BAD }), `${okText}\n좋아진 점:\n덜 앉은 반복이 1회에서 7회로 늘었습니다.`);
+    expect(r.reasons).toContain('reversedJudgement');
   });
 });

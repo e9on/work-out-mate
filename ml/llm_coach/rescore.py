@@ -1,9 +1,22 @@
-"""저장된 답(raw)에 검사기를 다시 적용해 summary.json을 갱신한다(답을 다시 만들지 않음)."""
-import json, sys
+"""저장된 답(raw)에 검사기를 다시 적용해 summary.json을 갱신한다(답을 다시 만들지 않음).
+
+--cases: 채점에 쓸 평가 세트(기본은 이 폴더의 eval_cases.jsonl).
+  옛 답은 그 답을 만들 때 쓴 입력으로 채점해야 공정하다. 예(출처가 있던 옛 입력):
+    git show ac0d66d:ml/llm_coach/eval_cases.jsonl > old_cases.jsonl
+    python rescore.py D:/work-out-mate-data/llm/eval_base --cases old_cases.jsonl
+"""
+import argparse
+import json
 from pathlib import Path
+
 from checks import check, summarize, passes
-out = Path(sys.argv[1])
-cases = {c["id"]: c for c in (json.loads(l) for l in open(Path(__file__).with_name("eval_cases.jsonl"), encoding="utf-8") if l.strip())}
+
+ap = argparse.ArgumentParser()
+ap.add_argument("out")
+ap.add_argument("--cases", default=str(Path(__file__).with_name("eval_cases.jsonl")))
+args = ap.parse_args()
+out = Path(args.out)
+cases = {c["id"]: c for c in (json.loads(l) for l in open(args.cases, encoding="utf-8") if l.strip())}
 summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
 for name in list(summary):
     p = out / f"{name}.jsonl"
