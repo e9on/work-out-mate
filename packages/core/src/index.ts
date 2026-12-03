@@ -38,6 +38,7 @@ export type {
   SetLog,
   WorkoutSession,
 } from './session/model';
+export { normalizeWeightKg } from './session/model';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';
 export { recommendNext, completedCount } from './session/recommend';
