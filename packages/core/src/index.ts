@@ -47,3 +47,4 @@ export { SQUAT_ENABLED, SQUAT_RULES, computeSquatRepMetrics, judgeSquat } from '
 export type { FindingKind, FormFinding, SetNote, SquatJudgement, SquatRepMetrics } from './form/squatRules';
 export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
 export { EVIDENCE, evidenceFor } from './coach/evidence';
+export { buildCoachFacts } from './coach/buildFacts';
