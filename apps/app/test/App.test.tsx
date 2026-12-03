@@ -11,7 +11,7 @@ import { dispatchBack } from '../src/platform/backButton';
 /** 시작 화면이 끝나고 홈이 보일 때까지 기다린다 */
 const renderApp = async (props: AppProps = {}) => {
   const view = render(<App splashMinMs={0} {...props} />);
-  await screen.findByRole('heading', { name: 'Work Out Mate' }, { timeout: 3000 });
+  await screen.findByRole('heading', { name: '오늘도 시작합니다' }, { timeout: 3000 });
   return view;
 };
 
@@ -24,7 +24,7 @@ describe('App', () => {
         expect(SPLASH_MIN_MS).toBe(600);
         expect(screen.getByText('카메라가 세고, 자세를 봅니다')).toBeInTheDocument();
         expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
-        expect(screen.queryByRole('heading', { name: 'Work Out Mate' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: '오늘도 시작합니다' })).not.toBeInTheDocument();
         await act(async () => {
           await vi.advanceTimersByTimeAsync(SPLASH_MIN_MS - 100);
         });
@@ -33,7 +33,7 @@ describe('App', () => {
           await vi.advanceTimersByTimeAsync(200);
         });
         expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
       } finally {
         vi.useRealTimers();
       }
@@ -55,16 +55,16 @@ describe('App', () => {
           await vi.advanceTimersByTimeAsync(200);
         });
         expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
       } finally {
         vi.useRealTimers();
       }
     });
   });
 
-  it('홈 제목 "Work Out Mate"가 보인다', async () => {
+  it('홈 제목 "오늘도 시작합니다"가 보인다', async () => {
     await renderApp({ storage: createMemoryStorage() });
-    expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
     await screen.findByText('루틴을 먼저 만드십시오');
   });
 
@@ -75,7 +75,7 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
     fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
-    expect(await screen.findByText('아침 루틴 1번째')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '아침 루틴 1번째' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: '아침 루틴 시작' })).toBeInTheDocument());
   });
 
@@ -96,7 +96,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: '그만하기' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '그만하기' }));
     fireEvent.click(await screen.findByRole('button', { name: '홈으로' }));
-    expect(await screen.findByText('아침 루틴 1번째')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '아침 루틴 1번째' })).toBeInTheDocument();
   });
 
   describe('처음 켤 때 영상 저장 안내', () => {
@@ -124,7 +124,7 @@ describe('App', () => {
       expect(s.consent).toBeNull();
       first.unmount();
       await renderApp({ storage: createMemoryStorage(), mediaStore: media });
-      await screen.findByRole('heading', { name: 'Work Out Mate' });
+      await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       await new Promise((r) => setTimeout(r, 20));
       expect(screen.queryByRole('dialog', { name: '영상 저장 안내' })).not.toBeInTheDocument();
     });
@@ -133,7 +133,7 @@ describe('App', () => {
       const media = createMemoryMediaStore();
       await media.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v1', at: 1 } });
       await renderApp({ storage: createMemoryStorage(), mediaStore: media });
-      await screen.findByRole('heading', { name: 'Work Out Mate' });
+      await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       await new Promise((r) => setTimeout(r, 20));
       expect(screen.queryByRole('dialog', { name: '영상 저장 안내' })).not.toBeInTheDocument();
     });
@@ -202,7 +202,7 @@ describe('App', () => {
       fireEvent.click(within(nav).getByRole('button', { name: '설정' }));
       expect(await screen.findByRole('heading', { name: '설정' })).toBeInTheDocument();
       fireEvent.click(within(nav).getByRole('button', { name: '홈' }));
-      expect(await screen.findByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
     });
   });
 
@@ -222,13 +222,13 @@ describe('App', () => {
         act(() => {
           expect(dispatchBack()).toBe(true);
         });
-        await screen.findByRole('heading', { name: 'Work Out Mate' });
+        await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       }
     });
 
     it('홈에서는 처리하지 않는다(앱이 기본 동작으로 닫히거나 뒤로 간다)', async () => {
       await renderApp({ storage: createMemoryStorage(), mediaStore: await settled() });
-      await screen.findByRole('heading', { name: 'Work Out Mate' });
+      await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       expect(dispatchBack()).toBe(false);
     });
 
@@ -239,7 +239,7 @@ describe('App', () => {
         expect(dispatchBack()).toBe(true);
       });
       await waitFor(() => expect(screen.queryByRole('dialog', { name: '영상 저장 안내' })).not.toBeInTheDocument());
-      expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
     });
 
     it('운동 중 뒤로 가기는 그만할지 묻고, 한 번 더 누르면 묻는 창만 닫고 운동을 이어 간다', async () => {

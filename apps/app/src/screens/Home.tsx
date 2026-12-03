@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { completedCount, recommendNext } from '@wom/core';
 import type { Routine, WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
+import { EXERCISE_NAMES } from '../domain/validate';
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+/** 기기 시간대 기준 "12월 3일 수요일" */
+const dateText = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일`;
 
 export type HomeProps = {
   storage: Storage;
@@ -62,10 +67,14 @@ export function Home({ storage, onStart, onEdit }: HomeProps) {
   };
 
   const recommended = data ? recommendNext(data.routines, data.sessions) : null;
+  const names = (r: Routine) => r.exercises.map((e) => EXERCISE_NAMES[e.exercise]).join(', ');
 
   return (
-    <main className="app home">
-      <h1 className="app-title">Work Out Mate</h1>
+    <main className="screen home">
+      <header className="home-top">
+        <p className="label home-date">{dateText(new Date())}</p>
+        <h1 className="home-title">오늘도 시작합니다</h1>
+      </header>
 
       {error && (
         <p role="alert" className="error-text">
@@ -74,21 +83,28 @@ export function Home({ storage, onStart, onEdit }: HomeProps) {
       )}
 
       {data && data.routines.length === 0 && (
-        <section className="empty">
-          <p>루틴을 먼저 만드십시오</p>
-          <button type="button" className="primary" onClick={() => onEdit()}>
+        <section className="panel home-empty">
+          <p className="home-empty-text">루틴을 먼저 만드십시오</p>
+          <button type="button" className="btn btn-primary" onClick={() => onEdit()}>
             루틴 만들기
           </button>
         </section>
       )}
 
       {data && recommended && (
-        <section className="recommend">
-          <p className="label">오늘의 추천</p>
-          <h2>
-            {recommended.name} {completedCount(recommended.id, data.sessions) + 1}번째
+        <section className="panel home-hero" aria-label="오늘의 추천">
+          <p className="label home-hero-label">오늘의 추천</p>
+          <h2 className="home-hero-title">
+            {recommended.name} <span className="num home-hero-count">{completedCount(recommended.id, data.sessions) + 1}</span>번째
           </h2>
-          <button type="button" className="primary" onClick={() => onStart(recommended)}>
+          <ul className="home-chips" aria-label="추천 운동">
+            {recommended.exercises.map((e, i) => (
+              <li key={i} className="chip">
+                {EXERCISE_NAMES[e.exercise]} {e.target.kind === 'reps' ? `${e.sets}×${e.target.reps}` : `${e.target.seconds}초`}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn btn-primary home-start" onClick={() => onStart(recommended)}>
             시작
           </button>
         </section>
@@ -96,32 +112,33 @@ export function Home({ storage, onStart, onEdit }: HomeProps) {
 
       {data && data.routines.length > 0 && (
         <>
-          <ul className="routine-list" aria-label="루틴 목록">
+          <div className="home-section">
+            <h2 className="label home-section-title">내 루틴</h2>
+            <button type="button" className="home-new" onClick={() => onEdit()}>
+              + 새 루틴
+            </button>
+          </div>
+          <ul className="home-list" aria-label="루틴 목록">
             {data.routines.map((r, i) => (
-              <li key={r.id} className="routine-item">
-                <span className="routine-name">{r.name}</span>
-                <div className="row-actions">
-                  <button type="button" aria-label={`${r.name} 시작`} onClick={() => onStart(r)}>
-                    시작
-                  </button>
-                  <button type="button" aria-label={`${r.name} 편집`} onClick={() => onEdit(r)}>
-                    편집
-                  </button>
-                  <button type="button" aria-label={`${r.name} 위로`} disabled={moving || i === 0} onClick={() => swap(i, -1)}>
+              <li key={r.id} className="list-item home-item">
+                <button type="button" className="home-item-main" aria-label={`${r.name} 편집`} onClick={() => onEdit(r)}>
+                  <span className="home-item-name">{r.name}</span>
+                  <span className="home-item-sub">{names(r)}</span>
+                </button>
+                <div className="home-item-actions">
+                  <button type="button" className="btn btn-ghost btn-sm" aria-label={`${r.name} 위로`} disabled={moving || i === 0} onClick={() => swap(i, -1)}>
                     위로
                   </button>
-                  <button type="button" aria-label={`${r.name} 아래로`} disabled={moving || i === data.routines.length - 1} onClick={() => swap(i, 1)}>
+                  <button type="button" className="btn btn-ghost btn-sm" aria-label={`${r.name} 아래로`} disabled={moving || i === data.routines.length - 1} onClick={() => swap(i, 1)}>
                     아래로
+                  </button>
+                  <button type="button" className="btn btn-primary home-play" aria-label={`${r.name} 시작`} onClick={() => onStart(r)}>
+                    ▶
                   </button>
                 </div>
               </li>
             ))}
           </ul>
-          <div className="home-footer">
-            <button type="button" onClick={() => onEdit()}>
-              루틴 만들기
-            </button>
-          </div>
         </>
       )}
     </main>

@@ -5,6 +5,8 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/splash.css';
 import './styles/tabbar.css';
+import './styles/home.css';
+import './styles/routine-edit.css';
 import './style.css';
 import { installBackButton } from './platform/backButton';
 

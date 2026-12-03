@@ -130,6 +130,13 @@ describe('RoutineEdit', () => {
     expect(await storage.listRoutines()).toEqual([]);
   });
 
+  it('삭제 버튼 이름은 루틴 삭제이고 위쪽 머리 줄에 있다', () => {
+    setup({ routine: existing });
+    const head = screen.getByRole('heading', { name: '루틴 편집' }).closest('header')!;
+    expect(within(head).getByRole('button', { name: '루틴 삭제' })).toBeInTheDocument();
+    expect(within(head).getByRole('button', { name: '편집 취소' })).toBeInTheDocument();
+  });
+
   it('새 루틴에는 삭제 버튼이 없다', () => {
     setup();
     expect(screen.queryByRole('button', { name: '루틴 삭제' })).toBeNull();

@@ -109,23 +109,35 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
   };
 
   return (
-    <main className="app routine-edit">
-      <h1 className="app-title">{routine ? '루틴 편집' : '새 루틴'}</h1>
+    <main className="screen routine-edit">
+      <header className="re-top">
+        <button type="button" className="btn btn-ghost re-back" aria-label="편집 취소" onClick={onDone}>
+          ‹
+        </button>
+        <h1 className="re-title">{routine ? '루틴 편집' : '새 루틴'}</h1>
+        {routine ? (
+          <button type="button" className="btn btn-ghost re-delete" onClick={() => setConfirming(true)}>
+            루틴 삭제
+          </button>
+        ) : (
+          <span className="re-top-gap" />
+        )}
+      </header>
 
-      <label className="field">
-        <span>루틴 이름</span>
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
+      <label className="re-field">
+        <span className="label">루틴 이름</span>
+        <input className="re-input" type="text" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
 
-      <ol className="edit-list">
+      <ol className="re-list">
         {rows.map((r, i) => {
           const n = i + 1;
           const hold = isHold(r.exercise);
           return (
-            <li key={i} className="edit-row">
-              <label className="field">
-                <span>{n}번 운동</span>
-                <select value={r.exercise} onChange={(e) => changeExercise(i, e.target.value as ExerciseId)}>
+            <li key={i} className="panel re-ex">
+              <label className="re-field">
+                <span className="label">{n}번 운동</span>
+                <select className="re-input" value={r.exercise} onChange={(e) => changeExercise(i, e.target.value as ExerciseId)}>
                   {EXERCISE_IDS.map((id) => (
                     <option key={id} value={id}>
                       {EXERCISE_NAMES[id]}
@@ -133,26 +145,28 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
                   ))}
                 </select>
               </label>
-              <label className="field">
-                <span>{n}번 세트</span>
-                <input type="number" step={1} value={r.sets} onChange={(e) => update(i, { sets: e.target.value })} />
-              </label>
-              <label className="field">
-                <span>{hold ? `${n}번 초` : `${n}번 횟수`}</span>
-                <input type="number" step={1} value={r.value} onChange={(e) => update(i, { value: e.target.value })} />
-              </label>
-              <label className="field">
-                <span>{n}번 쉬는 시간(초)</span>
-                <input type="number" step={1} value={r.restSec} onChange={(e) => update(i, { restSec: e.target.value })} />
-              </label>
-              <div className="edit-actions">
-                <button type="button" disabled={i === 0} onClick={() => move(i, -1)}>
+              <div className="re-steps">
+                <label className="re-step">
+                  <span className="label">{n}번 세트</span>
+                  <input className="re-input num" type="number" step={1} value={r.sets} onChange={(e) => update(i, { sets: e.target.value })} />
+                </label>
+                <label className="re-step">
+                  <span className="label">{hold ? `${n}번 초` : `${n}번 횟수`}</span>
+                  <input className="re-input num" type="number" step={1} value={r.value} onChange={(e) => update(i, { value: e.target.value })} />
+                </label>
+                <label className="re-step">
+                  <span className="label">{n}번 쉬는 시간(초)</span>
+                  <input className="re-input num" type="number" step={1} value={r.restSec} onChange={(e) => update(i, { restSec: e.target.value })} />
+                </label>
+              </div>
+              <div className="re-actions">
+                <button type="button" className="btn btn-ghost btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>
                   {n}번 위로
                 </button>
-                <button type="button" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
                   {n}번 아래로
                 </button>
-                <button type="button" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
+                <button type="button" className="btn btn-ghost btn-sm re-remove" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                   {n}번 제거
                 </button>
               </div>
@@ -161,10 +175,10 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         })}
       </ol>
 
-      <div className="add-row">
-        <label className="field">
-          <span>추가할 운동</span>
-          <select value={toAdd} onChange={(e) => setToAdd(e.target.value as ExerciseId)}>
+      <div className="re-add">
+        <label className="re-field re-add-select">
+          <span className="label">추가할 운동</span>
+          <select className="re-input" value={toAdd} onChange={(e) => setToAdd(e.target.value as ExerciseId)}>
             {EXERCISE_IDS.map((id) => (
               <option key={id} value={id}>
                 {EXERCISE_NAMES[id]}
@@ -172,32 +186,22 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
             ))}
           </select>
         </label>
-        <button type="button" onClick={() => setRows((rs) => [...rs, newRow(toAdd)])}>
+        <button type="button" className="btn btn-ghost" onClick={() => setRows((rs) => [...rs, newRow(toAdd)])}>
           운동 추가
         </button>
       </div>
 
       {errors.length > 0 && (
-        <ul role="alert" className="error-list">
+        <ul role="alert" className="error-list re-errors">
           {errors.map((m) => (
             <li key={m}>{m}</li>
           ))}
         </ul>
       )}
 
-      <div className="edit-footer">
-        <button type="button" className="primary" disabled={busy} onClick={save}>
-          저장
-        </button>
-        <button type="button" onClick={onDone}>
-          편집 취소
-        </button>
-        {routine && (
-          <button type="button" className="danger" onClick={() => setConfirming(true)}>
-            루틴 삭제
-          </button>
-        )}
-      </div>
+      <button type="button" className="btn btn-primary re-save" disabled={busy} onClick={save}>
+        저장
+      </button>
 
       {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
       {confirming && (
