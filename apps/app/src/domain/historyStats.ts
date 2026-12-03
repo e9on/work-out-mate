@@ -1,0 +1,51 @@
+import type { WorkoutSession } from '@wom/core';
+
+/** 모든 날짜 계산은 기기 시간대 기준이다. */
+const dayKey = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+
+/** `endedAt`이 `now`와 같은 달인 세션 수. */
+export function monthCount(sessions: WorkoutSession[], now: number): number {
+  const n = new Date(now);
+  return sessions.filter((s) => {
+    const d = new Date(s.endedAt);
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+  }).length;
+}
+
+/** 운동한 날(미완료 포함)이 오늘부터 하루씩 거꾸로 이어진 수. 오늘 운동이 없으면 어제부터 센다. */
+export function streakDays(sessions: WorkoutSession[], now: number): number {
+  const days = new Set(sessions.map((s) => dayKey(new Date(s.endedAt))));
+  const n = new Date(now);
+  let cursor = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  if (!days.has(dayKey(cursor))) cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
+  let count = 0;
+  while (days.has(dayKey(cursor))) {
+    count += 1;
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
+  }
+  return count;
+}
+
+/** "오후 7:12". toLocale 계열은 환경마다 달라서 쓰지 않는다. */
+export function clockText(ms: number): string {
+  const d = new Date(ms);
+  const h = d.getHours();
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h < 12 ? '오전' : '오후'} ${h12}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 걸린 시간: 분 반올림, 최소 1분. 1시간 이상이면 "1시간 5분". */
+export function durationText(startedAt: number, endedAt: number): string {
+  const min = Math.max(1, Math.round((endedAt - startedAt) / 60000));
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m}분`;
+  return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+}
+
+/** 월 묶음 제목: "12월", 올해가 아니면 "2025년 12월". */
+export function monthTitle(ms: number, now: number): string {
+  const d = new Date(ms);
+  const m = `${d.getMonth() + 1}월`;
+  return d.getFullYear() === new Date(now).getFullYear() ? m : `${d.getFullYear()}년 ${m}`;
+}

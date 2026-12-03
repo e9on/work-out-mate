@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/splash.css';
 import './styles/tabbar.css';
 import './styles/home.css';
+import './styles/history.css';
 import './styles/routine-edit.css';
 import './style.css';
 import './styles/workout.css';

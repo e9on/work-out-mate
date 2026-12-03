@@ -28,17 +28,11 @@
   gap: 8px;
 }
 
-.history button,
 .settings button,
 .session-detail button {
   font: inherit;
   padding: 8px 12px;
   min-height: 40px;
-}
-.history-list {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0;
 }
 .row-actions {
   display: flex;
@@ -53,24 +47,6 @@
 .error-text {
   color: #ff8a8a;
 }
-.history-item {
-  display: flex;
-  width: 100%;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  margin: 4px 0;
-}
-.history-name {
-  flex: 1;
-}
-.badge.done {
-  color: #8fe28f;
-}
-.badge.undone {
-  color: #ffb86b;
-}
-
 /* ---- 운동 흐름 ---- */
 .workout-flow {
   position: fixed;

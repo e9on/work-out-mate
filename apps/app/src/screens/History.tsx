@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
+import { clockText, durationText, monthCount, monthTitle, streakDays } from '../domain/historyStats';
 
 export type HistoryProps = {
   storage: Storage;
@@ -34,28 +35,56 @@ export function History({ storage, onOpen }: HistoryProps) {
     };
   }, [storage]);
 
+  const now = Date.now();
+  const all = sessions ?? [];
+  const groups: { title: string; items: WorkoutSession[] }[] = [];
+  for (const s of all) {
+    const title = monthTitle(s.endedAt, now);
+    const last = groups[groups.length - 1];
+    if (last && last.title === title) last.items.push(s);
+    else groups.push({ title, items: [s] });
+  }
+
   return (
-    <main className="app history">
-      <h1 className="app-title">기록</h1>
+    <main className="screen with-tabbar history">
+      <h1 className="history-title">기록</h1>
+      <div className="history-stats">
+        <div className="panel history-stat">
+          <b className="num history-stat-num history-stat-accent">{monthCount(all, now)}</b>
+          <span className="label">이번 달 운동</span>
+        </div>
+        <div className="panel history-stat">
+          <b className="num history-stat-num">{streakDays(all, now)}</b>
+          <span className="label">연속 일수</span>
+        </div>
+      </div>
       {error && (
         <p role="alert" className="error-text">
           {error}
         </p>
       )}
-      {sessions && sessions.length === 0 && <p>아직 기록이 없습니다</p>}
-      {sessions && sessions.length > 0 && (
-        <ul className="history-list">
-          {sessions.map((s) => (
-            <li key={s.id}>
-              <button type="button" className="history-item" onClick={() => onOpen(s.id)}>
-                <span className="history-date">{formatDateTime(s.endedAt)}</span>
-                <span className="history-name">{s.routineName}</span>
-                <span className={s.completed ? 'badge done' : 'badge undone'}>{s.completed ? '완료' : '미완료'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {sessions && sessions.length === 0 && <p className="history-empty">아직 기록이 없습니다</p>}
+      {groups.map((g) => (
+        <section key={g.title} className="history-group">
+          <h2 className="label history-month">{g.title}</h2>
+          <ul className="history-list">
+            {g.items.map((s) => (
+              <li key={s.id}>
+                <button type="button" className="list-item history-item" onClick={() => onOpen(s.id)}>
+                  <span className="num history-day">{new Date(s.endedAt).getDate()}</span>
+                  <span className="history-main">
+                    <span className="history-name">{s.routineName}</span>
+                    <span className="history-sub">
+                      {clockText(s.endedAt)}, {durationText(s.startedAt, s.endedAt)}
+                    </span>
+                  </span>
+                  <span className={s.completed ? 'chip history-chip-done' : 'chip'}>{s.completed ? '완료' : '미완료'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </main>
   );
 }
