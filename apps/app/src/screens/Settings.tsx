@@ -161,7 +161,9 @@ export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
 
           <p className="label settings-group">저장 공간</p>
           <div className="list-item settings-usage">
-            <span className="num settings-usage-num">{`영상 용량 ${usage === null ? '-' : formatMegabytes(usage)}`}</span>
+            <span className="settings-usage-num">
+              영상 용량 <span className="num">{usage === null ? '-' : formatMegabytes(usage)}</span>
+            </span>
             {usage !== null && <meter className="usage-meter" min={0} max={USAGE_METER_MAX} value={Math.min(usage, USAGE_METER_MAX)} aria-label="영상 용량" />}
           </div>
           {onExport && (

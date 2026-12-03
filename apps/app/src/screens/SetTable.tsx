@@ -16,6 +16,19 @@ function progress(l: SetLog): { text: string; met: boolean } {
   return { text: `${held}초/${l.target.seconds}초`, met: held >= l.target.seconds };
 }
 
+/** 숫자 덩어리만 숫자 글꼴(.num)로 감싼다. 글꼴에 한글이 없어 "초"·"회"는 본문 글꼴로 둔다. */
+function digitsAsNum(text: string) {
+  return text.split(/(\d+)/).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="num">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** 세트 기록 줄 목록(기록 상세·완료 화면 공용): "{운동} N세트", 실제/목표(달성이면 ✓), 쉰 시간·종료 사유는 보조 글자 */
 export function SetTable({ sets }: { sets: SetLog[] }) {
   return (
@@ -29,8 +42,8 @@ export function SetTable({ sets }: { sets: SetLog[] }) {
               {`${EXERCISE_NAMES[l.exercise]} ${l.setIndex + 1}세트`}
               <span className="label set-row-sub">{sub}</span>
             </span>
-            <span className="num set-row-actual">
-              {text}
+            <span className="set-row-actual">
+              {digitsAsNum(text)}
               {met && (
                 <>
                   {' '}

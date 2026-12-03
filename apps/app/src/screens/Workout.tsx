@@ -56,7 +56,7 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
         </div>
         <p className="hud-count">
           <span className="num hud-num">{seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0)}</span>
-          {seconds ? <span className="num hud-goal">초</span> : ex?.target.kind === 'reps' && <span className="num hud-goal">{`/${ex.target.reps}`}</span>}
+          {seconds ? <span className="hud-goal">초</span> : ex?.target.kind === 'reps' && <span className="num hud-goal">{`/${ex.target.reps}`}</span>}
         </p>
       </div>
       <div className="hud-bottom">

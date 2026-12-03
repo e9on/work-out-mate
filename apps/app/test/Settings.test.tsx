@@ -128,7 +128,9 @@ describe('Settings', () => {
     const store = createMemoryMediaStore();
     vi.spyOn(store, 'usageBytes').mockResolvedValue(Math.round(12.3 * 1024 * 1024));
     render(<Settings mediaStore={store} />);
-    expect(await screen.findByText('영상 용량 12.3MB')).toBeInTheDocument();
+    const num = await screen.findByText('12.3MB');
+    expect(num).toHaveClass('num');
+    expect(num.parentElement).toHaveTextContent('영상 용량 12.3MB');
   });
 
   it('내보내기 버튼은 onExport가 있을 때만 보인다', async () => {
