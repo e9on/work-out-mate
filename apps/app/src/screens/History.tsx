@@ -5,7 +5,6 @@ import type { Storage } from '../ports/storage';
 export type HistoryProps = {
   storage: Storage;
   onOpen: (sessionId: string) => void;
-  onBack: () => void;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -16,7 +15,7 @@ export function formatDateTime(ms: number): string {
   return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function History({ storage, onOpen, onBack }: HistoryProps) {
+export function History({ storage, onOpen }: HistoryProps) {
   const [sessions, setSessions] = useState<WorkoutSession[] | null>(null);
   const [error, setError] = useState('');
 
@@ -57,11 +56,6 @@ export function History({ storage, onOpen, onBack }: HistoryProps) {
           ))}
         </ul>
       )}
-      <div className="home-footer">
-        <button type="button" onClick={onBack}>
-          홈으로
-        </button>
-      </div>
     </main>
   );
 }

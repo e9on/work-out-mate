@@ -21,7 +21,7 @@ const clip = (setKey: string, index: number): VideoClip => ({ key: `${setKey}#${
 describe('Settings', () => {
   it('영상 저장을 처음 켜면 동의 화면이 뜨고, 체크 없이 확인해도 videoEnabled true·consent agreed false', async () => {
     const store = createMemoryMediaStore();
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    render(<Settings mediaStore={store} />);
     fireEvent.click(await screen.findByRole('checkbox', { name: '영상 저장' }));
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).getByText(CONSENT_TEXT)).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('Settings', () => {
 
   it('동의를 체크하고 확인하면 consent {agreed:true, version:v1}', async () => {
     const store = createMemoryMediaStore();
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    render(<Settings mediaStore={store} />);
     fireEvent.click(await screen.findByRole('checkbox', { name: '영상 저장' }));
     const dlg = await screen.findByRole('dialog');
     fireEvent.click(within(dlg).getByRole('checkbox'));
@@ -49,7 +49,7 @@ describe('Settings', () => {
   it('동의를 끄면 "이미 내보낸 파일은 지울 수 없습니다" 안내가 보이고 저장된다. 영상 저장을 끄면 videoEnabled false', async () => {
     const store = createMemoryMediaStore();
     await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    render(<Settings mediaStore={store} />);
     expect(screen.queryByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeNull();
     fireEvent.click(await screen.findByRole('checkbox', { name: CONSENT_TEXT }));
     expect(await screen.findByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('Settings', () => {
     await store.putVideo(video('s2'));
     await store.putClip(clip('s1/0/0', 0));
     const del = vi.spyOn(store, 'deleteVideo');
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    render(<Settings mediaStore={store} />);
     fireEvent.click(await screen.findByRole('button', { name: '영상 전체 삭제' }));
     const dlg = await screen.findByRole('alertdialog');
     fireEvent.click(within(dlg).getByRole('button', { name: '취소' }));
@@ -79,17 +79,17 @@ describe('Settings', () => {
   it('영상 용량을 MB 소수 한 자리로 보인다', async () => {
     const store = createMemoryMediaStore();
     vi.spyOn(store, 'usageBytes').mockResolvedValue(Math.round(12.3 * 1024 * 1024));
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    render(<Settings mediaStore={store} />);
     expect(await screen.findByText('영상 용량 12.3MB')).toBeInTheDocument();
   });
 
   it('내보내기 버튼은 onExport가 있을 때만 보인다', async () => {
     const store = createMemoryMediaStore();
-    const r = render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    const r = render(<Settings mediaStore={store} />);
     await screen.findByRole('checkbox', { name: '영상 저장' });
     expect(screen.queryByRole('button', { name: '학습 데이터 내보내기' })).toBeNull();
     const onExport = vi.fn();
-    r.rerender(<Settings mediaStore={store} onBack={vi.fn()} onExport={onExport} />);
+    r.rerender(<Settings mediaStore={store} onExport={onExport} />);
     fireEvent.click(screen.getByRole('button', { name: '학습 데이터 내보내기' }));
     expect(onExport).toHaveBeenCalled();
   });
@@ -97,18 +97,9 @@ describe('Settings', () => {
   it('내보내기 결과 문구를 화면에 보인다', async () => {
     const store = createMemoryMediaStore();
     const onExport = vi.fn().mockResolvedValue('내보낼 기록이 없습니다');
-    render(<Settings mediaStore={store} onBack={vi.fn()} onExport={onExport} />);
+    render(<Settings mediaStore={store} onExport={onExport} />);
     fireEvent.click(await screen.findByRole('button', { name: '학습 데이터 내보내기' }));
     expect(await screen.findByRole('status')).toHaveTextContent('내보낼 기록이 없습니다');
-  });
-});
-
-describe('Home 설정 진입', () => {
-  it('onSettings가 있으면 설정 버튼으로 부른다', async () => {
-    const onSettings = vi.fn();
-    render(<Home storage={createMemoryStorage()} onStart={vi.fn()} onEdit={vi.fn()} onHistory={vi.fn()} onSettings={onSettings} />);
-    fireEvent.click(await screen.findByRole('button', { name: '설정' }));
-    expect(onSettings).toHaveBeenCalled();
   });
 });
 

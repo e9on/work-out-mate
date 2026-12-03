@@ -4,6 +4,7 @@ import { App } from './App';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/splash.css';
+import './styles/tabbar.css';
 import './style.css';
 import { installBackButton } from './platform/backButton';
 

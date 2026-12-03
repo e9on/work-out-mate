@@ -11,7 +11,7 @@ const routine = (id: string, name: string, order: number): Routine => ({
 const session = (id: string, r: Routine, endedAt: number, completed = true): WorkoutSession => ({
   id, routineId: r.id, routineName: r.name, startedAt: endedAt - 10, endedAt, completed, sets: [],
 });
-const handlers = () => ({ onStart: vi.fn(), onEdit: vi.fn(), onHistory: vi.fn() });
+const handlers = () => ({ onStart: vi.fn(), onEdit: vi.fn() });
 
 describe('Home', () => {
   it('제목과 루틴이 없을 때의 안내·만들기 버튼', async () => {
@@ -48,7 +48,7 @@ describe('Home', () => {
     expect(await screen.findByText('상체데이 1번째')).toBeInTheDocument();
   });
 
-  it('목록의 루틴을 눌러 시작하거나 편집하고, 기록 버튼은 onHistory를 부른다', async () => {
+  it('목록의 루틴을 눌러 시작하거나 편집한다', async () => {
     const storage = createMemoryStorage();
     const a = routine('a', '상체데이', 0);
     await storage.saveRoutine(a);
@@ -59,8 +59,6 @@ describe('Home', () => {
     expect(h.onStart).toHaveBeenCalledWith(a);
     fireEvent.click(screen.getByRole('button', { name: '상체데이 편집' }));
     expect(h.onEdit).toHaveBeenCalledWith(a);
-    fireEvent.click(screen.getByRole('button', { name: '기록' }));
-    expect(h.onHistory).toHaveBeenCalled();
   });
 
   it('위로/아래로로 이웃과 order를 바꿔 저장하고 목록을 다시 읽는다', async () => {

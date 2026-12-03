@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Routine } from '@wom/core';
 import type { Storage } from './ports/storage';
 import type { MediaStore } from './ports/mediaStore';
@@ -8,6 +8,7 @@ import { createVideoFrameReader } from './platform/videoFrameReader';
 import { createIdbMediaStore } from './storage/idbMediaStore';
 import { createIdbStorage } from './storage/idbStorage';
 import { Home } from './screens/Home';
+import { TabBar, type Tab } from './screens/TabBar';
 import { Splash } from './screens/Splash';
 import { RoutineEdit } from './screens/RoutineEdit';
 import { History } from './screens/History';
@@ -35,12 +36,15 @@ type Screen =
 /** 시작 화면을 최소한 이 시간(ms)은 보여 준다 */
 export const SPLASH_MIN_MS = 600;
 
-export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQueue?: AnalysisQueue; workoutDeps?: WorkoutFlowDeps };
+export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQueue?: AnalysisQueue; workoutDeps?: WorkoutFlowDeps;
+  /** 시작 화면 최소 표시 시간(ms). 시험에서만 줄인다. */
+  splashMinMs?: number;
+};
 
 /** onnxruntime-web은 크니 첫 화면 번들에 넣지 않고, 분석이 처음 필요할 때 불러온다 */
 const loadFormModel = async (): Promise<FormPoseModel> => (await import('./platform/rtmposeOrt')).createRtmposeModel();
 
-export function App({ storage: injected, mediaStore: injectedMedia, analysisQueue: injectedQueue, workoutDeps }: AppProps = {}) {
+export function App({ storage: injected, mediaStore: injectedMedia, analysisQueue: injectedQueue, workoutDeps, splashMinMs = SPLASH_MIN_MS }: AppProps = {}) {
   const [storage] = useState<Storage>(() => injected ?? createIdbStorage());
   const [mediaStore] = useState<MediaStore>(() => injectedMedia ?? createIdbMediaStore());
   const [analysisQueue] = useState<AnalysisQueue>(
@@ -54,13 +58,13 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    Promise.allSettled([storage.listRoutines(), storage.listSessions(), new Promise((r) => setTimeout(r, SPLASH_MIN_MS))]).then(() => {
+    Promise.allSettled([storage.listRoutines(), storage.listSessions(), new Promise((r) => setTimeout(r, splashMinMs))]).then(() => {
       if (alive) setReady(true);
     });
     return () => {
       alive = false;
     };
-  }, [storage]);
+  }, [storage, splashMinMs]);
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
   // 처음 켤 때 영상 저장 안내: 동의 여부를 정한 적도, 안내를 본 적도 없으면 홈에서 한 번 보여 준다.
   // 홈으로 올 때마다 최신 설정으로 다시 판단한다(설정 화면에서 먼저 켰다면 묻지 않음).
@@ -136,20 +140,26 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   }, [editing, storage]);
 
   if (!ready) return <Splash />;
+  const withTabs = (tab: Tab, body: ReactNode) => (
+    <div className="with-tabbar">
+      {body}
+      <TabBar current={tab} onSelect={(t) => setScreen({ kind: t })} />
+    </div>
+  );
   switch (screen.kind) {
     case 'edit':
       return <RoutineEdit key={screen.routine?.id ?? 'new'} storage={storage} routine={screen.routine} nextOrder={nextOrder} onDone={home} />;
     case 'settings':
-      return (
+      return withTabs(
+        'settings',
         <Settings
           mediaStore={mediaStore}
           storage={storage}
-          onBack={home}
           onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
-        />
+        />,
       );
     case 'history':
-      return <History storage={storage} onOpen={(sessionId) => setScreen({ kind: 'detail', sessionId })} onBack={home} />;
+      return withTabs('history', <History storage={storage} onOpen={(sessionId) => setScreen({ kind: 'detail', sessionId })} />);
     case 'detail':
       return (
         <SessionDetail
@@ -176,17 +186,16 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
     case 'workout':
       return <WorkoutFlow key={screen.routine.id} routine={screen.routine} storage={storage} mediaStore={mediaStore} analysisQueue={analysisQueue} onHome={home} deps={workoutDeps} />;
     default:
-      return (
+      return withTabs(
+        'home',
         <>
           <Home
             storage={storage}
             onStart={(routine) => setScreen({ kind: 'workout', routine })}
             onEdit={(routine) => setScreen({ kind: 'edit', routine })}
-            onHistory={() => setScreen({ kind: 'history' })}
-            onSettings={() => setScreen({ kind: 'settings' })}
           />
           {firstRunDialog}
-        </>
+        </>,
       );
   }
 }

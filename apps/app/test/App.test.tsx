@@ -10,7 +10,7 @@ import { dispatchBack } from '../src/platform/backButton';
 
 /** 시작 화면이 끝나고 홈이 보일 때까지 기다린다 */
 const renderApp = async (props: AppProps = {}) => {
-  const view = render(<App {...props} />);
+  const view = render(<App splashMinMs={0} {...props} />);
   await screen.findByRole('heading', { name: 'Work Out Mate' }, { timeout: 3000 });
   return view;
 };
@@ -39,12 +39,26 @@ describe('App', () => {
       }
     });
 
-    it('데이터 읽기가 실패해도 홈으로 넘어간다', async () => {
-      const storage = createMemoryStorage();
-      storage.listRoutines = () => Promise.reject(new Error('읽기 실패'));
-      storage.listSessions = () => Promise.reject(new Error('읽기 실패'));
-      await renderApp({ storage });
-      expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
+    it('데이터 읽기가 실패해도 시작 화면을 거쳐 홈으로 넘어간다', async () => {
+      vi.useFakeTimers();
+      try {
+        const storage = createMemoryStorage();
+        storage.listRoutines = () => Promise.reject(new Error('읽기 실패'));
+        storage.listSessions = () => Promise.reject(new Error('읽기 실패'));
+        render(<App storage={storage} mediaStore={createMemoryMediaStore()} />);
+        expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SPLASH_MIN_MS - 100);
+        });
+        expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
@@ -147,6 +161,51 @@ describe('App', () => {
     });
   });
 
+  describe('아래 탭 바', () => {
+    const settledMedia = async () => {
+      const media = createMemoryMediaStore();
+      await media.putSettings({ ...DEFAULT_SETTINGS, firstRunPrompted: true });
+      return media;
+    };
+
+    it('홈·기록·설정 화면에 주 메뉴가 있고, 루틴 편집·기록 상세에는 없다', async () => {
+      const storage = createMemoryStorage();
+      await storage.saveSession({
+        id: 's1', routineId: 'r', routineName: '아침 루틴', startedAt: 1, endedAt: 2, completed: true, sets: [],
+      } as never);
+      await renderApp({ storage, mediaStore: await settledMedia() });
+      const nav = () => screen.queryByRole('navigation', { name: '주 메뉴' });
+      const current = () => within(nav()!).getByRole('button', { current: 'page' });
+      expect(within(nav()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['홈', '기록', '설정']);
+      expect(current()).toHaveTextContent('홈');
+      fireEvent.click(within(nav()!).getByRole('button', { name: '기록' }));
+      await screen.findByRole('heading', { name: '기록' });
+      expect(current()).toHaveTextContent('기록');
+      fireEvent.click(await screen.findByText('아침 루틴'));
+      await screen.findByRole('button', { name: '기록으로' });
+      expect(nav()).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '기록으로' }));
+      fireEvent.click(within(nav()!).getByRole('button', { name: '설정' }));
+      await screen.findByRole('heading', { name: '설정' });
+      expect(current()).toHaveTextContent('설정');
+      fireEvent.click(within(nav()!).getByRole('button', { name: '홈' }));
+      fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
+      await screen.findByRole('heading', { name: '새 루틴' });
+      expect(nav()).not.toBeInTheDocument();
+    });
+
+    it('주 메뉴의 기록을 누르면 기록 화면, 설정을 누르면 설정 화면이 열린다', async () => {
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settledMedia() });
+      const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+      fireEvent.click(within(nav).getByRole('button', { name: '기록' }));
+      expect(await screen.findByRole('heading', { name: '기록' })).toBeInTheDocument();
+      fireEvent.click(within(nav).getByRole('button', { name: '설정' }));
+      expect(await screen.findByRole('heading', { name: '설정' })).toBeInTheDocument();
+      fireEvent.click(within(nav).getByRole('button', { name: '홈' }));
+      expect(await screen.findByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+    });
+  });
+
   describe('폰 뒤로 가기', () => {
     const settled = async () => {
       const media = createMemoryMediaStore();
@@ -157,7 +216,8 @@ describe('App', () => {
     it('설정·기록·루틴 편집에서 뒤로 가면 홈으로 간다', async () => {
       await renderApp({ storage: createMemoryStorage(), mediaStore: await settled() });
       for (const [button, title] of [['설정', '설정'], ['기록', '기록'], ['루틴 만들기', '새 루틴']] as const) {
-        fireEvent.click(await screen.findByRole('button', { name: button }));
+        const opener = button === '루틴 만들기' ? await screen.findByRole('button', { name: button }) : within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('button', { name: button });
+        fireEvent.click(opener);
         await screen.findByRole('heading', { name: title });
         act(() => {
           expect(dispatchBack()).toBe(true);

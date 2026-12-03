@@ -9,14 +9,13 @@ export type SettingsProps = {
   mediaStore: MediaStore;
   /** 있으면 영상이 이미 정리된 세트의 클립까지 찾아 지운다 */
   storage?: Storage;
-  onBack: () => void;
   /** 없으면 내보내기 버튼을 숨긴다. 돌려준 문구(저장 위치·실패 사유)를 화면에 보여 준다 */
   onExport?: () => Promise<string | void> | void;
 };
 
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
-export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProps) {
+export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -167,11 +166,6 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
           </section>
         </>
       )}
-      <div className="home-footer">
-        <button type="button" onClick={onBack}>
-          홈으로
-        </button>
-      </div>
       {dialog === 'consent' && <ConsentPrompt onConfirm={(a) => void confirmConsent(a)} onCancel={() => setDialog(null)} />}
       {dialog === 'deleteAll' && (
         <ConfirmDialog

@@ -21,7 +21,7 @@ describe('History', () => {
     await storage.saveSession(mk('old', '지운루틴', new Date(2026, 10, 1, 9, 5).getTime(), true));
     await storage.saveSession(mk('new', '하체데이', new Date(2026, 10, 23, 18, 30).getTime(), false));
     const onOpen = vi.fn();
-    render(<History storage={storage} onOpen={onOpen} onBack={vi.fn()} />);
+    render(<History storage={storage} onOpen={onOpen} />);
     const items = await screen.findAllByRole('button', { name: /데이|루틴/ });
     expect(items[0]).toHaveTextContent('2026. 11. 23. 18:30');
     expect(items[0]).toHaveTextContent('하체데이');
@@ -34,12 +34,9 @@ describe('History', () => {
     expect(onOpen).toHaveBeenCalledWith('new');
   });
 
-  it('기록이 없으면 안내하고 뒤로 버튼이 동작한다', async () => {
-    const onBack = vi.fn();
-    render(<History storage={createMemoryStorage()} onOpen={vi.fn()} onBack={onBack} />);
+  it('기록이 없으면 안내한다', async () => {
+    render(<History storage={createMemoryStorage()} onOpen={vi.fn()} />);
     expect(await screen.findByText('아직 기록이 없습니다')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
-    expect(onBack).toHaveBeenCalled();
   });
 });
 
