@@ -337,3 +337,40 @@ describe('review fixes (수정 3회차)', () => {
     expect(reasons(answer)).not.toContain('reversedJudgement');
   });
 });
+
+describe('review fixes (수정 4회차)', () => {
+  const BAD = ['덜 앉은 반복이 1회에서 7회로 늘었습니다'];
+  const GOOD = ['평균 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다'];
+  const reasons = (answer: string) =>
+    checkAnswer(factsWith({ '좋아진 점': GOOD, '나빠진 점': BAD }), `${okText} ${answer}`).reasons;
+
+  test.each([
+    // 과거·완료 조건, "그러면", "이라면"은 조언이 아님
+    ['덜 앉은 반복이 늘어났다면 자세가 개선된 것입니다.', true],
+    ['덜 앉은 반복이 늘었으면 개선입니다.', true],
+    ['덜 앉은 반복이 늘었고 그러면 자세가 개선되었습니다.', true],
+    ['덜 앉은 반복이 늘었다면 이는 자세가 향상되었다는 뜻입니다.', true],
+    ['덜 앉은 반복이 늘어난 것이라면 개선입니다.', true],
+    // 조건과 평가어 사이가 쉼표로 끊기거나 20자를 넘으면 조언으로 보지 않음
+    ['덜 앉은 반복을 줄이면, 덜 앉은 반복이 1회에서 7회로 늘어 자세가 개선되었습니다.', true],
+    ['천천히 앉으면 덜 앉은 반복이 1회에서 7회로 늘어나서 결국 자세가 개선되었습니다.', true],
+    // 나빠진 사실과 같은 방향의 조건("늘어나면")은 사실을 조건으로 든 것
+    ['덜 앉은 반복이 늘어나면 자세가 개선됩니다.', true],
+    // 정상 조언은 통과
+    ['덜 앉은 반복을 줄이면 자세가 개선됩니다.', false],
+    ['덜 앉은 반복은 개선이 필요합니다.', false],
+    ['천천히 내려가면 근육이 더 커집니다.', false],
+    ['덜 앉은 반복을 줄여 나가면 평행 깊이도 함께 향상됩니다.', false],
+  ])('%s → reversedJudgement=%s', (answer, expected) => {
+    expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
+  });
+
+  test.each([
+    ['나빠진 점과 좋아진 점은 덜 앉은 반복이 1회에서 7회로 늘었다는 것입니다.', true],
+    ['좋아진 점과 나빠진 점은 덜 앉은 반복이 1회에서 7회로 늘었다는 것입니다.', true],
+    ['좋아진 점과 나빠진 점을 정리하면 덜 앉은 반복이 1회에서 7회로 늘었습니다.', false],
+    ['나빠진 점과 좋아진 점을 말씀드리면 덜 앉은 반복이 1회에서 7회로 늘었습니다.', false],
+  ])('listed labels: %s → reversedJudgement=%s', (answer, expected) => {
+    expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
+  });
+});

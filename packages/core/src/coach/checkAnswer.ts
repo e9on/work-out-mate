@@ -75,7 +75,7 @@ function inputJson(f: CoachFacts): string {
  * numeric family는 sign이 숫자 방향(+1: A<B, -1: A>B)과도 맞아야 한다.
  * '내려가는 시간'의 '내려'가 걸리지 않도록 내리다 계열은 '내렸·내린'만 쓴다.
  */
-type Verb = { family: string; sign: 1 | -1; numeric: boolean };
+export type Verb = { family: string; sign: 1 | -1; numeric: boolean };
 const VERB_GROUPS: { stems: string[]; verb: Verb }[] = [
   { stems: ['늘었', '늘어', '늘린', '늘렸', '늘리', '증가'], verb: { family: 'count', sign: 1, numeric: true } },
   { stems: ['줄었', '줄어', '줄인', '줄였', '줄이', '감소'], verb: { family: 'count', sign: -1, numeric: true } },
@@ -148,16 +148,48 @@ export const NEGATIVE_WORDS = ['악화', '나빠졌', '부정적', '문제가 �
 const NEGATION_AFTER = /^[^\s.,!?]{0,4}지\s*(않|못)/;
 /** 긍정 평가어 바로 뒤에 이것이 오면 평가가 아니라 조언·조건이다. */
 const ADVICE_AFTER = /^\s*(하려면|하면|되면|시키|이 필요|할 수|될 수|되도록|하십시오|하기 위해)/;
-/** 동작 명사(개선·향상·발전)는 기본으로 긍정 평가로 세되, 앞에 조건절("~면 ")이 있으면 조언으로 보고 세지 않는다. */
+/**
+ * 동작 명사(개선·향상·발전)는 기본으로 긍정 평가로 세되, 같은 절 바로 앞에 "사용자가 할 행동" 조건("줄이면 ")이 있으면
+ * 조언으로 보고 세지 않는다. 조건과 평가어 사이는 쉼표·마침표 없이 CONDITION_MAX_GAP자 이내여야 한다.
+ */
 const ACTION_NOUNS = ['개선', '향상', '발전'];
-const CONDITION_BEFORE = /(?<!보)면\s/; // "줄이면 자세가 개선됩니다"는 조언. "기록을 보면"은 조건이 아님
+const CONDITION_MAX_GAP = 20;
+/** "~면"으로 끝나도 조언 조건이 아닌 말(끝부분 비교). "라면"은 "이라면·라면"(사실 가정). */
+const NOT_CONDITION_ENDS = ['보면', '반면', '측면', '정면', '표면', '전면', '화면', '그러면', '그렇다면', '라면'];
+
+/** 받침이 ㅆ인 한글 음절인가(었·았·였·했·났·있 …). 과거·완료 조건("늘었다면·늘었으면·했다면")을 가려낸다. */
+function hasSsFinal(ch: string): boolean {
+  const c = ch.charCodeAt(0) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 === 20;
+}
+
+/**
+ * 평가어 앞(before = 문장 처음부터 평가어 직전까지)에 조언 조건절이 있는가.
+ * - 같은 절(마지막 쉼표·마침표 뒤)에서, "~면 " 끝과 평가어 사이가 CONDITION_MAX_GAP자 이내일 때만.
+ * - 과거·완료 조건(ㅆ 받침이 든 말: 었다면·았으면·했다면·늘어났다면), "그러면", "이라면"은 조언이 아님.
+ * - 조건 말의 방향 동사가 나빠진 사실과 같은 방향이면("늘어나면", 입력은 "늘었습니다") 사실을 조건으로 든 것이라 조언이 아님.
+ */
+function hasAdviceCondition(before: string, worsening: Verb[]): boolean {
+  const cut = Math.max(...[',', '，', '.', '!', '?'].map((c) => before.lastIndexOf(c)));
+  const clause = before.slice(cut + 1);
+  for (const m of clause.matchAll(/(\S*)면\s+/gu)) {
+    if (clause.length - (m.index + m[0].length) > CONDITION_MAX_GAP) continue;
+    const word = `${m[1]}면`;
+    if (NOT_CONDITION_ENDS.some((e) => word.endsWith(e))) continue;
+    if ([...m[1]!].some(hasSsFinal)) continue;
+    const verbs = (word.match(VERB_RE) ?? []).map((v) => VERB_OF.get(v)!);
+    if (verbs.some((v) => worsening.some((w) => w.family === v.family && w.sign === v.sign))) continue;
+    return true;
+  }
+  return false;
+}
 /** 주어가 이 말이면 너무 흔해서 앞 낱말을 붙인다(덜 앉은 반복 → "앉은 반복"). */
 const GENERIC_NOUNS = ['반복', '시간', '횟수', '들림'];
 /** 한 문장에 두 칸 항목이 같이 있으면 이 경계로 나눠 본다. */
 const CLAUSE_SPLIT = /,|지만|반면|고\s|며\s/;
 
-/** 문장 속 평가어의 극성 목록(+1 긍정, -1 부정). */
-export function judgementPolarities(s: string): (1 | -1)[] {
+/** 문장 속 평가어의 극성 목록(+1 긍정, -1 부정). worsening = 나빠진 점 항목의 방향 동사(조건절 판별용). */
+export function judgementPolarities(s: string, worsening: Verb[] = []): (1 | -1)[] {
   const out: (1 | -1)[] = [];
   for (const [words, sign] of [
     [POSITIVE_WORDS, 1],
@@ -170,7 +202,7 @@ export function judgementPolarities(s: string): (1 | -1)[] {
         if (NEGATION_AFTER.test(after)) out.push(-sign as 1 | -1);
         else if (sign === 1 && ADVICE_AFTER.test(after)) {
           // 조언·조건: 세지 않음
-        } else if (sign === 1 && ACTION_NOUNS.includes(w) && CONDITION_BEFORE.test(s.slice(0, i))) {
+        } else if (sign === 1 && ACTION_NOUNS.includes(w) && hasAdviceCondition(s.slice(0, i), worsening)) {
           // 조건절 뒤의 개선·향상·발전("~하면 개선됩니다"): 세지 않음
         } else out.push(sign);
         i = s.indexOf(w, i + w.length);
@@ -211,6 +243,9 @@ function hasPair(s: string, m: ItemMarks): boolean {
   return directionPairs(s).some((p) => m.keys.has(p.key));
 }
 
+/** 나열한 두 칸 이름 뒤에 오는 소개 말("을 보면", "를 정리하면", "을 말씀드리면"). */
+const LIST_INTRO = String.raw`\s*(을|를)\s*(살펴보면|보면|정리하면|말씀드리면|요약하면)`;
+
 /** "좋아진 점"/"나빠진 점" 칸 바로 뒤(같은 문장, 콜론이면 다음 줄까지)에 반대 칸의 숫자 쌍이 오는가. */
 function wrongSlot(text: string, label: string, other: ItemMarks): boolean {
   let i = text.indexOf(label);
@@ -218,9 +253,11 @@ function wrongSlot(text: string, label: string, other: ItemMarks): boolean {
     let rest = text.slice(i + label.length);
     const colon = /^\s*[:：]\s*/.exec(rest);
     if (colon) rest = rest.slice(colon[0].length);
-    // "좋아진 점은 없…"과, 두 칸 이름을 "과/와"로 나열한 것("좋아진 점과 나빠진 점을 보면…")은 둘 다 칸 내용이 아니다.
-    const listedAfter = /^\s*(과|와)\s*(좋아진|나빠진)\s*점/.test(rest);
-    const listedBefore = /(좋아진|나빠진)\s*점\s*(과|와)\s*$/.test(text.slice(0, i));
+    // "좋아진 점은 없…"과, 두 칸 이름을 "과/와"로 나열하고 소개하는 말이 붙은 것("좋아진 점과 나빠진 점을 보면…")은
+    // 칸 내용이 아니다. "나빠진 점과 좋아진 점은 …"처럼 은/는으로 설명하면 칸으로 본다.
+    const listedAfter = new RegExp(String.raw`^\s*(과|와)\s*(좋아진|나빠진)\s*점${LIST_INTRO}`).test(rest);
+    const listedBefore =
+      /(좋아진|나빠진)\s*점\s*(과|와)\s*$/.test(text.slice(0, i)) && new RegExp(`^${LIST_INTRO}`).test(rest);
     if (!/^\s*(은|는|이)?\s*없/.test(rest) && !listedAfter && !listedBefore) {
       const end = rest.search(/[.!?](?=\s|$)|\n/);
       if (hasPair(end >= 0 ? rest.slice(0, end) : rest, other)) return true;
@@ -233,11 +270,15 @@ function wrongSlot(text: string, label: string, other: ItemMarks): boolean {
 function hasReversedJudgement(f: CoachFacts, text: string, sents: string[]): boolean {
   const good = marksOf(f['좋아진 점']);
   const bad = marksOf(f['나빠진 점']);
+  const worsening = f['나빠진 점'].flatMap((it) => {
+    const v = it.match(VERB_RE)?.[0];
+    return v ? [VERB_OF.get(v)!] : [];
+  });
   for (const s of sents) {
     const both = mentions(s, good) && mentions(s, bad);
     const parts = both ? s.split(CLAUSE_SPLIT) : [s];
     for (const p of parts) {
-      const pol = judgementPolarities(p);
+      const pol = judgementPolarities(p, worsening);
       if (mentions(p, bad) && pol.includes(1)) return true;
       if (mentions(p, good) && pol.includes(-1)) return true;
     }
