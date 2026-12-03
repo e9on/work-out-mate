@@ -4,7 +4,7 @@ import type { AnalysisQueue } from '../form/analysisQueue';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
-import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, notePhrase, unjudgedText } from '../domain/formPhrases';
+import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, isAdviceNote, notePhrase, unjudgedText } from '../domain/formPhrases';
 import { setKey as makeSetKey } from '../form/types';
 
 export type FormFindingsProps = {
@@ -166,7 +166,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
       } else {
         content = (
           <>
-            {findings.length === 0 && a.notes.length === 0 && <p className="form-none">{NO_FINDINGS}</p>}
+            {findings.length === 0 && !a.notes.some(isAdviceNote) && <p className="form-none">{NO_FINDINGS}</p>}
             {findings.map((f) => {
               const startT = log?.reps?.find((r) => r.index === f.index)?.startT;
               const offset = startT !== undefined && videoStart !== undefined ? (startT - videoStart) / 1000 : null;

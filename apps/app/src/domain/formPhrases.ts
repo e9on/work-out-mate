@@ -24,12 +24,21 @@ export const REASON_PHRASES: Record<NonNullable<SetAnalysis['reason']>, string> 
   error: '분석 중 문제가 생겼어요',
 };
 
+/** 고칠 점을 알려 주는 조언인지(스쿼트 유형은 정보라서 아님). "자세 지적 없음" 표시에 쓴다 */
+export const isAdviceNote = (n: SetNote): boolean => n.kind !== 'squatBias';
+
 export function notePhrase(n: SetNote): string {
   switch (n.kind) {
     case 'fastDescent':
       return `이번 세트는 평균 ${(n.avgDescentMs / 1000).toFixed(1)}초 만에 내려갔어요. 2초 이상 천천히 내려가 보세요`;
     case 'shallow':
       return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았어요. 허벅지가 바닥과 평행해질 때까지 앉아 보세요`;
+    case 'squatBias': {
+      const d = Math.round(Math.abs(n.medianDeg));
+      if (n.bias === 'hip') return `이번 세트는 엉덩이 위주 스쿼트예요. 상체가 정강이보다 ${d}° 더 기울었어요(오류 아님)`;
+      if (n.bias === 'knee') return `이번 세트는 무릎 위주 스쿼트예요. 정강이가 상체보다 ${d}° 더 기울었어요(오류 아님)`;
+      return `이번 세트는 엉덩이·무릎 균형 스쿼트예요. 상체와 정강이 기울기 차이가 ${d}° 이내예요`;
+    }
     default: {
       // 새 종류가 추가되면 여기서 타입 오류가 나서 문구 누락을 막는다
       const unreachable: never = n;

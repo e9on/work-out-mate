@@ -73,7 +73,8 @@ describe('computeSquatRepMetrics', () => {
     expect(metrics[0]!.skipped).toBeNull();
     expect(metrics[1]!.skipped).toBe('oneLeg');
     expect(metrics[2]!.skipped).toBeNull();
-    expect(metrics[2]!.kneeDeg).toBeCloseTo(80, 0);
+    // 무릎 각도는 가까운 다리 하나(점수가 같으면 왼쪽) 값이다. 예전 두 다리 평균은 80
+    expect(metrics[2]!.kneeDeg).toBeCloseTo(120, 0);
     expect(judgeSquat([metrics[1]!], []).findings).toEqual([]);
   });
 
@@ -131,13 +132,54 @@ describe('computeSquatRepMetrics', () => {
     expect(m.kneeDeg).toBeCloseTo(80, 0);
   });
 
-  it('먼 발 점수 0.2, 가까운 발 0.8이어도 두 발 모두 써서 뒤꿈치 값을 낸다', () => {
+  it('가까운 다리(엉덩이·무릎·발목 점수가 높은 쪽)의 무릎 각도와 발만 쓴다', () => {
     const frames: KpFrame[] = [];
-    for (let t = 0; t <= 1000; t += 50) frames.push(buildHalpe({ t, kneeDeg: 175, kneeAnkleRatio: 1, heelRise: 0.0, heelRiseR: 0.1, score: 0.8, footScoreL: 0.2 }));
-    for (let t = 1050; t <= 2000; t += 50) frames.push(buildHalpe({ t, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.4, heelRiseR: 0.6, score: 0.8, footScoreL: 0.2 }));
+    const o = { kneeAnkleRatio: 1, score: 0.5, legScoreR: 0.9 };
+    for (let t = 0; t <= 1000; t += 50) frames.push(buildHalpe({ ...o, t, kneeDeg: 175, heelRise: 0.0, heelRiseR: 0.1 }));
+    for (let t = 1050; t <= 2000; t += 50) frames.push(buildHalpe({ ...o, t, kneeDeg: 100, kneeDegR: 80, heelRise: 0.4, heelRiseR: 0.6 }));
     const m = computeSquatRepMetrics(frames, [{ index: 1, startT: 800, bottomT: 1500, endT: 2000 }])[0]!;
-    // 왼발 0.4-0.0, 오른발 0.6-0.1 -> 평균 0.45 (왼발을 버리면 0.5)
-    expect(m.heelRise).toBeCloseTo(0.45, 2);
+    expect(m.kneeDeg).toBeCloseTo(80, 0);
+    // 오른발 0.6-0.1 (두 발 평균이면 0.45)
+    expect(m.heelRise).toBeCloseTo(0.5, 2);
+  });
+
+  it('먼 다리 점수가 minScore 아래여도 가까운 다리만으로 판정한다(oneLeg 판정은 건너뜀)', () => {
+    const frames: KpFrame[] = [];
+    const o = { kneeAnkleRatio: 1, heelRise: 0, score: 0.2, legScoreR: 0.9, footScoreR: 0.9 };
+    for (let t = 0; t <= 1000; t += 50) frames.push(buildHalpe({ ...o, t, kneeDeg: 175 }));
+    for (let t = 1050; t <= 2000; t += 50) frames.push(buildHalpe({ ...o, t, kneeDeg: 175, kneeDegR: 80 }));
+    const m = computeSquatRepMetrics(frames, [{ index: 1, startT: 800, bottomT: 1500, endT: 2000 }])[0]!;
+    expect(m.skipped).toBeNull();
+    expect(m.kneeDeg).toBeCloseTo(80, 0);
+    expect(m.kneeAnkleRatio).toBeNull();
+  });
+
+  describe('상체-정강이 각도(trunkTibiaDeg)', () => {
+    // 바닥에서 정강이 앞 기울기: 정면 투영 builder라 x로 기운다. 무릎 간격비 1.5면 무릎이 발목보다 바깥(+x 쪽이 오른 다리)
+    const rep = [{ index: 1, startT: 800, bottomT: 1500, endT: 2000 }];
+    const build = (trunkDeg: number, ratio: number) => {
+      const frames: KpFrame[] = [];
+      for (let t = 0; t <= 1000; t += 50) frames.push(buildHalpe({ t, kneeDeg: 175, kneeAnkleRatio: 1, heelRise: 0, legScoreR: 0.95, trunkDeg: 0 }));
+      for (let t = 1050; t <= 2000; t += 50) frames.push(buildHalpe({ t, kneeDeg: 80, kneeAnkleRatio: ratio, heelRise: 0, legScoreR: 0.95, trunkDeg }));
+      return computeSquatRepMetrics(frames, rep)[0]!;
+    };
+    const tibiaDeg = (ratio: number) => (Math.atan2(((ratio - 1) * 200) / 2, 100) * 180) / Math.PI;
+
+    it('상체 앞 기울기 - 정강이 앞 기울기(도)', () => {
+      const m = build(40, 1.5);
+      expect(m.trunkTibiaDeg).toBeCloseTo(40 - tibiaDeg(1.5), 1);
+    });
+
+    it('앞쪽은 정강이가 기운 쪽: 상체가 반대로 기울면 음수', () => {
+      expect(build(-10, 1.5).trunkTibiaDeg).toBeCloseTo(-10 - tibiaDeg(1.5), 1);
+    });
+
+    it('어깨가 안 보이거나 정강이가 수직이면 null', () => {
+      const frames: KpFrame[] = [];
+      for (let t = 0; t <= 2000; t += 50) frames.push(buildHalpe({ t, kneeDeg: t > 1000 ? 80 : 175, kneeAnkleRatio: 1.5, heelRise: 0, legScoreR: 0.95 }));
+      expect(computeSquatRepMetrics(frames, rep)[0]!.trunkTibiaDeg).toBeNull();
+      expect(build(30, 1).trunkTibiaDeg).toBeNull();
+    });
   });
 
   it('한쪽 발 점수가 0.1이면 그 발은 빼고 나머지 발로 계산한다', () => {
@@ -265,6 +307,17 @@ describe('judgeSquat', () => {
     const set = [1, 2, 3, 4, 5].map((i) => metric({ index: i, kneeAnkleRatio: 1.6 }));
     set.push(metric({ index: 6, kneeAnkleRatio: 1.0 }));
     expect(judgeSquat(set, []).findings).toEqual([]);
+  });
+
+  it('스쿼트 유형: 상체-정강이 각도 중앙값이 +10° 초과면 hip, -10° 미만이면 knee, 그 사이 neutral(경계 10은 neutral)', () => {
+    const set = (vals: (number | null)[]) => vals.map((v, i) => metric({ index: i + 1, trunkTibiaDeg: v }));
+    const bias = (vals: (number | null)[]) => judgeSquat(set(vals), []).notes.find((n) => n.kind === 'squatBias');
+    expect(bias([12, 15, 30])).toEqual({ kind: 'squatBias', bias: 'hip', medianDeg: 15, n: 3 });
+    expect(bias([-20, -12, 0])).toEqual({ kind: 'squatBias', bias: 'knee', medianDeg: -12, n: 3 });
+    expect(bias([10, 10, -10])).toMatchObject({ bias: 'neutral', medianDeg: 10 });
+    expect(bias([null, 20])).toMatchObject({ bias: 'hip', n: 1 });
+    expect(bias([null, null])).toBeUndefined();
+    expect(judgeSquat([metric({ index: 1, trunkTibiaDeg: 50, skipped: 'oneLeg' })], []).notes).toEqual([]);
   });
 
   it('뒤꿈치 0.3이면 heel, 0.2면 없음', () => {
