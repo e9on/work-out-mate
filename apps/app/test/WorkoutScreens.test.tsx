@@ -329,14 +329,21 @@ describe('Summary 화면', () => {
 });
 
 describe('카메라 오류', () => {
+  it('카메라 오류는 제목과 설명이 나뉜다', () => {
+    render(<CameraErrorView kind="denied" onRetry={vi.fn()} onHome={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: '카메라 권한이 필요합니다' })).toBeInTheDocument();
+  });
+
   it.each([
-    ['denied', '카메라 권한이 필요합니다. 설정에서 허용한 뒤 다시 시도하십시오'],
-    ['notFound', '카메라를 찾을 수 없습니다'],
-    ['other', '카메라를 켜지 못했습니다'],
-  ] as const)('%s: 문구와 다시 시도', (kind, text) => {
+    ['denied', '카메라 권한이 필요합니다', '설정에서 카메라를 허용한 뒤 다시 시도하십시오'],
+    ['notFound', '카메라를 찾을 수 없습니다', '카메라가 연결되어 있는지 확인하십시오'],
+    ['other', '카메라를 켜지 못했습니다', '잠시 뒤 다시 시도하십시오'],
+  ] as const)('%s: 제목·설명과 다시 시도', (kind, text, desc) => {
     const onRetry = vi.fn();
     render(<CameraErrorView kind={kind} onRetry={onRetry} onHome={vi.fn()} />);
     expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByText(desc)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(text + desc);
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -509,7 +516,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     fw.pose.startError = new CameraError('denied');
     render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
-    expect(screen.getByText('카메라 권한이 필요합니다. 설정에서 허용한 뒤 다시 시도하십시오')).toBeInTheDocument();
+    expect(screen.getByText('카메라 권한이 필요합니다')).toBeInTheDocument();
     fw.pose.startError = null;
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     await flush();

@@ -140,14 +140,17 @@ export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
           </label>
           <label className="list-item settings-row">
             <span className="settings-name">
-              <span id="sw-consent">{CONSENT_TEXT}</span>
-              {CONSENT_NOTES.map((n) => (
-                <span key={n} className="label settings-sub">
+              <span id="sw-consent">AI 개선에 데이터 제공</span>
+              <span id="sw-consent-text" className="label settings-sub">
+                {CONSENT_TEXT}
+              </span>
+              {CONSENT_NOTES.map((n, i) => (
+                <span key={n} id={`sw-consent-note-${i}`} className="label settings-sub">
                   {n}
                 </span>
               ))}
             </span>
-            <input type="checkbox" role="switch" className="switch" aria-labelledby="sw-consent" checked={agreed} onChange={(e) => toggleConsent(e.target.checked)} />
+            <input type="checkbox" role="switch" className="switch" aria-labelledby="sw-consent" aria-describedby={`sw-consent-text ${CONSENT_NOTES.map((_, i) => `sw-consent-note-${i}`).join(' ')}`} checked={agreed} onChange={(e) => toggleConsent(e.target.checked)} />
           </label>
           {settings.consent !== null && !agreed && <p className="label settings-note">이미 내보낸 파일은 지울 수 없습니다.</p>}
           {(settings.placementHidden?.length ?? 0) > 0 && (

@@ -19,6 +19,15 @@ const video = (sessionId: string, exerciseIndex = 0, setIndex = 0): SetVideo => 
 const clip = (setKey: string, index: number): VideoClip => ({ key: `${setKey}#${index}`, setKey, index, startedAt: 1, mimeType: 'video/webm', blob: new Blob(['y']) });
 
 describe('Settings 새 디자인', () => {
+  it('동의 토글 이름은 짧은 제목이고 동의 문장은 설명으로 연결된다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    const sw = await screen.findByRole('switch', { name: 'AI 개선에 데이터 제공' });
+    expect(screen.getByText(CONSENT_TEXT)).toBeInTheDocument();
+    expect(sw).toHaveAccessibleDescription(expect.stringContaining(CONSENT_TEXT));
+    expect(sw).toHaveAccessibleDescription(expect.stringContaining('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.'));
+  });
+
   it('영상 저장 토글은 switch 역할로 찾을 수 있다', async () => {
     const store = createMemoryMediaStore();
     render(<Settings mediaStore={store} />);
@@ -90,7 +99,7 @@ describe('Settings', () => {
     await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
     render(<Settings mediaStore={store} />);
     expect(screen.queryByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeNull();
-    fireEvent.click(await screen.findByRole('switch', { name: CONSENT_TEXT }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'AI 개선에 데이터 제공' }));
     expect(await screen.findByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeInTheDocument();
     await waitFor(async () => expect((await store.getSettings()).consent?.agreed).toBe(false));
     fireEvent.click(screen.getByRole('switch', { name: '영상 저장' }));
