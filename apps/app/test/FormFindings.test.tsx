@@ -218,7 +218,7 @@ describe('FormFindings', () => {
   it('스쿼트 유형만 있으면 ⓘ 줄과 함께 "자세 지적 없음"도 보인다(유형은 오류가 아님)', async () => {
     const store = await setup({ analyses: [analysis(0, { notes: [{ kind: 'squatBias', bias: 'hip', medianDeg: 14, n: 10 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText(/엉덩이 위주 스쿼트예요/)).toBeInTheDocument();
+    expect(await screen.findByText(/엉덩이 위주 스쿼트입니다/)).toBeInTheDocument();
     expect(screen.getByText('자세 지적 없음')).toBeInTheDocument();
   });
 

@@ -3,9 +3,9 @@ import { findingLine, isAdviceNote, mmss, notePhrase } from '../src/domain/formP
 
 describe('formPhrases', () => {
   it('squatBias는 유형과 각도(정수, 절댓값)를 말하고 조언으로 치지 않는다', () => {
-    expect(notePhrase({ kind: 'squatBias', bias: 'hip', medianDeg: 14.6, n: 8 })).toBe('이번 세트는 엉덩이 위주 스쿼트예요. 상체가 정강이보다 15° 더 기울었어요(오류 아님)');
-    expect(notePhrase({ kind: 'squatBias', bias: 'knee', medianDeg: -12.2, n: 8 })).toBe('이번 세트는 무릎 위주 스쿼트예요. 정강이가 상체보다 12° 더 기울었어요(오류 아님)');
-    expect(notePhrase({ kind: 'squatBias', bias: 'neutral', medianDeg: -3.4, n: 8 })).toBe('이번 세트는 엉덩이·무릎 균형 스쿼트예요. 상체와 정강이 기울기 차이가 3° 이내예요');
+    expect(notePhrase({ kind: 'squatBias', bias: 'hip', medianDeg: 14.6, n: 8 })).toBe('이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 15° 더 기울었습니다(오류 아님)');
+    expect(notePhrase({ kind: 'squatBias', bias: 'knee', medianDeg: -12.2, n: 8 })).toBe('이번 세트는 무릎 위주 스쿼트입니다. 정강이가 상체보다 12° 더 기울었습니다(오류 아님)');
+    expect(notePhrase({ kind: 'squatBias', bias: 'neutral', medianDeg: -3.4, n: 8 })).toBe('이번 세트는 엉덩이·무릎 균형 스쿼트입니다. 상체와 정강이 기울기 차이가 3° 이내입니다');
     expect(isAdviceNote({ kind: 'squatBias', bias: 'hip', medianDeg: 14, n: 1 })).toBe(false);
     expect(isAdviceNote({ kind: 'shallow', count: 1, total: 2 })).toBe(true);
   });
