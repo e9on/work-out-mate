@@ -120,6 +120,11 @@ describe('buildCoachFacts — 우선순위 12단계', () => {
     expect(f['나빠진 점']).toEqual(['무게는 같은데 마지막 세트 후반에 깊이가 더 많이 무너졌습니다(3°에서 11°)']);
     expect(f.오늘['세트 후반 무너짐']).toBe('4세트 마지막 3회에서 깊이가 처음보다 11° 얕아짐');
   });
+  test('lateCollapse는 반올림한 값으로 판정(3.4→7.6은 3°→8°, 차이 5라 나빠짐)', () => {
+    const f = buildCoachFacts(sum({ lateCollapseDeg: 7.6 }), prev({ lateCollapseDeg: 3.4 }));
+    expect(f.kind).toBe('fatigue');
+    expect(f['나빠진 점']).toEqual(['무게는 같은데 마지막 세트 후반에 깊이가 더 많이 무너졌습니다(3°에서 8°)']);
+  });
   test('lateCollapse 4° 차이는 나빠짐 아님', () => {
     expect(buildCoachFacts(sum({ lateCollapseDeg: 7 }), prev({ lateCollapseDeg: 3 })).kind).toBe('keepGoing');
   });
@@ -184,7 +189,7 @@ describe('buildCoachFacts — 오늘·지난번 모양', () => {
       '평균 내려가는 시간': '1.8초',
       '뒤꿈치 들림': '30회 중 0회',
       '세트 후반 무너짐': '3세트 마지막 3회에서 깊이가 처음보다 4° 얕아짐',
-      '판정한 반복': '30회 중 3회 판정 못 함',
+      '판정 못 한 반복': '30회 중 3회',
       '스쿼트 유형': '엉덩이 위주',
     });
     expect(f.근거).toEqual(evidenceFor('first', 'squat'));

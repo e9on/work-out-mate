@@ -42,8 +42,7 @@ function record(s: ExerciseSummary): Record<string, string> {
     const deg = Math.round(s.lateCollapseDeg);
     r['세트 후반 무너짐'] = `${setName} 마지막 3회에서 깊이가 처음보다 ${Math.abs(deg)}° ${deg >= 0 ? '얕아짐' : '깊어짐'}`;
   }
-  // 판정한 수(total - count)는 요약에 없는 계산 숫자라 쓰지 않는다.
-  if (s.unjudged) r['판정한 반복'] = `${s.unjudged.total}회 중 ${s.unjudged.count}회 판정 못 함`;
+  if (s.unjudged) r['판정 못 한 반복'] = fmtRatio(s.unjudged);
   if (s.bias) r['스쿼트 유형'] = BIAS_NAME[s.bias];
   return r;
 }
@@ -97,7 +96,8 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   }
 
   let lateCollapse: Change = 'same';
-  if (t.lateCollapseDeg !== null && l.lateCollapseDeg !== null && t.lateCollapseDeg - l.lateCollapseDeg >= COLLAPSE_STEP - EPS) {
+  // 판정은 문장에 쓰는 반올림한 정수 값으로 한다.
+  if (t.lateCollapseDeg !== null && l.lateCollapseDeg !== null && Math.round(t.lateCollapseDeg) - Math.round(l.lateCollapseDeg) >= COLLAPSE_STEP) {
     lateCollapse = 'worse';
   }
 
