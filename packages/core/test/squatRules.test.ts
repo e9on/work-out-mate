@@ -29,11 +29,14 @@ function makeSet(specs: BottomSpec[]) {
   return { frames, reps };
 }
 
-function run(specs: BottomSpec[]) {
+function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_ENABLED) {
   const { frames, reps } = makeSet(specs);
   const metrics = computeSquatRepMetrics(frames, reps);
-  return { metrics, judge: judgeSquat(metrics, []) };
+  return { metrics, judge: judgeSquat(metrics, [], enabled) };
 }
+
+/** 측면 고정으로 기본값에서 꺼 둔 무릎 모임 판정 로직을 시험할 때 쓴다 */
+const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true };
 
 function metric(p: Partial<SquatRepMetrics> & { index: number }): SquatRepMetrics {
   return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 1500, skipped: null, ...p };
@@ -206,9 +209,9 @@ describe('judgeSquat', () => {
   });
 
   it('무릎 모임 판정 건너뛰기는 depth3d가 있으면 3D 기준', () => {
-    const skip = judgeSquat([metric({ index: 1, depth3d: 90, kneeDeg: 70, kneeAnkleRatio: 0.5 })], []);
+    const skip = judgeSquat([metric({ index: 1, depth3d: 90, kneeDeg: 70, kneeAnkleRatio: 0.5 })], [], KNEE_ON);
     expect(skip.findings.map((f) => f.kind)).not.toContain('kneeIn');
-    const judged = judgeSquat([metric({ index: 1, depth3d: 60, kneeDeg: 120, kneeAnkleRatio: 0.5 })], []);
+    const judged = judgeSquat([metric({ index: 1, depth3d: 60, kneeDeg: 120, kneeAnkleRatio: 0.5 })], [], KNEE_ON);
     expect(judged.findings.map((f) => f.kind)).toContain('kneeIn');
   });
 
@@ -223,13 +226,13 @@ describe('judgeSquat', () => {
   });
 
   it('비율 0.7이면 kneeIn, 1.0이면 uncertain, 1.2면 지적 없음', () => {
-    const a = run([{ ...GOOD, kneeAnkleRatio: 0.7 }]).judge;
+    const a = run([{ ...GOOD, kneeAnkleRatio: 0.7 }], KNEE_ON).judge;
     expect(a.findings.map((f) => f.kind)).toEqual(['kneeIn']);
     expect(a.uncertain).toEqual([]);
-    const b = run([{ ...GOOD, kneeAnkleRatio: 1.0 }]).judge;
+    const b = run([{ ...GOOD, kneeAnkleRatio: 1.0 }], KNEE_ON).judge;
     expect(b.findings).toEqual([]);
     expect(b.uncertain).toEqual([1]);
-    const c = run([{ ...GOOD, kneeAnkleRatio: 1.2 }]).judge;
+    const c = run([{ ...GOOD, kneeAnkleRatio: 1.2 }], KNEE_ON).judge;
     expect(c.findings).toEqual([]);
     expect(c.uncertain).toEqual([]);
   });
@@ -237,18 +240,31 @@ describe('judgeSquat', () => {
   it('상대 기준: 비교 5개 중앙값 1.6, 이번 1.3이면 kneeInRelative', () => {
     const history = [1, 2, 3, 4, 5].map((i) => metric({ index: i, kneeAnkleRatio: 1.6 }));
     const cur = [metric({ index: 6, kneeAnkleRatio: 1.3 })];
-    expect(judgeSquat(cur, history).findings).toEqual([{ index: 6, kind: 'kneeInRelative', value: 1.3 }]);
-    expect(judgeSquat(cur, history.slice(0, 4)).findings).toEqual([]);
+    expect(judgeSquat(cur, history, KNEE_ON).findings).toEqual([{ index: 6, kind: 'kneeInRelative', value: 1.3 }]);
+    expect(judgeSquat(cur, history.slice(0, 4), KNEE_ON).findings).toEqual([]);
     const far = history.map((h, i) => (i < 2 ? { ...h, kneeDeg: 60 } : h));
-    expect(judgeSquat(cur, far).findings).toEqual([]);
+    expect(judgeSquat(cur, far, KNEE_ON).findings).toEqual([]);
     const near = history.map((h) => ({ ...h, kneeDeg: 90 }));
-    expect(judgeSquat(cur, near).findings.map((f) => f.kind)).toEqual(['kneeInRelative']);
+    expect(judgeSquat(cur, near, KNEE_ON).findings.map((f) => f.kind)).toEqual(['kneeInRelative']);
   });
 
   it('상대 기준에는 이번 세트의 다른 반복도 비교로 들어간다', () => {
     const set = [1, 2, 3, 4, 5].map((i) => metric({ index: i, kneeAnkleRatio: 1.6 }));
     set.push(metric({ index: 6, kneeAnkleRatio: 1.3 }));
-    expect(judgeSquat(set, []).findings).toEqual([{ index: 6, kind: 'kneeInRelative', value: 1.3 }]);
+    expect(judgeSquat(set, [], KNEE_ON).findings).toEqual([{ index: 6, kind: 'kneeInRelative', value: 1.3 }]);
+  });
+
+  it('기본값(측면 고정)은 무릎 모임을 지적하지도 uncertain에 넣지도 않는다', () => {
+    expect(SQUAT_ENABLED.kneeIn).toBe(false);
+    expect(SQUAT_ENABLED.kneeInRelative).toBe(false);
+    for (const ratio of [0.5, 1.0]) {
+      const j = run([{ ...GOOD, kneeAnkleRatio: ratio }]).judge;
+      expect(j.findings).toEqual([]);
+      expect(j.uncertain).toEqual([]);
+    }
+    const set = [1, 2, 3, 4, 5].map((i) => metric({ index: i, kneeAnkleRatio: 1.6 }));
+    set.push(metric({ index: 6, kneeAnkleRatio: 1.0 }));
+    expect(judgeSquat(set, []).findings).toEqual([]);
   });
 
   it('뒤꿈치 0.3이면 heel, 0.2면 없음', () => {
@@ -289,7 +305,8 @@ describe.skipIf(!existsSync(privateFile))('스쿼트 판정: 개인 녹화 회�
       return { index: i + 1, startT: bottomT - 800, bottomT, endT: bottomT + 800 };
     });
     const metrics = computeSquatRepMetrics(frames, reps);
-    const j = judgeSquat(metrics, []);
+    // 이 녹화는 대각선(45도) 촬영이라 꺼 둔 무릎 모임 판정까지 켜서 로직 회귀를 본다
+    const j = judgeSquat(metrics, [], KNEE_ON);
     const by = (k: FindingKind) => j.findings.filter((f) => f.kind === k).map((f) => f.index);
     const summary = metrics
       .map((m) => `${m.index}:${m.skipped ?? `${m.kneeDeg?.toFixed(0)}/${m.kneeAnkleRatio?.toFixed(2)}/${m.heelRise?.toFixed(2)}`}`)

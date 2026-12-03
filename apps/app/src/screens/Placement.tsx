@@ -4,7 +4,7 @@ import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
 
-export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 45도 안내를 설정(영상 저장·본 횟수)에 맞춰 보인다 */ mediaStore?: MediaStore };
+export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보인다 */ mediaStore?: MediaStore };
 
 export const GUIDE_MAX_SEEN = 3;
 
@@ -76,7 +76,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         {isSquat && guideFor === idx && (
           <div className="placement-guide">
             <ul>
-              <li>폰을 몸 앞쪽 대각선(45도), 허리 높이에 두세요</li>
+              <li>폰을 몸 바로 옆(측면), 허리 높이에 두세요</li>
               <li>머리부터 발끝까지 여유 있게</li>
               <li>무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로</li>
               <li>팔은 앞으로 뻗거나 가슴 앞에 모으세요</li>
