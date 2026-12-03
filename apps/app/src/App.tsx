@@ -8,6 +8,7 @@ import { createVideoFrameReader } from './platform/videoFrameReader';
 import { createIdbMediaStore } from './storage/idbMediaStore';
 import { createIdbStorage } from './storage/idbStorage';
 import { Home } from './screens/Home';
+import { Splash } from './screens/Splash';
 import { RoutineEdit } from './screens/RoutineEdit';
 import { History } from './screens/History';
 import { SessionDetail } from './screens/SessionDetail';
@@ -31,6 +32,9 @@ type Screen =
   | { kind: 'player'; sessionId: string; setKey: SetKey; index: number }
   | { kind: 'workout'; routine: Routine };
 
+/** 시작 화면을 최소한 이 시간(ms)은 보여 준다 */
+export const SPLASH_MIN_MS = 600;
+
 export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQueue?: AnalysisQueue; workoutDeps?: WorkoutFlowDeps };
 
 /** onnxruntime-web은 크니 첫 화면 번들에 넣지 않고, 분석이 처음 필요할 때 불러온다 */
@@ -46,12 +50,23 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   useEffect(() => {
     analysisQueue.resumePending().catch((e) => console.warn('분석 이어서 하기 실패', e));
   }, [analysisQueue]);
+  // 시작 화면: 루틴·기록 읽기가 끝나고(실패해도) 최소 시간이 지나면 넘어간다. 오류 표시는 홈이 다시 읽어서 한다.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    Promise.allSettled([storage.listRoutines(), storage.listSessions(), new Promise((r) => setTimeout(r, SPLASH_MIN_MS))]).then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [storage]);
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
   // 처음 켤 때 영상 저장 안내: 동의 여부를 정한 적도, 안내를 본 적도 없으면 홈에서 한 번 보여 준다.
   // 홈으로 올 때마다 최신 설정으로 다시 판단한다(설정 화면에서 먼저 켰다면 묻지 않음).
   // 설정을 읽지 못하면(저장소 오류) 묻지 않는다. 설정 화면에서 언제든 켤 수 있다.
   const [firstRun, setFirstRun] = useState(false);
-  const atHome = screen.kind === 'home';
+  const atHome = ready && screen.kind === 'home';
   useEffect(() => {
     if (!atHome) {
       setFirstRun(false);
@@ -120,6 +135,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
     };
   }, [editing, storage]);
 
+  if (!ready) return <Splash />;
   switch (screen.kind) {
     case 'edit':
       return <RoutineEdit key={screen.routine?.id ?? 'new'} storage={storage} routine={screen.routine} nextOrder={nextOrder} onDone={home} />;

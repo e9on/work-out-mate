@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { App } from '../src/App';
+import { describe, expect, it, vi } from 'vitest';
+import { App, SPLASH_MIN_MS, type AppProps } from '../src/App';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { makeFakeWorkout } from './fakeWorkout';
@@ -8,15 +8,54 @@ import { DEFAULT_SETTINGS } from '../src/form/types';
 import { act } from '@testing-library/react';
 import { dispatchBack } from '../src/platform/backButton';
 
+/** 시작 화면이 끝나고 홈이 보일 때까지 기다린다 */
+const renderApp = async (props: AppProps = {}) => {
+  const view = render(<App {...props} />);
+  await screen.findByRole('heading', { name: 'Work Out Mate' }, { timeout: 3000 });
+  return view;
+};
+
 describe('App', () => {
+  describe('시작 화면', () => {
+    it('켜자마자 시작 화면이 보이고, 데이터를 읽고 600ms가 지나면 홈이 보인다', async () => {
+      vi.useFakeTimers();
+      try {
+        render(<App storage={createMemoryStorage()} mediaStore={createMemoryMediaStore()} />);
+        expect(SPLASH_MIN_MS).toBe(600);
+        expect(screen.getByText('카메라가 세고, 자세를 봅니다')).toBeInTheDocument();
+        expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Work Out Mate' })).not.toBeInTheDocument();
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SPLASH_MIN_MS - 100);
+        });
+        expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('데이터 읽기가 실패해도 홈으로 넘어간다', async () => {
+      const storage = createMemoryStorage();
+      storage.listRoutines = () => Promise.reject(new Error('읽기 실패'));
+      storage.listSessions = () => Promise.reject(new Error('읽기 실패'));
+      await renderApp({ storage });
+      expect(screen.queryByText('준비하는 중입니다')).not.toBeInTheDocument();
+    });
+  });
+
   it('홈 제목 "Work Out Mate"가 보인다', async () => {
-    render(<App storage={createMemoryStorage()} />);
+    await renderApp({ storage: createMemoryStorage() });
     expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
     await screen.findByText('루틴을 먼저 만드십시오');
   });
 
   it('홈 → 루틴 만들기 → 저장 → 홈 목록에 보인다', async () => {
-    render(<App storage={createMemoryStorage()} />);
+    await renderApp({ storage: createMemoryStorage() });
     fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
     fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
     fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
@@ -31,7 +70,7 @@ describe('App', () => {
     const fw = makeFakeWorkout();
     const media = createMemoryMediaStore();
     await media.putSettings({ ...DEFAULT_SETTINGS, firstRunPrompted: true }); // 첫 실행 안내는 따로 시험
-    render(<App storage={storage} mediaStore={media} workoutDeps={fw.deps} />);
+    await renderApp({ storage, mediaStore: media, workoutDeps: fw.deps });
     fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
     fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
     fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
@@ -49,7 +88,7 @@ describe('App', () => {
   describe('처음 켤 때 영상 저장 안내', () => {
     it('설정을 한 번도 정하지 않았으면 안내가 뜨고, 확인하면 영상 저장이 켜진다', async () => {
       const media = createMemoryMediaStore();
-      render(<App storage={createMemoryStorage()} mediaStore={media} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       const dlg = await screen.findByRole('dialog', { name: '영상 저장 안내' });
       fireEvent.click(within(dlg).getByRole('checkbox'));
       fireEvent.click(within(dlg).getByRole('button', { name: '확인' }));
@@ -62,7 +101,7 @@ describe('App', () => {
 
     it('영상 없이 쓰기를 고르면 영상 저장은 꺼진 채로 두고, 다시 켜도 안내가 뜨지 않는다', async () => {
       const media = createMemoryMediaStore();
-      const first = render(<App storage={createMemoryStorage()} mediaStore={media} />);
+      const first = await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       const dlg = await screen.findByRole('dialog', { name: '영상 저장 안내' });
       fireEvent.click(within(dlg).getByRole('button', { name: '영상 없이 쓰기' }));
       await waitFor(async () => expect((await media.getSettings()).firstRunPrompted).toBe(true));
@@ -70,7 +109,7 @@ describe('App', () => {
       expect(s.videoEnabled).toBe(false);
       expect(s.consent).toBeNull();
       first.unmount();
-      render(<App storage={createMemoryStorage()} mediaStore={media} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       await screen.findByRole('heading', { name: 'Work Out Mate' });
       await new Promise((r) => setTimeout(r, 20));
       expect(screen.queryByRole('dialog', { name: '영상 저장 안내' })).not.toBeInTheDocument();
@@ -79,7 +118,7 @@ describe('App', () => {
     it('이미 동의 여부를 정한 사용자에게는 안내가 뜨지 않는다', async () => {
       const media = createMemoryMediaStore();
       await media.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v1', at: 1 } });
-      render(<App storage={createMemoryStorage()} mediaStore={media} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       await screen.findByRole('heading', { name: 'Work Out Mate' });
       await new Promise((r) => setTimeout(r, 20));
       expect(screen.queryByRole('dialog', { name: '영상 저장 안내' })).not.toBeInTheDocument();
@@ -87,7 +126,7 @@ describe('App', () => {
 
     it('체크하지 않고 확인하면 영상 저장은 켜고 학습 데이터 동의는 하지 않은 것으로 남긴다', async () => {
       const media = createMemoryMediaStore();
-      render(<App storage={createMemoryStorage()} mediaStore={media} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       const dlg = await screen.findByRole('dialog', { name: '영상 저장 안내' });
       fireEvent.click(within(dlg).getByRole('button', { name: '확인' }));
       await waitFor(async () => expect((await media.getSettings()).firstRunPrompted).toBe(true));
@@ -98,7 +137,7 @@ describe('App', () => {
 
     it('안내가 떠 있는 동안 다른 곳에서 동의 여부가 정해졌으면 그 설정을 덮어쓰지 않는다', async () => {
       const media = createMemoryMediaStore();
-      render(<App storage={createMemoryStorage()} mediaStore={media} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       const dlg = await screen.findByRole('dialog', { name: '영상 저장 안내' });
       const decided = { ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: true, version: 'v1', at: 5 } };
       await media.putSettings(decided);
@@ -116,7 +155,7 @@ describe('App', () => {
     };
 
     it('설정·기록·루틴 편집에서 뒤로 가면 홈으로 간다', async () => {
-      render(<App storage={createMemoryStorage()} mediaStore={await settled()} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settled() });
       for (const [button, title] of [['설정', '설정'], ['기록', '기록'], ['루틴 만들기', '새 루틴']] as const) {
         fireEvent.click(await screen.findByRole('button', { name: button }));
         await screen.findByRole('heading', { name: title });
@@ -128,13 +167,13 @@ describe('App', () => {
     });
 
     it('홈에서는 처리하지 않는다(앱이 기본 동작으로 닫히거나 뒤로 간다)', async () => {
-      render(<App storage={createMemoryStorage()} mediaStore={await settled()} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settled() });
       await screen.findByRole('heading', { name: 'Work Out Mate' });
       expect(dispatchBack()).toBe(false);
     });
 
     it('대화 상자가 떠 있으면 뒤로 가기는 대화 상자만 닫는다', async () => {
-      render(<App storage={createMemoryStorage()} mediaStore={createMemoryMediaStore()} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: createMemoryMediaStore() });
       await screen.findByRole('dialog', { name: '영상 저장 안내' });
       act(() => {
         expect(dispatchBack()).toBe(true);
@@ -145,7 +184,7 @@ describe('App', () => {
 
     it('운동 중 뒤로 가기는 그만할지 묻고, 한 번 더 누르면 묻는 창만 닫고 운동을 이어 간다', async () => {
       const fw = makeFakeWorkout();
-      render(<App storage={createMemoryStorage()} mediaStore={await settled()} workoutDeps={fw.deps} />);
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settled(), workoutDeps: fw.deps });
       fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
       fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
       fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
