@@ -217,6 +217,22 @@ export class RoutineRunner {
   }
 
   /**
+   * 쉬는 시간을 ms만큼 늘린다(남은 시간과 전체 시간이 같이 늘어난다). 쉬는 시간이 아니거나 ms <= 0이면 [].
+   * 늘린 직후의 남은 초는 restTick으로 말하지 않고, 남은 시간이 20초를 넘으면 nextUp을 다시 낼 수 있게 한다.
+   * 일시정지는 건드리지 않는다(일시정지 중이면 멈춘 순간 기준으로 계산한다).
+   */
+  extendRest(t: number, ms: number): RoutineEvent[] {
+    if (this.ph !== 'rest' || !this.rest || !(ms > 0)) return [];
+    const out = this.takePending();
+    const r = this.rest;
+    r.ms += ms;
+    const remaining = this.restRemainingMs(this.nowFor(t));
+    r.startSec = Math.ceil(remaining / 1000);
+    if (remaining > NEXT_UP_MS) r.nextUpSent = false;
+    return out;
+  }
+
+  /**
    * 세트 끝 버튼: 진행 중(active) 세트를 SetRunner.stop으로 끝내고(직전 반복 되돌리기 포함, endReason 'button')
    * 목표 도달 때와 같이 쉬는 시간(마지막 세트면 routineEnd)으로 간다. 정상 진행이라 completed에는 영향이 없다.
    * 반복이 0이면(count 0, heldMs 0) 기록하지 않는다. 세트가 시작되기 전이나 쉬는 시간이면 [].
