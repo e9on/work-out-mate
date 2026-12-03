@@ -184,13 +184,13 @@ describe('Placement 스쿼트 촬영 안내', () => {
     expect((await bar.getSettings()).guideSeen).toBe(0);
   });
 
-  it('"다시 보지 않기"는 guideSeen을 3으로 하고 안내를 닫는다', async () => {
+  it('"이 설명 닫기"는 guideSeen을 3으로 하고 안내를 닫는다', async () => {
     const store = createMemoryMediaStore();
     await store.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true });
     render(<Placement view={view()} routine={ROUTINE} mediaStore={store} />);
     await screen.findByText(GUIDE);
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(1));
-    fireEvent.click(screen.getByRole('button', { name: '다시 보지 않기' }));
+    fireEvent.click(screen.getByRole('button', { name: '이 설명 닫기' }));
     expect(screen.queryByText(GUIDE)).toBeNull();
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(3));
   });

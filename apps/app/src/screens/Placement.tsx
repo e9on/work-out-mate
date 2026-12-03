@@ -127,7 +127,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
               <li>팔은 앞으로 뻗거나 가슴 앞에 모으십시오</li>
             </ul>
             <button type="button" className="btn btn-ghost btn-sm" onClick={dismissGuide}>
-              다시 보지 않기
+              이 설명 닫기
             </button>
           </div>
         )}

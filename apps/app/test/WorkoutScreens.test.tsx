@@ -330,6 +330,8 @@ describe('Placement', () => {
   describe('다시 보지 않기(운동별)', () => {
     const waiting = () => view({ set: setPart({ setPhase: 'waitingReady' }) });
     const SQUAT_LINE = '옆에서 허리 높이에 두십시오';
+    // 설정 읽기(마이크로태스크·타이머)가 끝나 숨김 판정이 반영될 때까지 비운다. 그 뒤의 부정 단언만 의미가 있다.
+    const settle = () => act(async () => { await new Promise((res) => setTimeout(res, 0)); });
 
     it('다시 보지 않기를 켜고 확인하면 그 운동이 placementHidden에 저장되고, 같은 운동은 다음부터 안내가 안 뜬다', async () => {
       const store = createMemoryMediaStore();
@@ -340,7 +342,7 @@ describe('Placement', () => {
       await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual(['squat']));
       r.unmount();
       render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
-      await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual(['squat']));
+      await settle();
       expect(screen.queryByText(SQUAT_LINE)).toBeNull();
     });
 
@@ -367,7 +369,8 @@ describe('Placement', () => {
         { exercise: 'pushup', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60 },
       ] };
       const r = render(<Placement view={waiting()} routine={mixed} mediaStore={store} />);
-      await waitFor(() => expect(screen.queryByText(SQUAT_LINE)).toBeNull());
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
       const start: RoutineEvent = { type: 'exerciseStart', exerciseIndex: 1, exercise: 'pushup' };
       r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'waitingReady' }), lastEvents: [start] })} routine={mixed} mediaStore={store} />);
       expect(await screen.findByText(SQUAT_LINE)).toBeInTheDocument();
@@ -378,7 +381,8 @@ describe('Placement', () => {
       await store.putSettings({ ...DEFAULT_SETTINGS, placementHidden: ['squat'] });
       const twice: Routine = { ...ROUTINE, exercises: [ROUTINE.exercises[0]!, ROUTINE.exercises[0]!] };
       const r = render(<Placement view={waiting()} routine={twice} mediaStore={store} />);
-      await waitFor(() => expect(screen.queryByText(SQUAT_LINE)).toBeNull());
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
       const start: RoutineEvent = { type: 'exerciseStart', exerciseIndex: 1, exercise: 'squat' };
       r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'waitingReady' }), lastEvents: [start] })} routine={twice} mediaStore={store} />);
       expect(screen.queryByText(SQUAT_LINE)).toBeNull();
@@ -389,6 +393,24 @@ describe('Placement', () => {
       await store.putSettings({ videoEnabled: false, consent: null, guideSeen: 0 });
       render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
       expect(await screen.findByText(SQUAT_LINE)).toBeInTheDocument();
+    });
+
+    it('getSettings가 실패하면 안내가 보인다', async () => {
+      const store = createMemoryMediaStore();
+      store.getSettings = () => Promise.reject(new Error('x'));
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      expect(await screen.findByText(SQUAT_LINE)).toBeInTheDocument();
+    });
+
+    it('설정을 읽는 동안에는 카드를 그리지 않고, 읽은 뒤 보인다', async () => {
+      const store = createMemoryMediaStore();
+      let resolve!: (s: Awaited<ReturnType<typeof store.getSettings>>) => void;
+      store.getSettings = () => new Promise((res) => { resolve = res; });
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      await act(async () => resolve(DEFAULT_SETTINGS));
+      expect(screen.getByText(SQUAT_LINE)).toBeInTheDocument();
     });
 
     it('mediaStore가 없으면 다시 보지 않기 체크를 숨긴다', () => {
