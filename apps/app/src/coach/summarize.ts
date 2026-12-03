@@ -1,5 +1,5 @@
 import type { ExerciseId, ExerciseSummary, SetLog, SquatRepMetrics, WorkoutSession } from '@wom/core';
-import { normalizeWeightKg } from '@wom/core';
+import { normalizeWeightKg, SQUAT_RULES } from '@wom/core';
 import { EXERCISE_NAMES } from '../domain/validate';
 import type { SetAnalysis } from '../form/types';
 
@@ -91,12 +91,11 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
     allTotal += a.metrics.length;
     unjudgedCount += a.metrics.length - judged.length;
 
-    const note = a.notes.find((n) => n.kind === 'shallow');
-    if (note && note.kind === 'shallow') {
-      shallowCount += note.count;
-      shallowTotal += note.total;
-    } else {
-      shallowTotal += judged.length; // 덜 앉은 반복이 0이면 노트가 없다
+    // 덜 앉은 반복: 노트 대신 metrics로 직접 센다(squatRules 노트와 같은 문턱·비교). 깊이를 못 잰 옛 반복은 total에서 뺀다
+    for (const m of a.metrics) {
+      if (m.depth3d == null) continue;
+      shallowTotal += 1;
+      if (m.depth3d > SQUAT_RULES.shallowKneeDeg3d) shallowCount += 1;
     }
 
     heelCount += new Set(a.findings.filter((f) => f.kind === 'heel' && judgedIdx.has(f.index)).map((f) => f.index)).size;
@@ -117,7 +116,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
 
   return {
     ...base,
-    shallow: { count: shallowCount, total: shallowTotal },
+    shallow: shallowTotal > 0 ? { count: shallowCount, total: shallowTotal } : null,
     avgDescentSec: med === null ? null : Math.round(med / 100) / 10,
     heel: { count: heelCount, total: judgedTotal },
     lateCollapseDeg,
@@ -137,6 +136,16 @@ export function findLastSummary(
     .filter((s) => s.id !== current.id && s.startedAt < current.startedAt && s.sets.some((x) => x.exercise === exercise))
     .sort((a, b) => b.startedAt - a.startedAt)[0];
   if (!prev) return null;
-  const idx = prev.sets.find((x) => x.exercise === exercise)!.exerciseIndex;
-  return summarizeExercise(prev, idx, analysesOf(prev.id));
+  const blocks = [...new Set(prev.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex))].sort((x, y) => x - y);
+  const prevAnalyses = analysesOf(prev.id);
+  const hasAnalysis = (i: number) => prevAnalyses.some((a) => a.status === 'done' && a.key.startsWith(`${prev.id}/${i}/`));
+  // 오늘과 같은 라벨(무게 유무)의 블록을 우선하고, 그중 분석이 있는 블록, 그다음 마지막 블록
+  const curIdxs = current.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex);
+  const todayLabel = curIdxs.length > 0 ? summarizeExercise(current, Math.max(...curIdxs), []).label : null;
+  const summaries = blocks.map((i) => ({ i, label: summarizeExercise(prev, i, []).label }));
+  const sameLabel = summaries.filter((x) => x.label === todayLabel);
+  const pool = sameLabel.length > 0 ? sameLabel : summaries;
+  const withA = pool.filter((x) => hasAnalysis(x.i));
+  const pick = (withA.length > 0 ? withA : pool).at(-1)!;
+  return summarizeExercise(prev, pick.i, prevAnalyses);
 }

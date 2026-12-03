@@ -104,10 +104,10 @@ describe('summarizeExercise', () => {
     const s = session('s', at(1, 1), [setLog(0, 0, 4), setLog(0, 1, 6)]);
     const n1: SetNote[] = [{ kind: 'shallow', count: 1, total: 4 }, { kind: 'squatBias', bias: 'hip', medianDeg: 15, n: 4 }];
     const n2: SetNote[] = [{ kind: 'shallow', count: 2, total: 6 }, { kind: 'squatBias', bias: 'hip', medianDeg: 12, n: 6 }];
-    const a1 = analysis('s', 0, 0, { metrics: reps(4, (i) => ({ descentMs: 1000 * i })), notes: n1 }); // 1,2,3,4초
+    const a1 = analysis('s', 0, 0, { metrics: reps(4, (i) => ({ descentMs: 1000 * i, depth3d: i === 1 ? 90 : 80 })), notes: n1 }); // 1,2,3,4초, 덜 앉음 1/4
     const kd = [80, 82, 84, 90, 92, 94]; // 처음3 평균 82, 끝3 평균 92 -> +10
     const a2 = analysis('s', 0, 1, {
-      metrics: reps(6, (i) => ({ kneeDeg: kd[i - 1]!, descentMs: 2000 })),
+      metrics: reps(6, (i) => ({ kneeDeg: kd[i - 1]!, descentMs: 2000, depth3d: i <= 2 ? 84 : 83 })), // 83은 미포함 -> 2/6
       notes: n2,
       findings: [{ index: 2, kind: 'heel', value: 0.3 }],
     });
@@ -143,12 +143,21 @@ describe('summarizeExercise', () => {
     expect(r.avgDescentSec).toBe(2);
   });
 
-  it('shallow: 노트가 없으면 count 0, total = 판정된 반복 수(노트 있는 세트와 합침)', () => {
+  it('shallow: metrics의 depth3d로 직접 센다(노트 유무와 무관, 문턱 83 미포함, skipped 반복도 깊이가 있으면 포함)', () => {
     const s = session('s', at(1, 1), [setLog(0, 0, 5), setLog(0, 1, 4)]);
-    const a1 = analysis('s', 0, 0, { metrics: reps(5) });
-    const a2 = analysis('s', 0, 1, { metrics: reps(4), notes: [{ kind: 'shallow', count: 2, total: 4 }] });
+    const a1 = analysis('s', 0, 0, { metrics: reps(5, () => ({ depth3d: 80 })) }); // 노트 없음, 0/5
+    const a2 = analysis('s', 0, 1, {
+      metrics: [rep(1, { depth3d: 90 }), rep(2, { depth3d: 83 }), rep(3, { depth3d: 100, skipped: 'noPerson' }), rep(4, { depth3d: null })],
+      notes: [{ kind: 'shallow', count: 99, total: 99 }], // 노트는 무시
+    });
     expect(summarizeExercise(s, 0, [a1]).shallow).toEqual({ count: 0, total: 5 });
-    expect(summarizeExercise(s, 0, [a1, a2]).shallow).toEqual({ count: 2, total: 9 });
+    expect(summarizeExercise(s, 0, [a1, a2]).shallow).toEqual({ count: 2, total: 8 });
+  });
+
+  it('shallow: depth3d가 없는 옛 세트는 null(거짓 0%를 만들지 않는다)', () => {
+    const s = session('s', at(1, 1), [setLog(0, 0, 5)]);
+    expect(summarizeExercise(s, 0, [analysis('s', 0, 0, { metrics: reps(5) })]).shallow).toBeNull();
+    expect(summarizeExercise(s, 0, [analysis('s', 0, 0, { metrics: reps(5, () => ({ depth3d: null })) })]).shallow).toBeNull();
   });
 
   it('lateCollapse: kneeDeg null 반복·판정 안 된 반복 제외, 6회 미만은 겹침 허용, 3회 미만은 null', () => {
@@ -212,6 +221,26 @@ describe('findLastSummary', () => {
     expect(r?.repsPerSet).toEqual([5]);
   });
 
+  it('이전 세션에 같은 운동이 두 블록이면 오늘과 같은 라벨 -> 분석 있는 블록 -> 마지막 블록 순으로 고른다', () => {
+    const prev = session('prev', at(5, 8), [
+      setLog(0, 0, 10), // 맨몸 워밍업
+      setLog(1, 0, 5, { weightKg: 60 }), // 바벨 본 세트
+      setLog(2, 0, 6, { weightKg: 60 }), // 바벨 본 세트 2
+    ]);
+    const mkCur = (w?: number) => session('cur', at(5, 10), [setLog(0, 0, 5, w ? { weightKg: w } : {})]);
+    const none = () => [] as SetAnalysis[];
+    // 오늘 바벨 -> 바벨 블록 중 마지막
+    expect(findLastSummary([prev, mkCur(70)], mkCur(70), 'squat', none)?.repsPerSet).toEqual([6]);
+    // 바벨 블록 중 분석 있는 쪽 우선
+    const only1 = () => [analysis('prev', 1, 0, { metrics: reps(5) })];
+    expect(findLastSummary([prev, mkCur(70)], mkCur(70), 'squat', only1)?.repsPerSet).toEqual([5]);
+    // 오늘 맨몸 -> 맨몸 블록
+    expect(findLastSummary([prev, mkCur()], mkCur(), 'squat', only1)?.repsPerSet).toEqual([10]);
+    // 같은 라벨이 없으면 전체에서 고름(분석 없으면 마지막)
+    const bare = session('prev', at(5, 8), [setLog(0, 0, 10), setLog(1, 0, 8)]);
+    expect(findLastSummary([bare, mkCur(70)], mkCur(70), 'squat', none)?.repsPerSet).toEqual([8]);
+  });
+
   it('이전 세션이 없으면 null, 그 세션의 분석을 analysesOf로 받는다', () => {
     const cur = mk('cur', 10, 'a');
     expect(findLastSummary([cur, mk('later', 12, 'a')], cur, 'squat', () => [])).toBeNull();
@@ -229,10 +258,10 @@ describe('findLastSummary', () => {
 describe('요약 -> buildCoachFacts 통합', () => {
   it('무게를 올리고 덜 앉은 반복이 늘면 weightUpWorse와 숫자가 맞게 나온다', () => {
     const last = session('last', at(11, 20), [setLog(0, 0, 5, { weightKg: 50 })]);
-    const lastA = [analysis('last', 0, 0, { metrics: reps(5) })]; // 덜 앉음 0/5
+    const lastA = [analysis('last', 0, 0, { metrics: reps(5, () => ({ depth3d: 80 })) })]; // 덜 앉음 0/5
     const cur = session('cur', at(12, 4), [setLog(0, 0, 5, { weightKg: 60 })]);
     const curA = [
-      analysis('cur', 0, 0, { metrics: reps(5, () => ({ depth3d: 95 })), notes: [{ kind: 'shallow', count: 3, total: 5 }] }),
+      analysis('cur', 0, 0, { metrics: reps(5, (i) => ({ depth3d: i <= 3 ? 95 : 80 })) }), // 3/5
     ];
     const today = summarizeExercise(cur, 0, curA);
     const prev = findLastSummary([last, cur], cur, 'squat', (id) => (id === 'last' ? lastA : curA));
