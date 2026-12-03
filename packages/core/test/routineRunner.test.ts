@@ -526,6 +526,104 @@ describe('RoutineRunner: 쉬는 시간 건너뛰기 skipRest', () => {
   });
 });
 
+describe('extendRest', () => {
+  it('쉬는 시간 중 10초 늘리면 snapshot의 remainingMs와 totalMs가 10000 늘어난다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    d.tick(t0 + 5000);
+    const before = d.rr.snapshot(t0 + 5000).rest!;
+    expect(d.rr.extendRest(t0 + 5000, 10000)).toEqual([]);
+    const after = d.rr.snapshot(t0 + 5000).rest!;
+    expect(after.remainingMs).toBe(before.remainingMs + 10000);
+    expect(after.totalMs).toBe(before.totalMs + 10000);
+  });
+
+  it('일시정지 중에 늘리면 남은 시간만 늘고 paused는 true 그대로다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    d.tick(t0 + 5000);
+    d.rr.pause(t0 + 5000);
+    const before = d.rr.snapshot(t0 + 8000).rest!;
+    d.rr.extendRest(t0 + 8000, 10000);
+    expect(d.rr.paused).toBe(true);
+    const after = d.rr.snapshot(t0 + 8000).rest!;
+    expect(after.remainingMs).toBe(before.remainingMs + 10000);
+    expect(after.totalMs).toBe(before.totalMs + 10000);
+  });
+
+  it('세트 중이나 끝난 뒤에는 []를 돌려주고 상태가 안 바뀐다', () => {
+    const d = runner([sq(1, 2, 30)]);
+    d.frames('squat', hold(175, 500));
+    const snap = d.rr.snapshot(d.t);
+    expect(d.rr.extendRest(d.t, 10000)).toEqual([]);
+    expect(d.rr.snapshot(d.t)).toEqual(snap);
+    d.doSet('squat', 2);
+    expect(d.rr.phase).toBe('done');
+    const done = d.rr.snapshot(d.t + 1000);
+    expect(d.rr.extendRest(d.t + 1000, 10000)).toEqual([]);
+    expect(d.rr.snapshot(d.t + 1000)).toEqual(done);
+  });
+
+  it('ms가 0 이하면 []이고 바뀌지 않는다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    const snap = d.rr.snapshot(t0);
+    expect(d.rr.extendRest(t0, 0)).toEqual([]);
+    expect(d.rr.extendRest(t0, -5000)).toEqual([]);
+    expect(d.rr.snapshot(t0)).toEqual(snap);
+  });
+
+  it('남은 시간이 20초 이하라 nextUp을 낸 뒤 늘려서 20초를 넘으면, 다시 20초 이하가 될 때 nextUp을 한 번 더 낸다', () => {
+    const d = runner([sq(2, 2, 15)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    expect(ofType(d.log, 'nextUp')).toHaveLength(1);
+    d.rr.extendRest(t0 + 1000, 10000);
+    d.t = t0 + 1000;
+    // 남은 24초 > 20초: 아직 새 nextUp 없음
+    d.tick(t0 + 2000);
+    expect(ofType(d.log, 'nextUp')).toHaveLength(1);
+    d.tick(t0 + 6000);
+    expect(ofType(d.log, 'nextUp')).toHaveLength(2);
+    d.tick(t0 + 8000);
+    expect(ofType(d.log, 'nextUp')).toHaveLength(2);
+  });
+
+  it('늘린 직후의 초는 restTick으로 내지 않는다', () => {
+    const d = runner([sq(2, 2, 60)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    d.tick(t0 + 20000);
+    expect(restTicks(d.log).at(-1)).toBe(40);
+    // 남은 40초 -> 50초로 늘림. 50초는 늘린 직후 초라 말하지 않는다.
+    d.rr.extendRest(t0 + 20000, 10000);
+    d.t = t0 + 20000;
+    d.tick(t0 + 20100);
+    expect(restTicks(d.log)).not.toContain(50);
+    // 이후 10의 배수는 정상으로 낸다
+    d.tick(t0 + 40000);
+    expect(restTicks(d.log).at(-1)).toBe(30);
+  });
+});
+
+describe('extendRest와 restTick 중복 방지', () => {
+  it('늘린 뒤 같은 초가 다시 오면 restTick을 낸다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    const t0 = lastRestStartT(d);
+    d.tick(t0 + 25500);
+    expect(restTicks(d.log).at(-1)).toBe(5);
+    const n = restTicks(d.log).length;
+    d.rr.extendRest(t0 + 25500, 10000);
+    d.t = t0 + 25500;
+    d.tick(t0 + 35000);
+    expect(restTicks(d.log).slice(n)).toEqual([5]);
+  });
+});
+
 describe('RoutineRunner: 일시정지 중 건너뛰기', () => {
   it('pause → skipExercise → 일시정지가 풀리고 다음 운동 세트가 push로 진행된다', () => {
     const d = runner([sq(2, 3, 10), pu(1, 2, 10)]);

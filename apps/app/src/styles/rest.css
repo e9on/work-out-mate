@@ -1,0 +1,65 @@
+/* 쉬는 시간 화면 */
+.rest {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  align-items: stretch;
+  gap: 16px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.rest-label {
+  margin: 0;
+  text-align: center;
+}
+.rest-ring {
+  position: relative;
+  width: min(72vw, 260px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.rest-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rest-ring-track {
+  stroke: var(--s2);
+}
+.rest-ring-bar {
+  stroke: var(--accent);
+  stroke-linecap: butt;
+}
+.rest-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4rem;
+  line-height: 1;
+}
+.rest-next {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.rest-next-label {
+  margin: 0;
+}
+.rest-next-text {
+  font-weight: 600;
+}
+.rest-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+.rest-actions-row {
+  display: flex;
+  gap: 8px;
+}
+.rest-actions-row .btn {
+  flex: 1;
+}

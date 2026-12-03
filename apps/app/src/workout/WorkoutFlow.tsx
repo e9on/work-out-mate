@@ -6,7 +6,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import { createSetCapture, type SetCapture } from '../form/setCapture';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import { createMediaRecorder } from '../platform/mediaRecorderCapture';
-import type { EngineDeps } from './engine';
+import { REST_EXTEND_MS, type EngineDeps } from './engine';
 import { useWorkout } from './useWorkout';
 import { createMediapipePose } from '../platform/mediapipePose';
 import { createSpeech } from '../platform/createSpeech';
@@ -104,7 +104,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHom
 
   // 결과 화면에서 다시 보기를 누르면 그 위에 재생 화면을 겹쳐 띄운다
   const [player, setPlayer] = useState<{ setKey: SetKey; index: number } | null>(null);
-  // 폰 뒤로 가기: 결과 화면이면 홈으로. 운동 중이면 아래(운동 화면의 '그만할까요?' 또는 App)로 넘긴다.
+  // 폰 뒤로 가기: 결과 화면이면 홈으로. 운동 중이면 아래(운동 화면의 '그만하겠습니까?' 또는 App)로 넘긴다.
   // 재생 화면이 떠 있으면 RepPlayer가 위에서 먼저 받아 재생 화면만 닫는다.
   useBackHandler(() => {
     if (!ended) return false;
@@ -125,10 +125,18 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHom
 
   let content = null;
   if (view && engine) {
-    if (view.ended) content = <Summary session={view.ended} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} />;
+    if (view.ended) content = <Summary session={view.ended} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} reloadKey={player ? 1 : 0} />;
     else if (view.cameraError) content = <CameraErrorView kind={view.cameraError} onRetry={start} onHome={onHome} />;
     else if (view.phase === 'rest')
-      content = <Rest view={view} onSkipRest={() => engine.skipRest()} onPause={() => engine.pause()} onResume={() => engine.resume()} />;
+      content = (
+        <Rest
+          view={view}
+          onSkipRest={() => engine.skipRest()}
+          onPause={() => engine.pause()}
+          onResume={() => engine.resume()}
+          onExtendRest={() => engine.extendRest(REST_EXTEND_MS)}
+        />
+      );
     else
       content = (
         <Workout

@@ -1,0 +1,236 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Pretendard&display=swap" rel="stylesheet">
+<style>
+  .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:28px 20px;margin-top:16px}
+  .cap{font-size:13px;font-weight:700;margin:0 0 8px;text-align:center}
+  .cap small{display:block;font-weight:400;opacity:.6;margin-top:2px}
+  .ph{--bg:#0b0b0c;--s1:#17171a;--s2:#222226;--ln:#2c2c31;--tx:#f2f2f2;--mu:#8b8b93;--ac:#c6ff3d;--dn:#ff5a5a;--wn:#ffb020;
+      width:260px;height:540px;margin:0 auto;border-radius:30px;overflow:hidden;position:relative;background:var(--bg);color:var(--tx);
+      font-family:Pretendard,system-ui,'Malgun Gothic',sans-serif;font-size:13px;box-shadow:0 0 0 6px #1d1d20,0 10px 30px rgba(0,0,0,.4)}
+  .ph *{box-sizing:border-box}
+  .in{padding:18px 16px;height:100%;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .num{font-family:'Barlow Condensed','Arial Narrow',Impact,sans-serif;font-weight:800;letter-spacing:-1px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .ttl{font-size:22px;font-weight:800;margin:0}
+  .lbl{font-size:11px;color:var(--mu);margin:0;font-weight:600;letter-spacing:.3px}
+  .ic{width:30px;height:30px;border-radius:50%;background:var(--s1);display:grid;place-items:center;color:var(--mu);font-size:14px}
+  .hero{background:var(--s1);border-radius:18px;padding:16px;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(198,255,61,.25),transparent 70%)}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 12px}
+  .chip{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--s2);color:#cfcfd4}
+  .b{border:0;border-radius:14px;padding:12px;text-align:center;font-weight:800;font-size:14px;width:100%}
+  .bp{background:var(--ac);color:#0b0b0c}
+  .bg{background:var(--s2);color:var(--tx)}
+  .bd{background:rgba(255,90,90,.14);color:var(--dn)}
+  .bs{padding:9px;font-size:12px;border-radius:12px}
+  .item{display:flex;align-items:center;gap:10px;background:var(--s1);border-radius:14px;padding:12px}
+  .item .nm{flex:1;font-weight:700}
+  .item .sub{font-size:10px;color:var(--mu);font-weight:400;display:block;margin-top:2px}
+  .play{width:30px;height:30px;border-radius:50%;background:var(--ac);color:#0b0b0c;display:grid;place-items:center;font-size:11px;font-weight:900}
+  .tab{margin-top:auto;display:flex;justify-content:space-around;border-top:1px solid var(--ln);padding-top:10px;font-size:10px;color:var(--mu)}
+  .tab .on{color:var(--ac);font-weight:700}
+  .cam{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a2d33,#0d0e10 75%)}
+  .scrim{position:absolute;inset:0;background:linear-gradient(#000a,transparent 30%,transparent 55%,#000c)}
+  .field{background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+  .field .lbl{margin-bottom:3px}
+  .ex{background:var(--s1);border-radius:14px;padding:12px}
+  .exh{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+  .steps{display:flex;gap:6px;margin-top:8px}
+  .step{flex:1;background:var(--s2);border-radius:10px;padding:6px;text-align:center}
+  .step b{display:block;font-size:16px}
+  .step span{font-size:9px;color:var(--mu)}
+  .tog{width:38px;height:22px;border-radius:99px;background:var(--ac);position:relative;flex:none}
+  .tog:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#0b0b0c}
+  .tog.off{background:var(--s2)}.tog.off:after{left:3px;right:auto;background:#666}
+  .stat{flex:1;background:var(--s1);border-radius:14px;padding:10px}
+  .stat b{font-size:26px;display:block;line-height:1}
+  .find{background:var(--s1);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .fr{display:flex;gap:8px;align-items:flex-start;font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none}
+  .tb{width:100%;border-collapse:collapse;font-size:11px}
+  .tb td{padding:7px 4px;border-bottom:1px solid var(--ln)}
+  .tb td:last-child{text-align:right;color:var(--mu)}
+  .ring{width:170px;height:170px;margin:10px auto 0;border-radius:50%;background:conic-gradient(var(--ac) 0 62%,var(--s2) 62% 100%);display:grid;place-items:center}
+  .ring div{width:146px;height:146px;border-radius:50%;background:var(--bg);display:grid;place-items:center;text-align:center}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:24px 24px 0 0;padding:20px 16px;display:flex;flex-direction:column;gap:10px}
+  .dim{position:absolute;inset:0;background:#000b}
+  .chk{width:18px;height:18px;border-radius:6px;background:var(--ac);color:#0b0b0c;display:grid;place-items:center;font-size:11px;font-weight:900;flex:none}
+</style>
+
+<h2>A. 스포티 다크 — 전체 화면 시안 v5 (+ 스쿼트 유형 줄)</h2>
+<p class="subtitle">바뀐 점: 0번 시작 화면 추가, 4번 횟수를 오른쪽 위로 작게, 3번에 '다시 보지 않기' 추가, 앱 안 문구를 모두 다나까체로.</p>
+
+<div class="gal">
+
+<!-- 0 시작 -->
+<div><p class="cap">0. 시작 화면<small>앱 켤 때 로고 (모델 불러오는 동안)</small></p>
+<div class="ph"><div class="in" style="justify-content:center;align-items:center;text-align:center;background:radial-gradient(circle at 50% 42%,rgba(198,255,61,.16),transparent 55%)">
+  <svg viewBox="0 0 64 64" width="88" height="88"><rect width="64" height="64" rx="18" fill="#c6ff3d"/><path d="M12 22 L20 44 L28 28 L36 44 L44 22" stroke="#0b0b0c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="50" cy="20" r="4" fill="#0b0b0c"/></svg>
+  <p class="num" style="font-size:34px;margin:16px 0 0;letter-spacing:1px;line-height:1">WORK OUT <span style="color:var(--ac)">MATE</span></p>
+  <p class="lbl" style="margin-top:8px">카메라가 세고, 자세를 봅니다</p>
+  <div style="position:absolute;bottom:56px;left:60px;right:60px"><div style="height:3px;border-radius:2px;background:var(--s2)"><div style="width:60%;height:100%;border-radius:2px;background:var(--ac)"></div></div><p class="lbl" style="margin-top:8px;font-weight:400">준비하는 중입니다</p></div>
+</div></div></div>
+
+<!-- 1 홈 -->
+<div><p class="cap">1. 홈<small>오늘의 추천 + 루틴 목록</small></p>
+<div class="ph"><div class="in">
+  <div class="top"><div><p class="lbl">12월 3일 수요일</p><p class="ttl">오늘도 시작합니다</p></div><div class="ic">⚙</div></div>
+  <div class="hero">
+    <p class="lbl" style="color:var(--ac)">오늘의 추천</p>
+    <p style="font-size:20px;font-weight:800;margin:4px 0 0">하체 루틴 <span class="num" style="color:var(--ac);font-size:24px">4</span>번째</p>
+    <div class="chips"><span class="chip">스쿼트 3×12</span><span class="chip">푸시업 3×10</span><span class="chip">매달리기 30초</span></div>
+    <div class="b bp">시작</div>
+  </div>
+  <div class="top"><p class="lbl">내 루틴</p><p class="lbl" style="color:var(--ac)">+ 새 루틴</p></div>
+  <div class="item"><span class="nm">상체 루틴<span class="sub">턱걸이 · 덤벨 벤치프레스</span></span><div class="play">▶</div></div>
+  <div class="item"><span class="nm">철봉 루틴<span class="sub">네거티브 · 매달리기</span></span><div class="play">▶</div></div>
+  <div class="tab"><span class="on">● 홈</span><span>기록</span><span>설정</span></div>
+</div></div></div>
+
+<!-- 2 루틴 편집 -->
+<div><p class="cap">2. 루틴 편집<small>운동 추가·세트·목표·쉬는 시간</small></p>
+<div class="ph"><div class="in">
+  <div class="top"><div class="ic">‹</div><p style="font-weight:800;margin:0">루틴 편집</p><p class="lbl" style="color:var(--dn)">루틴 삭제</p></div>
+  <div class="field"><p class="lbl">루틴 이름</p><div style="font-weight:700">하체 루틴</div></div>
+  <div class="ex"><div class="exh"><span>1 · 스쿼트</span><span style="color:var(--mu)">⋮</span></div>
+    <div class="steps"><div class="step"><b class="num">3</b><span>세트</span></div><div class="step"><b class="num">12</b><span>회</span></div><div class="step"><b class="num">60</b><span>초 휴식</span></div></div></div>
+  <div class="ex"><div class="exh"><span>2 · 푸시업</span><span style="color:var(--mu)">⋮</span></div>
+    <div class="steps"><div class="step"><b class="num">3</b><span>세트</span></div><div class="step"><b class="num">10</b><span>회</span></div><div class="step"><b class="num">60</b><span>초 휴식</span></div></div></div>
+  <div class="ex" style="border:1px dashed var(--ln);background:transparent;text-align:center;color:var(--mu)">+ 운동 추가</div>
+  <div class="b bp" style="margin-top:auto">저장</div>
+</div></div></div>
+
+<!-- 3 배치 안내 -->
+<div><p class="cap">3. 카메라 배치 안내<small>운동마다 촬영 각도 (스쿼트는 측면)</small></p>
+<div class="ph"><div class="cam"></div><div class="dim" style="background:#000a"></div>
+<div class="in" style="position:relative;justify-content:center">
+  <div class="hero" style="text-align:center">
+    <p class="lbl" style="color:var(--ac)">다음 운동</p>
+    <p style="font-size:24px;font-weight:800;margin:4px 0 10px">스쿼트</p>
+    <svg viewBox="0 0 200 110" width="100%" height="110">
+      <rect x="10" y="96" width="180" height="2" fill="#333"/>
+      <g stroke="#c6ff3d" stroke-width="4" stroke-linecap="round" fill="none"><circle cx="70" cy="22" r="8"/><path d="M70 30 L70 60 L88 74 L74 96 M70 60 L58 76 L62 96 M70 38 L92 46"/></g>
+      <g fill="#8b8b93"><rect x="150" y="56" width="16" height="28" rx="3"/></g>
+      <path d="M150 70 L100 60" stroke="#8b8b93" stroke-dasharray="4 4" stroke-width="2"/>
+      <text x="158" y="100" font-size="10" fill="#8b8b93" text-anchor="middle">폰</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:6px;text-align:left;margin:8px 0 12px">
+      <div class="fr"><div class="chk">✓</div>옆에서 허리 높이에 두십시오</div>
+      <div class="fr"><div class="chk">✓</div>머리부터 발끝까지 보이게 하십시오</div>
+    </div>
+    <div class="b bp">확인</div>
+    <div class="fr" style="justify-content:center;margin-top:10px;color:var(--mu)"><div class="chk" style="background:var(--s2);color:transparent;border:1px solid #444">✓</div>다시 보지 않기</div>
+  </div>
+</div></div></div>
+
+<!-- 4 운동 중 -->
+<div><p class="cap">4. 운동 중<small>횟수는 오른쪽 위, 가운데는 내 자세</small></p>
+<div class="ph"><div class="cam"></div>
+<svg style="position:absolute;inset:0" viewBox="0 0 260 540"><g stroke="#c6ff3d" stroke-width="3" stroke-linecap="round" fill="#c6ff3d" opacity=".9"><line x1="130" y1="170" x2="130" y2="270"/><line x1="130" y1="270" x2="168" y2="322"/><line x1="168" y1="322" x2="142" y2="390"/><line x1="130" y1="270" x2="98" y2="326"/><line x1="98" y1="326" x2="108" y2="390"/><line x1="130" y1="192" x2="178" y2="218"/><circle cx="130" cy="154" r="11" fill="none"/><circle cx="130" cy="270" r="4"/><circle cx="168" cy="322" r="4"/><circle cx="98" cy="326" r="4"/><circle cx="142" cy="390" r="4"/><circle cx="108" cy="390" r="4"/></g></svg>
+<div class="scrim" style="background:linear-gradient(#000b,transparent 22%,transparent 70%,#000d)"></div>
+<div class="in" style="position:relative">
+  <div class="top" style="align-items:flex-start">
+    <div><p style="margin:0;font-weight:700">스쿼트 <span style="color:var(--ac)">2</span><span style="color:var(--mu)">/3세트</span></p>
+      <div style="display:flex;gap:3px;margin-top:6px;width:90px"><div style="flex:1;height:4px;border-radius:2px;background:var(--ac)"></div><div style="flex:1;height:4px;border-radius:2px;background:var(--ac);opacity:.5"></div><div style="flex:1;height:4px;border-radius:2px;background:#444"></div></div></div>
+    <div style="background:#000b;border:1px solid #333;border-radius:16px;padding:4px 12px;text-align:center"><span class="num" style="font-size:52px;line-height:1;color:var(--ac)">8</span><span class="num" style="font-size:20px;color:var(--mu)">/12</span></div>
+  </div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+    <p style="text-align:center;margin:0 0 4px;font-weight:700;font-size:15px;background:#000a;align-self:center;padding:6px 14px;border-radius:99px">좋습니다, 그대로 유지!</p>
+    <div class="b bp">세트 끝</div>
+    <div style="display:flex;gap:8px"><div class="b bg bs">일시정지</div><div class="b bg bs">건너뛰기</div><div class="b bd bs">그만</div></div>
+  </div>
+</div></div></div>
+
+<!-- 5 쉬는 시간 -->
+<div><p class="cap">5. 쉬는 시간<small>남은 초 + 다음 세트</small></p>
+<div class="ph"><div class="in">
+  <p class="lbl" style="text-align:center;margin-top:20px">쉬는 시간</p>
+  <div class="ring"><div><div><span class="num" style="font-size:64px;line-height:1">37</span></div></div></div>
+  <div class="item" style="margin-top:16px"><span class="nm"><span class="sub" style="margin:0 0 2px">다음</span>스쿼트 3세트 · 12회</span></div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+    <div class="b bp">바로 시작</div>
+    <div style="display:flex;gap:8px"><div class="b bg bs">+10초</div><div class="b bg bs">일시정지</div></div>
+  </div>
+</div></div></div>
+
+<!-- 6 운동 완료 -->
+<div><p class="cap">6. 운동 완료<small>요약 + 세트 기록 + 자세 분석</small></p>
+<div class="ph"><div class="in">
+  <p class="lbl" style="color:var(--ac);margin-top:6px">루틴 완료 🎉</p>
+  <p class="ttl">하체 루틴</p>
+  <div style="display:flex;gap:8px"><div class="stat"><b class="num">18:42</b><span class="lbl">총 시간</span></div><div class="stat"><b class="num">66</b><span class="lbl">총 반복</span></div><div class="stat"><b class="num" style="color:var(--ac)">6/6</b><span class="lbl">세트</span></div></div>
+  <div class="find">
+    <div class="top"><p style="margin:0;font-weight:800">자세 분석</p><span class="chip">스쿼트 36회</span></div>
+    <div class="fr"><span class="dot" style="background:var(--wn)"></span><span><b>깊이 부족</b> 5회<br><span style="color:var(--mu);font-size:11px">2세트 후반에 많았습니다</span></span><span style="margin-left:auto;color:var(--ac);font-size:11px">보기 ›</span></div>
+    <div class="fr"><span class="dot" style="background:var(--ac)"></span><span style="color:var(--mu)">나머지 31회는 좋았습니다</span></div>
+    <div class="fr"><span style="color:#8db4f2;font-size:12px;width:8px">ⓘ</span><span>엉덩이 위주 스쿼트<br><span style="color:var(--mu);font-size:11px">상체가 정강이보다 12° 더 기울었습니다. 오류가 아닙니다.</span></span></div>
+  </div>
+  <table class="tb"><tr><td>스쿼트 1세트</td><td>12/12회 ✓</td></tr><tr><td>스쿼트 2세트</td><td>12/12회 ✓</td></tr><tr><td>푸시업 1세트</td><td>10/10회 ✓</td></tr></table>
+  <div class="b bp" style="margin-top:auto">홈으로</div>
+</div></div></div>
+
+<!-- 7 반복 다시보기 -->
+<div><p class="cap">7. 반복 다시 보기<small>지적된 반복 영상 + 맞아요/틀려요</small></p>
+<div class="ph"><div class="in" style="padding-top:14px">
+  <div class="top"><div class="ic">‹</div><p style="font-weight:800;margin:0">7번째 반복</p><span class="lbl">7/36</span></div>
+  <div style="height:240px;border-radius:16px;position:relative;overflow:hidden"><div class="cam"></div>
+    <svg style="position:absolute;inset:0" viewBox="0 0 228 240"><g stroke="#ffb020" stroke-width="3" stroke-linecap="round"><line x1="114" y1="60" x2="114" y2="130"/><line x1="114" y1="130" x2="146" y2="160"/><line x1="146" y1="160" x2="126" y2="205"/><line x1="114" y1="130" x2="88" y2="162"/><line x1="88" y1="162" x2="98" y2="205"/></g></svg>
+    <span class="chip" style="position:absolute;left:10px;top:10px;background:#000a;color:var(--wn)">⚠ 깊이 부족</span>
+    <div style="position:absolute;left:10px;right:10px;bottom:10px;height:4px;border-radius:2px;background:#fff3"><div style="width:45%;height:100%;background:var(--ac);border-radius:2px"></div></div>
+  </div>
+  <p style="margin:4px 0 0;font-weight:700">AI 판정: <span style="color:var(--wn)">깊이 부족</span></p>
+  <div style="display:flex;gap:8px"><div class="b bp bs">맞음</div><div class="b bg bs">틀림</div></div>
+  <p class="lbl">다른 문제</p>
+  <div class="chips" style="margin:0"><span class="chip">무릎 모임</span><span class="chip">뒤꿈치 들림</span><span class="chip">상체 과다 숙임</span><span class="chip">허리 말림</span><span class="chip">반동</span><span class="chip">기타</span></div>
+  <div style="margin-top:auto;display:flex;gap:8px"><div class="b bg bs">‹ 이전</div><div class="b bg bs">다음 ›</div></div>
+</div></div></div>
+
+<!-- 8 기록 -->
+<div><p class="cap">8. 기록<small>지난 운동 목록</small></p>
+<div class="ph"><div class="in">
+  <p class="ttl">기록</p>
+  <div style="display:flex;gap:8px"><div class="stat"><b class="num" style="color:var(--ac)">12</b><span class="lbl">이번 달 운동</span></div><div class="stat"><b class="num">4</b><span class="lbl">연속 일수</span></div></div>
+  <p class="lbl">12월</p>
+  <div class="item"><span class="num" style="font-size:22px;width:30px;text-align:center">3</span><span class="nm">하체 루틴<span class="sub">오후 7:12 · 18분</span></span><span class="chip" style="color:var(--ac)">완료</span></div>
+  <div class="item"><span class="num" style="font-size:22px;width:30px;text-align:center">2</span><span class="nm">상체 루틴<span class="sub">오후 8:40 · 9분</span></span><span class="chip">미완료</span></div>
+  <div class="item"><span class="num" style="font-size:22px;width:30px;text-align:center">1</span><span class="nm">철봉 루틴<span class="sub">오후 6:05 · 14분</span></span><span class="chip" style="color:var(--ac)">완료</span></div>
+  <div class="tab"><span>홈</span><span class="on">● 기록</span><span>설정</span></div>
+</div></div></div>
+
+<!-- 9 설정 -->
+<div><p class="cap">9. 설정<small>영상 저장·동의·용량·내보내기</small></p>
+<div class="ph"><div class="in">
+  <p class="ttl">설정</p>
+  <p class="lbl">영상과 자세 분석</p>
+  <div class="item"><span class="nm">영상 저장<span class="sub">폰 안에만 저장됩니다. 운동 뒤 자세 분석에 씁니다</span></span><div class="tog"></div></div>
+  <div class="item"><span class="nm">AI 개선에 데이터 제공<span class="sub">관절 좌표·영상 구간·정답 표시</span></span><div class="tog off"></div></div>
+  <p class="lbl">저장 공간</p>
+  <div class="item" style="flex-direction:column;align-items:stretch;gap:8px"><div class="top"><span class="nm">영상 용량</span><span class="num" style="font-size:20px">412.6MB</span></div>
+    <div style="height:6px;border-radius:3px;background:var(--s2)"><div style="width:35%;height:100%;border-radius:3px;background:var(--ac)"></div></div></div>
+  <div class="b bg bs">데이터 내보내기</div>
+  <div class="b bd bs">영상 모두 지우기</div>
+  <div class="tab"><span>홈</span><span>기록</span><span class="on">● 설정</span></div>
+</div></div></div>
+
+<!-- 10 영상 저장 안내 -->
+<div><p class="cap">10. 영상 저장 안내<small>처음 켤 때 동의 창</small></p>
+<div class="ph"><div class="in"><p class="ttl">설정</p></div><div class="dim"></div>
+<div class="sheet">
+  <div style="width:36px;height:4px;border-radius:2px;background:#444;align-self:center"></div>
+  <p style="font-size:18px;font-weight:800;margin:0">영상 저장 안내</p>
+  <p style="margin:0;color:#cfcfd4;font-size:12px;line-height:1.5">영상은 폰 안에만 저장되며 갤러리에 나오지 않습니다. 루틴마다 최근 3회는 전체 영상을, 그보다 오래된 기록은 지적된 구간만 남깁니다.</p>
+  <div class="item" style="background:var(--s2);align-items:flex-start"><div class="chk">✓</div><span style="font-size:11px;line-height:1.45">자세 분석 AI 개선에 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 쓰는 데 동의합니다</span></div>
+  <p class="lbl" style="font-weight:400">동의하지 않아도 영상 저장과 자세 분석은 쓸 수 있습니다.</p>
+  <div class="b bp">확인</div><div class="b bg bs">영상 없이 쓰기</div>
+</div></div></div>
+
+<!-- 11 카메라 오류 -->
+<div><p class="cap">11. 카메라 오류<small>권한 없음·카메라 없음</small></p>
+<div class="ph"><div class="in" style="justify-content:center;text-align:center">
+  <div style="width:72px;height:72px;border-radius:50%;background:rgba(255,90,90,.14);display:grid;place-items:center;margin:0 auto;font-size:30px">📷</div>
+  <p style="font-size:18px;font-weight:800;margin:8px 0 0">카메라 권한이 필요합니다</p>
+  <p style="color:var(--mu);margin:0;font-size:12px">설정에서 카메라를 허용한 뒤 다시 시도하십시오</p>
+  <div style="margin-top:24px;display:flex;flex-direction:column;gap:8px"><div class="b bp">다시 시도</div><div class="b bg bs">홈으로</div></div>
+</div></div></div>
+
+</div>

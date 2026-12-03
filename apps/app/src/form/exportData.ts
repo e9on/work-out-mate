@@ -39,8 +39,8 @@ export interface ExportFile {
 }
 
 const PAD_MS = 500;
-const NOTHING = '내보낼 기록이 없어요';
-const FAILED = '내보내지 못했어요. 다시 시도해 주세요.';
+const NOTHING = '내보낼 기록이 없습니다';
+const FAILED = '내보내지 못했습니다. 다시 시도하십시오.';
 
 export async function buildExportRows(deps: { storage: Storage; store: MediaStore; appVersion: string }): Promise<ExportRow[]> {
   const { storage, store, appVersion } = deps;
@@ -113,7 +113,7 @@ export async function runExport(deps: {
     const rows = await buildExportRows(deps);
     if (rows.length === 0) return NOTHING;
     const where = await deps.file.save(exportFileName((deps.now ?? (() => new Date()))()), toJsonl(rows));
-    return `${rows.length}개 반복을 내보냈어요. ${where}`;
+    return `${rows.length}개 반복을 내보냈습니다. ${where}`;
   } catch {
     return FAILED;
   }

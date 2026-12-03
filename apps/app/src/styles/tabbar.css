@@ -1,0 +1,38 @@
+/* 아래 탭 바. 여백은 탭 화면(.screen) 한 곳에만 둔다. 높이 56px는 --tabbar-h 하나로 묶는다. */
+:root {
+  --tabbar-h: 56px;
+}
+.with-tabbar > .screen {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+}
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--line);
+  background: var(--s1);
+}
+.tabbar-item {
+  flex: 1;
+  min-height: var(--tabbar-h);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.tabbar-item[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tabbar-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}

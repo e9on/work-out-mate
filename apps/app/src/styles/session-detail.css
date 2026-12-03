@@ -1,0 +1,18 @@
+/* 기록 상세 화면 */
+.session-detail {
+  gap: 16px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.session-detail > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.session-detail-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.session-detail-footer {
+  display: flex;
+  gap: 8px;
+}

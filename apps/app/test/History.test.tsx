@@ -16,35 +16,58 @@ const mk = (id: string, name: string, endedAt: number, completed: boolean, sets:
 });
 
 describe('History', () => {
-  it('endedAt 내림차순으로 날짜·저장 당시 루틴 이름·완료 여부를 보이고, 누르면 onOpen', async () => {
+  it('endedAt 내림차순으로 날짜 숫자·저장 당시 루틴 이름·시각과 걸린 시간·완료 여부를 보이고, 누르면 onOpen', async () => {
     const storage = createMemoryStorage();
-    await storage.saveSession(mk('old', '지운루틴', new Date(2026, 10, 1, 9, 5).getTime(), true));
-    await storage.saveSession(mk('new', '하체데이', new Date(2026, 10, 23, 18, 30).getTime(), false));
+    const t1 = new Date(2026, 10, 1, 9, 5).getTime();
+    const t2 = new Date(2026, 10, 23, 18, 30).getTime();
+    await storage.saveSession({ ...mk('old', '지운루틴', t1, true), startedAt: t1 - 18 * 60000 });
+    await storage.saveSession({ ...mk('new', '하체데이', t2, false), startedAt: t2 - 65 * 60000 });
     const onOpen = vi.fn();
-    render(<History storage={storage} onOpen={onOpen} onBack={vi.fn()} />);
+    render(<History storage={storage} onOpen={onOpen} />);
     const items = await screen.findAllByRole('button', { name: /데이|루틴/ });
-    expect(items[0]).toHaveTextContent('2026. 11. 23. 18:30');
+    expect(items[0]).toHaveTextContent('23');
     expect(items[0]).toHaveTextContent('하체데이');
+    expect(items[0]).toHaveTextContent('오후 6:30, 1시간 5분');
     expect(items[0]).toHaveTextContent('미완료');
-    expect(items[1]).toHaveTextContent('2026. 11. 1. 09:05');
+    expect(items[1]).toHaveTextContent('1');
     expect(items[1]).toHaveTextContent('지운루틴');
+    expect(items[1]).toHaveTextContent('오전 9:05, 18분');
     expect(items[1]).toHaveTextContent('완료');
     expect(items[1]).not.toHaveTextContent('미완료');
     fireEvent.click(items[0]!);
     expect(onOpen).toHaveBeenCalledWith('new');
   });
 
-  it('기록이 없으면 안내하고 뒤로 버튼이 동작한다', async () => {
-    const onBack = vi.fn();
-    render(<History storage={createMemoryStorage()} onOpen={vi.fn()} onBack={onBack} />);
-    expect(await screen.findByText('아직 기록이 없어요')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
-    expect(onBack).toHaveBeenCalled();
+  it('탭 여백 class는 App 바깥 div에만 있고 화면 main에는 없다', async () => {
+    const { container } = render(<History storage={createMemoryStorage()} onOpen={vi.fn()} />);
+    await screen.findByRole('heading', { name: '기록' });
+    expect(container.querySelector('main')).not.toHaveClass('with-tabbar');
+  });
+
+  it('월 제목으로 묶고 통계 2칸을 보인다', async () => {
+    const storage = createMemoryStorage();
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1, 12, 0).getTime();
+    const old = new Date(now.getFullYear() - 1, 0, 5, 12, 0).getTime();
+    await storage.saveSession(mk('a', '이번달', thisMonth, true));
+    await storage.saveSession(mk('b', '작년', old, true));
+    render(<History storage={storage} onOpen={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: `${now.getMonth() + 1}월` })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: `${now.getFullYear() - 1}년 1월` })).toBeInTheDocument();
+    expect(screen.getByText('이번 달 운동').previousElementSibling).toHaveTextContent('1');
+    expect(screen.getByText('연속 일수')).toBeInTheDocument();
+  });
+
+  it('기록이 없으면 안내하고 통계는 0이다', async () => {
+    render(<History storage={createMemoryStorage()} onOpen={vi.fn()} />);
+    expect(await screen.findByText('아직 기록이 없습니다')).toBeInTheDocument();
+    expect(screen.getByText('이번 달 운동').previousElementSibling).toHaveTextContent('0');
+    expect(screen.getByText('연속 일수').previousElementSibling).toHaveTextContent('0');
   });
 });
 
 describe('SessionDetail', () => {
-  it('세트 표에 +1 세트 번호, 목표, 실제, 쉰 시간, 종료 사유(한국어)를 보인다', async () => {
+  it('세트 기록 줄에 +1 세트 번호, 실제/목표, 쉰 시간, 종료 사유(한국어)를 보인다', async () => {
     const storage = createMemoryStorage();
     await storage.saveSession(
       mk('s', '하체데이', 5000, true, [
@@ -55,18 +78,18 @@ describe('SessionDetail', () => {
       ]),
     );
     render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
-    await screen.findByRole('table');
-    const rows = screen.getAllByRole('row').slice(1);
-    const cells = (i: number) => Array.from(rows[i]!.querySelectorAll('td')).map((c) => c.textContent);
-    expect(cells(0)).toEqual(['스쿼트', '1', '10회', '8회', '-', '멈춤']);
-    expect(cells(1)).toEqual(['스쿼트', '2', '10회', '10회', '61초', '목표 달성']);
-    expect(cells(2)).toEqual(['매달리기', '1', '30초', '25초', '30초', '손 놓음']);
-    expect(cells(3)[5]).toBe('그만하기');
+    await screen.findByRole('list', { name: '세트 기록' });
+    const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
+    expect(rows[0]).toBe('스쿼트 1세트멈춤8/10회');
+    expect(rows[1]).toBe('스쿼트 2세트쉰 시간 61초 · 목표 달성10/10회 ✓');
+    expect(rows[2]).toBe('매달리기 1세트쉰 시간 30초 · 손 놓음25초/30초');
+    expect(rows[3]).toContain('쉰 시간 5초 · 그만하기');
+    expect(screen.getAllByRole('group').map((g) => g.textContent)).toEqual(['0:01총 시간', '26총 반복', '4세트']);
   });
 
   it('세션이 없으면 안내한다', async () => {
     render(<SessionDetail storage={createMemoryStorage()} sessionId="none" onBack={vi.fn()} />);
-    expect(await screen.findByText('기록을 찾을 수 없어요')).toBeInTheDocument();
+    expect(await screen.findByText('기록을 찾을 수 없습니다')).toBeInTheDocument();
   });
 
   it('녹화한 세션이면 자세 분석 지적 줄과 ▶을 보이고, 누르면 onPlay(setKey, index)', async () => {

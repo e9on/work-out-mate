@@ -12,7 +12,7 @@ const once = (el: HTMLVideoElement, ok: string, ms: number): Promise<void> =>
       fn();
     };
     const onOk = () => done(resolve);
-    const onErr = () => done(() => reject(new Error('영상을 읽지 못했어요')));
+    const onErr = () => done(() => reject(new Error('영상을 읽지 못했습니다')));
     const timer = setTimeout(() => done(() => reject(new Error('영상 읽기 시간 초과'))), ms);
     el.addEventListener(ok, onOk);
     el.addEventListener('error', onErr);
@@ -55,7 +55,7 @@ export function createVideoFrameReader(): VideoFrameReader {
       // 길이를 모르는 영상으로 분석하면 지적 없음처럼 보이는 결과가 저장되므로 오류로 처리한다
       if (!Number.isFinite(video.duration) || video.duration <= 0) {
         close();
-        throw new Error('영상 길이를 알 수 없어요');
+        throw new Error('영상 길이를 알 수 없습니다');
       }
       return {
         durationMs: video.duration * 1000,

@@ -1,0 +1,108 @@
+/* 카메라 배치 안내: 운동 화면 위에 겹치는 판 하나 */
+.placement {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.7);
+}
+.placement-card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  text-align: center;
+}
+.placement-label {
+  margin: 0;
+  color: var(--accent);
+}
+.placement-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.silhouette {
+  width: 100%;
+  height: auto;
+}
+.silhouette line,
+.silhouette circle,
+.silhouette rect {
+  fill: none;
+  stroke-linecap: round;
+}
+.sil-body {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.sil-ground,
+.sil-bar {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.sil-phone {
+  stroke: var(--muted);
+  stroke-width: 3;
+}
+.sil-sight {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.placement-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.placement-checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.placement-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.placement-guide {
+  text-align: left;
+  color: var(--muted);
+}
+.placement-guide ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.placement-guide button {
+  margin-top: 8px;
+}
+.placement-never {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.placement-never input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}

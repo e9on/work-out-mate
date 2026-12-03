@@ -1,4 +1,5 @@
 import { BackHandlerOn, useBackHandler } from '../platform/backButton';
+import { Sheet } from './Sheet';
 import { useEffect, useRef, useState } from 'react';
 import { LM, type PoseFrame, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
@@ -21,12 +22,13 @@ export type WorkoutProps = {
 };
 
 /**
- * 세트 중 화면: 관절 오버레이, "{운동} {세트+1}/{세트 수}세트", 큰 숫자(횟수 또는 버틴 초), 상태 문구, 버튼.
+ * 세트 중 화면: 관절 오버레이, 위 왼쪽 "{운동} {세트+1}/{세트 수}세트"와 세트 막대, 위 오른쪽 횟수 상자(또는 버틴 초),
+ * 아래 상태 문구와 버튼. 가운데는 비워 내 자세가 보이게 한다.
  * 카메라 <video>는 WorkoutFlow가 늘 마운트해 두고, 이 화면은 그 위에 겹친다.
  */
 export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSkip, onStop, onEndSet }: WorkoutProps) {
   const [confirming, setConfirming] = useState(false);
-  // 운동 중 폰 뒤로 가기: 바로 끝내지 않고 '그만할까요?'를 묻는다
+  // 운동 중 폰 뒤로 가기: 바로 끝내지 않고 '그만하겠습니까?'를 묻는다
   useBackHandler(() => setConfirming(true));
   const hint = useLastHint(view, routine);
   const ex = routine.exercises[view.exerciseIndex];
@@ -36,54 +38,65 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   let status = '';
   if (view.paused) status = '일시정지';
   else if (set?.setPhase === 'countdown' && set.countdownRemainingMs !== null) status = String(Math.ceil(set.countdownRemainingMs / 1000));
-  else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡아 주세요';
+  else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡으십시오';
   else if (hint) status = hint;
-  else if (set?.setPhase === 'waitingReady') status = '준비 자세를 잡아 주세요';
+  else if (set?.setPhase === 'waitingReady') status = '준비 자세를 잡으십시오';
 
   return (
     <section className="workout" aria-label="운동">
       <PoseOverlay pose={pose} getVideo={getVideo} />
-      <div className="workout-hud">
-        <p className="workout-title">{ex ? `${EXERCISE_NAMES[ex.exercise]} ${view.setIndex + 1}/${ex.sets}세트` : ''}</p>
-        <p className="big-number">
-          {seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0)}
-          <span className="unit">{seconds ? '초' : '회'}</span>
-        </p>
-        <p className="workout-status" aria-live="polite">
-          {status}
+      <div className="hud-top">
+        <div className="hud-set">
+          <p className="hud-set-title">{ex ? `${EXERCISE_NAMES[ex.exercise]} ${view.setIndex + 1}/${ex.sets}세트` : ''}</p>
+          <div className="seg-bar" aria-hidden="true">
+            {Array.from({ length: ex?.sets ?? 0 }, (_, i) => (
+              <span key={i} className={`seg ${i < view.setIndex ? 'seg-done' : i === view.setIndex ? 'seg-current' : 'seg-todo'}`} />
+            ))}
+          </div>
+        </div>
+        <p className="hud-count">
+          <span className="num hud-num">{seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0)}</span>
+          {seconds ? <span className="hud-goal">초</span> : ex?.target.kind === 'reps' && <span className="num hud-goal">{`/${ex.target.reps}`}</span>}
         </p>
       </div>
-      <div className="workout-actions">
+      <div className="hud-bottom">
+        <p className="hud-status" aria-live="polite">
+          {status}
+        </p>
         {set?.setPhase === 'active' && (
-          <button type="button" className="primary end-set" onClick={onEndSet}>
+          <button type="button" className="btn btn-primary hud-end-set" onClick={onEndSet}>
             세트 끝
           </button>
         )}
-        {view.paused ? (
-          <button type="button" onClick={onResume}>
-            다시 시작
+        <div className="hud-actions">
+          {view.paused ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onResume}>
+              다시 시작
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onPause}>
+              일시정지
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip}>
+            건너뛰기
           </button>
-        ) : (
-          <button type="button" onClick={onPause}>
-            일시정지
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirming(true)}>
+            그만하기
           </button>
-        )}
-        <button type="button" onClick={onSkip}>
-          건너뛰기
-        </button>
-        <button type="button" className="danger" onClick={() => setConfirming(true)}>
-          그만하기
-        </button>
+        </div>
       </div>
 
       {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
       {confirming && (
-        <div className="dialog-backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="stop-title" className="dialog">
-            <p id="stop-title">운동을 그만할까요? 지금까지 한 세트는 저장돼요.</p>
+        <Sheet labelledBy="stop-title">
+          <p id="stop-title" className="sheet-title">
+            운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.
+          </p>
+          <div className="sheet-actions">
             <button
               type="button"
-              className="danger"
+              className="btn btn-danger"
               onClick={() => {
                 setConfirming(false);
                 onStop();
@@ -91,11 +104,11 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
             >
               그만하기
             </button>
-            <button type="button" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)}>
               계속하기
             </button>
           </div>
-        </div>
+        </Sheet>
       )}
     </section>
   );
@@ -138,6 +151,7 @@ const BONES: Array<[number, number]> = [
 ];
 const POINTS = [...new Set(BONES.flat())];
 const MIN_VISIBILITY = 0.5;
+const FALLBACK_LINE = 'rgba(120, 220, 255, 0.9)';
 
 /** pose.onFrame을 직접 구독해 관절 점과 선을 canvas에 그린다. 좌표는 그리기만 하고 저장하지 않는다 */
 function PoseOverlay({ pose, getVideo }: { pose: PoseSource; getVideo?: () => HTMLVideoElement | null }) {
@@ -145,6 +159,8 @@ function PoseOverlay({ pose, getVideo }: { pose: PoseSource; getVideo?: () => HT
 
   useEffect(() => {
     let ctx: CanvasRenderingContext2D | null | undefined;
+    // canvas는 CSS 변수를 못 읽으니 강조색을 직접 읽는다. 비면(테스트 환경 등) 예전 색을 쓴다.
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || FALLBACK_LINE;
     return pose.onFrame((f) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -156,14 +172,14 @@ function PoseOverlay({ pose, getVideo }: { pose: PoseSource; getVideo?: () => HT
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
       }
-      drawPose(ctx, canvas.width, canvas.height, f);
+      drawPose(ctx, canvas.width, canvas.height, f, accent);
     });
   }, [pose, getVideo]);
 
   return <canvas ref={canvasRef} className="pose-overlay mirror" width={480} height={640} aria-hidden="true" />;
 }
 
-function drawPose(ctx: CanvasRenderingContext2D, w: number, h: number, f: PoseFrame): void {
+function drawPose(ctx: CanvasRenderingContext2D, w: number, h: number, f: PoseFrame, lineColor: string): void {
   ctx.clearRect(0, 0, w, h);
   const lm = f.image;
   const ok = (i: number) => {
@@ -171,7 +187,7 @@ function drawPose(ctx: CanvasRenderingContext2D, w: number, h: number, f: PoseFr
     return p !== undefined && p.visibility >= MIN_VISIBILITY;
   };
   ctx.lineWidth = Math.max(3, w / 120);
-  ctx.strokeStyle = 'rgba(120, 220, 255, 0.9)';
+  ctx.strokeStyle = lineColor;
   ctx.beginPath();
   for (const [a, b] of BONES) {
     if (!ok(a) || !ok(b)) continue;

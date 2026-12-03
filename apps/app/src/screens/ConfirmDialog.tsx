@@ -1,4 +1,5 @@
 import { useBackHandler } from '../platform/backButton';
+import { Sheet } from './Sheet';
 
 export type ConfirmDialogProps = {
   title: string;
@@ -11,19 +12,17 @@ export type ConfirmDialogProps = {
 export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   useBackHandler(() => onCancel());
   return (
-    <div className="dialog-backdrop">
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-label={title}>
-        <h2 className="dialog-title">{title}</h2>
-        <p>{message}</p>
-        <div className="row-actions">
-          <button type="button" className="primary" onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-          <button type="button" onClick={onCancel}>
-            취소
-          </button>
-        </div>
+    <Sheet role="alertdialog" label={title}>
+      <h2 className="sheet-title">{title}</h2>
+      <p className="sheet-text">{message}</p>
+      <div className="sheet-actions">
+        <button type="button" className="btn btn-danger" onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>
+          취소
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

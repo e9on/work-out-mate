@@ -1,6 +1,5 @@
 import type { EndReason, SetLog } from '@wom/core';
 import { EXERCISE_NAMES } from '../domain/validate';
-import { targetText } from '../domain/format';
 
 const END_REASON: Record<EndReason, string> = {
   target: '목표 달성',
@@ -10,37 +9,53 @@ const END_REASON: Record<EndReason, string> = {
   released: '손 놓음',
 };
 
-const actualText = (l: SetLog) => (l.target.kind === 'reps' ? `${l.count}회` : `${Math.round(l.heldMs / 1000)}초`);
-const restText = (ms: number | null) => (ms === null ? '-' : `${Math.round(ms / 1000)}초`);
+/** 실제/목표 숫자. 횟수 세트는 "8/10회", 초 세트는 "22초/30초" */
+function progress(l: SetLog): { text: string; met: boolean } {
+  if (l.target.kind === 'reps') return { text: `${l.count}/${l.target.reps}회`, met: l.count >= l.target.reps };
+  const held = Math.round(l.heldMs / 1000);
+  return { text: `${held}초/${l.target.seconds}초`, met: held >= l.target.seconds };
+}
 
-/** 세트 기록 표(기록 상세·완료 화면 공용): 운동, 세트, 목표, 실제, 쉰 시간, 종료 사유 */
+/** 숫자 덩어리만 숫자 글꼴(.num)로 감싼다. 글꼴에 한글이 없어 "초"·"회"는 본문 글꼴로 둔다. */
+function digitsAsNum(text: string) {
+  return text.split(/(\d+)/).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="num">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** 세트 기록 줄 목록(기록 상세·완료 화면 공용): "{운동} N세트", 실제/목표(달성이면 ✓), 쉰 시간·종료 사유는 보조 글자 */
 export function SetTable({ sets }: { sets: SetLog[] }) {
   return (
-    <div className="table-wrap">
-      <table className="set-table">
-        <thead>
-          <tr>
-            <th scope="col">운동</th>
-            <th scope="col">세트</th>
-            <th scope="col">목표</th>
-            <th scope="col">실제</th>
-            <th scope="col">쉰 시간</th>
-            <th scope="col">종료 사유</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sets.map((l, i) => (
-            <tr key={i}>
-              <td>{EXERCISE_NAMES[l.exercise]}</td>
-              <td>{l.setIndex + 1}</td>
-              <td>{targetText(l.target)}</td>
-              <td>{actualText(l)}</td>
-              <td>{restText(l.restTakenMs)}</td>
-              <td>{END_REASON[l.endReason]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="set-list" aria-label="세트 기록">
+      {sets.map((l, i) => {
+        const { text, met } = progress(l);
+        const sub = [l.restTakenMs === null ? null : `쉰 시간 ${Math.round(l.restTakenMs / 1000)}초`, END_REASON[l.endReason]].filter(Boolean).join(' · ');
+        return (
+          <li key={i} className="list-item set-row">
+            <span className="set-row-name">
+              {`${EXERCISE_NAMES[l.exercise]} ${l.setIndex + 1}세트`}
+              <span className="label set-row-sub">{sub}</span>
+            </span>
+            <span className="set-row-actual">
+              {digitsAsNum(text)}
+              {met && (
+                <>
+                  {' '}
+                  <span className="set-row-ok" role="img" aria-label="목표 달성">
+                    ✓
+                  </span>
+                </>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

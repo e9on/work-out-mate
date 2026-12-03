@@ -22,29 +22,29 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
     }
     case 'finished': {
       if (e.reason === 'idle' || e.reason === 'button') {
-        return e.result.count > 0 ? `세트를 마칠게요, ${e.result.count}회` : null;
+        return e.result.count > 0 ? `세트를 마칩니다, ${e.result.count}회` : null;
       }
       if (e.reason === 'released') {
         const sec = Math.round(e.result.heldMs / 1000);
-        return sec > 0 ? `${sec}초 버텼어요` : null;
+        return sec > 0 ? `${sec}초 버텼습니다` : null;
       }
       return null;
     }
     case 'hint':
       switch (e.diagnosis) {
         case 'notReady':
-          return '옆에서 찍어 주세요';
+          return '옆에서 찍으십시오';
         case 'notVisible':
-          return '몸이 화면에 다 보이게 해 주세요';
+          return '몸이 화면에 다 보이게 하십시오';
         case 'calibratedByDefault':
-          return '준비 자세를 잡지 못해 기본값으로 셀게요';
+          return '준비 자세를 잡지 못해 기본값으로 셉니다';
         default: {
           const _never: never = e.diagnosis;
           return _never;
         }
       }
     case 'backToReady':
-      return '준비가 되면 다시 자세를 잡아 주세요';
+      return '준비가 되면 다시 자세를 잡으십시오';
     default: {
       const _never: never = e;
       return _never;
@@ -65,7 +65,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
     case 'restStart':
       return `쉬는 시간 ${e.seconds}초`;
     case 'restTick':
-      if (e.remaining === 30) return '30초 남았어요';
+      if (e.remaining === 30) return '30초 남았습니다';
       if (e.remaining >= 1 && e.remaining <= 5) return koCount(e.remaining);
       return null;
     case 'nextUp':
@@ -73,7 +73,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
     case 'restEnd':
       return null;
     case 'routineEnd':
-      return e.session.completed ? '루틴 완료, 수고했어요' : '운동을 마쳤어요';
+      return e.session.completed ? '루틴 완료, 수고했습니다' : '운동을 마쳤습니다';
     default: {
       const _never: never = e;
       return _never;

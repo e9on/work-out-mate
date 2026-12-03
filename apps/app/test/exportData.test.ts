@@ -152,7 +152,7 @@ describe('runExport', () => {
   it('내보낼 기록이 없으면 저장하지 않고 안내한다', async () => {
     const save = vi.fn();
     const msg = await runExport({ storage: createMemoryStorage(), store: createMemoryMediaStore(), appVersion: 'x', file: { save } });
-    expect(msg).toBe('내보낼 기록이 없어요');
+    expect(msg).toBe('내보낼 기록이 없습니다');
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -168,6 +168,6 @@ describe('runExport', () => {
         },
       },
     });
-    expect(msg).toBe('내보내지 못했어요. 다시 시도해 주세요.');
+    expect(msg).toBe('내보내지 못했습니다. 다시 시도하십시오.');
   });
 });
