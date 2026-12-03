@@ -206,7 +206,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
 
       {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
       {confirming && (
-        <Sheet labelledBy="del-title">
+        <Sheet role="alertdialog" labelledBy="del-title">
           <p id="del-title" className="sheet-title">
             이 루틴을 삭제하겠습니까? 되돌릴 수 없습니다.
           </p>

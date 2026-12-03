@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SetLog } from '@wom/core';
+import type { Routine, SetLog } from '@wom/core';
 import { Settings } from '../src/screens/Settings';
 import { SetTable } from '../src/screens/SetTable';
 import { Workout } from '../src/screens/Workout';
@@ -39,7 +39,7 @@ describe('숫자 글꼴(.num)에는 한글을 넣지 않는다', () => {
       phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0, rest: null, lastEvents: [], cameraError: null, ended: null,
       set: { setPhase: 'active', tracker: {}, count: 0, heldMs: 12_400, waitingForBreak: false, countdownRemainingMs: null },
     } as never;
-    const routine = { id: 'r', name: 'r', order: 0, createdAt: 0, updatedAt: 0, exercises: [{ exercise: 'deadHang', sets: 1, target: { kind: 'seconds', seconds: 30 }, restSec: 60 }] };
+    const routine: Routine = { id: 'r', name: 'r', order: 0, createdAt: 0, updatedAt: 0, exercises: [{ exercise: 'deadHang', sets: 1, target: { kind: 'seconds', seconds: 30 }, restSec: 60 }] };
     const fn = vi.fn();
     const { container } = render(<Workout view={view} routine={routine} pose={new FakePose()} onPause={fn} onResume={fn} onSkip={fn} onStop={fn} onEndSet={fn} />);
     expect(container.querySelector('.hud-count')?.textContent).toBe('12초');
