@@ -6,7 +6,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import { createSetCapture, type SetCapture } from '../form/setCapture';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import { createMediaRecorder } from '../platform/mediaRecorderCapture';
-import type { EngineDeps } from './engine';
+import { REST_EXTEND_MS, type EngineDeps } from './engine';
 import { useWorkout } from './useWorkout';
 import { createMediapipePose } from '../platform/mediapipePose';
 import { createSpeech } from '../platform/createSpeech';
@@ -128,7 +128,15 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHom
     if (view.ended) content = <Summary session={view.ended} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} />;
     else if (view.cameraError) content = <CameraErrorView kind={view.cameraError} onRetry={start} onHome={onHome} />;
     else if (view.phase === 'rest')
-      content = <Rest view={view} onSkipRest={() => engine.skipRest()} onPause={() => engine.pause()} onResume={() => engine.resume()} />;
+      content = (
+        <Rest
+          view={view}
+          onSkipRest={() => engine.skipRest()}
+          onPause={() => engine.pause()}
+          onResume={() => engine.resume()}
+          onExtendRest={() => engine.extendRest(REST_EXTEND_MS)}
+        />
+      );
     else
       content = (
         <Workout

@@ -1,0 +1,78 @@
+/* 운동 완료·기록 상세: 요약 3칸과 세트 기록 줄 */
+.summary {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  gap: 16px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.summary-head,
+.summary-title {
+  margin: 0;
+}
+.summary-head {
+  color: var(--accent);
+}
+.summary-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.session-stats {
+  display: flex;
+  gap: 8px;
+}
+.session-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  text-align: center;
+}
+.session-stat-value {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-row {
+  justify-content: space-between;
+}
+.set-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+}
+.set-row-sub {
+  font-weight: 400;
+}
+.set-row-actual {
+  white-space: nowrap;
+}
+.set-row-ok {
+  color: var(--accent);
+}
+.summary-footer {
+  margin-top: auto;
+  display: flex;
+}
+.summary-footer .btn {
+  flex: 1;
+}
+.session-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.session-detail > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}

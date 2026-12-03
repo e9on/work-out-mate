@@ -8,6 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import type { MediaStore } from '../ports/mediaStore';
 import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
+import { SessionStats } from './SessionStats';
 
 export type SessionDetailProps = {
   storage: Storage;
@@ -66,8 +67,9 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
           <p>
             {formatDateTime(session.endedAt)} · {session.completed ? '완료' : '미완료'}
           </p>
-          <SetTable sets={session.sets} />
+          <SessionStats session={session} />
           {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
+          <SetTable sets={session.sets} />
         </>
       )}
       {notice && <p role="status">{notice}</p>}

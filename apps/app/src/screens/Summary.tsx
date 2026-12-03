@@ -4,6 +4,7 @@ import type { SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
 import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
+import { SessionStats } from './SessionStats';
 
 export type SummaryProps = {
   session: WorkoutSession;
@@ -13,24 +14,19 @@ export type SummaryProps = {
   onPlay?: (setKey: SetKey, index: number) => void;
 };
 
-function durationText(ms: number): string {
-  const total = Math.max(0, Math.round(ms / 1000));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return m > 0 ? `${m}분 ${s}초` : `${s}초`;
-}
-
-/** 완료 화면: 세트 표(목표 대비 실제, 쉰 시간), 총 시간, 홈으로 */
+/** 완료 화면: 요약 3칸, 자세 분석, 세트 기록 줄(목표 대비 실제, 쉰 시간), 홈으로 */
 export function Summary({ session, onHome, mediaStore, analysisQueue, onPlay }: SummaryProps) {
   return (
-    <section className="summary screen-cover" aria-label="운동 완료">
-      <h1 className="app-title">{session.completed ? '루틴 완료' : '운동을 마쳤습니다'}</h1>
-      <p>{session.routineName}</p>
-      <p className="summary-total">{`총 시간 ${durationText(session.endedAt - session.startedAt)}`}</p>
-      {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p>기록된 세트가 없습니다</p>}
+    <section className="summary screen" aria-label="운동 완료">
+      <div>
+        <h1 className="label summary-head">{session.completed ? '루틴 완료' : '운동을 마쳤습니다'}</h1>
+        <p className="summary-title">{session.routineName}</p>
+      </div>
+      <SessionStats session={session} />
       {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
-      <div className="home-footer">
-        <button type="button" onClick={onHome}>
+      {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p className="label">기록된 세트가 없습니다</p>}
+      <div className="summary-footer">
+        <button type="button" className="btn btn-primary" onClick={onHome}>
           홈으로
         </button>
       </div>

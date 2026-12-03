@@ -41,7 +41,7 @@ describe('History', () => {
 });
 
 describe('SessionDetail', () => {
-  it('세트 표에 +1 세트 번호, 목표, 실제, 쉰 시간, 종료 사유(한국어)를 보인다', async () => {
+  it('세트 기록 줄에 +1 세트 번호, 실제/목표, 쉰 시간, 종료 사유(한국어)를 보인다', async () => {
     const storage = createMemoryStorage();
     await storage.saveSession(
       mk('s', '하체데이', 5000, true, [
@@ -52,13 +52,13 @@ describe('SessionDetail', () => {
       ]),
     );
     render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
-    await screen.findByRole('table');
-    const rows = screen.getAllByRole('row').slice(1);
-    const cells = (i: number) => Array.from(rows[i]!.querySelectorAll('td')).map((c) => c.textContent);
-    expect(cells(0)).toEqual(['스쿼트', '1', '10회', '8회', '-', '멈춤']);
-    expect(cells(1)).toEqual(['스쿼트', '2', '10회', '10회', '61초', '목표 달성']);
-    expect(cells(2)).toEqual(['매달리기', '1', '30초', '25초', '30초', '손 놓음']);
-    expect(cells(3)[5]).toBe('그만하기');
+    await screen.findByRole('list', { name: '세트 기록' });
+    const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
+    expect(rows[0]).toBe('스쿼트 1세트멈춤8/10회');
+    expect(rows[1]).toBe('스쿼트 2세트쉰 시간 61초 · 목표 달성10/10회 ✓');
+    expect(rows[2]).toBe('매달리기 1세트쉰 시간 30초 · 손 놓음25초/30초');
+    expect(rows[3]).toContain('쉰 시간 5초 · 그만하기');
+    expect(screen.getAllByRole('group').map((g) => g.textContent)).toEqual(['0:01총 시간', '26총 반복', '4세트']);
   });
 
   it('세션이 없으면 안내한다', async () => {
