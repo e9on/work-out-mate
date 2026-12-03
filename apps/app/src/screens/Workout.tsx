@@ -26,7 +26,7 @@ export type WorkoutProps = {
  */
 export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSkip, onStop, onEndSet }: WorkoutProps) {
   const [confirming, setConfirming] = useState(false);
-  // 운동 중 폰 뒤로 가기: 바로 끝내지 않고 '그만할까요?'를 묻는다
+  // 운동 중 폰 뒤로 가기: 바로 끝내지 않고 '그만하겠습니까?'를 묻는다
   useBackHandler(() => setConfirming(true));
   const hint = useLastHint(view, routine);
   const ex = routine.exercises[view.exerciseIndex];
@@ -36,9 +36,9 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   let status = '';
   if (view.paused) status = '일시정지';
   else if (set?.setPhase === 'countdown' && set.countdownRemainingMs !== null) status = String(Math.ceil(set.countdownRemainingMs / 1000));
-  else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡아 주세요';
+  else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡으십시오';
   else if (hint) status = hint;
-  else if (set?.setPhase === 'waitingReady') status = '준비 자세를 잡아 주세요';
+  else if (set?.setPhase === 'waitingReady') status = '준비 자세를 잡으십시오';
 
   return (
     <section className="workout" aria-label="운동">
@@ -80,7 +80,7 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
       {confirming && (
         <div className="dialog-backdrop">
           <div role="dialog" aria-modal="true" aria-labelledby="stop-title" className="dialog">
-            <p id="stop-title">운동을 그만할까요? 지금까지 한 세트는 저장돼요.</p>
+            <p id="stop-title">운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.</p>
             <button
               type="button"
               className="danger"

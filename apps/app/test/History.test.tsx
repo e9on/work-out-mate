@@ -37,7 +37,7 @@ describe('History', () => {
   it('기록이 없으면 안내하고 뒤로 버튼이 동작한다', async () => {
     const onBack = vi.fn();
     render(<History storage={createMemoryStorage()} onOpen={vi.fn()} onBack={onBack} />);
-    expect(await screen.findByText('아직 기록이 없어요')).toBeInTheDocument();
+    expect(await screen.findByText('아직 기록이 없습니다')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
     expect(onBack).toHaveBeenCalled();
   });
@@ -66,7 +66,7 @@ describe('SessionDetail', () => {
 
   it('세션이 없으면 안내한다', async () => {
     render(<SessionDetail storage={createMemoryStorage()} sessionId="none" onBack={vi.fn()} />);
-    expect(await screen.findByText('기록을 찾을 수 없어요')).toBeInTheDocument();
+    expect(await screen.findByText('기록을 찾을 수 없습니다')).toBeInTheDocument();
   });
 
   it('녹화한 세션이면 자세 분석 지적 줄과 ▶을 보이고, 누르면 onPlay(setKey, index)', async () => {

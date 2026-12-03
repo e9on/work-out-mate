@@ -74,31 +74,31 @@ async function setup(opts: { meta?: boolean; videos?: number[]; analyses?: SetAn
 }
 
 describe('FormFindings', () => {
-  it('지적 줄과 맞아요/틀려요 버튼을 보여 준다', async () => {
+  it('지적 줄과 맞음/틀림 버튼을 보여 준다', async () => {
     const store = await setup({
       analyses: [analysis(0, { findings: [{ index: 4, kind: 'kneeIn', value: 1 }, { index: 5, kind: 'heel', value: 1 }] })],
     });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
     const raw = { normalizer: (t: string) => t };
-    expect(await screen.findByText('4번째 (0:18)  무릎이 발보다 안쪽으로 모였어요', raw)).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '맞아요' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: '틀려요' })).toHaveLength(2);
-    expect(screen.getByText('5번째  뒤꿈치가 바닥에서 떨어졌어요', raw)).toBeInTheDocument();
+    expect(await screen.findByText('4번째 (0:18)  무릎이 발보다 안쪽으로 모였습니다', raw)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '맞음' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: '틀림' })).toHaveLength(2);
+    expect(screen.getByText('5번째  뒤꿈치가 바닥에서 떨어졌습니다', raw)).toBeInTheDocument();
   });
 
-  it('맞아요를 누르면 저장하고 틀려요로 바꾸면 덮어쓴다', async () => {
+  it('맞음을 누르면 저장하고 틀림으로 바꾸면 덮어쓴다', async () => {
     const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'kneeIn', value: 1 }] })] });
     const put = vi.spyOn(store, 'putLabel');
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    fireEvent.click(await screen.findByRole('button', { name: '맞아요' }));
+    fireEvent.click(await screen.findByRole('button', { name: '맞음' }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put.mock.calls[0]![0]).toMatchObject({ key: `${setKey(SID, 0, 0)}#4`, index: 4, verdicts: [{ kind: 'kneeIn', agree: true }] });
-    await waitFor(() => expect(screen.getByRole('button', { name: '맞아요' })).toHaveAttribute('aria-pressed', 'true'));
-    fireEvent.click(screen.getByRole('button', { name: '틀려요' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'true'));
+    fireEvent.click(screen.getByRole('button', { name: '틀림' }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
     expect(put.mock.calls[1]![0].verdicts).toEqual([{ kind: 'kneeIn', agree: false }]);
-    await waitFor(() => expect(screen.getByRole('button', { name: '틀려요' })).toHaveAttribute('aria-pressed', 'true'));
-    expect(screen.getByRole('button', { name: '맞아요' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(screen.getByRole('button', { name: '틀림' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(screen.getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'false');
     expect((await store.listLabels(SID))[0]!.verdicts).toEqual([{ kind: 'kneeIn', agree: false }]);
   });
 
@@ -134,7 +134,7 @@ describe('FormFindings', () => {
   it('영상 없이 분석만 있는 noVideo 세트는 사유 문구, 지적 없음은 문구', async () => {
     const store = await setup({ videos: [], analyses: [analysis(0, { status: 'failed', reason: 'noVideo' }), analysis(1)] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps), log(1, reps)])} />);
-    expect(await screen.findByText('영상이 없어 분석하지 못했어요')).toBeInTheDocument();
+    expect(await screen.findByText('영상이 없어 분석하지 못했습니다')).toBeInTheDocument();
     expect(screen.getByText('자세 지적 없음')).toBeInTheDocument();
     expect(screen.queryByText(/분석 중…/)).toBeNull();
   });
@@ -154,9 +154,9 @@ describe('FormFindings', () => {
     vi.spyOn(store, 'putLabel').mockRejectedValue(new Error('idb'));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    fireEvent.click(await screen.findByRole('button', { name: '맞아요' }));
-    expect(await screen.findByText('저장하지 못했어요')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '맞아요' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(await screen.findByRole('button', { name: '맞음' }));
+    expect(await screen.findByText('저장하지 못했습니다')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'false');
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -170,7 +170,7 @@ describe('FormFindings', () => {
       return real(l);
     });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    const agree = await screen.findAllByRole('button', { name: '맞아요' });
+    const agree = await screen.findAllByRole('button', { name: '맞음' });
     fireEvent.click(agree[0]!);
     fireEvent.click(agree[1]!);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
@@ -202,7 +202,7 @@ describe('FormFindings', () => {
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps), log(1, reps), zero, hang])} />);
     const titles = (await screen.findAllByRole('heading', { level: 3 })).map((h) => h.textContent);
     expect(titles).toEqual(['스쿼트 1세트  5회', '스쿼트 2세트  5회']);
-    expect(screen.getByText('영상이 없어 분석하지 못했어요')).toBeInTheDocument();
+    expect(screen.getByText('영상이 없어 분석하지 못했습니다')).toBeInTheDocument();
     expect(screen.getByText('분석 중…')).toBeInTheDocument();
     expect(screen.getByText('분석 중… (0/1)')).toBeInTheDocument();
   });
@@ -210,7 +210,7 @@ describe('FormFindings', () => {
   it('shallow 세트 조언은 ⓘ 줄로 보이고 "자세 지적 없음"은 보이지 않는다', async () => {
     const store = await setup({ analyses: [analysis(0, { notes: [{ kind: 'shallow', count: 4, total: 10 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText(/이번 세트는 10회 중 4회를 덜 앉았어요\. 허벅지가 바닥과 평행해질 때까지 앉아 보세요/)).toBeInTheDocument();
+    expect(await screen.findByText(/이번 세트는 10회 중 4회를 덜 앉았습니다\. 허벅지가 바닥과 평행해질 때까지 앉으십시오/)).toBeInTheDocument();
     expect(screen.getAllByText('ⓘ')).toHaveLength(1);
     expect(screen.queryByText('자세 지적 없음')).toBeNull();
   });
@@ -225,7 +225,7 @@ describe('FormFindings', () => {
   it('옛 분석의 depth 지적(notes 비어 있음)은 기존 문구로 계속 보인다', async () => {
     const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'depth', value: 1 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText(/허벅지가 바닥과 평행해질 때까지 앉지 않았어요/)).toBeInTheDocument();
+    expect(await screen.findByText(/허벅지가 바닥과 평행해질 때까지 앉지 않았습니다/)).toBeInTheDocument();
     expect(screen.queryByText('자세 지적 없음')).toBeNull();
   });
 
@@ -233,7 +233,7 @@ describe('FormFindings', () => {
     const onPlay = vi.fn();
     const store = await setup({ videos: [], analyses: [analysis(0, { videoStartedAt: STARTED, findings: [{ index: 4, kind: 'depth', value: 1 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} onPlay={onPlay} />);
-    expect(await screen.findByText('4번째 (0:18)  허벅지가 바닥과 평행해질 때까지 앉지 않았어요', { normalizer: (t: string) => t })).toBeInTheDocument();
+    expect(await screen.findByText('4번째 (0:18)  허벅지가 바닥과 평행해질 때까지 앉지 않았습니다', { normalizer: (t: string) => t })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '4번째 다시 보기' }));
     expect(onPlay).toHaveBeenCalledWith(setKey(SID, 0, 0), 4);
   });
@@ -241,7 +241,7 @@ describe('FormFindings', () => {
   it('videoStartedAt이 없는 옛 분석은 영상이 정리됐어도 ▶을 보이고 시각만 뺀다', async () => {
     const store = await setup({ videos: [], analyses: [analysis(0, { findings: [{ index: 4, kind: 'depth', value: 1 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} onPlay={vi.fn()} />);
-    expect(await screen.findByText('4번째  허벅지가 바닥과 평행해질 때까지 앉지 않았어요', { normalizer: (t: string) => t })).toBeInTheDocument();
+    expect(await screen.findByText('4번째  허벅지가 바닥과 평행해질 때까지 앉지 않았습니다', { normalizer: (t: string) => t })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '4번째 다시 보기' })).toBeInTheDocument();
   });
 
@@ -265,22 +265,22 @@ describe('FormFindings', () => {
   it('판정한 반복이 하나도 없으면 "자세 지적 없음" 대신 사람이 안 보였다는 사유', async () => {
     const store = await setup({ analyses: [analysis(0, { metrics: [m(1, 'noPerson'), m(2, 'oneLeg')] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText('사람이 화면에 보이지 않아 분석하지 못했어요')).toBeInTheDocument();
+    expect(await screen.findByText('사람이 화면에 보이지 않아 분석하지 못했습니다')).toBeInTheDocument();
     expect(screen.queryByText('자세 지적 없음')).toBeNull();
   });
 
   it('판정한 반복이 없어도 깊이 조언(ⓘ)은 사유 아래에 보인다', async () => {
     const store = await setup({ analyses: [analysis(0, { metrics: [m(1, 'noPerson')], notes: [{ kind: 'shallow', count: 1, total: 1 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText('사람이 화면에 보이지 않아 분석하지 못했어요')).toBeInTheDocument();
-    expect(screen.getByText(/이번 세트는 1회 중 1회를 덜 앉았어요/)).toBeInTheDocument();
+    expect(await screen.findByText('사람이 화면에 보이지 않아 분석하지 못했습니다')).toBeInTheDocument();
+    expect(screen.getByText(/이번 세트는 1회 중 1회를 덜 앉았습니다/)).toBeInTheDocument();
     expect(screen.getAllByText('ⓘ')).toHaveLength(1);
   });
 
-  it('일부 반복만 판정했으면 "n회는 판정하지 못했어요" 한 줄을 더한다', async () => {
+  it('일부 반복만 판정했으면 "n회는 판정하지 못했습니다" 한 줄을 더한다', async () => {
     const store = await setup({ analyses: [analysis(0, { metrics: [m(1, null), m(2, 'noPerson'), m(3, 'oneLeg')] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
     expect(await screen.findByText('자세 지적 없음')).toBeInTheDocument();
-    expect(screen.getByText('2회는 판정하지 못했어요')).toBeInTheDocument();
+    expect(screen.getByText('2회는 판정하지 못했습니다')).toBeInTheDocument();
   });
 });

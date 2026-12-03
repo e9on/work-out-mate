@@ -77,9 +77,9 @@ describe('Workout 화면', () => {
     expect(screen.getByText('매달리기 1/2세트')).toBeInTheDocument();
   });
 
-  it('준비 대기 중이면 "준비 자세를 잡아 주세요", 카운트다운이면 올림한 숫자를 보여 준다', () => {
+  it('준비 대기 중이면 "준비 자세를 잡으십시오", 카운트다운이면 올림한 숫자를 보여 준다', () => {
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }));
-    expect(status(container)).toBe('준비 자세를 잡아 주세요');
+    expect(status(container)).toBe('준비 자세를 잡으십시오');
     rerender(view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2100 }) }));
     expect(status(container)).toBe('3');
   });
@@ -90,33 +90,33 @@ describe('Workout 화면', () => {
     // 카운트다운 숫자가 우선
     expect(status(container)).toBe('1');
     rerender(view({ set: setPart({ setPhase: 'finished' }), lastEvents: [] }));
-    expect(status(container)).toBe('몸이 화면에 다 보이게 해 주세요');
+    expect(status(container)).toBe('몸이 화면에 다 보이게 하십시오');
     rerender(view({ set: setPart({ setPhase: 'active' }), lastEvents: [] }));
     rerender(view({ set: setPart({ setPhase: 'finished' }), lastEvents: [] }));
     expect(status(container)).toBe('');
   });
 
-  it('준비 대기 중 waitingForBreak면 "자세를 풀었다가 다시 잡아 주세요"를 보여 주고, 진단 문구보다 먼저다', () => {
+  it('준비 대기 중 waitingForBreak면 "자세를 풀었다가 다시 잡으십시오"를 보여 주고, 진단 문구보다 먼저다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notReady' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }) }));
-    expect(status(container)).toBe('자세를 풀었다가 다시 잡아 주세요');
+    expect(status(container)).toBe('자세를 풀었다가 다시 잡으십시오');
     rerender(view({ set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }), lastEvents: [hint] }));
-    expect(status(container)).toBe('자세를 풀었다가 다시 잡아 주세요');
+    expect(status(container)).toBe('자세를 풀었다가 다시 잡으십시오');
     rerender(view({ paused: true, set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }), lastEvents: [] }));
     expect(status(container)).toBe('일시정지');
   });
 
-  it('준비 대기 중 마지막 hint 진단 문구가 있으면 "준비 자세를 잡아 주세요"보다 먼저 보여 준다', () => {
+  it('준비 대기 중 마지막 hint 진단 문구가 있으면 "준비 자세를 잡으십시오"보다 먼저 보여 준다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notReady' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [hint] }));
-    expect(status(container)).toBe('옆에서 찍어 주세요');
+    expect(status(container)).toBe('옆에서 찍으십시오');
     // 다음 렌더(이벤트 없음)에도 기억한다
     rerender(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [] }));
-    expect(status(container)).toBe('옆에서 찍어 주세요');
+    expect(status(container)).toBe('옆에서 찍으십시오');
     // active가 되면 지우고, 다시 대기로 오면 기본 문구
     rerender(view({ set: setPart({ setPhase: 'active' }), lastEvents: [] }));
     rerender(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [] }));
-    expect(status(container)).toBe('준비 자세를 잡아 주세요');
+    expect(status(container)).toBe('준비 자세를 잡으십시오');
   });
 
   it('일시정지 버튼 문구가 바뀌고 각각 pause·resume을 부른다', () => {
@@ -259,9 +259,9 @@ describe('Summary 화면', () => {
 
 describe('카메라 오류', () => {
   it.each([
-    ['denied', '카메라 권한이 필요해요. 설정에서 허용한 뒤 다시 시도해 주세요'],
-    ['notFound', '카메라를 찾을 수 없어요'],
-    ['other', '카메라를 켜지 못했어요'],
+    ['denied', '카메라 권한이 필요합니다. 설정에서 허용한 뒤 다시 시도하십시오'],
+    ['notFound', '카메라를 찾을 수 없습니다'],
+    ['other', '카메라를 켜지 못했습니다'],
   ] as const)('%s: 문구와 다시 시도', (kind, text) => {
     const onRetry = vi.fn();
     render(<CameraErrorView kind={kind} onRetry={onRetry} onHome={vi.fn()} />);
@@ -334,7 +334,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     fw.pose.startError = new CameraError('denied');
     render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
-    expect(screen.getByText('카메라 권한이 필요해요. 설정에서 허용한 뒤 다시 시도해 주세요')).toBeInTheDocument();
+    expect(screen.getByText('카메라 권한이 필요합니다. 설정에서 허용한 뒤 다시 시도하십시오')).toBeInTheDocument();
     fw.pose.startError = null;
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     await flush();

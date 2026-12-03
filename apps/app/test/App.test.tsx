@@ -12,7 +12,7 @@ describe('App', () => {
   it('홈 제목 "Work Out Mate"가 보인다', async () => {
     render(<App storage={createMemoryStorage()} />);
     expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
-    await screen.findByText('루틴을 먼저 만들어 주세요');
+    await screen.findByText('루틴을 먼저 만드십시오');
   });
 
   it('홈 → 루틴 만들기 → 저장 → 홈 목록에 보인다', async () => {
@@ -156,11 +156,11 @@ describe('App', () => {
       act(() => {
         expect(dispatchBack()).toBe(true);
       });
-      expect(await screen.findByText('운동을 그만할까요? 지금까지 한 세트는 저장돼요.')).toBeInTheDocument();
+      expect(await screen.findByText('운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.')).toBeInTheDocument();
       act(() => {
         expect(dispatchBack()).toBe(true);
       });
-      await waitFor(() => expect(screen.queryByText('운동을 그만할까요? 지금까지 한 세트는 저장돼요.')).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByText('운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.')).not.toBeInTheDocument());
       expect(screen.getByText(/^스쿼트 1\/\d+세트$/)).toBeInTheDocument();
     });
   });

@@ -211,13 +211,13 @@ describe('WorkoutEngine: 음성 안내', () => {
     expect(r.spoken).not.toContain('쉬는 시간 60초');
   });
 
-  it('마지막 세트의 목표 도달은 "둘, 목표 달성, 세트 끝, 루틴 완료, 수고했어요"를 한 번에 말한다', async () => {
+  it('마지막 세트의 목표 도달은 "둘, 목표 달성, 세트 끝, 루틴 완료, 수고했습니다"를 한 번에 말한다', async () => {
     const r = makeRig([sq(1, 2, 0)]);
     const e = new WorkoutEngine(r.deps);
     r.attach(e);
     await e.start(video());
     r.doSet(2);
-    expect(r.spoken.at(-1)).toBe('둘, 목표 달성, 세트 끝, 루틴 완료, 수고했어요');
+    expect(r.spoken.at(-1)).toBe('둘, 목표 달성, 세트 끝, 루틴 완료, 수고했습니다');
   });
 
   it('문구가 없는 호출(이벤트 없는 tick)에서는 speak를 부르지 않는다', async () => {
@@ -297,7 +297,7 @@ describe('WorkoutEngine: 저장', () => {
     expect(r.pose.listeners).toBe(0);
     expect(r.pose.stops).toBe(1);
     expect(r.keepAwake.off).toHaveBeenCalledTimes(1);
-    expect(r.spoken.at(-1)?.endsWith('루틴 완료, 수고했어요')).toBe(true);
+    expect(r.spoken.at(-1)?.endsWith('루틴 완료, 수고했습니다')).toBe(true);
   });
 
   it('세트 하나 뒤 dispose(앱 꺼짐 흉내)하면 저장소에 sets 1, completed false 세션이 남는다', async () => {
@@ -550,7 +550,7 @@ describe('WorkoutEngine: 카메라 오류', () => {
 });
 
 describe('WorkoutEngine: 세트 끝 버튼', () => {
-  it('마지막 반복 뒤 30초 서 있어도 세트가 끝나지 않고, endSet이면 "세트를 마칠게요, 2회, 쉬는 시간 60초"를 말하고 button으로 중간 저장한다', async () => {
+  it('마지막 반복 뒤 30초 서 있어도 세트가 끝나지 않고, endSet이면 "세트를 마칩니다, 2회, 쉬는 시간 60초"를 말하고 button으로 중간 저장한다', async () => {
     const r = makeRig([sq(2, 5, 60)]);
     const e = new WorkoutEngine(r.deps);
     r.attach(e);
@@ -561,7 +561,7 @@ describe('WorkoutEngine: 세트 끝 버튼', () => {
     e.endSet();
     await flush();
     expect(r.last.phase).toBe('rest');
-    expect(r.spoken.at(-1)).toBe('세트를 마칠게요, 2회, 쉬는 시간 60초');
+    expect(r.spoken.at(-1)).toBe('세트를 마칩니다, 2회, 쉬는 시간 60초');
     const saved = await r.storage.getSession('s1');
     expect(saved?.sets.map((x) => [x.count, x.endReason])).toEqual([[2, 'button']]);
     e.dispose();
@@ -622,7 +622,7 @@ describe('WorkoutEngine: 진행', () => {
     expect(await r.storage.getSession('s1')).toMatchObject({ completed: false });
     expect(r.intervals.size).toBe(0);
     expect(r.keepAwake.off).toHaveBeenCalledTimes(1);
-    expect(r.spoken.at(-1)).toBe('운동을 마쳤어요');
+    expect(r.spoken.at(-1)).toBe('운동을 마쳤습니다');
   });
 
   it('extendRest는 쉬는 시간에 runner.extendRest(now, ms)를 부르고 구독자에게 알린다', async () => {

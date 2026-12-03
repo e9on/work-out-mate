@@ -66,21 +66,21 @@ describe('phraseFor', () => {
     expect(phraseFor(setEv({ type: 'goalReached' }, 9), ctx)).toBeNull();
   });
   it('finished', () => {
-    expect(phraseFor(finished('idle', { count: 8 }), ctx)).toBe('세트를 마칠게요, 8회');
+    expect(phraseFor(finished('idle', { count: 8 }), ctx)).toBe('세트를 마칩니다, 8회');
     expect(phraseFor(finished('idle', { count: 0 }), ctx)).toBeNull();
-    expect(phraseFor(finished('released', { heldMs: 25000 }, 1), ctx)).toBe('25초 버텼어요');
-    expect(phraseFor(finished('released', { heldMs: 1400 }, 1), ctx)).toBe('1초 버텼어요');
+    expect(phraseFor(finished('released', { heldMs: 25000 }, 1), ctx)).toBe('25초 버텼습니다');
+    expect(phraseFor(finished('released', { heldMs: 1400 }, 1), ctx)).toBe('1초 버텼습니다');
     expect(phraseFor(finished('released', { heldMs: 400 }, 1), ctx)).toBeNull();
     expect(phraseFor(finished('released', { heldMs: 0 }, 1), ctx)).toBeNull();
     expect(phraseFor(finished('manual', { count: 5 }), ctx)).toBeNull();
-    expect(phraseFor(finished('button', { count: 6 }), ctx)).toBe('세트를 마칠게요, 6회');
+    expect(phraseFor(finished('button', { count: 6 }), ctx)).toBe('세트를 마칩니다, 6회');
     expect(phraseFor(finished('button', { count: 0 }), ctx)).toBeNull();
     expect(phraseFor(finished('target', { count: 10 }), ctx)).toBeNull();
   });
   it('rest', () => {
     const next = { exerciseIndex: 0, setIndex: 1, exercise: 'squat' as const, target: { kind: 'reps' as const, reps: 10 } };
     expect(phraseFor({ type: 'restStart', seconds: 60, next }, ctx)).toBe('쉬는 시간 60초');
-    expect(phraseFor({ type: 'restTick', remaining: 30 }, ctx)).toBe('30초 남았어요');
+    expect(phraseFor({ type: 'restTick', remaining: 30 }, ctx)).toBe('30초 남았습니다');
     expect(phraseFor({ type: 'restTick', remaining: 5 }, ctx)).toBe('다섯');
     expect(phraseFor({ type: 'restTick', remaining: 4 }, ctx)).toBe('넷');
     expect(phraseFor({ type: 'restTick', remaining: 3 }, ctx)).toBe('셋');
@@ -99,17 +99,17 @@ describe('phraseFor', () => {
     ).toBe('다음은 매달리기 1세트, 30초');
   });
   it('hint, backToReady', () => {
-    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }), ctx)).toBe('옆에서 찍어 주세요');
-    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notVisible' }), ctx)).toBe('몸이 화면에 다 보이게 해 주세요');
-    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('준비 자세를 잡지 못해 기본값으로 셀게요');
-    expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡아 주세요');
+    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }), ctx)).toBe('옆에서 찍으십시오');
+    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notVisible' }), ctx)).toBe('몸이 화면에 다 보이게 하십시오');
+    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('준비 자세를 잡지 못해 기본값으로 셉니다');
+    expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으십시오');
   });
   it('exerciseStart', () => {
     expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'squat' }, ctx)).toBe('스쿼트, 3세트');
     expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 7, exercise: 'squat' }, ctx)).toBeNull();
   });
   it('routineEnd', () => {
-    expect(phraseFor({ type: 'routineEnd', session: session(true) }, ctx)).toBe('루틴 완료, 수고했어요');
-    expect(phraseFor({ type: 'routineEnd', session: session(false) }, ctx)).toBe('운동을 마쳤어요');
+    expect(phraseFor({ type: 'routineEnd', session: session(true) }, ctx)).toBe('루틴 완료, 수고했습니다');
+    expect(phraseFor({ type: 'routineEnd', session: session(false) }, ctx)).toBe('운동을 마쳤습니다');
   });
 });

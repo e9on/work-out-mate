@@ -27,7 +27,7 @@ export function History({ storage, onOpen, onBack }: HistoryProps) {
         if (alive) setSessions([...list].sort((a, b) => b.endedAt - a.endedAt));
       },
       () => {
-        if (alive) setError('불러오지 못했어요. 다시 시도해 주세요.');
+        if (alive) setError('불러오지 못했습니다. 다시 시도하십시오.');
       },
     );
     return () => {
@@ -43,7 +43,7 @@ export function History({ storage, onOpen, onBack }: HistoryProps) {
           {error}
         </p>
       )}
-      {sessions && sessions.length === 0 && <p>아직 기록이 없어요</p>}
+      {sessions && sessions.length === 0 && <p>아직 기록이 없습니다</p>}
       {sessions && sessions.length > 0 && (
         <ul className="history-list">
           {sessions.map((s) => (

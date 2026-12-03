@@ -95,7 +95,7 @@ describe('RepPlayer', () => {
   it('둘 다 없으면 삭제 안내', async () => {
     const { store, storage } = await setup({ video: false });
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={1} onBack={noop} />);
-    expect(await screen.findByText('영상이 삭제됐어요(오래된 기록은 지적 구간만 보관)')).toBeInTheDocument();
+    expect(await screen.findByText('영상이 삭제되었습니다(오래된 기록은 지적 구간만 보관)')).toBeInTheDocument();
     expect(document.querySelector('video')).toBeNull();
   });
 
@@ -109,11 +109,11 @@ describe('RepPlayer', () => {
     expect(getVideo().playbackRate).toBe(1);
   });
 
-  it('문제 있어요 → 무릎 모임 선택 → putLabel manual [kneeIn]', async () => {
+  it('문제 있음 → 무릎 모임 선택 → putLabel manual [kneeIn]', async () => {
     const { store, storage } = await setup();
     const put = vi.spyOn(store, 'putLabel');
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
-    fireEvent.click(await screen.findByRole('button', { name: '이 반복에 문제가 있어요' }));
+    fireEvent.click(await screen.findByRole('button', { name: '문제 있음' }));
     fireEvent.click(screen.getByRole('button', { name: '무릎 모임' }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put.mock.calls[0]![0]).toMatchObject({ key: `${KEY}#2`, index: 2, manual: ['kneeIn'], normal: false });
@@ -136,7 +136,7 @@ describe('RepPlayer', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
     fireEvent.click(await screen.findByRole('button', { name: '이 반복은 정상' }));
-    expect(await screen.findByText('저장하지 못했어요')).toBeInTheDocument();
+    expect(await screen.findByText('저장하지 못했습니다')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '이 반복은 정상' })).toHaveAttribute('aria-pressed', 'false');
   });
 

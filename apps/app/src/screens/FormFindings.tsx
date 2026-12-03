@@ -182,10 +182,10 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
                     </button>
                   )}
                   <button type="button" className="form-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(a, f.index, f.kind, true)}>
-                    맞아요
+                    맞음
                   </button>
                   <button type="button" className="form-vote" aria-pressed={verdict?.agree === false} onClick={() => vote(a, f.index, f.kind, false)}>
-                    틀려요
+                    틀림
                   </button>
                 </div>
               );
@@ -224,7 +224,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
     <section className="form-findings" aria-label="자세 분석">
       <h2 className="form-title">자세 분석</h2>
       {done < data.videoTotal && <p className="form-progress">{analyzingText(done, data.videoTotal)}</p>}
-      {saveError && <p className="form-error" role="alert">저장하지 못했어요</p>}
+      {saveError && <p className="form-error" role="alert">저장하지 못했습니다</p>}
       {sections}
     </section>
   );

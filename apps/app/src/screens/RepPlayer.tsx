@@ -258,7 +258,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
 
   let stage;
   if (loading) stage = <p className="player-status">불러오는 중…</p>;
-  else if (!source) stage = <p className="player-status">영상이 삭제됐어요(오래된 기록은 지적 구간만 보관)</p>;
+  else if (!source) stage = <p className="player-status">영상이 삭제되었습니다(오래된 기록은 지적 구간만 보관)</p>;
   else
     stage = (
       <div className="player-stage">
@@ -290,7 +290,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
       <section className="player-label" aria-label="직접 라벨">
         <div className="player-controls">
           <button type="button" aria-pressed={problemOpen} onClick={() => setShowManual((s) => !s)}>
-            이 반복에 문제가 있어요
+            문제 있음
           </button>
           <button type="button" aria-pressed={label?.normal === true} onClick={markNormal}>
             이 반복은 정상
@@ -318,7 +318,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
         )}
         {saveError && (
           <p className="form-error" role="alert">
-            저장하지 못했어요
+            저장하지 못했습니다
           </p>
         )}
       </section>

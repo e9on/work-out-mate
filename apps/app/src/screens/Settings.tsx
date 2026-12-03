@@ -30,7 +30,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
       const n = await mediaStore.usageBytes();
       if (alive.current) setUsage(n);
     } catch {
-      if (alive.current) setError('불러오지 못했어요. 다시 시도해 주세요.');
+      if (alive.current) setError('불러오지 못했습니다. 다시 시도하십시오.');
     }
   }, [mediaStore]);
 
@@ -43,7 +43,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
       () => {
         if (alive.current) {
           setSettings(DEFAULT_SETTINGS);
-          setError('불러오지 못했어요. 다시 시도해 주세요.');
+          setError('불러오지 못했습니다. 다시 시도하십시오.');
         }
       },
     );
@@ -61,7 +61,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
         setError('');
       }
     } catch {
-      if (alive.current) setError('저장하지 못했어요. 다시 시도해 주세요.');
+      if (alive.current) setError('저장하지 못했습니다. 다시 시도하십시오.');
     }
   };
 
@@ -97,7 +97,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
       }
       if (alive.current) setError('');
     } catch {
-      if (alive.current) setError('영상을 지우지 못했어요. 다시 시도해 주세요.');
+      if (alive.current) setError('영상을 지우지 못했습니다. 다시 시도하십시오.');
     }
     await refreshUsage();
     if (alive.current) setBusy(false);
@@ -111,7 +111,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
       const msg = await onExport();
       if (alive.current) setExportMsg(msg ?? '');
     } catch {
-      if (alive.current) setExportMsg('내보내지 못했어요. 다시 시도해 주세요.');
+      if (alive.current) setExportMsg('내보내지 못했습니다. 다시 시도하십시오.');
     }
     if (alive.current) setBusy(false);
   };
@@ -133,7 +133,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
               <input type="checkbox" checked={settings.videoEnabled} onChange={(e) => toggleVideo(e.target.checked)} />
               <span>영상 저장</span>
             </label>
-            <p className="hint">영상은 폰 안에만 저장되고, 운동이 끝난 뒤 자세 분석에 쓰여요. 끄면 그 뒤 운동은 녹화하지 않아요.</p>
+            <p className="hint">영상은 폰 안에만 저장되고, 운동이 끝난 뒤 자세 분석에 쓰입니다. 끄면 그 뒤 운동은 녹화하지 않습니다.</p>
           </section>
 
           <section className="settings-section">
@@ -146,7 +146,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
                 {n}
               </p>
             ))}
-            {settings.consent !== null && !agreed && <p className="hint">이미 내보낸 파일은 지울 수 없어요.</p>}
+            {settings.consent !== null && !agreed && <p className="hint">이미 내보낸 파일은 지울 수 없습니다.</p>}
           </section>
 
           <section className="settings-section">
@@ -176,7 +176,7 @@ export function Settings({ mediaStore, storage, onBack, onExport }: SettingsProp
       {dialog === 'deleteAll' && (
         <ConfirmDialog
           title="영상 전체 삭제"
-          message="저장된 영상을 모두 지울까요? 분석 결과와 맞아요/틀려요는 남아요."
+          message="저장된 영상을 모두 지우겠습니까? 분석 결과와 맞음/틀림 표시는 남습니다."
           confirmLabel="삭제"
           onConfirm={() => void deleteAll()}
           onCancel={() => setDialog(null)}

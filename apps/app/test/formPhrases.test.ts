@@ -11,10 +11,10 @@ describe('formPhrases', () => {
   });
 
   it('fastDescent 600ms는 "0.6초"로 소수 한 자리', () => {
-    expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 600 })).toBe('이번 세트는 평균 0.6초 만에 내려갔어요. 2초 이상 천천히 내려가 보세요');
+    expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 600 })).toBe('이번 세트는 평균 0.6초 만에 내려갔습니다. 2초 이상 천천히 내려가십시오');
   });
   it('shallow는 몇 회 중 몇 회를 덜 앉았는지 알려 준다', () => {
-    expect(notePhrase({ kind: 'shallow', count: 4, total: 10 })).toBe('이번 세트는 10회 중 4회를 덜 앉았어요. 허벅지가 바닥과 평행해질 때까지 앉아 보세요');
+    expect(notePhrase({ kind: 'shallow', count: 4, total: 10 })).toBe('이번 세트는 10회 중 4회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으십시오');
   });
   it('m:ss는 0 아래를 0으로', () => {
     expect(mmss(18)).toBe('0:18');

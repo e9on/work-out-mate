@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useBackHandler } from '../platform/backButton';
 
 export const CONSENT_VERSION = 'v1';
-export const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞아요/틀려요 정답)를 학습 데이터로 쓰는 데 동의합니다.';
+export const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 학습 데이터로 쓰는 데 동의합니다.';
 export const CONSENT_NOTES = [
-  '데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않아요.',
-  '설정에서 언제든 끌 수 있어요. 끄면 그 뒤 기록은 내보내기에 포함되지 않아요.',
+  '데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.',
+  '설정에서 언제든 끌 수 있습니다. 끄면 그 뒤 기록은 내보내기에 포함되지 않습니다.',
 ] as const;
 
 export type ConsentPromptProps = {
@@ -24,8 +24,8 @@ export function ConsentPrompt({ onConfirm, onCancel, cancelLabel = '취소' }: C
     <div className="dialog-backdrop">
       <div className="dialog" role="dialog" aria-modal="true" aria-label="영상 저장 안내">
         <h2 className="dialog-title">영상 저장 안내</h2>
-        <p>영상은 폰 안에만 저장되고 갤러리에 나오지 않아요. 운동이 끝난 뒤 자세 분석에 쓰여요.</p>
-        <p>루틴마다 최근 3회는 전체 영상을 두고, 그보다 오래된 기록은 지적된 구간만 남겨요.</p>
+        <p>영상은 폰 안에만 저장되고 갤러리에 나오지 않습니다. 운동이 끝난 뒤 자세 분석에 쓰입니다.</p>
+        <p>루틴마다 최근 3회는 전체 영상을 두고, 그보다 오래된 기록은 지적된 구간만 남깁니다.</p>
         <label className="consent-check">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
           <span>{CONSENT_TEXT}</span>
@@ -35,7 +35,7 @@ export function ConsentPrompt({ onConfirm, onCancel, cancelLabel = '취소' }: C
             {n}
           </p>
         ))}
-        <p className="hint">동의하지 않아도 영상 저장과 자세 분석은 쓸 수 있어요.</p>
+        <p className="hint">동의하지 않아도 영상 저장과 자세 분석은 쓸 수 있습니다.</p>
         <div className="row-actions">
           <button type="button" className="primary" onClick={() => onConfirm(agreed)}>
             확인

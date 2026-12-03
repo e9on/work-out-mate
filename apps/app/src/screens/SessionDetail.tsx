@@ -36,9 +36,9 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
         await mediaStore.deleteVideo(k);
         await mediaStore.deleteClipsOfSet(k);
       }
-      setNotice('이 기록의 영상을 지웠어요');
+      setNotice('이 기록의 영상을 지웠습니다');
     } catch {
-      setNotice('영상을 지우지 못했어요. 다시 시도해 주세요.');
+      setNotice('영상을 지우지 못했습니다. 다시 시도하십시오.');
     }
   };
 
@@ -60,7 +60,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
   return (
     <main className="app session-detail">
       <h1 className="app-title">{session ? session.routineName : '기록 상세'}</h1>
-      {session === null && <p>기록을 찾을 수 없어요</p>}
+      {session === null && <p>기록을 찾을 수 없습니다</p>}
       {session && (
         <>
           <p>
@@ -84,7 +84,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
       {confirming && (
         <ConfirmDialog
           title="이 기록의 영상 삭제"
-          message="이 기록의 영상을 지울까요? 분석 결과와 맞아요/틀려요는 남아요."
+          message="이 기록의 영상을 지우겠습니까? 분석 결과와 맞음/틀림 표시는 남습니다."
           confirmLabel="삭제"
           onConfirm={() => void deleteVideos()}
           onCancel={() => setConfirming(false)}

@@ -200,7 +200,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     const clip = await reader.open(video.blob);
     const frames: KpFrame[] = [];
     try {
-      if (!(Number.isFinite(clip.durationMs) && clip.durationMs > 0)) throw new Error('영상 길이를 알 수 없어요');
+      if (!(Number.isFinite(clip.durationMs) && clip.durationMs > 0)) throw new Error('영상 길이를 알 수 없습니다');
       const step = 1000 / FPS;
       for (let i = 0; i * step <= clip.durationMs; i++) {
         await waitNotBusy();

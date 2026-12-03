@@ -24,10 +24,10 @@ function durationText(ms: number): string {
 export function Summary({ session, onHome, mediaStore, analysisQueue, onPlay }: SummaryProps) {
   return (
     <section className="summary screen-cover" aria-label="운동 완료">
-      <h1 className="app-title">{session.completed ? '루틴 완료' : '운동을 마쳤어요'}</h1>
+      <h1 className="app-title">{session.completed ? '루틴 완료' : '운동을 마쳤습니다'}</h1>
       <p>{session.routineName}</p>
       <p className="summary-total">{`총 시간 ${durationText(session.endedAt - session.startedAt)}`}</p>
-      {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p>기록된 세트가 없어요</p>}
+      {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p>기록된 세트가 없습니다</p>}
       {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
       <div className="home-footer">
         <button type="button" onClick={onHome}>

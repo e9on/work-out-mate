@@ -76,10 +76,10 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         {isSquat && guideFor === idx && (
           <div className="placement-guide">
             <ul>
-              <li>폰을 몸 바로 옆(측면), 허리 높이에 두세요</li>
+              <li>폰을 몸 바로 옆(측면), 허리 높이에 두십시오</li>
               <li>머리부터 발끝까지 여유 있게</li>
               <li>무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로</li>
-              <li>팔은 앞으로 뻗거나 가슴 앞에 모으세요</li>
+              <li>팔은 앞으로 뻗거나 가슴 앞에 모으십시오</li>
             </ul>
             <button type="button" onClick={dismissGuide}>
               다시 보지 않기

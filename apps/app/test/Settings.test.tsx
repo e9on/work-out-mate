@@ -10,7 +10,7 @@ import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { DEFAULT_SETTINGS, type SetVideo, type VideoClip } from '../src/form/types';
 
-const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞아요/틀려요 정답)를 학습 데이터로 쓰는 데 동의합니다.';
+const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 학습 데이터로 쓰는 데 동의합니다.';
 
 const video = (sessionId: string, exerciseIndex = 0, setIndex = 0): SetVideo => ({
   key: `${sessionId}/${exerciseIndex}/${setIndex}`, sessionId, routineId: 'r', exerciseIndex, setIndex,
@@ -25,8 +25,8 @@ describe('Settings', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: '영상 저장' }));
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).getByText(CONSENT_TEXT)).toBeInTheDocument();
-    expect(within(dlg).getByText('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않아요.')).toBeInTheDocument();
-    expect(within(dlg).getByText('설정에서 언제든 끌 수 있어요. 끄면 그 뒤 기록은 내보내기에 포함되지 않아요.')).toBeInTheDocument();
+    expect(within(dlg).getByText('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.')).toBeInTheDocument();
+    expect(within(dlg).getByText('설정에서 언제든 끌 수 있습니다. 끄면 그 뒤 기록은 내보내기에 포함되지 않습니다.')).toBeInTheDocument();
     fireEvent.click(within(dlg).getByRole('button', { name: '확인' }));
     await waitFor(async () => {
       const s = await store.getSettings();
@@ -46,13 +46,13 @@ describe('Settings', () => {
     expect((await store.getSettings()).videoEnabled).toBe(true);
   });
 
-  it('동의를 끄면 "이미 내보낸 파일은 지울 수 없어요" 안내가 보이고 저장된다. 영상 저장을 끄면 videoEnabled false', async () => {
+  it('동의를 끄면 "이미 내보낸 파일은 지울 수 없습니다" 안내가 보이고 저장된다. 영상 저장을 끄면 videoEnabled false', async () => {
     const store = createMemoryMediaStore();
     await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
     render(<Settings mediaStore={store} onBack={vi.fn()} />);
-    expect(screen.queryByText('이미 내보낸 파일은 지울 수 없어요.')).toBeNull();
+    expect(screen.queryByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeNull();
     fireEvent.click(await screen.findByRole('checkbox', { name: CONSENT_TEXT }));
-    expect(await screen.findByText('이미 내보낸 파일은 지울 수 없어요.')).toBeInTheDocument();
+    expect(await screen.findByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeInTheDocument();
     await waitFor(async () => expect((await store.getSettings()).consent?.agreed).toBe(false));
     fireEvent.click(screen.getByRole('checkbox', { name: '영상 저장' }));
     await waitFor(async () => expect((await store.getSettings()).videoEnabled).toBe(false));
@@ -96,10 +96,10 @@ describe('Settings', () => {
 
   it('내보내기 결과 문구를 화면에 보인다', async () => {
     const store = createMemoryMediaStore();
-    const onExport = vi.fn().mockResolvedValue('내보낼 기록이 없어요');
+    const onExport = vi.fn().mockResolvedValue('내보낼 기록이 없습니다');
     render(<Settings mediaStore={store} onBack={vi.fn()} onExport={onExport} />);
     fireEvent.click(await screen.findByRole('button', { name: '학습 데이터 내보내기' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('내보낼 기록이 없어요');
+    expect(await screen.findByRole('status')).toHaveTextContent('내보낼 기록이 없습니다');
   });
 });
 
@@ -153,7 +153,7 @@ const view = (p: Partial<EngineView> = {}): EngineView => ({
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
   rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
 });
-const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두세요';
+const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두십시오';
 
 describe('Placement 스쿼트 촬영 안내', () => {
   it('영상 저장이 켜진 스쿼트에서 안내를 보이고 본 횟수를 1 올린다', async () => {
@@ -163,7 +163,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
     expect(await screen.findByText(GUIDE)).toBeInTheDocument();
     expect(screen.getByText('머리부터 발끝까지 여유 있게')).toBeInTheDocument();
     expect(screen.getByText('무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로')).toBeInTheDocument();
-    expect(screen.getByText('팔은 앞으로 뻗거나 가슴 앞에 모으세요')).toBeInTheDocument();
+    expect(screen.getByText('팔은 앞으로 뻗거나 가슴 앞에 모으십시오')).toBeInTheDocument();
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(1));
   });
 

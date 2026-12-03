@@ -97,7 +97,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
     if (errs.length > 0) return;
     await guarded(async () => {
       await storage.saveRoutine(candidate);
-    }, '저장하지 못했어요. 다시 시도해 주세요.');
+    }, '저장하지 못했습니다. 다시 시도하십시오.');
   };
 
   const remove = async () => {
@@ -105,7 +105,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
     setConfirming(false);
     await guarded(async () => {
       await storage.deleteRoutine(routine.id);
-    }, '삭제하지 못했어요. 다시 시도해 주세요.');
+    }, '삭제하지 못했습니다. 다시 시도하십시오.');
   };
 
   return (
@@ -203,7 +203,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
       {confirming && (
         <div className="dialog-backdrop">
           <div role="dialog" aria-modal="true" aria-labelledby="del-title" className="dialog">
-            <p id="del-title">이 루틴을 삭제할까요? 되돌릴 수 없어요.</p>
+            <p id="del-title">이 루틴을 삭제하겠습니까? 되돌릴 수 없습니다.</p>
             <button type="button" className="danger" onClick={remove}>
               삭제
             </button>
