@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createLlmEngine, type LlmEngine, type LlmPluginApi } from '../src/platform/llm';
 import { LlmProbe, PROBE_MODELS, PROBE_SYSTEM, PROBE_USER } from '../src/screens/LlmProbe';
@@ -60,6 +60,25 @@ describe('LlmProbe 화면', () => {
     expect(screen.getByText('440 ms')).toBeInTheDocument();
     expect(screen.getByText('7000 ms')).toBeInTheDocument();
     expect(screen.getByText('7.4초')).toBeInTheDocument();
+  });
+
+  it('형식·장치를 바꿀 때 이전 모델을 먼저 내리고, 화면을 떠나면 모델을 내린다', async () => {
+    const calls: string[] = [];
+    const engine: LlmEngine = {
+      load: vi.fn(async (path: string, device: string) => void calls.push(`load ${path.endsWith('Q4_0.gguf') ? 'Q4_0' : 'Q4_K_M'} ${device}`)),
+      generate: vi.fn(async () => {
+        calls.push('generate');
+        return { text: '답입니다.', timings: { promptTokens: 1, promptMs: 1, genTokens: 1, genMs: 1, device: 'cpu' as const } };
+      }),
+      unload: vi.fn(async () => void calls.push('unload')),
+    };
+    const { unmount } = render(<LlmProbe engine={engine} onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Q4_0 NPU' }));
+    await screen.findByText('답입니다.');
+    fireEvent.click(screen.getByRole('button', { name: 'Q4_K_M CPU' }));
+    await waitFor(() => expect(calls.filter((c) => c === 'generate')).toHaveLength(2));
+    unmount();
+    expect(calls).toEqual(['unload', 'load Q4_0 npu', 'generate', 'unload', 'load Q4_K_M cpu', 'generate', 'unload']);
   });
 
   it('실패하면 오류를 보여 준다', async () => {

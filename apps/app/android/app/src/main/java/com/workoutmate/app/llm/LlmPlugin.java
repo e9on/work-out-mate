@@ -31,13 +31,14 @@ public class LlmPlugin extends Plugin {
     private static boolean nativeLoaded = false;
     private String device = "cpu";
 
+    private static native void nativeInit(String libDir);
     private static native String nativeDevices();
     private static native void nativeLoad(String path, boolean npu, int nCtx);
     private static native byte[] nativeGenerate(String system, String user, int maxTokens, float temperature, String[] stop, double[] timingsOut);
     private static native void nativeUnload();
 
     /**
-     * 네이티브 라이브러리를 처음 쓸 때 불러온다.
+     * 네이티브 라이브러리를 처음 쓸 때 불러오고 ggml 백엔드를 준비한다.
      * Hexagon 백엔드가 DSP 쪽 모듈(libggml-htp-v73.so)을 찾도록, 불러오기 전에 ADSP_LIBRARY_PATH를 앱 네이티브 폴더로 둔다.
      */
     private synchronized void ensureNative() throws ErrnoException {
@@ -46,6 +47,8 @@ public class LlmPlugin extends Plugin {
         Os.setenv("ADSP_LIBRARY_PATH", libDir, true);
         Log.i(TAG, "ADSP_LIBRARY_PATH=" + libDir);
         System.loadLibrary("llm_jni");
+        // ggml 백엔드(.so)를 앱 네이티브 폴더에서 불러온다. 불러온 장치 목록은 logcat(WomLlm)에 남는다.
+        nativeInit(libDir);
         nativeLoaded = true;
         Log.i(TAG, "장치: " + nativeDevices());
     }

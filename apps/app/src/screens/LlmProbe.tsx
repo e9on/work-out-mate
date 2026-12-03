@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createLlmEngine, type LlmDevice, type LlmEngine, type LlmTimings } from '../platform/llm';
 
 /**
  * 개발용 LLM 확인 화면: 앱 프로세스(JNI)에서 llama.cpp가 Hexagon NPU로 도는지 잰다.
- * 개발 빌드(import.meta.env.DEV)나 VITE_LLM_PROBE=1로 만든 빌드에서만 보인다(App.tsx의 LLM_PROBE_ENABLED).
+ * 개발 빌드(import.meta.env.DEV)나 npm run build:probe(.env.probe의 VITE_LLM_PROBE=1)로 만든 빌드에서만 보인다.
+ * 모델(1.3~1.4GB)이 둘 동시에 올라가지 않도록, 버튼마다 이전 모델을 unload한 뒤 load하고 화면을 떠날 때도 unload한다.
  */
 export const LLM_PROBE_ENABLED = import.meta.env.DEV || import.meta.env.VITE_LLM_PROBE === '1';
 
@@ -55,6 +56,14 @@ export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onB
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
 
+  // 화면을 떠날 때(돌아가기·폰 뒤로 가기로 사라질 때) 모델을 내린다. 네이티브 쪽이 호출을 차례로 처리하므로 실행 중이어도 그 뒤에 내려간다.
+  useEffect(
+    () => () => {
+      engine.current?.unload().catch((e) => console.warn('LLM 모델 내리기 실패', e));
+    },
+    [],
+  );
+
   const run = async (format: ProbeFormat, device: LlmDevice) => {
     const label = `${format} ${device.toUpperCase()}`;
     engine.current ??= createLlmEngine();
@@ -63,6 +72,7 @@ export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onB
     setError('');
     setResult(null);
     try {
+      // 형식·장치를 바꿀 때 이전 모델을 반드시 먼저 내린다(두 모델이 함께 메모리에 오르지 않게)
       await e.unload();
       const t0 = performance.now();
       await e.load(PROBE_MODELS[format], device);

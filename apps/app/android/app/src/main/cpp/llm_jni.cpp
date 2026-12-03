@@ -63,12 +63,6 @@ std::string to_std(JNIEnv *env, jstring s) {
     return out;
 }
 
-void ensure_backend() {
-    if (g_backend_ready) return;
-    llama_log_set(log_cb, nullptr);
-    llama_backend_init();
-    g_backend_ready = true;
-}
 
 std::string device_list() {
     std::string out;
@@ -101,14 +95,33 @@ std::string token_piece(const llama_vocab *vocab, llama_token tok) {
     return std::string(buf, (size_t) n);
 }
 
+// 백엔드 준비. libDir(앱 nativeLibraryDir)에서 ggml 백엔드 .so를 불러온 뒤 장치 목록을 logcat에 남긴다.
+// 참고: 이 배포본(b12950)은 GGML_BACKEND_DL=OFF라 CPU·OpenCL·Hexagon이 libggml.so에 링크로 등록된다.
+// 그래서 ggml_backend_load_all_from_path는 새 장치를 더하지 않을 수 있고, 각 .so에 ggml_backend_init이 없다는 로그가 남을 수 있다(무해).
+// 동적 불러오기 빌드로 바꿔도 같은 코드로 동작하도록 부른다.
+void init_backend(const std::string &libDir) {
+    if (g_backend_ready) return;
+    llama_log_set(log_cb, nullptr);
+    LOGI("백엔드 불러오기 전 장치: %s", device_list().c_str());
+    ggml_backend_load_all_from_path(libDir.c_str());
+    llama_backend_init();
+    g_backend_ready = true;
+    LOGI("백엔드 불러온 뒤 장치: %s", device_list().c_str());
+}
+
 }  // namespace
 
 extern "C" {
 
+JNIEXPORT void JNICALL
+Java_com_workoutmate_app_llm_LlmPlugin_nativeInit(JNIEnv *env, jclass, jstring jlibDir) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init_backend(to_std(env, jlibDir));
+}
+
 JNIEXPORT jstring JNICALL
 Java_com_workoutmate_app_llm_LlmPlugin_nativeDevices(JNIEnv *env, jclass) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    ensure_backend();
     return env->NewStringUTF(device_list().c_str());
 }
 
@@ -116,7 +129,10 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeDevices(JNIEnv *env, jclass) {
 JNIEXPORT void JNICALL
 Java_com_workoutmate_app_llm_LlmPlugin_nativeLoad(JNIEnv *env, jclass, jstring jpath, jboolean npu, jint nCtx) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    ensure_backend();
+    if (!g_backend_ready) {
+        throw_java(env, "백엔드가 준비되지 않았습니다(nativeInit 먼저)");
+        return;
+    }
     free_model();
 
     std::string path = to_std(env, jpath);

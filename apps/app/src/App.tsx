@@ -125,6 +125,9 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
         return true;
       case 'workout':
         return true;
+      case 'llmProbe':
+        setScreen({ kind: 'settings' });
+        return true;
       default:
         setScreen({ kind: 'home' });
         return true;
