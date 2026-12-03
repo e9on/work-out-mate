@@ -156,7 +156,7 @@ describe('buildCoachFacts — 우선순위 12단계', () => {
       prev({ weightKg: null, repsPerSet: [15, 15, 15], shallow: { count: 6, total: 45 }, avgDescentSec: 1.7 }),
     );
     expect(f.kind).toBe('allBetter');
-    expect(f.결론).toBe('모든 항목이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오');
+    expect(f.결론).toBe('나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오');
     expect(f.mustTerms).toEqual(['좋아']);
     expect(f['좋아진 점']).toEqual(['총 반복이 45회에서 60회로 늘었습니다', '덜 앉은 반복이 6회에서 0회로 줄었습니다', '평균 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다']);
     expect(f.오늘).not.toHaveProperty('무게');
@@ -174,6 +174,95 @@ describe('buildCoachFacts — 우선순위 12단계', () => {
     expect(f.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 같은 깊이와 속도를 지키십시오');
     expect(f.mustTerms).toEqual([]);
     expect(f.forbidden).toEqual([]);
+  });
+});
+
+const NEG_DEG = /[-−]\s*\d+\s*°/;
+
+describe('buildCoachFacts — 세트 후반 무너짐 판정', () => {
+  const late = (t: number, l: number, o: Partial<ExerciseSummary> = {}) =>
+    buildCoachFacts(sum({ lateCollapseDeg: t, ...o }), prev({ lateCollapseDeg: l, ...o }));
+  test('지난번 -10°, 오늘 -4°(둘 다 깊어짐)는 무너짐 아님', () => {
+    const f = late(-4, -10);
+    expect(f.kind).toBe('keepGoing');
+    expect(f['나빠진 점']).toEqual([]);
+    expect(f['좋아진 점']).toEqual([]);
+  });
+  test('경계: 오늘 4°는 지난번보다 5° 커도 무너짐 아님', () => {
+    expect(late(4, -1).kind).toBe('keepGoing');
+    expect(late(4.4, -1).kind).toBe('keepGoing');
+  });
+  test('경계: 오늘 5°, 지난번 0°는 무너짐', () => {
+    const f = late(5, 0);
+    expect(f.kind).toBe('fatigue');
+    expect(f['나빠진 점']).toEqual(['무게는 같은데 마지막 세트 후반에 깊이가 더 많이 무너졌습니다(0°에서 5°)']);
+  });
+  test('지난번이 음수면 음수 각도를 문장에 쓰지 않는다', () => {
+    const f = late(8, -3);
+    expect(f.kind).toBe('fatigue');
+    expect(f['나빠진 점']).toEqual(['무게는 같은데 마지막 세트 후반에 깊이가 더 많이 무너졌습니다(오늘 8°)']);
+  });
+  test('좋아짐: 지난번 9°, 오늘 3°', () => {
+    const f = late(3, 9);
+    expect(f['좋아진 점']).toEqual(['마지막 세트 후반에 깊이가 덜 무너졌습니다(9°에서 3°)']);
+    expect(f['나빠진 점']).toEqual([]);
+  });
+  test('좋아짐: 오늘이 음수면 음수 각도를 쓰지 않는다', () => {
+    const f = late(-3, 8);
+    expect(f['좋아진 점']).toEqual(['마지막 세트 후반에 깊이가 덜 무너졌습니다(지난번 8°)']);
+  });
+  test('좋아짐 경계: 지난번 4°면 좋아짐 아님', () => {
+    const f = late(-2, 4);
+    expect(f['좋아진 점']).toEqual([]);
+    expect(f.kind).toBe('keepGoing');
+  });
+  test('무작위 입력에서 비교 문장에 음수 각도가 없다', () => {
+    const r = rng(77);
+    for (let i = 0; i < 500; i++) {
+      const t = Math.round((r() * 40 - 20) * 10) / 10;
+      const l = Math.round((r() * 40 - 20) * 10) / 10;
+      const f = late(t, l);
+      for (const s of [...f['좋아진 점'], ...f['나빠진 점']]) expect(s, `${t} ${l}`).not.toMatch(NEG_DEG);
+      if (f['나빠진 점'].length > 0) expect(Math.round(t), `${t} ${l}`).toBeGreaterThanOrEqual(5);
+    }
+  });
+});
+
+describe('buildCoachFacts — allBetter', () => {
+  test('두 항목만 좋아지고 나머지는 같으면 "나빠진 항목 없이"', () => {
+    const f = buildCoachFacts(sum({ repsPerSet: [12, 12, 12], avgDescentSec: 2.5 }), prev({}));
+    expect(f.kind).toBe('allBetter');
+    expect(f.결론).toBe('나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오');
+    expect(f.결론).not.toContain('모든');
+    expect(f.mustTerms).toEqual(['좋아']);
+  });
+  test('무게를 60kg에서 50kg으로 내리고 자세는 그대로면 allBetter가 아니라 keepGoing', () => {
+    const f = buildCoachFacts(
+      sum({ weightKg: 50, repsPerSet: [12, 12, 12], avgDescentSec: 2.5, shallow: { count: 3, total: 36 } }),
+      prev({ shallow: { count: 3, total: 30 } }),
+    );
+    expect(f.kind).toBe('keepGoing');
+  });
+  test('무게를 내리고 자세가 좋아지면 weightDownBetter', () => {
+    const f = buildCoachFacts(
+      sum({ weightKg: 50, repsPerSet: [12, 12, 12], shallow: { count: 0, total: 36 } }),
+      prev({ shallow: { count: 6, total: 30 } }),
+    );
+    expect(f.kind).toBe('weightDownBetter');
+  });
+});
+
+describe('buildCoachFacts — 맨몸 운동(무게 둘 다 없음)', () => {
+  test('fatigue에 무게 문구가 없다', () => {
+    const f = buildCoachFacts(
+      sum({ weightKg: null, label: '맨몸 스쿼트', lateCollapseDeg: 12 }),
+      prev({ weightKg: null, label: '맨몸 스쿼트' }),
+    );
+    expect(f.kind).toBe('fatigue');
+    expect(f['나빠진 점']).toEqual(['마지막 세트 후반에 깊이가 더 많이 무너졌습니다(2°에서 12°)']);
+    expect(f.결론).toBe('피로가 쌓인 것으로 보입니다. 마지막 세트는 깊이가 무너지기 전에 멈추고, 충분히 쉬고 운동하십시오');
+    expect(f.mustTerms).toEqual(['피로']);
+    expect(JSON.stringify([f['나빠진 점'], f.결론])).not.toContain('무게');
   });
 });
 

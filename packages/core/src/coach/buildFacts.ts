@@ -18,9 +18,10 @@ const BIAS_NAME = { hip: '엉덩이 위주', neutral: '균형', knee: '무릎 �
 
 const fmtKg = (kg: number) => (Number.isInteger(kg) ? String(kg) : kg.toFixed(1));
 const fmtSec = (s: number) => s.toFixed(1);
-const fmtDeg = (d: number) => String(Math.round(d));
 const fmtRatio = (m: Ratio) => `${m.total}회 중 ${m.count}회`;
 const totalReps = (s: ExerciseSummary) => s.repsPerSet.reduce((a, b) => a + b, 0);
+/** 오늘과 지난번 모두 무게 기록이 없음(맨몸 운동). 무게 문구를 쓰지 않는다. */
+const bodyweight = (t: ExerciseSummary, l: ExerciseSummary) => t.weightKg === null && l.weightKg === null;
 
 /** 받침이 없거나 ㄹ이면 '로', 아니면 '으로'. */
 function ro(word: string): string {
@@ -96,9 +97,13 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   }
 
   let lateCollapse: Change = 'same';
-  // 판정은 문장에 쓰는 반올림한 정수 값으로 한다.
-  if (t.lateCollapseDeg !== null && l.lateCollapseDeg !== null && Math.round(t.lateCollapseDeg) - Math.round(l.lateCollapseDeg) >= COLLAPSE_STEP) {
-    lateCollapse = 'worse';
+  // 판정은 문장에 쓰는 반올림한 정수 값으로 한다. 음수(끝에서 오히려 깊어짐)는 무너짐 없음이다.
+  // 나빠짐: 오늘 5° 이상 무너졌고 지난번보다 5° 이상 큼. 좋아짐: 지난번 5° 이상이었고 오늘이 5° 이상 작음.
+  const tc = t.lateCollapseDeg === null ? null : Math.round(t.lateCollapseDeg);
+  const lc = l.lateCollapseDeg === null ? null : Math.round(l.lateCollapseDeg);
+  if (tc !== null && lc !== null) {
+    if (tc >= COLLAPSE_STEP && tc - lc >= COLLAPSE_STEP) lateCollapse = 'worse';
+    else if (lc >= COLLAPSE_STEP && lc - tc >= COLLAPSE_STEP) lateCollapse = 'better';
   }
 
   let reps: Change = 'same';
@@ -122,9 +127,15 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   if (heel !== 'same') {
     push(heel, ratioSentence('뒤꿈치가 들린 반복', t.heel!, l.heel!, heel));
   }
+  // 음수 각도는 비교 문장에 쓰지 않는다(무너짐 없음이라 "-4°에서" 같은 말은 틀린 인상을 준다).
   if (lateCollapse === 'worse') {
-    const lead = weight === 'same' ? '무게는 같은데 ' : '';
-    worse.push(`${lead}마지막 세트 후반에 깊이가 더 많이 무너졌습니다(${fmtDeg(l.lateCollapseDeg!)}°에서 ${fmtDeg(t.lateCollapseDeg!)}°)`);
+    const lead = weight === 'same' && !bodyweight(t, l) ? '무게는 같은데 ' : '';
+    const nums = lc! >= 0 ? `${lc}°에서 ${tc}°` : `오늘 ${tc}°`;
+    worse.push(`${lead}마지막 세트 후반에 깊이가 더 많이 무너졌습니다(${nums})`);
+  }
+  if (lateCollapse === 'better') {
+    const nums = tc! >= 0 ? `${lc}°에서 ${tc}°` : `지난번 ${lc}°`;
+    better.push(`마지막 세트 후반에 깊이가 덜 무너졌습니다(${nums})`);
   }
 
   return { weight, shallow, heel, descent, lateCollapse, reps, biasChanged, better, worse };
@@ -177,7 +188,7 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
   const postureWorse = c.shallow === 'worse' || c.heel === 'worse';
   const postureBetter = !postureWorse && (c.shallow === 'better' || c.heel === 'better');
   const worseKeys = (['shallow', 'heel', 'descent', 'lateCollapse', 'reps'] as const).filter((k) => c[k] === 'worse');
-  const betterKeys = (['shallow', 'heel', 'descent', 'reps'] as const).filter((k) => c[k] === 'better');
+  const betterKeys = (['shallow', 'heel', 'descent', 'lateCollapse', 'reps'] as const).filter((k) => c[k] === 'better');
 
   // 3 weightUpWorse / 4 weightUpOk (무게 올림이면 둘 다 non-null)
   if (c.weight === 'up') {
@@ -212,9 +223,10 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
 
   // 6 fatigue
   if (c.lateCollapse === 'worse' && c.weight === 'same') {
+    const lead = bodyweight(today, last) ? '' : '무게 때문이 아니라 ';
     return finish(
       'fatigue',
-      '무게 때문이 아니라 피로가 쌓인 것으로 보입니다. 마지막 세트는 깊이가 무너지기 전에 멈추고, 충분히 쉬고 운동하십시오',
+      `${lead}피로가 쌓인 것으로 보입니다. 마지막 세트는 깊이가 무너지기 전에 멈추고, 충분히 쉬고 운동하십시오`,
       better, worse, ['피로'],
     );
   }
@@ -234,9 +246,9 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
     return finish('heel', '다음 운동은 발 전체로 바닥을 누르며 뒤꿈치를 붙이십시오', better, worse, ['뒤꿈치']);
   }
 
-  // 10 allBetter
-  if (worseKeys.length === 0 && betterKeys.length >= 2) {
-    return finish('allBetter', '모든 항목이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오', better, worse, ['좋아']);
+  // 10 allBetter (무게를 내렸으면 자세가 좋아진 경우 5에서 끝났고, 나머지는 keepGoing으로 간다)
+  if (worseKeys.length === 0 && betterKeys.length >= 2 && c.weight !== 'down') {
+    return finish('allBetter', '나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오', better, worse, ['좋아']);
   }
 
   // 11 biasInfo
