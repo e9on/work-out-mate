@@ -286,7 +286,7 @@ describe('review fixes (수정 2회차)', () => {
     ['덜 앉은 반복은 개선이 필요합니다.', false],
     ['덜 앉은 반복을 줄이려면 깊이를 개선하려면 천천히 앉으십시오.', false],
     ['덜 앉은 반복을 줄여 자세를 향상시키십시오.', false],
-    ['덜 앉은 반복이 늘어 근력 향상에 도움이 될 수 있습니다.', false],
+    ['덜 앉은 반복이 늘어 근력 향상에 도움이 될 수 있습니다.', true], // 수정 3회차: 나빠진 사실을 좋게 말함
     // 이미 잡던 왜곡은 계속 잡힘
     ['덜 앉은 반복이 1회에서 7회로 늘어난 것은 긍정적인 변화입니다.', true],
     ['덜 앉은 반복이 늘어 자세가 향상되었습니다.', true],
@@ -306,5 +306,34 @@ describe('review fixes (수정 2회차)', () => {
       'reversedJudgement',
     );
     expect(reasons('좋아진 점은 덜 앉은 반복이 1회에서 7회로 늘었다는 것입니다.')).toContain('reversedJudgement');
+  });
+});
+
+describe('review fixes (수정 3회차)', () => {
+  const BAD = ['덜 앉은 반복이 1회에서 7회로 늘었습니다'];
+  const GOOD = ['평균 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다'];
+  const reasons = (answer: string) =>
+    checkAnswer(factsWith({ '좋아진 점': GOOD, '나빠진 점': BAD }), `${okText} ${answer}`).reasons;
+
+  test.each([
+    ['덜 앉은 반복이 늘어 자세가 개선되어 좋습니다.', true],
+    ['덜 앉은 반복이 늘어 개선을 보였습니다.', true],
+    ['덜 앉은 반복이 늘어 자세가 개선되고 있습니다.', true],
+    ['기록을 보면 덜 앉은 반복이 늘어 자세가 개선되었습니다.', true], // "보면"은 조건절이 아님
+    ['덜 앉은 반복을 줄이면 자세가 개선됩니다.', false],
+    ['덜 앉은 반복은 개선이 필요합니다.', false],
+    ['덜 앉은 반복을 개선하십시오.', false],
+    ['덜 앉은 반복을 개선하기 위해 천천히 앉으십시오.', false],
+  ])('%s → reversedJudgement=%s', (answer, expected) => {
+    expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
+  });
+
+  test.each([
+    '좋아진 점과 나빠진 점을 보면 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다.',
+    '나빠진 점과 좋아진 점을 보면 덜 앉은 반복이 1회에서 7회로 늘었습니다.',
+    '좋아진 점과 나빠진 점을 보면 덜 앉은 반복이 1회에서 7회로 늘었습니다.',
+    '나빠진 점과 좋아진 점을 보면 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다.',
+  ])('listed labels are not slots: %s', (answer) => {
+    expect(reasons(answer)).not.toContain('reversedJudgement');
   });
 });
