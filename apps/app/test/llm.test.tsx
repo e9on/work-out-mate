@@ -28,16 +28,14 @@ describe('createLlmEngine', () => {
 });
 
 describe('LlmProbe 문구', () => {
-  it('지시문은 ml/llm_coach/prompt.py의 SYSTEM과 같다', () => {
-    const py = readFileSync(join(repo, 'ml', 'llm_coach', 'prompt.py'), 'utf-8').replace(/\r\n/g, '\n');
-    expect(py).toContain(`SYSTEM = """${PROBE_SYSTEM}"""`);
+  it('지시문은 ml/llm_coach/system_prompt.txt와 같다', () => {
+    const txt = readFileSync(join(repo, 'ml', 'llm_coach', 'system_prompt.txt'), 'utf-8').replace(/\r\n/g, '\n').trimEnd();
+    expect(PROBE_SYSTEM).toBe(txt);
   });
 
-  it('입력은 평가 세트 첫 사례를 user_message 형식으로 만든 것이다', () => {
-    const first = readFileSync(join(repo, 'ml', 'llm_coach', 'eval_cases.jsonl'), 'utf-8').split('\n')[0] ?? '';
-    const input = JSON.parse(first).input;
-    // prompt.py: "다음 운동 기록으로 코치 말을 써 주십시오.\n" + json.dumps(inp, ensure_ascii=False, indent=1)
-    expect(PROBE_USER).toBe('다음 운동 기록으로 코치 말을 써 주십시오.\n' + JSON.stringify(input, null, 1));
+  it('입력은 평가 세트 첫 사례를 파이썬 user_message로 만든 것과 같다', () => {
+    const py = readFileSync(join(repo, 'packages', 'core', 'test', 'fixtures', 'coach_user_msg_0.txt'), 'utf-8');
+    expect(PROBE_USER).toBe(py);
   });
 });
 

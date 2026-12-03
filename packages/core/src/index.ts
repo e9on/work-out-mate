@@ -48,3 +48,4 @@ export type { FindingKind, FormFinding, SetNote, SquatJudgement, SquatRepMetrics
 export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
 export { EVIDENCE, EVIDENCE_SOURCES, evidenceFor } from './coach/evidence';
 export { buildCoachFacts } from './coach/buildFacts';
+export { COACH_SYSTEM, coachUserMessage } from './coach/prompt';

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { COACH_SYSTEM, coachUserMessage, type CoachFacts } from '@wom/core';
 import { createLlmEngine, type LlmDevice, type LlmEngine, type LlmTimings } from '../platform/llm';
 
 /**
@@ -15,33 +16,24 @@ export const PROBE_MODELS = {
 } as const;
 type ProbeFormat = keyof typeof PROBE_MODELS;
 
-/** ml/llm_coach/prompt.py의 SYSTEM과 같다 */
-export const PROBE_SYSTEM = `당신은 운동 앱의 코치입니다. 사용자가 방금 마친 운동을 지난번 운동과 비교해 말해 줍니다.
+/** 앱이 실제로 쓰는 코치 지시문(ml/llm_coach/system_prompt.txt와 같다) */
+export const PROBE_SYSTEM = COACH_SYSTEM;
 
-지켜야 할 것:
-1. 입력에 있는 사실만 말하십시오. 입력에 없는 숫자, 횟수, 무게, 날짜, 원인, 논문을 지어내지 마십시오.
-2. '좋아진 점'과 '나빠진 점'과 '결론'은 이미 정해져 있습니다. 바꾸거나 반대로 말하지 말고, 결론의 권고를 반드시 전달하십시오.
-3. 순서: 좋아진 점 → 나빠진 점 → 왜 중요한지(근거 한 문장) → 다음 운동에서 할 것. 없는 항목은 건너뛰십시오.
-4. 모든 문장은 '-습니다', '-입니다', '-십시오'로 끝나는 다나까체로 쓰십시오. '-요'로 끝내지 마십시오.
-5. 3~6문장, 한 문단으로 쓰십시오. 목록·제목·이모지·영어 문장을 쓰지 마십시오.
-6. 지난번 기록이 없으면 비교하지 말고 오늘 기록만 말하십시오.`;
-
-/** ml/llm_coach/eval_cases.jsonl 첫 사례(sq_weight_up_worse)의 input */
-const PROBE_INPUT = {
+/** ml/llm_coach/eval_cases.jsonl 첫 사례(sq_weight_up_worse)와 같은 코치 사실 */
+const PROBE_FACTS: CoachFacts = {
   운동: '바벨 스쿼트',
   오늘: { 날짜: '12/03', 무게: '60kg', 세트: '3세트 10·10·8회', '덜 앉은 반복': '28회 중 7회', '평균 내려가는 시간': '1.6초' },
   지난번: { 날짜: '11/26', 무게: '55kg', 세트: '3세트 10·10·10회', '덜 앉은 반복': '30회 중 1회', '평균 내려가는 시간': '1.8초' },
   '좋아진 점': [],
   '나빠진 점': ['덜 앉은 반복이 1회에서 7회로 늘었습니다', '무게를 55kg에서 60kg으로 올린 뒤 깊이가 얕아졌습니다'],
   결론: '아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 평행 깊이를 먼저 지키십시오',
-  근거: [
-    '평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다(Schoenfeld & Grgic 2020, Krause Neto 2025)',
-    '평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다(Myer 2014)',
-  ],
+  근거: ['평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다', '평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다'],
+  kind: 'weightUpWorse',
+  mustTerms: ['55kg'],
+  forbidden: ['60kg을 유지', '무게를 더 올리'],
 };
 
-/** prompt.py의 user_message와 같다(json.dumps(ensure_ascii=False, indent=1)) */
-export const PROBE_USER = '다음 운동 기록으로 코치 말을 써 주십시오.\n' + JSON.stringify(PROBE_INPUT, null, 1);
+export const PROBE_USER = coachUserMessage(PROBE_FACTS);
 
 /** Kanana 답 끝에 <|eot_id|>가 글자로 새어 나오는 일이 있어 stop에 넣는다 */
 const GEN_OPTS = { maxTokens: 400, temperature: 0.3, stop: ['<|eot_id|>'] };
