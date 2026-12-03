@@ -1,5 +1,7 @@
 /** RTMPose-m(Halpe26) 관절점 번호. 운동 뒤 자세 분석에서만 쓴다. */
 export const HALPE = {
+  L_SHOULDER: 5,
+  R_SHOULDER: 6,
   L_HIP: 11,
   R_HIP: 12,
   L_KNEE: 13,

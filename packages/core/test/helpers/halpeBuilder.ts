@@ -5,6 +5,7 @@ const ANKLE_Y = 800;
 const ANKLE_GAP = 200; // 두 발목 사이 거리(고정). 무릎 간격 비율 = 무릎 간격 / 이 값
 const THIGH = 100; // 허벅지 길이(고정)
 const SHANK0 = 100; // 무릎 바로 위에 발목이 있을 때 정강이 길이
+const TRUNK = 150; // 엉덩이 중점-어깨 중점 길이
 
 export type HalpeOpts = {
   /** 두 무릎 각도(엉덩이–무릎–발목). kneeDegR를 주면 오른쪽만 다르게 */
@@ -25,6 +26,10 @@ export type HalpeOpts = {
   footScoreR?: number;
   /** 오른발 뒤꿈치 값만 따로 */
   heelRiseR?: number;
+  /** 오른 다리(엉덩이·무릎·발목) 점수만 따로(가까운 다리 고르기 시험용) */
+  legScoreR?: number;
+  /** 어깨를 그린다: 엉덩이 중점에서 앞(+x)으로 trunkDeg 기운 길이 TRUNK 선분 끝 */
+  trunkDeg?: number;
 };
 
 /** 단순 정면 투영 관절점(26개 중 쓰는 10점만 의미 있음). */
@@ -52,15 +57,25 @@ export function buildHalpe(o: HalpeOpts): KpFrame {
     const toeY = ankle.y + 10;
     const heelY = toeY - (side === 1 ? (o.heelRiseR ?? o.heelRise) : o.heelRise) * sh;
     const footScore = (side === -1 ? o.footScoreL : o.footScoreR) ?? score;
+    const legScore = side === 1 ? (o.legScoreR ?? score) : score;
     const [hip, knee, ank, toe, heel] =
       side === -1
         ? [HALPE.L_HIP, HALPE.L_KNEE, HALPE.L_ANKLE, HALPE.L_BIG_TOE, HALPE.L_HEEL]
         : [HALPE.R_HIP, HALPE.R_KNEE, HALPE.R_ANKLE, HALPE.R_BIG_TOE, HALPE.R_HEEL];
-    kps[hip] = { x: kx + hx * THIGH * (o.thighScale ?? 1), y: ky + hy * THIGH * (o.thighScale ?? 1), score };
-    kps[knee] = { x: kx, y: ky, score };
-    kps[ank] = { x: ankle.x, y: ankle.y, score };
+    kps[hip] = { x: kx + hx * THIGH * (o.thighScale ?? 1), y: ky + hy * THIGH * (o.thighScale ?? 1), score: legScore };
+    kps[knee] = { x: kx, y: ky, score: legScore };
+    kps[ank] = { x: ankle.x, y: ankle.y, score: legScore };
     kps[toe] = { x: ankle.x, y: toeY, score: footScore };
     kps[heel] = { x: ankle.x, y: heelY, score: footScore };
+  }
+  if (o.trunkDeg !== undefined) {
+    const hl = kps[HALPE.L_HIP]!;
+    const hr = kps[HALPE.R_HIP]!;
+    const r = (o.trunkDeg * Math.PI) / 180;
+    const sx = (hl.x + hr.x) / 2 + Math.sin(r) * TRUNK;
+    const sy = (hl.y + hr.y) / 2 - Math.cos(r) * TRUNK;
+    kps[HALPE.L_SHOULDER] = { x: sx, y: sy, score };
+    kps[HALPE.R_SHOULDER] = { x: sx, y: sy, score };
   }
   return { t: o.t, kps };
 }
