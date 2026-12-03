@@ -69,5 +69,7 @@ export type AppSettings = {
   firstRunPrompted?: boolean;
   /** 카메라 배치 안내를 다시 보지 않기로 한 운동. 없으면 빈 목록으로 본다 */
   placementHidden?: ExerciseId[];
+  /** 운동 중 관절선을 보일지. 없으면 켜진 것으로 본다 */
+  poseOverlay?: boolean;
 };
 export const DEFAULT_SETTINGS: AppSettings = { videoEnabled: false, consent: null, guideSeen: 0 };
