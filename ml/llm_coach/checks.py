@@ -6,6 +6,8 @@ NUM = re.compile(r"\d+(?:\.\d+)?")
 HAN = re.compile(r"[一-鿿㐀-䶿]")
 LATIN = re.compile(r"[A-Za-z]{2,}")
 THINK = re.compile(r"<think>.*?</think>", re.S)
+# 논문 출처(저자 연도) 흔적 — 입력에 없는 4자리 연도. 영문 저자명은 latin_new가 잡는다.
+YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 DANAKKA = ("니다", "시오", "니까")
 
 
@@ -36,6 +38,8 @@ def check(case: dict, raw: str) -> dict:
     sents = sentences(text)
     ok_end = [s for s in sents if s.rstrip(".!?").endswith(DANAKKA)]
     latin_new = sorted({w for w in LATIN.findall(text) if w.lower() not in inp.lower()})
+    in_years = set(YEAR.findall(inp))
+    citation = sorted({y for y in YEAR.findall(text) if y not in in_years})
     return {
         "chars": len(text),
         "made_up_numbers": made_up,
@@ -47,6 +51,7 @@ def check(case: dict, raw: str) -> dict:
         "latin_new": latin_new,
         "len_ok": 120 <= len(text) <= 600,
         "markdown": bool(re.search(r"^\s*([-*#]|\d+\.)\s", text, re.M)),
+        "citation": citation,  # 입력에 없는 연도(논문 출처 흔적). passes() 기준에는 넣지 않음(CRITERIA.md 고정)
     }
 
 
@@ -62,6 +67,7 @@ def summarize(rows: list[dict]) -> dict:
         "foreign_answers": sum(1 for x in c if x["han_chars"] or x["latin_new"]),
         "len_ok": sum(1 for x in c if x["len_ok"]),
         "markdown_answers": sum(1 for x in c if x["markdown"]),
+        "citation_answers": sum(1 for x in c if x.get("citation")),
     }
 
 
