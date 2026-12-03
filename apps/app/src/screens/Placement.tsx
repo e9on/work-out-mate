@@ -85,12 +85,10 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
     mediaStore.getSettings().then((s) => mediaStore.putSettings({ ...s, guideSeen: GUIDE_MAX_SEEN })).catch(() => undefined);
   };
 
-  const confirm = () => {
-    setOpen(false);
-    if (!ex || !mediaStore || neverFor !== idx) return;
-    const id = ex.exercise;
+  /** 이 운동을 숨김에 넣고 저장한다. 최신 설정을 다시 읽어 합치며, 저장이 실패해도 안내는 이미 닫혀 있다. */
+  const persistHidden = (id: ExerciseId) => {
+    if (!mediaStore) return;
     setHidden((h) => (h && !h.includes(id) ? [...h, id] : h));
-    // 최신 설정을 다시 읽어 합친다. 저장이 실패해도 안내는 이미 닫혔다.
     mediaStore
       .getSettings()
       .then((s) => {
@@ -99,6 +97,16 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
       })
       .catch((e) => console.warn('카메라 배치 안내 숨김을 저장하지 못했습니다', e));
   };
+
+  const confirm = () => {
+    setOpen(false);
+    if (ex && mediaStore && neverFor === idx) persistHidden(ex.exercise);
+  };
+
+  // 체크한 채 확인 없이 세트가 시작돼 자동으로 닫혀도 체크를 잃지 않는다(이미 숨겼으면 건너뜀)
+  useEffect(() => {
+    if (started && ex && mediaStore && neverFor === idx && hidden && !hidden.includes(ex.exercise)) persistHidden(ex.exercise);
+  }, [started]);
 
   // 일시정지 중에는 그리지 않는다("다시 시작" 버튼을 가리지 않게). open은 그대로 두어 다시 시작한 뒤 waitingReady면 다시 보인다.
   if (!visible || !ex) return null;

@@ -390,6 +390,24 @@ describe('Placement', () => {
       expect(screen.queryByText(SQUAT_LINE)).toBeNull();
     });
 
+    it('체크한 뒤 확인 없이 세트가 시작돼도 그 운동이 숨김에 저장된다', async () => {
+      const store = createMemoryMediaStore();
+      const r = render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      fireEvent.click(await screen.findByRole('checkbox', { name: '다시 보지 않기' }));
+      r.rerender(<Placement view={view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2000 }) })} routine={ROUTINE} mediaStore={store} />);
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual(['squat']));
+    });
+
+    it('체크하지 않고 세트가 시작되면 저장하지 않는다', async () => {
+      const store = createMemoryMediaStore();
+      const r = render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      await screen.findByRole('checkbox', { name: '다시 보지 않기' });
+      r.rerender(<Placement view={view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2000 }) })} routine={ROUTINE} mediaStore={store} />);
+      await new Promise((res) => setTimeout(res, 10));
+      expect((await store.getSettings()).placementHidden).toBeUndefined();
+    });
+
     it('체크 없이 확인하면 저장하지 않는다. 최신 설정과 합쳐 저장한다', async () => {
       const store = createMemoryMediaStore();
       render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
