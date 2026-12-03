@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkoutSession } from '@wom/core';
-import { setKey, type VideoClip } from '../src/form/types';
+import { setKey, type SetAnalysis, type VideoClip } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { RepPlayer } from '../src/screens/RepPlayer';
@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function setup(opts: { video?: boolean; clip?: boolean } = {}) {
+async function setup(opts: { video?: boolean; clip?: boolean; findings?: SetAnalysis['findings'] } = {}) {
   const store = createMemoryMediaStore();
   const storage = createMemoryStorage();
   await storage.saveSession(session);
@@ -67,6 +67,11 @@ async function setup(opts: { video?: boolean; clip?: boolean } = {}) {
   if (opts.clip) {
     const clip: VideoClip = { key: `${KEY}#1`, setKey: KEY, index: 1, startedAt: VIDEO_AT + 3_000, mimeType: 'video/webm', blob: new Blob([new Uint8Array(1)]) };
     await store.putClip(clip);
+  }
+  if (opts.findings) {
+    await store.putAnalysis({
+      key: KEY, sessionId: SID, status: 'done', reason: null, metrics: [], findings: opts.findings, notes: [], uncertain: [], frames: [], model: 'rtmpose-m-halpe26', analyzedAt: 1,
+    });
   }
   return { store, storage };
 }
@@ -109,11 +114,12 @@ describe('RepPlayer', () => {
     expect(getVideo().playbackRate).toBe(1);
   });
 
-  it('문제 있음 → 무릎 모임 선택 → putLabel manual [kneeIn]', async () => {
+  it('다른 문제 칩은 늘 보이고 무릎 모임 선택 → putLabel manual [kneeIn]', async () => {
     const { store, storage } = await setup();
     const put = vi.spyOn(store, 'putLabel');
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
-    fireEvent.click(await screen.findByRole('button', { name: '문제 있음' }));
+    expect(await screen.findByText('다른 문제')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '문제 있음' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '무릎 모임' }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put.mock.calls[0]![0]).toMatchObject({ key: `${KEY}#2`, index: 2, manual: ['kneeIn'], normal: false });
@@ -144,10 +150,10 @@ describe('RepPlayer', () => {
     const { store, storage } = await setup();
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={1} onBack={noop} />);
     expect(await screen.findByText('1번째 반복')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '다음 반복' }));
+    fireEvent.click(screen.getByRole('button', { name: '다음 ›' }));
     expect(await screen.findByText('2번째 반복')).toBeInTheDocument();
     await waitFor(() => expect(getVideo().currentTime).toBe(11));
-    fireEvent.click(screen.getByRole('button', { name: '이전 반복' }));
+    fireEvent.click(screen.getByRole('button', { name: '‹ 이전' }));
     expect(await screen.findByText('1번째 반복')).toBeInTheDocument();
   });
 
@@ -157,5 +163,52 @@ describe('RepPlayer', () => {
     await waitFor(() => expect(getVideo()).not.toBeNull());
     unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake-1');
+  });
+
+  it('지적이 없는 반복에는 AI 판정 줄도 영상 위 칩도 없다', async () => {
+    const { store, storage } = await setup({ findings: [{ index: 2, kind: 'heel', value: 1 }] });
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={1} onBack={noop} />);
+    expect(await screen.findByText('1번째 반복')).toBeInTheDocument();
+    await waitFor(() => expect(getVideo()).not.toBeNull());
+    expect(screen.queryByText(/AI 판정/)).toBeNull();
+    expect(screen.queryByText('⚠ 뒤꿈치 들림')).toBeNull();
+  });
+
+  it('지적이 있는 반복은 종류마다 AI 판정 줄과 영상 위 칩을 보인다', async () => {
+    const { store, storage } = await setup({ findings: [{ index: 2, kind: 'heel', value: 1 }, { index: 2, kind: 'kneeIn', value: 1 }, { index: 3, kind: 'depth', value: 1 }] });
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
+    expect(await screen.findByRole('group', { name: 'AI 판정: 뒤꿈치 들림' })).toHaveTextContent('AI 판정: 뒤꿈치 들림');
+    expect(screen.getByRole('group', { name: 'AI 판정: 무릎 모임' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'AI 판정: 깊이 부족' })).toBeNull();
+    expect(screen.getByText('⚠ 뒤꿈치 들림')).toBeInTheDocument();
+    expect(screen.getByText('⚠ 무릎 모임')).toBeInTheDocument();
+  });
+
+  it('AI 판정 맞음/틀림은 FormFindings와 같은 verdicts로 저장하고 다른 종류는 남긴다', async () => {
+    const { store, storage } = await setup({ findings: [{ index: 2, kind: 'heel', value: 1 }, { index: 2, kind: 'kneeIn', value: 1 }] });
+    const put = vi.spyOn(store, 'putLabel');
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
+    const heel = await screen.findByRole('group', { name: 'AI 판정: 뒤꿈치 들림' });
+    const knee = screen.getByRole('group', { name: 'AI 판정: 무릎 모임' });
+    fireEvent.click(within(heel).getByRole('button', { name: '맞음' }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put.mock.calls[0]![0]).toMatchObject({ key: `${KEY}#2`, index: 2, verdicts: [{ kind: 'heel', agree: true }], manual: [], normal: false });
+    fireEvent.click(within(knee).getByRole('button', { name: '틀림' }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(put.mock.calls[1]![0].verdicts).toEqual([{ kind: 'heel', agree: true }, { kind: 'kneeIn', agree: false }]);
+    fireEvent.click(within(heel).getByRole('button', { name: '틀림' }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(3));
+    expect(put.mock.calls[2]![0].verdicts).toEqual([{ kind: 'kneeIn', agree: false }, { kind: 'heel', agree: false }]);
+    await waitFor(() => expect(within(heel).getByRole('button', { name: '틀림' })).toHaveAttribute('aria-pressed', 'true'));
+    expect((await store.listLabels(SID))[0]!.verdicts).toHaveLength(2);
+  });
+
+  it('상단에 뒤로 버튼과 N/전체를 보인다', async () => {
+    const onBack = vi.fn();
+    const { store, storage } = await setup();
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={onBack} />);
+    expect(await screen.findByText('2/3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '뒤로' }));
+    expect(onBack).toHaveBeenCalled();
   });
 });

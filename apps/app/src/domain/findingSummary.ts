@@ -1,0 +1,45 @@
+import type { SetAnalysis, SetKey } from '../form/types';
+import { FINDING_PHRASES } from './formPhrases';
+
+export type FindingSummaryRow = { label: string; count: number; topSet: number; setsWithAny: number };
+
+/** 깊이 부족은 지적이 아니라 세트 조언(shallow)으로 나오므로 같은 문구로 센다 */
+export const SHALLOW_LABEL = '깊이 부족';
+
+/** 요약 줄 아래 설명: 한 세트에만 있으면 "N세트에서 나왔습니다", 아니면 "N세트에 가장 많았습니다" */
+export const summaryHint = (r: FindingSummaryRow): string => (r.setsWithAny === 1 ? `${r.topSet}세트에서 나왔습니다` : `${r.topSet}세트에 가장 많았습니다`);
+
+/**
+ * 세트별 분석을 종류별로 묶는다. 지적(findings)은 kind별 개수, shallow 조언은 count.
+ * fastDescent·squatBias는 넣지 않는다. keyToSet은 세트 키를 1부터 센 세트 번호로 바꾼다.
+ */
+export function summarizeFindings(analyses: SetAnalysis[], keyToSet: (key: SetKey) => number): FindingSummaryRow[] {
+  const bySet = new Map<string, Map<number, number>>();
+  const add = (label: string, set: number, n: number) => {
+    if (n <= 0) return;
+    const m = bySet.get(label) ?? new Map<number, number>();
+    m.set(set, (m.get(set) ?? 0) + n);
+    bySet.set(label, m);
+  };
+  for (const a of analyses) {
+    const set = keyToSet(a.key);
+    for (const f of a.findings) add(FINDING_PHRASES[f.kind], set, 1);
+    for (const n of a.notes) if (n.kind === 'shallow') add(SHALLOW_LABEL, set, n.count);
+  }
+  const rows: FindingSummaryRow[] = [];
+  for (const [label, m] of bySet) {
+    let topSet = 0;
+    let top = 0;
+    let count = 0;
+    // 같은 수면 앞 세트를 쓴다
+    for (const [set, n] of [...m].sort((x, y) => x[0] - y[0])) {
+      count += n;
+      if (n > top) {
+        top = n;
+        topSet = set;
+      }
+    }
+    rows.push({ label, count, topSet, setsWithAny: m.size });
+  }
+  return rows.sort((x, y) => y.count - x.count || x.label.localeCompare(y.label, 'ko'));
+}

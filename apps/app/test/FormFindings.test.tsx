@@ -225,7 +225,8 @@ describe('FormFindings', () => {
   it('옛 분석의 depth 지적(notes 비어 있음)은 기존 문구로 계속 보인다', async () => {
     const store = await setup({ analyses: [analysis(0, { findings: [{ index: 4, kind: 'depth', value: 1 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText(/허벅지가 바닥과 평행해질 때까지 앉지 않았습니다/)).toBeInTheDocument();
+    // 요약 줄과 세트 줄에 같은 문구가 한 번씩 나온다
+    expect(await screen.findAllByText(/허벅지가 바닥과 평행해질 때까지 앉지 않았습니다/)).toHaveLength(2);
     expect(screen.queryByText('자세 지적 없음')).toBeNull();
   });
 
@@ -282,5 +283,46 @@ describe('FormFindings', () => {
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
     expect(await screen.findByText('자세 지적 없음')).toBeInTheDocument();
     expect(screen.getByText('2회는 판정하지 못했습니다')).toBeInTheDocument();
+  });
+
+  it('요약 줄이 세트별 상세보다 먼저 나온다', async () => {
+    const store = await setup({
+      videos: [0, 1],
+      analyses: [
+        analysis(0, { findings: [{ index: 4, kind: 'heel', value: 1 }], metrics: [m(1, null), m(4, null), m(5, 'noPerson')] }),
+        analysis(1, { findings: [{ index: 2, kind: 'heel', value: 1 }, { index: 3, kind: 'heel', value: 1 }], notes: [{ kind: 'shallow', count: 2, total: 5 }] }),
+      ],
+    });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps), log(1, reps)])} />);
+    const row = (await screen.findByText('뒤꿈치가 바닥에서 떨어졌습니다', { selector: 'b' })).closest('.form-summary-row') as HTMLElement;
+    expect(row).toHaveTextContent('뒤꿈치가 바닥에서 떨어졌습니다');
+    expect(row).toHaveTextContent('3회');
+    expect(row).toHaveTextContent('2세트에 가장 많았습니다');
+    const shallow = screen.getByText('깊이 부족', { selector: 'b' }).closest('.form-summary-row') as HTMLElement;
+    expect(shallow).toHaveTextContent('깊이 부족');
+    expect(shallow).toHaveTextContent('2회');
+    expect(shallow).toHaveTextContent('2세트에서 나왔습니다');
+    // 분석 1세트: 판정한 반복 1·4 중 지적 없는 반복 1개(1번). 5번은 판정 못 함
+    expect(screen.getByText('나머지 1회는 좋았습니다')).toBeInTheDocument();
+    const firstSet = screen.getAllByRole('heading', { level: 3 })[0]!;
+    expect(row.compareDocumentPosition(firstSet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('지적 없는 반복이 0이면 "나머지" 줄을 숨기고, 지적도 없으면 요약 줄이 없다', async () => {
+    const store = await setup({ analyses: [analysis(0, { findings: [{ index: 1, kind: 'heel', value: 1 }], metrics: [m(1, null)] })] });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    expect(await screen.findByText('뒤꿈치가 바닥에서 떨어졌습니다', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.queryByText(/나머지/)).toBeNull();
+    cleanup();
+    const store2 = await setup({ analyses: [analysis(0, { metrics: [m(1, null)] })] });
+    render(<FormFindings store={store2} sessionId={SID} session={session([log(0, reps)])} />);
+    expect(await screen.findByText('나머지 1회는 좋았습니다')).toBeInTheDocument();
+    expect(screen.queryByText('뒤꿈치가 바닥에서 떨어졌습니다', { selector: 'b' })).toBeNull();
+  });
+
+  it('스쿼트 유형 줄의 ⓘ는 정보 색 class를 쓴다', async () => {
+    const store = await setup({ analyses: [analysis(0, { notes: [{ kind: 'squatBias', bias: 'hip', medianDeg: 14, n: 10 }] })] });
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    expect(await screen.findByText('ⓘ')).toHaveClass('form-icon-info');
   });
 });

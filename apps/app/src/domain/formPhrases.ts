@@ -8,6 +8,14 @@ export const FINDING_PHRASES: Record<FindingKind, string> = {
   heel: '뒤꿈치가 바닥에서 떨어졌습니다',
 };
 
+/** 지적 종류의 짧은 이름(영상 위 칩, "AI 판정: ...") */
+export const FINDING_NAMES: Record<FindingKind, string> = {
+  depth: '깊이 부족',
+  kneeIn: '무릎 모임',
+  kneeInRelative: '무릎 모임',
+  heel: '뒤꿈치 들림',
+};
+
 export const NO_FINDINGS = '자세 지적 없음';
 
 export const analyzingText = (done: number, total: number) => `분석 중… (${done}/${total})`;

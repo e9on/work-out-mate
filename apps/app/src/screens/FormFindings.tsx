@@ -6,6 +6,8 @@ import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
 import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, isAdviceNote, notePhrase, unjudgedText } from '../domain/formPhrases';
 import { setKey as makeSetKey } from '../form/types';
+import { SHALLOW_LABEL, summarizeFindings, summaryHint } from '../domain/findingSummary';
+import { withVerdict } from '../domain/repLabel';
 
 export type FormFindingsProps = {
   store: MediaStore;
@@ -87,17 +89,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
   const vote = (a: SetAnalysis, index: number, kind: FindingKind, agree: boolean) => {
     const key = `${a.key}#${index}`;
     const old = labelsRef.current.get(key);
-    const label: RepLabel = {
-      key,
-      sessionId,
-      setKey: a.key,
-      index,
-      verdicts: [...(old?.verdicts ?? []).filter((v) => v.kind !== kind), { kind, agree }],
-      manual: old?.manual ?? [],
-      normal: old?.normal ?? false,
-      note: old?.note ?? '',
-      updatedAt: Date.now(),
-    };
+    const label = withVerdict(old, { sessionId, setKey: a.key, index }, kind, agree);
     const apply = (l: RepLabel | undefined) => {
       const next = new Map(labelsRef.current);
       if (l) next.set(key, l);
@@ -131,6 +123,32 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
   });
   if (ordered.length === 0) return null;
 
+  // 요약 판: 종류별 합계와, 분석한 반복 중 지적 없는 반복 수(판정 못 한 반복은 뺀다)
+  const doneAnalyses = data.analyses.filter((a) => a.status === 'done');
+  const rows = summarizeFindings(doneAnalyses, (k) => parseKey(k)[1] + 1);
+  const goodReps = doneAnalyses.reduce((n, a) => {
+    const flagged = new Set(a.findings.map((f) => f.index));
+    return n + a.metrics.filter((m) => m.skipped === null && !flagged.has(m.index)).length;
+  }, 0);
+  const summary =
+    rows.length > 0 || goodReps > 0 ? (
+      <div className="panel form-summary">
+        {rows.map((r) => {
+          const shallow = r.label === SHALLOW_LABEL;
+          return (
+            <div className="form-summary-row" key={r.label}>
+              <span className={`form-dot ${shallow ? 'form-dot-warn' : 'form-dot-danger'}`} aria-hidden="true" />
+              <span className="form-summary-text">
+                <b>{r.label}</b> <span className="num">{r.count}</span>회
+                <span className="label form-summary-hint">{summaryHint(r)}</span>
+              </span>
+            </div>
+          );
+        })}
+        {goodReps > 0 && <p className="form-summary-good">나머지 {goodReps}회는 좋았습니다</p>}
+      </div>
+    ) : null;
+
   const sections = ordered.map((key) => {
     const a = byKey.get(key);
     const [exerciseIndex, setIndex] = parseKey(key);
@@ -158,7 +176,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
             <p className="form-reason">{REASON_PHRASES.noPerson}</p>
             {a.notes.map((n) => (
               <p className="form-note" key={n.kind}>
-                <span className="form-icon" aria-hidden="true">ⓘ</span> {notePhrase(n)}
+                <span className="form-icon form-icon-info" aria-hidden="true">ⓘ</span> {notePhrase(n)}
               </p>
             ))}
           </>
@@ -173,18 +191,18 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
               const verdict = data.labels.get(`${a.key}#${f.index}`)?.verdicts.find((v) => v.kind === f.kind);
               return (
                 <div className="form-finding" key={`${f.index}-${f.kind}`}>
-                  <span className="form-icon" aria-hidden="true">⚠</span>
+                  <span className="form-icon form-icon-warn" aria-hidden="true">⚠</span>
                   <span className="form-finding-text">{findingLine(f.index, offset, FINDING_PHRASES[f.kind])}</span>
                   {/* 영상이 정리됐어도 재생 화면이 클립 재생이나 삭제 안내를 맡는다 */}
                   {onPlay && (
-                    <button type="button" className="form-play" aria-label={`${f.index}번째 다시 보기`} onClick={() => onPlay(a.key, f.index)}>
+                    <button type="button" className="btn btn-ghost btn-sm form-play" aria-label={`${f.index}번째 다시 보기`} onClick={() => onPlay(a.key, f.index)}>
                       ▶
                     </button>
                   )}
-                  <button type="button" className="form-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(a, f.index, f.kind, true)}>
+                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(a, f.index, f.kind, true)}>
                     맞음
                   </button>
-                  <button type="button" className="form-vote" aria-pressed={verdict?.agree === false} onClick={() => vote(a, f.index, f.kind, false)}>
+                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === false} onClick={() => vote(a, f.index, f.kind, false)}>
                     틀림
                   </button>
                 </div>
@@ -192,7 +210,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
             })}
             {a.notes.map((n) => (
               <p className="form-note" key={n.kind}>
-                <span className="form-icon" aria-hidden="true">ⓘ</span> {notePhrase(n)}
+                <span className="form-icon form-icon-info" aria-hidden="true">ⓘ</span> {notePhrase(n)}
               </p>
             ))}
             {unjudged > 0 && <p className="form-reason">{unjudgedText(unjudged)}</p>}
@@ -205,7 +223,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
         <>
           {content}
           {onPlay && a.reason !== 'noVideo' && (
-            <button type="button" className="form-watch" onClick={() => onPlay(a.key, firstRep)}>
+            <button type="button" className="btn btn-ghost btn-sm form-watch" onClick={() => onPlay(a.key, firstRep)}>
               영상 보기
             </button>
           )}
@@ -225,6 +243,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay }: FormF
       <h2 className="form-title">자세 분석</h2>
       {done < data.videoTotal && <p className="form-progress">{analyzingText(done, data.videoTotal)}</p>}
       {saveError && <p className="form-error" role="alert">저장하지 못했습니다</p>}
+      {summary}
       {sections}
     </section>
   );
