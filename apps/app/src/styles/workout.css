@@ -104,9 +104,13 @@
   padding: 6px 14px;
   border-radius: var(--r-pill);
   background: rgba(0, 0, 0, 0.65);
-  font-size: 0.9375rem;
+  font-size: clamp(1.25rem, 6vw, 1.75rem);
   font-weight: 700;
   text-align: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .hud-status:empty {
   display: none;

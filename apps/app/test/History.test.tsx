@@ -38,6 +38,12 @@ describe('History', () => {
     expect(onOpen).toHaveBeenCalledWith('new');
   });
 
+  it('탭 여백 class는 App 바깥 div에만 있고 화면 main에는 없다', async () => {
+    const { container } = render(<History storage={createMemoryStorage()} onOpen={vi.fn()} />);
+    await screen.findByRole('heading', { name: '기록' });
+    expect(container.querySelector('main')).not.toHaveClass('with-tabbar');
+  });
+
   it('월 제목으로 묶고 통계 2칸을 보인다', async () => {
     const storage = createMemoryStorage();
     const now = new Date();

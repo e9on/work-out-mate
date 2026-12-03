@@ -1,6 +1,11 @@
-/* 아래 탭 바. 탭이 있는 화면은 내용이 가리지 않게 아래 여백을 둔다. */
-.with-tabbar {
-  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+/* 아래 탭 바. 여백은 탭 화면(.screen) 한 곳에만 둔다. 높이 56px는 --tabbar-h 하나로 묶는다. */
+:root {
+  --tabbar-h: 56px;
+}
+.with-tabbar > .screen {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
 }
 .tabbar {
   position: fixed;
@@ -15,7 +20,7 @@
 }
 .tabbar-item {
   flex: 1;
-  min-height: 56px;
+  min-height: var(--tabbar-h);
   border: 0;
   background: transparent;
   color: var(--muted);

@@ -46,7 +46,7 @@ export function History({ storage, onOpen }: HistoryProps) {
   }
 
   return (
-    <main className="screen with-tabbar history">
+    <main className="screen history">
       <h1 className="history-title">기록</h1>
       <div className="history-stats">
         <div className="panel history-stat">
