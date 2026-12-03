@@ -9,6 +9,7 @@ import './styles/home.css';
 import './styles/routine-edit.css';
 import './style.css';
 import './styles/workout.css';
+import './styles/placement.css';
 import { installBackButton } from './platform/backButton';
 
 createRoot(document.getElementById('root')!).render(

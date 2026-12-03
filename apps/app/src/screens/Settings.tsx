@@ -158,6 +158,11 @@ export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
                 학습 데이터 내보내기
               </button>
             )}
+            {(settings.placementHidden?.length ?? 0) > 0 && (
+              <button type="button" disabled={busy} onClick={() => void save({ ...settings, placementHidden: [] })}>
+                카메라 배치 안내 다시 보기
+              </button>
+            )}
             {exportMsg && (
               <p role="status" className="hint">
                 {exportMsg}

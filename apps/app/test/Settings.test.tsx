@@ -161,7 +161,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
   it('영상 저장이 꺼져 있거나 3번 봤거나 스쿼트가 아니면 보이지 않는다', async () => {
     const off = createMemoryMediaStore();
     const r1 = render(<Placement view={view()} routine={ROUTINE} mediaStore={off} />);
-    await screen.findByText('옆에서, 온몸이 보이게');
+    await screen.findByText('옆에서 허리 높이에 두십시오');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     expect((await off.getSettings()).guideSeen).toBe(0);
@@ -170,7 +170,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
     const seen = createMemoryMediaStore();
     await seen.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, guideSeen: 3 });
     const r2 = render(<Placement view={view()} routine={ROUTINE} mediaStore={seen} />);
-    await screen.findByText('옆에서, 온몸이 보이게');
+    await screen.findByText('옆에서 허리 높이에 두십시오');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     r2.unmount();
@@ -178,7 +178,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
     const bar = createMemoryMediaStore();
     await bar.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true });
     render(<Placement view={view({ exerciseIndex: 1 })} routine={ROUTINE} mediaStore={bar} />);
-    await screen.findByText('철봉과 손이 보이게');
+    await screen.findByText('철봉과 손이 보이게 하십시오');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     expect((await bar.getSettings()).guideSeen).toBe(0);
@@ -193,5 +193,23 @@ describe('Placement 스쿼트 촬영 안내', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 보지 않기' }));
     expect(screen.queryByText(GUIDE)).toBeNull();
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(3));
+  });
+});
+
+describe('Settings 카메라 배치 안내 다시 보기', () => {
+  it('placementHidden이 비어 있으면 버튼이 안 보인다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    await screen.findByRole('checkbox', { name: '영상 저장' });
+    expect(screen.queryByRole('button', { name: '카메라 배치 안내 다시 보기' })).toBeNull();
+  });
+
+  it('설정에서 다시 보기를 누르면 placementHidden이 []가 된다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putSettings({ ...DEFAULT_SETTINGS, placementHidden: ['squat'] });
+    render(<Settings mediaStore={store} />);
+    fireEvent.click(await screen.findByRole('button', { name: '카메라 배치 안내 다시 보기' }));
+    await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual([]));
+    expect(screen.queryByRole('button', { name: '카메라 배치 안내 다시 보기' })).toBeNull();
   });
 });
