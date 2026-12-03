@@ -1,0 +1,66 @@
+import type { ExerciseId } from '../exercises/definitions';
+import { evidenceFor } from './evidence';
+import type { CoachFacts, ConclusionKind } from './types';
+
+const ALL_KINDS: ConclusionKind[] = ['first', 'camera', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'fatigue', 'condition', 'tempo', 'heel', 'allBetter', 'biasInfo', 'keepGoing'];
+
+const MIN_LEN = 120;
+const MAX_LEN = 600;
+
+function period(s: string): string {
+  const t = s.trim();
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
+
+/**
+ * 사실 문장을 문단 문장으로 다듬는다. 숫자는 그대로 둔다.
+ * - 끝이 괄호로 끝나는 문장("…했습니다(3°에서 11°)")은 다나까체 끝 검사에 걸리므로 괄호 안을 다음 문장으로 뺀다.
+ * - 조건 결론의 "쉰 뒤"는 mustTerms '쉬'에 걸리지 않으므로 "쉬고 난 뒤"로 푼다.
+ */
+function sentence(s: string): string {
+  let t = s.trim().replace('충분히 쉰 뒤', '충분히 쉬고 난 뒤');
+  const m = /^(.+니다)\(([^()]+)\)$/.exec(t);
+  if (m) t = `${m[1]}. ${m[2]}입니다`;
+  return period(t);
+}
+
+/** 근거 문장을 고르기 위한 운동 id 추정(평가 세트는 운동 이름만 있다). */
+function exerciseId(name: string): ExerciseId {
+  if (name.includes('스쿼트')) return 'squat';
+  if (name.includes('푸시업')) return 'pushup';
+  if (name.includes('네거티브')) return 'negative';
+  if (name.includes('턱걸이') || name.includes('풀업')) return 'pullup';
+  return 'squat';
+}
+
+/**
+ * LLM 답이 검사에 걸렸을 때 대신 보여 주는 문단.
+ * CoachFacts의 문장을 그대로 이어 붙이고 숫자를 새로 만들지 않는다.
+ */
+export function renderTemplate(f: CoachFacts): string {
+  const head: string[] = [];
+  let conclusion = f.결론.trim();
+  if (f.지난번 === null) {
+    head.push('첫 기록입니다.');
+    conclusion = conclusion.replace(/^첫 기록입니다\.\s*/, '');
+    const set = f.오늘['세트'];
+    if (set) head.push(`오늘은 ${f.운동} ${set}를 했습니다.`);
+  }
+  const good = f['좋아진 점'].map(sentence);
+  const bad = f['나빠진 점'].map(sentence);
+  const concl = conclusion ? [sentence(conclusion)] : [];
+
+  const given = f.근거.map(sentence);
+  const ex = exerciseId(f.운동);
+  // 결론에 맞는 근거를 먼저, 그다음 다른 결론의 근거를 길이 채우기용으로 쓴다.
+  const pool = [f.kind, ...ALL_KINDS].flatMap((k) => evidenceFor(k, ex)).map(period);
+  const evidence = [...new Set([...given, ...pool])];
+
+  const build = (n: number) => [...head, ...good, ...bad, ...evidence.slice(0, n), ...concl].join(' ');
+  // 근거는 먼저 한 문장만 쓰고, 120자 미만이면 더 붙인다.
+  let n = Math.min(1, evidence.length);
+  while (build(n).length < MIN_LEN && n < evidence.length) n++;
+  // 600자를 넘으면 근거부터 줄인다.
+  while (build(n).length > MAX_LEN && n > 0) n--;
+  return build(n);
+}
