@@ -91,8 +91,13 @@ const VERB_GROUPS: { stems: string[]; verb: Verb }[] = [
 const VERB_RE = new RegExp(VERB_GROUPS.flatMap((g) => g.stems).join('|'), 'g');
 const VERB_OF = new Map(VERB_GROUPS.flatMap((g) => g.stems.map((s) => [s, g.verb] as const)));
 
-/** "A에서 B로"(단위 무관). 키는 숫자 값으로 만든다(1회에서 7회로 = 1에서 7로). */
-const PAIR = /(\p{Nd}+(?:\.\p{Nd}+)?)[^\s\p{Nd}]{0,4}?\s*에서\s*(\p{Nd}+(?:\.\p{Nd}+)?)[^\s\p{Nd}]{0,4}?\s*(?:으로|로)/gu;
+/**
+ * "A에서 B로" 또는 "A → B"(단위·공백 무관). 키는 숫자 값으로 만든다(1회에서 7회로 = 1 회에서 7 회로 = 1에서 7로).
+ * 숫자 하나만 쓰는 경우("7회로 줄었습니다")와 한글 수사("일곱 번")는 뽑지 못한다(알려진 한계).
+ */
+const N = String.raw`(\p{Nd}+(?:\.\p{Nd}+)?)`;
+const UNIT = String.raw`\s*[^\s\p{Nd}]{0,4}?\s*`;
+const PAIR = new RegExp(String.raw`${N}${UNIT}(?:에서\s*${N}${UNIT}(?:으로|로)|(?:→|->)\s*${N}${UNIT})`, 'gu');
 
 type Pair = { a: number; b: number; key: string; verb: Verb | null };
 
@@ -101,7 +106,7 @@ export function directionPairs(sentence: string): Pair[] {
   const out: Pair[] = [];
   for (const m of sentence.matchAll(PAIR)) {
     const a = Number(m[1]);
-    const b = Number(m[2]);
+    const b = Number(m[2] ?? m[3]);
     VERB_RE.lastIndex = 0;
     const rest = sentence.slice(m.index + m[0].length);
     const v = VERB_RE.exec(rest);
@@ -125,6 +130,9 @@ function hasReversedDirection(f: CoachFacts, sents: string[]): boolean {
   if (expected.size === 0) return false;
   for (const s of sents) {
     for (const p of directionPairs(s)) {
+      // 숫자를 맞바꾼 쌍(입력 1>7, 답 7>1)은 동사와 상관없이 뒤집힌 사실이다.
+      const swapped = `${p.b}>${p.a}`;
+      if (p.a !== p.b && expected.has(swapped) && !expected.has(p.key)) return true;
       const want = expected.get(p.key);
       if (want && p.verb && isReversed(want, p.verb, p.a, p.b)) return true;
     }
@@ -138,6 +146,11 @@ function hasReversedDirection(f: CoachFacts, sents: string[]): boolean {
 export const POSITIVE_WORDS = ['긍정', '개선', '향상', '좋아졌', '좋은 신호', '잘하고', '발전'];
 export const NEGATIVE_WORDS = ['악화', '나빠졌', '부정적', '문제가 있', '떨어졌'];
 const NEGATION_AFTER = /^[^\s.,!?]{0,4}지\s*(않|못)/;
+/** 긍정 평가어 뒤에 이것이 오면 평가가 아니라 조언·조건이다("줄이면 개선됩니다"는 아래 COMPLETED로 거름). */
+const ADVICE_AFTER = /^\s*(하려면|하면|되면|시키|이 필요|할 수|될 수|되도록)/;
+/** 동작 명사(개선·향상·발전)는 이미 일어난 일(완료형)이거나 "개선점" 같은 칸 이름일 때만 긍정 평가로 센다. */
+const ACTION_NOUNS = ['개선', '향상', '발전'];
+const COMPLETED_AFTER = /^\s*(되었|됐|했|하였|시켰|된|한\s|점)/;
 /** 주어가 이 말이면 너무 흔해서 앞 낱말을 붙인다(덜 앉은 반복 → "앉은 반복"). */
 const GENERIC_NOUNS = ['반복', '시간', '횟수', '들림'];
 /** 한 문장에 두 칸 항목이 같이 있으면 이 경계로 나눠 본다. */
@@ -153,8 +166,13 @@ export function judgementPolarities(s: string): (1 | -1)[] {
     for (const w of words) {
       let i = s.indexOf(w);
       while (i >= 0) {
-        const negated = NEGATION_AFTER.test(s.slice(i + w.length));
-        out.push(negated ? (-sign as 1 | -1) : sign);
+        const after = s.slice(i + w.length);
+        if (NEGATION_AFTER.test(after)) out.push(-sign as 1 | -1);
+        else if (sign === 1 && ADVICE_AFTER.test(after)) {
+          // 조언·조건: 세지 않음
+        } else if (sign === 1 && ACTION_NOUNS.includes(w) && !COMPLETED_AFTER.test(after)) {
+          // "개선됩니다"·"개선이 필요" 같은 미완료: 세지 않음
+        } else out.push(sign);
         i = s.indexOf(w, i + w.length);
       }
     }
@@ -200,7 +218,8 @@ function wrongSlot(text: string, label: string, other: ItemMarks): boolean {
     let rest = text.slice(i + label.length);
     const colon = /^\s*[:：]\s*/.exec(rest);
     if (colon) rest = rest.slice(colon[0].length);
-    if (!/^\s*(은|는|이)?\s*없/.test(rest)) {
+    // "좋아진 점은 없…", "좋아진 점과 나빠진 점을 보면…"은 칸 내용이 아니다.
+    if (!/^\s*(은|는|이)?\s*없/.test(rest) && !/^\s*(과|와)\s*(좋아진|나빠진)\s*점/.test(rest)) {
       const end = rest.search(/[.!?](?=\s|$)|\n/);
       if (hasPair(end >= 0 ? rest.slice(0, end) : rest, other)) return true;
     }

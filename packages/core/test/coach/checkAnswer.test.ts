@@ -253,3 +253,58 @@ describe('judgement words (reversedJudgement)', () => {
     expect(r.reasons).toContain('reversedJudgement');
   });
 });
+
+describe('review fixes (수정 2회차)', () => {
+  const BAD = ['덜 앉은 반복이 1회에서 7회로 늘었습니다'];
+  const GOOD = ['평균 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다'];
+  const reasons = (answer: string) =>
+    checkAnswer(factsWith({ '좋아진 점': GOOD, '나빠진 점': BAD }), `${okText} ${answer}`).reasons;
+
+  test.each([
+    ['덜 앉은 반복이 7회에서 1회로 줄었습니다.', true], // 숫자 맞바꿈
+    ['덜 앉은 반복이 7회에서 1회로 바뀌었습니다.', true], // 동사 없어도 맞바꿈은 뒤집힘
+    ['덜 앉은 반복이 1 회에서 7 회로 줄었습니다.', true], // 숫자·단위 사이 공백
+    ['덜 앉은 반복이 1회 → 7회로 줄었습니다.', true], // 화살표
+    ['덜 앉은 반복이 1회 -> 7회로 줄었습니다.', true],
+    ['덜 앉은 반복(1회 → 7회)이 줄었습니다.', true],
+    ['덜 앉은 반복이 1 회에서 7 회로 늘었습니다.', false],
+    ['덜 앉은 반복이 1회 → 7회로 늘었습니다.', false],
+    ['덜 앉은 반복이 7회로 줄었습니다.', false], // 숫자 하나만: 알려진 한계
+  ])('%s → reversedDirection=%s', (answer, expected) => {
+    expect(reasons(answer).includes('reversedDirection')).toBe(expected);
+  });
+
+  test('swapped pair is rejected even without other facts', () => {
+    expect(
+      checkAnswer(factsWith({ '나빠진 점': BAD }), okText.replace('1회에서 7회로 늘었습니다', '7회에서 1회로 줄었습니다'))
+        .reasons,
+    ).toContain('reversedDirection');
+  });
+
+  test.each([
+    ['덜 앉은 반복을 줄이면 자세가 개선됩니다.', false],
+    ['덜 앉은 반복은 개선이 필요합니다.', false],
+    ['덜 앉은 반복을 줄이려면 깊이를 개선하려면 천천히 앉으십시오.', false],
+    ['덜 앉은 반복을 줄여 자세를 향상시키십시오.', false],
+    ['덜 앉은 반복이 늘어 근력 향상에 도움이 될 수 있습니다.', false],
+    // 이미 잡던 왜곡은 계속 잡힘
+    ['덜 앉은 반복이 1회에서 7회로 늘어난 것은 긍정적인 변화입니다.', true],
+    ['덜 앉은 반복이 늘어 자세가 향상되었습니다.', true],
+    ['덜 앉은 반복이 늘어 자세가 개선됐습니다.', true],
+    ['덜 앉은 반복이 늘어난 것은 좋은 신호입니다.', true],
+    ['덜 앉은 반복이 늘어난 것은 개선된 결과입니다.', true],
+    ['지난번 대비 개선점: 덜 앉은 반복이 1회에서 7회로 늘었습니다.', true],
+  ])('%s → reversedJudgement=%s', (answer, expected) => {
+    expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
+  });
+
+  test('label pair "좋아진 점과 나빠진 점" is not a slot', () => {
+    expect(reasons('좋아진 점과 나빠진 점을 보면 덜 앉은 반복이 1회에서 7회로 늘었습니다.')).not.toContain(
+      'reversedJudgement',
+    );
+    expect(reasons('나빠진 점과 좋아진 점을 보면 내려가는 시간이 1.7초에서 2.2초로 느려졌습니다.')).not.toContain(
+      'reversedJudgement',
+    );
+    expect(reasons('좋아진 점은 덜 앉은 반복이 1회에서 7회로 늘었다는 것입니다.')).toContain('reversedJudgement');
+  });
+});
