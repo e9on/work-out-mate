@@ -1,0 +1,53 @@
+/* 디자인 토큰: 색·모서리·글꼴. 화면 CSS는 이 변수만 쓴다. */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../assets/fonts/Pretendard-Regular.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('../assets/fonts/Pretendard-SemiBold.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('../assets/fonts/Pretendard-ExtraBold.subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0b0c;
+  --s1: #17171a;
+  --s2: #222226;
+  --line: #2c2c31;
+  --text: #f2f2f2;
+  --muted: #8b8b93;
+  --accent: #c6ff3d;
+  --on-accent: #0b0b0c;
+  --danger: #ff5a5a;
+  --warn: #ffb020;
+  --info: #8db4f2;
+
+  --r-lg: 18px;
+  --r-md: 14px;
+  --r-pill: 99px;
+  --r-sheet: 24px;
+
+  --font-body: 'Pretendard', system-ui, 'Malgun Gothic', sans-serif;
+  --font-num: 'Barlow Condensed', system-ui, 'Malgun Gothic', sans-serif;
+}
