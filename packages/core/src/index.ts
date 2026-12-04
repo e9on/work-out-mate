@@ -58,3 +58,13 @@ export type {
   CheckSpec,
   ExerciseSpec,
 } from './form/spec';
+export {
+  MIN_SCORE,
+  FOOT_MIN_SCORE,
+  jointIndex,
+  nearSide,
+  segmentLength,
+  estimateReference,
+  signedDistance,
+} from './form/geometry';
+export type { Side, Line } from './form/geometry';
