@@ -12,7 +12,7 @@ async function saveNative(name: string, text: string): Promise<string> {
     console.warn('문서 폴더 저장 실패', e1);
     try {
       const res = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Data, encoding: Encoding.UTF8 });
-      return `문서 폴더에 저장하지 못해 앱 전용 폴더에 저장했어요: files/${name} (${res.uri})`;
+      return `문서 폴더에 저장하지 못해 앱 전용 폴더에 저장했습니다: files/${name} (${res.uri})`;
     } catch (e2) {
       throw new Error(`문서 폴더와 앱 전용 폴더 모두 저장 실패 (${e2 instanceof Error ? e2.message : String(e2)})`);
     }

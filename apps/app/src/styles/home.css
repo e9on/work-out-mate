@@ -1,0 +1,123 @@
+/* 홈 화면 */
+.home {
+  gap: 16px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.home-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-date {
+  margin: 0;
+}
+.home-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 16px;
+  text-align: center;
+}
+.home-empty-text {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* 오늘의 추천 판 */
+.home-hero-label {
+  margin: 0;
+  color: var(--accent);
+}
+.home-hero-title {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.home-hero-count {
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+.home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.home-start {
+  width: 100%;
+}
+
+/* 내 루틴 */
+.home-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.home-section-title {
+  margin: 0;
+}
+.home-new {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-item {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.home-item-main {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.home-item-name {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.home-item-sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.home-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-play {
+  min-width: 44px;
+  padding: 0;
+  border-radius: var(--r-pill);
+}

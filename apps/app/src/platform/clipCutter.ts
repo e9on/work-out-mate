@@ -11,7 +11,7 @@ const once = (el: HTMLVideoElement, ok: string, ms: number): Promise<void> =>
       fn();
     };
     const onOk = () => done(resolve);
-    const onErr = () => done(() => reject(new Error('영상을 읽지 못했어요')));
+    const onErr = () => done(() => reject(new Error('영상을 읽지 못했습니다')));
     const timer = setTimeout(() => done(() => reject(new Error('영상 읽기 시간 초과'))), ms);
     el.addEventListener(ok, onOk);
     el.addEventListener('error', onErr);

@@ -1,7 +1,21 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import './style.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/splash.css';
+import './styles/tabbar.css';
+import './styles/home.css';
+import './styles/history.css';
+import './styles/routine-edit.css';
+import './styles/workout.css';
+import './styles/placement.css';
+import './styles/rest.css';
+import './styles/summary.css';
+import './styles/session-detail.css';
+import './styles/form.css';
+import './styles/settings.css';
+import './styles/dialog.css';
 import { installBackButton } from './platform/backButton';
 
 createRoot(document.getElementById('root')!).render(

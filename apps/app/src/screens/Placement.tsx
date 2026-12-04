@@ -4,11 +4,14 @@ import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
 
-export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 45도 안내를 설정(영상 저장·본 횟수)에 맞춰 보인다 */ mediaStore?: MediaStore };
+export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
 
 export const GUIDE_MAX_SEEN = 3;
 
 const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'negative', 'deadHang']);
+
+const FLOOR_CHECKS = ['옆에서 허리 높이에 두십시오', '머리부터 발끝까지 보이게 하십시오'];
+const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
 
 export const isBarExercise = (id: ExerciseId) => BAR_EXERCISES.has(id);
 
@@ -37,7 +40,26 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
   if (open && started) setOpen(false);
 
   const ex = routine.exercises[view.exerciseIndex];
-  const visible = open && !started && !view.paused && view.phase === 'set' && !!ex;
+
+  // 운동별 "다시 보지 않기". 설정을 읽을 때까지(mediaStore가 있을 때) 그리지 않아 숨긴 운동의 안내가 깜빡이지 않게 한다.
+  const [hidden, setHidden] = useState<ExerciseId[] | null>(mediaStore ? null : []);
+  const [neverFor, setNeverFor] = useState<number | null>(null);
+  useEffect(() => {
+    if (!mediaStore) {
+      setHidden([]);
+      return;
+    }
+    let alive = true;
+    mediaStore.getSettings().then(
+      (s) => alive && setHidden(s.placementHidden ?? []),
+      () => alive && setHidden([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [mediaStore]);
+
+  const visible = open && !started && !view.paused && view.phase === 'set' && !!ex && hidden !== null && !hidden.includes(ex.exercise);
   const isSquat = ex?.exercise === 'squat';
 
   // 스쿼트 촬영 안내: 영상 저장이 켜져 있고 3번 미만 본 경우에만, 운동마다 한 번 보여 주며 본 횟수를 올린다
@@ -63,32 +85,69 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
     mediaStore.getSettings().then((s) => mediaStore.putSettings({ ...s, guideSeen: GUIDE_MAX_SEEN })).catch(() => undefined);
   };
 
+  /** 이 운동을 숨김에 넣고 저장한다. 최신 설정을 다시 읽어 합치며, 저장이 실패해도 안내는 이미 닫혀 있다. */
+  const persistHidden = (id: ExerciseId) => {
+    if (!mediaStore) return;
+    setHidden((h) => (h && !h.includes(id) ? [...h, id] : h));
+    mediaStore
+      .getSettings()
+      .then((s) => {
+        const prev = s.placementHidden ?? [];
+        return mediaStore.putSettings({ ...s, placementHidden: prev.includes(id) ? prev : [...prev, id] });
+      })
+      .catch((e) => console.warn('카메라 배치 안내 숨김을 저장하지 못했습니다', e));
+  };
+
+  const confirm = () => {
+    setOpen(false);
+    if (ex && mediaStore && neverFor === idx) persistHidden(ex.exercise);
+  };
+
+  // 체크한 채 확인 없이 세트가 시작돼 자동으로 닫혀도 체크를 잃지 않는다(이미 숨겼으면 건너뜀)
+  useEffect(() => {
+    if (started && ex && mediaStore && neverFor === idx && hidden && !hidden.includes(ex.exercise)) persistHidden(ex.exercise);
+  }, [started]);
+
   // 일시정지 중에는 그리지 않는다("다시 시작" 버튼을 가리지 않게). open은 그대로 두어 다시 시작한 뒤 waitingReady면 다시 보인다.
   if (!visible || !ex) return null;
   const bar = isBarExercise(ex.exercise);
 
   return (
     <div className="placement" role="region" aria-label="카메라 배치 안내">
-      <div className="placement-card">
+      <div className="placement-card panel">
+        <p className="label placement-label">다음 운동</p>
         <h2 className="placement-title">{EXERCISE_NAMES[ex.exercise]}</h2>
         {bar ? <BarSilhouette /> : <FloorSilhouette />}
-        <p className="placement-text">{bar ? '철봉과 손이 보이게' : '옆에서, 온몸이 보이게'}</p>
+        <ul className="placement-checks">
+          {(bar ? BAR_CHECKS : FLOOR_CHECKS).map((t) => (
+            <li key={t}>
+              <span className="placement-check" aria-hidden="true">✓</span>
+              {t}
+            </li>
+          ))}
+        </ul>
         {isSquat && guideFor === idx && (
           <div className="placement-guide">
             <ul>
-              <li>폰을 몸 앞쪽 대각선(45도), 허리 높이에 두세요</li>
+              <li>폰을 몸 바로 옆(측면), 허리 높이에 두십시오</li>
               <li>머리부터 발끝까지 여유 있게</li>
               <li>무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로</li>
-              <li>팔은 앞으로 뻗거나 가슴 앞에 모으세요</li>
+              <li>팔은 앞으로 뻗거나 가슴 앞에 모으십시오</li>
             </ul>
-            <button type="button" onClick={dismissGuide}>
-              다시 보지 않기
+            <button type="button" className="btn btn-ghost btn-sm" onClick={dismissGuide}>
+              이 설명 닫기
             </button>
           </div>
         )}
-        <button type="button" onClick={() => setOpen(false)}>
+        <button type="button" className="btn btn-primary" onClick={confirm}>
           확인
         </button>
+        {mediaStore && (
+          <label className="placement-never">
+            <input type="checkbox" checked={neverFor === idx} onChange={(e) => setNeverFor(e.target.checked ? idx : null)} />
+            <span>다시 보지 않기</span>
+          </label>
+        )}
       </div>
     </div>
   );

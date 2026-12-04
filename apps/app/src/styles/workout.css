@@ -1,0 +1,146 @@
+/* ---- 운동 흐름 ---- */
+.workout-flow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000; /* 영상 뒤 검정: 대응 토큰 없음 */
+}
+.camera-video,
+.pose-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 영상과 오버레이를 같은 방식으로 맞춰야 관절 위치가 겹친다 */
+  object-fit: contain;
+}
+.mirror {
+  transform: scaleX(-1);
+}
+.workout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.player-host {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* 운동 중 화면: 가운데는 비워 카메라 영상과 관절선이 보이게 한다 */
+.workout {
+  pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, 0.7), transparent 22%, transparent 70%, rgba(0, 0, 0, 0.85));
+}
+.workout button,
+.workout .backdrop,
+.workout .hud-status {
+  pointer-events: auto;
+}
+.hud-top {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+}
+.hud-set-title {
+  margin: 0;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #000;
+}
+.seg-bar {
+  display: flex;
+  gap: 3px;
+  width: 90px;
+  margin-top: 6px;
+}
+.seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.seg-done {
+  background: var(--accent);
+}
+.seg-current {
+  background: var(--accent);
+  opacity: 0.5;
+}
+.hud-count {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: rgba(0, 0, 0, 0.7);
+}
+.hud-num {
+  font-size: 52px;
+  line-height: 1;
+  color: var(--accent);
+}
+.hud-goal {
+  font-size: 20px;
+  color: var(--muted);
+}
+.hud-bottom {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+.hud-status {
+  align-self: center;
+  margin: 0 0 4px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, 0.65);
+  font-size: clamp(1.25rem, 6vw, 1.75rem);
+  font-weight: 700;
+  text-align: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.hud-status:empty {
+  display: none;
+}
+.hud-end-set {
+  min-height: 56px;
+  font-size: 1.25rem;
+}
+.hud-actions {
+  display: flex;
+  gap: 8px;
+}
+.hud-actions .btn {
+  flex: 1;
+}
+
+/* 관절선 켜기/끄기: 세트 표시 아래 작은 알약. 가운데를 가리지 않게 위 왼쪽에 둔다 */
+.hud-pose-toggle {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line);
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.hud-pose-toggle[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

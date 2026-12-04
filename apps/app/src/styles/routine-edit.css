@@ -1,0 +1,109 @@
+/* 루틴 편집 화면 */
+.routine-edit {
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 24px;
+}
+.re-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.re-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.re-back {
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+}
+.re-delete {
+  border-color: transparent;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+.re-top-gap {
+  min-width: 44px;
+}
+.re-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.re-field .label {
+  margin: 0;
+}
+.re-input {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--s2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+}
+.re-input.num {
+  font-family: var(--font-num);
+  font-size: 1.25rem;
+  text-align: center;
+}
+.re-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.re-ex {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.re-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.re-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.re-step .label {
+  margin: 0;
+}
+.re-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.re-remove {
+  color: var(--danger);
+}
+.re-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-lg);
+}
+.re-add-select {
+  flex: 1;
+}
+.re-errors {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--danger);
+}
+.re-save {
+  margin-top: auto;
+  width: 100%;
+}

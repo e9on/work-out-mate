@@ -18,7 +18,7 @@ describe('createExportFile(Android)', () => {
       return { uri: 'file:///data/user/0/app/files/a.jsonl' };
     });
     const msg = await createExportFile().save('a.jsonl', '{}');
-    expect(msg).toBe('문서 폴더에 저장하지 못해 앱 전용 폴더에 저장했어요: files/a.jsonl (file:///data/user/0/app/files/a.jsonl)');
+    expect(msg).toBe('문서 폴더에 저장하지 못해 앱 전용 폴더에 저장했습니다: files/a.jsonl (file:///data/user/0/app/files/a.jsonl)');
     expect(msg).not.toMatch(/Permission|denied/);
   });
 });

@@ -1,4 +1,4 @@
-import type { FindingKind, FormFinding, KpFrame, SetNote, SquatRepMetrics } from '@wom/core';
+import type { ExerciseId, FindingKind, FormFinding, KpFrame, SetNote, SquatRepMetrics } from '@wom/core';
 
 export type SetKey = string; // `${sessionId}/${exerciseIndex}/${setIndex}`
 export const setKey = (sessionId: string, exerciseIndex: number, setIndex: number): SetKey =>
@@ -67,5 +67,9 @@ export type AppSettings = {
   guideSeen: number;
   /** 처음 켤 때 영상 저장 안내를 이미 보여 줬는지. 옛 설정에는 없다(없으면 아직 안 보여 준 것으로 본다) */
   firstRunPrompted?: boolean;
+  /** 카메라 배치 안내를 다시 보지 않기로 한 운동. 없으면 빈 목록으로 본다 */
+  placementHidden?: ExerciseId[];
+  /** 운동 중 관절선을 보일지. 없으면 켜진 것으로 본다 */
+  poseOverlay?: boolean;
 };
 export const DEFAULT_SETTINGS: AppSettings = { videoEnabled: false, consent: null, guideSeen: 0 };

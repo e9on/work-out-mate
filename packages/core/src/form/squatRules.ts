@@ -7,7 +7,12 @@ export type FindingKind = 'depth' | 'kneeIn' | 'kneeInRelative' | 'heel';
  * 정확도 기준(설계 8.1)을 못 넘는 항목은 false로 꺼서 내보내지 않는다.
  * depth: 깊이는 반복별 지적에서 세트 조언(notes의 shallow)으로 옮겼다. kind는 옛 분석 표시용으로만 남긴다.
  */
-export const SQUAT_ENABLED: Record<FindingKind, boolean> = { depth: false, kneeIn: true, kneeInRelative: true, heel: true };
+/**
+ * kneeIn·kneeInRelative: 2026-12-03 스쿼트 촬영을 측면으로 고정하면서 껐다(사용자 결정). 측면에서는 두 무릎이 겹쳐
+ * 무릎/발목 간격비가 정상 반복에서도 기준 아래로 나온다(Mendeley 25명 측면 정상 중앙값 0.88 < kneeInAbs 0.9, 헛경보 0.55).
+ * 판정 코드는 남겨 둔다(정면 촬영을 다시 지원하면 켤 수 있게).
+ */
+export const SQUAT_ENABLED: Record<FindingKind, boolean> = { depth: false, kneeIn: false, kneeInRelative: false, heel: true };
 
 export const SQUAT_RULES = {
   /** 3D 최저점이 없을 때만 쓰는 대체 기준: 2D 무릎 각도가 이보다 크면 무릎 모임 판정을 건너뛴다 */
@@ -30,6 +35,11 @@ export const SQUAT_RULES = {
   oneLegBentDeg: 120,
   minScore: 0.3,
   footMinScore: 0.15,
+  /**
+   * 상체-정강이 각도 유형 경계(도). Straub & Powers 2024(IJSPT 19(4), A Biomechanical Review of the Squat Exercise)가
+   * Barrack et al. 2021을 근거로 +10° 초과 엉덩이 위주, -10° 미만 무릎 위주, 그 사이 균형으로 나눈다. 오류 기준이 아니다.
+   */
+  trunkTibiaBiasDeg: 10,
 } as const;
 
 export type SquatRepMetrics = {
@@ -39,6 +49,11 @@ export type SquatRepMetrics = {
   kneeAnkleRatio: number | null;
   heelRise: number | null;
   descentMs: number | null;
+  /**
+   * 바닥 상체-정강이 각도(도): 상체 앞 기울기 - 정강이 앞 기울기. +면 상체가 더 기울었다.
+   * 2026-12-03 전에 저장한 분석에는 없다(undefined).
+   */
+  trunkTibiaDeg?: number | null;
   skipped: null | 'noPerson' | 'oneLeg';
   /** 반복 신호 최저점(3D 무릎 각도, 도). 2D로 skipped인 반복에도 채운다 */
   depth3d?: number | null;
@@ -46,7 +61,9 @@ export type SquatRepMetrics = {
 export type FormFinding = { index: number; kind: FindingKind; value: number };
 export type SetNote =
   | { kind: 'fastDescent'; avgDescentMs: number }
-  | { kind: 'shallow'; count: number; total: number };
+  | { kind: 'shallow'; count: number; total: number }
+  /** 스쿼트 유형(오류 아님): 반복별 상체-정강이 각도 중앙값을 ±trunkTibiaBiasDeg로 나눈다 */
+  | { kind: 'squatBias'; bias: 'hip' | 'neutral' | 'knee'; medianDeg: number; n: number };
 export type SquatJudgement = { findings: FormFinding[]; notes: SetNote[]; uncertain: number[] };
 
 function median(xs: number[]): number | null {
@@ -92,94 +109,141 @@ function legRaw(kps: Kp2[], leg: Leg): LegRaw {
   return { thigh: dist(hip, knee), shank: dist(knee, ankle), deg };
 }
 
+/**
+ * 카메라에 가까운 다리(0 왼, 1 오른): 세트 전체에서 엉덩이·무릎·발목 점수 평균의 중앙값이 큰 쪽(같으면 왼쪽).
+ * 측면 촬영에서는 먼 다리가 몸에 가려 무릎 각도 오차가 크다(관절 평가 측면 80프레임: 가까운 다리 1.5°, 평균 2.4°, 먼 다리 3.6°).
+ */
+function nearLeg(frames: KpFrame[]): 0 | 1 {
+  const legScore = (kps: Kp2[], leg: Leg) => ((kps[leg.hip]?.score ?? 0) + (kps[leg.knee]?.score ?? 0) + (kps[leg.ankle]?.score ?? 0)) / 3;
+  const withPerson = frames.flatMap((f) => (f.kps ? [f.kps] : []));
+  const l = median(withPerson.map((k) => legScore(k, LEGS[0]!))) ?? 0;
+  const r = median(withPerson.map((k) => legScore(k, LEGS[1]!))) ?? 0;
+  return r > l ? 1 : 0;
+}
+
+/** 옆에서 본 벡터의 앞쪽 기울기(도). 수직 위가 0, 앞(fwd 쪽)으로 기울면 +. y는 아래가 + */
+function inclinationDeg(v: { x: number; y: number }, fwd: 1 | -1): number {
+  return (Math.atan2(fwd * v.x, -v.y) * 180) / Math.PI;
+}
+
 type FrameInfo = {
   t: number;
-  /** 양쪽 다리가 모두 유효할 때만 */
-  legDeg: [number, number];
+  /** 다리별 무릎 각도. 가까운 다리는 늘 있고, 먼 다리는 점수가 낮으면 null */
+  legDeg: [number | null, number | null];
+  /** 가까운 다리 무릎 각도 */
   kneeDeg: number;
-  kneeGap: number;
-  ankleGap: number;
-  /** 발마다(왼, 오른) 뒤꿈치 값. 그 발의 엄지발가락·뒤꿈치 점수가 footMinScore 미만이면 null */
-  heel: [number | null, number | null];
+  /** 두 다리가 모두 유효할 때만(무릎 모임 판정용. 측면 고정으로 꺼 둠) */
+  kneeGap: number | null;
+  ankleGap: number | null;
+  /** 가까운 발 뒤꿈치 값. 엄지발가락·뒤꿈치 점수가 footMinScore 미만이면 null */
+  heel: number | null;
+  /** 엉덩이 중점→어깨 중점(어깨 점수가 minScore 미만이면 null), 가까운 다리 발목→무릎 */
+  trunk: { x: number; y: number } | null;
+  tibia: { x: number; y: number };
 };
 
-function analyzeFrames(frames: KpFrame[]): FrameInfo[] {
+function analyzeFrames(frames: KpFrame[], near: 0 | 1): FrameInfo[] {
+  const far = (1 - near) as 0 | 1;
   const raws = frames.map((f) => (f.kps ? [legRaw(f.kps, LEGS[0]!), legRaw(f.kps, LEGS[1]!)] : null));
   // 길이 이상치: 시간상 이웃 프레임(t ±segmentNeighborMs, 자기 제외)의 중앙값과 비교. 이웃이 없으면 버리지 않는다.
   const ratio = SQUAT_RULES.segmentOutlierRatio;
   const nb = SQUAT_RULES.segmentNeighborMs;
   const off = (v: number, m: number | null) => m !== null && m > 0 && Math.abs(v - m) / m > ratio;
+  const outlier = (i: number, li: 0 | 1) => {
+    const r = raws[i]![li]!;
+    const th: number[] = [];
+    const sh: number[] = [];
+    for (let j = i - 1; j >= 0 && frames[i]!.t - frames[j]!.t <= nb; j--) {
+      const q = raws[j]?.[li];
+      if (q) { th.push(q.thigh); sh.push(q.shank); }
+    }
+    for (let j = i + 1; j < frames.length && frames[j]!.t - frames[i]!.t <= nb; j++) {
+      const q = raws[j]?.[li];
+      if (q) { th.push(q.thigh); sh.push(q.shank); }
+    }
+    return off(r.thigh, median(th)) || off(r.shank, median(sh));
+  };
   const out: FrameInfo[] = [];
   frames.forEach((f, i) => {
     const r = raws[i];
-    if (!f.kps || !r || !r[0] || !r[1]) return;
-    for (let li = 0; li < 2; li++) {
-      const th: number[] = [];
-      const sh: number[] = [];
-      for (let j = i - 1; j >= 0 && f.t - frames[j]!.t <= nb; j--) {
-        const q = raws[j]?.[li];
-        if (q) { th.push(q.thigh); sh.push(q.shank); }
-      }
-      for (let j = i + 1; j < frames.length && frames[j]!.t - f.t <= nb; j++) {
-        const q = raws[j]?.[li];
-        if (q) { th.push(q.thigh); sh.push(q.shank); }
-      }
-      if (off(r[li]!.thigh, median(th)) || off(r[li]!.shank, median(sh))) return;
-    }
+    if (!f.kps || !r || !r[near] || outlier(i, near)) return;
     const k = f.kps;
-    // 뒤꿈치: 발마다 따로. 엄지발가락·뒤꿈치 점수가 footMinScore 이상일 때만(무릎·발목은 위에서 이미 검사)
-    const heels = LEGS.map((leg, li) => {
-      const toe = k[leg.toe];
-      const heel = k[leg.heel];
-      const fm = SQUAT_RULES.footMinScore;
-      return toe && heel && toe.score >= fm && heel.score >= fm && r[li]!.shank > 0 ? (toe.y - heel.y) / r[li]!.shank : null;
-    }) as [number | null, number | null];
+    // 먼 다리는 있으면 쓰되(한쪽 다리 판정), 없거나 길이 이상치면 null
+    const farOk = r[far] !== null && !outlier(i, far);
+    const legDeg: [number | null, number | null] = [null, null];
+    legDeg[near] = r[near]!.deg;
+    legDeg[far] = farOk ? r[far]!.deg : null;
+    const leg = LEGS[near]!;
+    const toe = k[leg.toe];
+    const heelPt = k[leg.heel];
+    const fm = SQUAT_RULES.footMinScore;
+    const heel = toe && heelPt && toe.score >= fm && heelPt.score >= fm && r[near]!.shank > 0 ? (toe.y - heelPt.y) / r[near]!.shank : null;
+    const ls = k[HALPE.L_SHOULDER];
+    const rs = k[HALPE.R_SHOULDER];
+    const lh = k[HALPE.L_HIP]!;
+    const rh = k[HALPE.R_HIP]!;
+    const min = SQUAT_RULES.minScore;
+    // 어깨는 두 점 모두 보이면 중점, 하나만 보이면 그 점. 엉덩이도 같은 방식(가까운 쪽 엉덩이는 이미 유효)
+    const shoulders = [ls, rs].filter((p): p is Kp2 => !!p && p.score >= min);
+    const hips = [lh, rh].filter((p) => p.score >= min);
+    const mid = (ps: Kp2[]) => ({ x: ps.reduce((a, p) => a + p.x, 0) / ps.length, y: ps.reduce((a, p) => a + p.y, 0) / ps.length });
+    const trunk = shoulders.length ? { x: mid(shoulders).x - mid(hips).x, y: mid(shoulders).y - mid(hips).y } : null;
+    const kn = k[leg.knee]!;
+    const an = k[leg.ankle]!;
     out.push({
       t: f.t,
-      legDeg: [r[0].deg, r[1].deg],
-      kneeDeg: (r[0].deg + r[1].deg) / 2,
-      kneeGap: dist(k[HALPE.L_KNEE]!, k[HALPE.R_KNEE]!),
-      ankleGap: dist(k[HALPE.L_ANKLE]!, k[HALPE.R_ANKLE]!),
-      heel: heels,
+      legDeg,
+      kneeDeg: r[near]!.deg,
+      kneeGap: farOk ? dist(k[HALPE.L_KNEE]!, k[HALPE.R_KNEE]!) : null,
+      ankleGap: farOk ? dist(k[HALPE.L_ANKLE]!, k[HALPE.R_ANKLE]!) : null,
+      heel,
+      trunk,
+      tibia: { x: kn.x - an.x, y: kn.y - an.y },
     });
   });
   return out;
 }
 
 export function computeSquatRepMetrics(frames: KpFrame[], reps: RepTiming[]): SquatRepMetrics[] {
-  const infos = analyzeFrames(frames);
+  const infos = analyzeFrames(frames, nearLeg(frames));
   // 서 있을 때 기준: 무릎 각도 > 160도 프레임의 중앙값
   const standing = infos.filter((f) => f.kneeDeg > SQUAT_RULES.standingKneeDeg);
   const standKnee = median(standing.map((f) => f.kneeDeg));
-  const standAnkleGap = median(standing.map((f) => f.ankleGap));
-  const footVals = (fs: FrameInfo[], li: 0 | 1) => fs.flatMap((f) => (f.heel[li] === null ? [] : [f.heel[li]!]));
-  const standHeel = [median(footVals(standing, 0)), median(footVals(standing, 1))];
+  const standAnkleGap = median(standing.flatMap((f) => (f.ankleGap === null ? [] : [f.ankleGap])));
+  const heelVals = (fs: FrameInfo[]) => fs.flatMap((f) => (f.heel === null ? [] : [f.heel]));
+  const standHeel = median(heelVals(standing));
 
   return reps.map((rep): SquatRepMetrics => {
     const base = { index: rep.index, bottomT: rep.bottomT, depth3d: rep.bottomSignal ?? null };
+    const empty = { kneeDeg: null, kneeAnkleRatio: null, heelRise: null, descentMs: null, trunkTibiaDeg: null };
     const w = SQUAT_RULES.medianWindowMs;
     const win = infos.filter((f) => Math.abs(f.t - rep.bottomT) <= w);
-    if (win.length === 0) return { ...base, kneeDeg: null, kneeAnkleRatio: null, heelRise: null, descentMs: null, skipped: 'noPerson' };
+    if (win.length === 0) return { ...base, ...empty, skipped: 'noPerson' };
 
-    const degL = median(win.map((f) => f.legDeg[0]))!;
-    const degR = median(win.map((f) => f.legDeg[1]))!;
+    // 한쪽 다리만 굽힘: 두 다리 값이 모두 있을 때만 본다(측면에서 먼 다리가 안 보이면 건너뜀)
+    const degL = median(win.flatMap((f) => (f.legDeg[0] === null ? [] : [f.legDeg[0]])));
+    const degR = median(win.flatMap((f) => (f.legDeg[1] === null ? [] : [f.legDeg[1]])));
     const { oneLegStraightDeg: st, oneLegBentDeg: bent } = SQUAT_RULES;
-    if ((degL > st && degR < bent) || (degR > st && degL < bent)) {
-      return { ...base, kneeDeg: null, kneeAnkleRatio: null, heelRise: null, descentMs: null, skipped: 'oneLeg' };
+    if (degL !== null && degR !== null && ((degL > st && degR < bent) || (degR > st && degL < bent))) {
+      return { ...base, ...empty, skipped: 'oneLeg' };
     }
     const kneeDeg = median(win.map((f) => f.kneeDeg))!;
 
-    const gap = median(win.map((f) => f.kneeGap))!;
-    const kneeAnkleRatio = standAnkleGap !== null && standAnkleGap > 0 ? gap / standAnkleGap : null;
+    const gap = median(win.flatMap((f) => (f.kneeGap === null ? [] : [f.kneeGap])));
+    const kneeAnkleRatio = gap !== null && standAnkleGap !== null && standAnkleGap > 0 ? gap / standAnkleGap : null;
 
-    // 발마다 (바닥 값 - 서 있을 때 값)을 구하고, 둘 다 있는 발만 평균
-    const rises: number[] = [];
-    for (const li of [0, 1] as const) {
-      const bh = median(footVals(win, li));
-      const sh = standHeel[li];
-      if (bh !== null && sh !== null && sh !== undefined) rises.push(bh - sh);
+    const bh = median(heelVals(win));
+    const heelRise = bh !== null && standHeel !== null ? bh - standHeel : null;
+
+    // 상체-정강이 각도(Straub & Powers 2024의 trunk-tibia angle): 바닥에서 상체 앞 기울기 - 정강이 앞 기울기.
+    // 앞쪽 = 바닥 구간에서 무릎이 발목보다 나간 쪽(스쿼트 바닥에서는 정강이가 앞으로 기운다).
+    let trunkTibiaDeg: number | null = null;
+    const fx = median(win.map((f) => f.tibia.x));
+    if (fx !== null && fx !== 0) {
+      const fwd = fx > 0 ? 1 : -1;
+      const diffs = win.flatMap((f) => (f.trunk ? [inclinationDeg(f.trunk, fwd) - inclinationDeg(f.tibia, fwd)] : []));
+      trunkTibiaDeg = median(diffs);
     }
-    const heelRise = rises.length ? rises.reduce((a, b) => a + b, 0) / rises.length : null;
 
     // 하강 시작: 바닥 전 구간(startT~bottomT)에서 무릎 각도가 서 있음 기준-15도 아래로 처음 내려간 프레임
     let descentMs: number | null = null;
@@ -188,7 +252,7 @@ export function computeSquatRepMetrics(frames: KpFrame[], reps: RepTiming[]): Sq
       const first = infos.find((f) => f.t >= rep.startT && f.t < rep.bottomT && f.kneeDeg < thr);
       if (first) descentMs = rep.bottomT - first.t;
     }
-    return { ...base, kneeDeg, kneeAnkleRatio, heelRise, descentMs, skipped: null };
+    return { ...base, kneeDeg, kneeAnkleRatio, heelRise, descentMs, trunkTibiaDeg, skipped: null };
   });
 }
 
@@ -247,5 +311,11 @@ export function judgeSquat(
   const depths = metrics.flatMap((m) => (m.depth3d != null ? [m.depth3d] : []));
   const shallowCount = depths.filter((d) => d > R.shallowKneeDeg3d).length;
   if (shallowCount > 0) notes.push({ kind: 'shallow', count: shallowCount, total: depths.length });
+  const tt = metrics.flatMap((m) => (!m.skipped && m.trunkTibiaDeg != null ? [m.trunkTibiaDeg] : []));
+  const ttMed = median(tt);
+  if (ttMed !== null) {
+    const b = R.trunkTibiaBiasDeg;
+    notes.push({ kind: 'squatBias', bias: ttMed > b ? 'hip' : ttMed < -b ? 'knee' : 'neutral', medianDeg: ttMed, n: tt.length });
+  }
   return { findings, notes, uncertain };
 }
