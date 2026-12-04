@@ -19,6 +19,8 @@ const BENCH_MAX_TILT_DEG = 30;
 const MAX_FIT_POINTS = 300;
 
 const JOINT_NAMES: Record<Joint, [number, number]> = {
+  // 코는 쪽이 없는 점이라 양쪽이 같은 번호다
+  nose: [HALPE.NOSE, HALPE.NOSE],
   shoulder: [HALPE.L_SHOULDER, HALPE.R_SHOULDER],
   elbow: [HALPE.L_ELBOW, HALPE.R_ELBOW],
   wrist: [HALPE.L_WRIST, HALPE.R_WRIST],
