@@ -87,11 +87,12 @@ export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onB
 
   return (
     <main className="screen settings">
-      <header>
-        <button type="button" className="btn btn-ghost btn-sm" aria-label="뒤로" disabled={busy !== ''} onClick={onBack}>
+      <header className="re-top">
+        <button type="button" className="btn btn-ghost re-back" aria-label="뒤로" disabled={busy !== ''} onClick={onBack}>
           ‹
         </button>
         <h1 className="settings-title">LLM 확인(개발용)</h1>
+        <span className="re-top-gap" />
       </header>
       <p className="label settings-note">Kanana 2.1B로 코치 답 하나를 만들고 시간을 잽니다. 모델 파일은 {MODEL_DIR}에 있어야 합니다.</p>
       {buttons.map(([format, device]) => (
