@@ -11,14 +11,14 @@ const routine = (id: string, name: string, order: number): Routine => ({
 const session = (id: string, r: Routine, endedAt: number, completed = true): WorkoutSession => ({
   id, routineId: r.id, routineName: r.name, startedAt: endedAt - 10, endedAt, completed, sets: [],
 });
-const handlers = () => ({ onStart: vi.fn(), onEdit: vi.fn(), onHistory: vi.fn() });
+const handlers = () => ({ onStart: vi.fn(), onEdit: vi.fn() });
 
 describe('Home', () => {
   it('제목과 루틴이 없을 때의 안내·만들기 버튼', async () => {
     const h = handlers();
     render(<Home storage={createMemoryStorage()} {...h} />);
-    expect(screen.getByRole('heading', { name: 'Work Out Mate' })).toBeInTheDocument();
-    expect(await screen.findByText('루틴을 먼저 만들어 주세요')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
+    expect(await screen.findByText('루틴을 먼저 만드십시오')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '루틴 만들기' }));
     expect(h.onEdit).toHaveBeenCalledWith();
   });
@@ -35,9 +35,45 @@ describe('Home', () => {
     await storage.saveSession(session('s4', b, 400, false));
     const h = handlers();
     render(<Home storage={storage} {...h} />);
-    expect(await screen.findByText('하체데이 2번째')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '하체데이 2번째' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '시작' }));
     expect(h.onStart).toHaveBeenCalledWith(b);
+  });
+
+  it('추천 판에 운동 칩이 세트×횟수로 보인다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveRoutine({
+      ...routine('a', '상체데이', 0),
+      exercises: [
+        { exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 12 }, restSec: 60 },
+        { exercise: 'deadHang', sets: 2, target: { kind: 'seconds', seconds: 30 }, restSec: 60 },
+      ],
+    });
+    render(<Home storage={storage} {...handlers()} />);
+    const panel = (await screen.findByRole('heading', { name: '상체데이 1번째' })).closest('section')!;
+    expect(within(panel).getByText('스쿼트 3×12')).toBeInTheDocument();
+    expect(within(panel).getByText('매달리기 30초')).toBeInTheDocument();
+  });
+
+  it('날짜를 기기 시간대 기준 "M월 D일 요일"로 보인다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 3, 12, 0, 0));
+    try {
+      render(<Home storage={createMemoryStorage()} {...handlers()} />);
+      expect(await screen.findByText('12월 3일 목요일')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('머리의 "+ 새 루틴"을 누르면 새 루틴 편집으로 간다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveRoutine(routine('a', '상체데이', 0));
+    const h = handlers();
+    render(<Home storage={storage} {...h} />);
+    await screen.findByRole('heading', { name: '상체데이 1번째' });
+    fireEvent.click(screen.getByRole('button', { name: '+ 새 루틴' }));
+    expect(h.onEdit).toHaveBeenCalledWith();
   });
 
   it('지워진 루틴의 세션이 마지막이면 남은 루틴 중 첫 번째를 추천한다', async () => {
@@ -45,22 +81,20 @@ describe('Home', () => {
     await storage.saveRoutine(routine('a', '상체데이', 0));
     await storage.saveSession(session('s1', routine('gone', '지운루틴', 5), 100));
     render(<Home storage={storage} {...handlers()} />);
-    expect(await screen.findByText('상체데이 1번째')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '상체데이 1번째' })).toBeInTheDocument();
   });
 
-  it('목록의 루틴을 눌러 시작하거나 편집하고, 기록 버튼은 onHistory를 부른다', async () => {
+  it('목록의 루틴을 눌러 시작하거나 편집한다', async () => {
     const storage = createMemoryStorage();
     const a = routine('a', '상체데이', 0);
     await storage.saveRoutine(a);
     const h = handlers();
     render(<Home storage={storage} {...h} />);
-    await screen.findByText('상체데이 1번째');
+    await screen.findByRole('heading', { name: '상체데이 1번째' });
     fireEvent.click(screen.getByRole('button', { name: '상체데이 시작' }));
     expect(h.onStart).toHaveBeenCalledWith(a);
     fireEvent.click(screen.getByRole('button', { name: '상체데이 편집' }));
     expect(h.onEdit).toHaveBeenCalledWith(a);
-    fireEvent.click(screen.getByRole('button', { name: '기록' }));
-    expect(h.onHistory).toHaveBeenCalled();
   });
 
   it('위로/아래로로 이웃과 order를 바꿔 저장하고 목록을 다시 읽는다', async () => {
@@ -68,7 +102,7 @@ describe('Home', () => {
     await storage.saveRoutine(routine('a', '상체데이', 0));
     await storage.saveRoutine(routine('b', '하체데이', 1));
     render(<Home storage={storage} {...handlers()} />);
-    await screen.findByText('상체데이 1번째');
+    await screen.findByRole('heading', { name: '상체데이 1번째' });
     expect(screen.getByRole('button', { name: '상체데이 위로' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '하체데이 아래로' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '하체데이 위로' }));
@@ -85,7 +119,7 @@ describe('Home', () => {
     await storage.saveRoutine(routine('c', '전신데이', 1));
     const save = vi.spyOn(storage, 'saveRoutine');
     render(<Home storage={storage} {...handlers()} />);
-    await screen.findByText('상체데이 1번째');
+    await screen.findByRole('heading', { name: '상체데이 1번째' });
     fireEvent.click(screen.getByRole('button', { name: '하체데이 위로' }));
     await waitFor(async () => expect((await storage.listRoutines()).map((r) => [r.id, r.order])).toEqual([['b', 0], ['a', 1], ['c', 2]]));
     // b는 order 0 그대로라 저장하지 않는다
@@ -100,7 +134,7 @@ describe('Home', () => {
     await storage.saveRoutine(routine('b', '하체데이', 1));
     await storage.saveRoutine(routine('c', '전신데이', 2));
     render(<Home storage={storage} {...handlers()} />);
-    await screen.findByText('상체데이 1번째');
+    await screen.findByRole('heading', { name: '상체데이 1번째' });
     let open!: () => void;
     const gate = new Promise<void>((res) => (open = res));
     const real = storage.saveRoutine.bind(storage);

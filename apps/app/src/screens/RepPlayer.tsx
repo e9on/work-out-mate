@@ -1,7 +1,9 @@
 import { useBackHandler } from '../platform/backButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HALPE, type KpFrame, type WorkoutSession } from '@wom/core';
-import type { ManualErrorKind, RepLabel, SetKey } from '../form/types';
+import { HALPE, type FindingKind, type KpFrame, type WorkoutSession } from '@wom/core';
+import type { ManualErrorKind, RepLabel, SetAnalysis, SetKey } from '../form/types';
+import { FINDING_NAMES } from '../domain/formPhrases';
+import { withVerdict } from '../domain/repLabel';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 
@@ -18,6 +20,7 @@ type Source = { blob: Blob; startedAt: number };
 
 const MANUAL_KINDS: { kind: ManualErrorKind; label: string }[] = [
   { kind: 'depth', label: '깊이 부족' },
+  // 무릎 모임 판정은 꺼졌지만 직접 고르는 라벨로는 남긴다
   { kind: 'kneeIn', label: '무릎 모임' },
   { kind: 'heel', label: '뒤꿈치 들림' },
   { kind: 'trunkLean', label: '상체 과다 숙임' },
@@ -67,7 +70,10 @@ function nearestFrame(frames: KpFrame[], t: number): KpFrame | null {
   return best && bestD <= FRAME_TOLERANCE_MS ? best : null;
 }
 
-function drawSkeleton(ctx: CanvasRenderingContext2D, w: number, h: number, frame: KpFrame | null): void {
+/** 변수가 비면(테스트 환경 등) 예전 하늘색을 쓴다 */
+const FALLBACK_LINE = 'rgba(120, 220, 255, 0.9)';
+
+function drawSkeleton(ctx: CanvasRenderingContext2D, w: number, h: number, frame: KpFrame | null, color: string): void {
   ctx.clearRect(0, 0, w, h);
   const k = frame?.kps;
   if (!k) return;
@@ -76,7 +82,7 @@ function drawSkeleton(ctx: CanvasRenderingContext2D, w: number, h: number, frame
     return p !== undefined && p.score >= MIN_SCORE;
   };
   ctx.lineWidth = Math.max(3, w / 120);
-  ctx.strokeStyle = 'rgba(120, 220, 255, 0.9)';
+  ctx.strokeStyle = color;
   ctx.beginPath();
   for (const [a, b] of BONES) {
     if (!ok(a) || !ok(b)) continue;
@@ -107,7 +113,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   const [labels, setLabels] = useState<Map<string, RepLabel>>(new Map());
   const [overlay, setOverlay] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [showManual, setShowManual] = useState(false);
+  const [findings, setFindings] = useState<SetAnalysis['findings']>([]);
   const [saveError, setSaveError] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -133,6 +139,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
       setVideo(v ? { blob: v.blob, startedAt: v.startedAt } : null);
       setClips(new Map(cs.map((c) => [c.index, { blob: c.blob, startedAt: c.startedAt }])));
       setFrames(a?.frames ?? []);
+      setFindings(a?.findings ?? []);
     })().catch((e) => {
       console.warn('재생 자료 읽기 실패', e);
       if (alive) {
@@ -181,11 +188,15 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
 
   // 관절 선: 재생 시각에 가장 가까운 프레임을 그린다(2D context가 없으면 조용히 건너뜀)
   const base = source?.startedAt ?? 0;
+  const flagged = findings.some((f) => f.index === cur);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!overlay || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    // canvas는 CSS 변수를 못 읽으니 색을 직접 읽는다: 지적된 반복은 주의색, 아니면 강조색
+    const css = getComputedStyle(document.documentElement);
+    const color = css.getPropertyValue(flagged ? '--warn' : '--accent').trim() || FALLBACK_LINE;
     let raf = 0;
     const tick = () => {
       const v = videoRef.current;
@@ -194,31 +205,19 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
           canvas.width = v.videoWidth;
           canvas.height = v.videoHeight;
         }
-        drawSkeleton(ctx, canvas.width, canvas.height, nearestFrame(frames, base + v.currentTime * 1000));
+        drawSkeleton(ctx, canvas.width, canvas.height, nearestFrame(frames, base + v.currentTime * 1000), color);
       }
       raf = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [overlay, frames, base, url]);
+  }, [overlay, frames, base, url, flagged]);
 
   const labelKey = `${key}#${cur}`;
   const label = labels.get(labelKey);
 
-  const save = (change: Partial<Pick<RepLabel, 'manual' | 'normal' | 'note'>>) => {
-    const old = labelsRef.current.get(labelKey);
-    const next: RepLabel = {
-      key: labelKey,
-      sessionId,
-      setKey: key,
-      index: cur,
-      verdicts: old?.verdicts ?? [],
-      manual: old?.manual ?? [],
-      normal: old?.normal ?? false,
-      note: old?.note ?? '',
-      updatedAt: Date.now(),
-      ...change,
-    };
+  /** 라벨을 화면에 먼저 반영하고 저장한다. 저장이 실패하면 이전 라벨로 되돌린다 */
+  const commit = (next: RepLabel, old: RepLabel | undefined) => {
     const apply = (l: RepLabel | undefined) => {
       const m = new Map(labelsRef.current);
       if (l) m.set(labelKey, l);
@@ -235,6 +234,31 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
     });
   };
 
+  const save = (change: Partial<Pick<RepLabel, 'manual' | 'normal' | 'note'>>) => {
+    const old = labelsRef.current.get(labelKey);
+    commit(
+      {
+        key: labelKey,
+        sessionId,
+        setKey: key,
+        index: cur,
+        verdicts: old?.verdicts ?? [],
+        manual: old?.manual ?? [],
+        normal: old?.normal ?? false,
+        note: old?.note ?? '',
+        updatedAt: Date.now(),
+        ...change,
+      },
+      old,
+    );
+  };
+
+  /** AI 판정에 맞음/틀림. 분석 화면(FormFindings)과 같은 verdicts 규칙으로 저장한다 */
+  const vote = (kind: FindingKind, agree: boolean) => {
+    const old = labelsRef.current.get(labelKey);
+    commit(withVerdict(old, { sessionId, setKey: key, index: cur }, kind, agree), old);
+  };
+
   const toggleKind = (kind: ManualErrorKind) => {
     const has = label?.manual.includes(kind) ?? false;
     const manual = has ? (label?.manual ?? []).filter((k) => k !== kind) : [...(label?.manual ?? []), kind];
@@ -249,82 +273,110 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
     const t = reps[pos + d];
     if (t) {
       setCur(t.index);
-      setShowManual(false);
       setSaveError(false);
     }
   };
 
-  const problemOpen = showManual || (label?.manual.length ?? 0) > 0;
+  // 이 반복의 AI 지적을 종류별로 한 번씩(없으면 AI 판정 줄이 없다)
+  const kinds = [...new Set(findings.filter((f) => f.index === cur).map((f) => f.kind))];
 
   let stage;
   if (loading) stage = <p className="player-status">불러오는 중…</p>;
-  else if (!source) stage = <p className="player-status">영상이 삭제됐어요(오래된 기록은 지적 구간만 보관)</p>;
+  else if (!source) stage = <p className="player-status">영상이 삭제되었습니다(오래된 기록은 지적 구간만 보관)</p>;
   else
     stage = (
       <div className="player-stage">
         {url && <video ref={videoRef} className="player-video" src={url} controls playsInline muted onLoadedMetadata={seek} />}
         {overlay && <canvas ref={canvasRef} className="player-overlay" width={480} height={640} aria-hidden="true" />}
+        {kinds.length > 0 && (
+          <div className="player-flags">
+            {kinds.map((k) => (
+              <span key={k} className="chip player-flag">
+                ⚠ {FINDING_NAMES[k]}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     );
 
   return (
-    <main className="app rep-player">
-      <h1 className="app-title">{rep ? `${cur}번째 반복` : '반복 다시 보기'}</h1>
+    <main className="screen rep-player">
+      <div className="player-top">
+        <button type="button" className="btn btn-ghost btn-sm player-back" aria-label="뒤로" onClick={onBack}>
+          ‹
+        </button>
+        <h1 className="player-title">{rep ? `${cur}번째 반복` : '반복 다시 보기'}</h1>
+        {pos >= 0 && (
+          <span className="label num player-pos">
+            {pos + 1}/{reps.length}
+          </span>
+        )}
+      </div>
       {stage}
-      <div className="player-controls">
-        <button type="button" onClick={() => go(-1)} disabled={pos <= 0}>
-          이전 반복
-        </button>
-        <button type="button" onClick={() => go(1)} disabled={pos < 0 || pos >= reps.length - 1}>
-          다음 반복
-        </button>
-        <button type="button" aria-pressed={slow} onClick={() => setSlow((s) => !s)}>
+      <div className="player-tools">
+        <button type="button" className="btn btn-ghost btn-sm" aria-pressed={slow} onClick={() => setSlow((s) => !s)}>
           0.5배 느리게 보기
         </button>
         {frames.length > 0 && (
-          <button type="button" aria-pressed={overlay} onClick={() => setOverlay((o) => !o)}>
+          <button type="button" className="btn btn-ghost btn-sm" aria-pressed={overlay} onClick={() => setOverlay((o) => !o)}>
             관절 선 보기
           </button>
         )}
       </div>
-      <section className="player-label" aria-label="직접 라벨">
-        <div className="player-controls">
-          <button type="button" aria-pressed={problemOpen} onClick={() => setShowManual((s) => !s)}>
-            이 반복에 문제가 있어요
-          </button>
-          <button type="button" aria-pressed={label?.normal === true} onClick={markNormal}>
-            이 반복은 정상
-          </button>
+      <section className="player-label" aria-label="판정과 직접 라벨">
+        {kinds.map((k) => {
+          const verdict = label?.verdicts.find((v) => v.kind === k);
+          return (
+            <div key={k} className="player-verdict" role="group" aria-label={`AI 판정: ${FINDING_NAMES[k]}`}>
+              <p className="player-verdict-text">
+                AI 판정: <span className="player-verdict-kind">{FINDING_NAMES[k]}</span>
+              </p>
+              <div className="player-verdict-buttons">
+                <button type="button" className="btn btn-sm player-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(k, true)}>
+                  맞음
+                </button>
+                <button type="button" className="btn btn-sm player-vote" aria-pressed={verdict?.agree === false} onClick={() => vote(k, false)}>
+                  틀림
+                </button>
+              </div>
+            </div>
+          );
+        })}
+        <p className="label player-other-title">다른 문제</p>
+        <div className="player-kinds">
+          {MANUAL_KINDS.map((m) => (
+            <button key={m.kind} type="button" className="chip player-kind" aria-pressed={label?.manual.includes(m.kind) === true} onClick={() => toggleKind(m.kind)}>
+              {m.label}
+            </button>
+          ))}
         </div>
-        {problemOpen && (
-          <div className="player-kinds">
-            {MANUAL_KINDS.map((m) => (
-              <button key={m.kind} type="button" aria-pressed={label?.manual.includes(m.kind) === true} onClick={() => toggleKind(m.kind)}>
-                {m.label}
-              </button>
-            ))}
-            {label?.manual.includes('other') && (
-              <textarea
-                key={labelKey}
-                className="player-note"
-                aria-label="메모"
-                defaultValue={label.note}
-                onBlur={(e) => {
-                  if (e.target.value !== (labelsRef.current.get(labelKey)?.note ?? '')) save({ note: e.target.value });
-                }}
-              />
-            )}
-          </div>
+        <button type="button" className="btn btn-ghost btn-sm player-normal" aria-pressed={label?.normal === true} onClick={markNormal}>
+          이 반복은 정상
+        </button>
+        {label?.manual.includes('other') && (
+          <textarea
+            key={labelKey}
+            className="player-note"
+            aria-label="메모"
+            defaultValue={label.note}
+            onBlur={(e) => {
+              if (e.target.value !== (labelsRef.current.get(labelKey)?.note ?? '')) save({ note: e.target.value });
+            }}
+          />
         )}
         {saveError && (
           <p className="form-error" role="alert">
-            저장하지 못했어요
+            저장하지 못했습니다
           </p>
         )}
       </section>
-      <div className="home-footer">
-        <button type="button" onClick={onBack}>
-          돌아가기
+      <div className="player-nav">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(-1)} disabled={pos <= 0}>
+          ‹ 이전
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(1)} disabled={pos < 0 || pos >= reps.length - 1}>
+          다음 ›
         </button>
       </div>
     </main>

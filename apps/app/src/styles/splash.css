@@ -1,0 +1,65 @@
+/* 시작 화면: 바탕색만 쓴다 */
+.splash {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.splash-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* 로고 둘레의 은은한 라임 빛(시작 화면에서만) */
+.splash .logo {
+  filter: drop-shadow(0 0 18px rgba(198, 255, 61, 0.35));
+}
+.splash-title {
+  margin: 22px 0 0;
+  font-size: 2.375rem;
+  font-style: italic;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.splash-swoosh {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent);
+}
+.splash-accent {
+  color: var(--accent);
+}
+.splash-tag {
+  margin: 8px 0 0;
+}
+.splash-foot {
+  position: absolute;
+  left: 60px;
+  right: 60px;
+  bottom: 56px;
+}
+.splash-track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--s2);
+}
+.splash-bar {
+  width: 40%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: splash-slide 1.2s ease-in-out infinite;
+}
+.splash-note {
+  margin: 8px 0 0;
+  font-weight: 400;
+}
+@keyframes splash-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

@@ -2,10 +2,18 @@ import type { FindingKind, SetNote } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 export const FINDING_PHRASES: Record<FindingKind, string> = {
-  depth: '허벅지가 바닥과 평행해질 때까지 앉지 않았어요',
-  kneeIn: '무릎이 발보다 안쪽으로 모였어요',
-  kneeInRelative: '평소보다 무릎이 모였어요',
-  heel: '뒤꿈치가 바닥에서 떨어졌어요',
+  depth: '허벅지가 바닥과 평행해질 때까지 앉지 않았습니다',
+  kneeIn: '무릎이 발보다 안쪽으로 모였습니다',
+  kneeInRelative: '평소보다 무릎이 모였습니다',
+  heel: '뒤꿈치가 바닥에서 떨어졌습니다',
+};
+
+/** 지적 종류의 짧은 이름(영상 위 칩, "AI 판정: ...") */
+export const FINDING_NAMES: Record<FindingKind, string> = {
+  depth: '깊이 부족',
+  kneeIn: '무릎 모임',
+  kneeInRelative: '무릎 모임',
+  heel: '뒤꿈치 들림',
 };
 
 export const NO_FINDINGS = '자세 지적 없음';
@@ -16,20 +24,29 @@ export const analyzingText = (done: number, total: number) => `분석 중… (${
 export const ANALYZING_SET = '분석 중…';
 
 /** 일부 반복을 판정하지 못했을 때(사람이 안 보이거나 한쪽 다리만 굽힘) */
-export const unjudgedText = (n: number) => `${n}회는 판정하지 못했어요`;
+export const unjudgedText = (n: number) => `${n}회는 판정하지 못했습니다`;
 
 export const REASON_PHRASES: Record<NonNullable<SetAnalysis['reason']>, string> = {
-  noVideo: '영상이 없어 분석하지 못했어요',
-  noPerson: '사람이 화면에 보이지 않아 분석하지 못했어요',
-  error: '분석 중 문제가 생겼어요',
+  noVideo: '영상이 없어 분석하지 못했습니다',
+  noPerson: '사람이 화면에 보이지 않아 분석하지 못했습니다',
+  error: '분석 중 문제가 생겼습니다',
 };
+
+/** 고칠 점을 알려 주는 조언인지(스쿼트 유형은 정보라서 아님). "자세 지적 없음" 표시에 쓴다 */
+export const isAdviceNote = (n: SetNote): boolean => n.kind !== 'squatBias';
 
 export function notePhrase(n: SetNote): string {
   switch (n.kind) {
     case 'fastDescent':
-      return `이번 세트는 평균 ${(n.avgDescentMs / 1000).toFixed(1)}초 만에 내려갔어요. 2초 이상 천천히 내려가 보세요`;
+      return `이번 세트는 평균 ${(n.avgDescentMs / 1000).toFixed(1)}초 만에 내려갔습니다. 2초 이상 천천히 내려가십시오`;
     case 'shallow':
-      return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았어요. 허벅지가 바닥과 평행해질 때까지 앉아 보세요`;
+      return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으십시오`;
+    case 'squatBias': {
+      const d = Math.round(Math.abs(n.medianDeg));
+      if (n.bias === 'hip') return `이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 ${d}° 더 기울었습니다(오류 아님)`;
+      if (n.bias === 'knee') return `이번 세트는 무릎 위주 스쿼트입니다. 정강이가 상체보다 ${d}° 더 기울었습니다(오류 아님)`;
+      return `이번 세트는 엉덩이·무릎 균형 스쿼트입니다. 상체와 정강이 기울기 차이가 ${d}° 이내입니다`;
+    }
     default: {
       // 새 종류가 추가되면 여기서 타입 오류가 나서 문구 누락을 막는다
       const unreachable: never = n;

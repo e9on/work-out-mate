@@ -34,6 +34,9 @@ const captureWarn = (e: unknown): void => {
   console.warn('세트 녹화 실패', e);
 };
 
+/** 쉬는 시간 화면의 "+10초" 버튼이 늘리는 시간 */
+export const REST_EXTEND_MS = 10_000;
+
 /** 프레임이 없을 때도 시간을 흘리는 tick 간격 */
 const TICK_MS = 200;
 
@@ -156,6 +159,12 @@ export class WorkoutEngine {
   skipRest(): void {
     if (!this.canControl()) return;
     void this.handle(this.runner.skipRest(this.d.now()));
+  }
+
+  /** 쉬는 시간을 ms만큼 늘린다(쉬는 시간이 아니면 아무 일도 없다) */
+  extendRest(ms: number): void {
+    if (!this.canControl()) return;
+    void this.handle(this.runner.extendRest(this.d.now(), ms));
   }
 
   /** 세트 끝 버튼: 진행 중 세트를 끝내고 쉬는 시간(마지막 세트면 루틴 끝)으로 간다 */

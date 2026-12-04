@@ -8,6 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import type { MediaStore } from '../ports/mediaStore';
 import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
+import { SessionStats } from './SessionStats';
 
 export type SessionDetailProps = {
   storage: Storage;
@@ -36,9 +37,9 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
         await mediaStore.deleteVideo(k);
         await mediaStore.deleteClipsOfSet(k);
       }
-      setNotice('이 기록의 영상을 지웠어요');
+      setNotice('이 기록의 영상을 지웠습니다');
     } catch {
-      setNotice('영상을 지우지 못했어요. 다시 시도해 주세요.');
+      setNotice('영상을 지우지 못했습니다. 다시 시도하십시오.');
     }
   };
 
@@ -58,33 +59,34 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
   }, [storage, sessionId]);
 
   return (
-    <main className="app session-detail">
-      <h1 className="app-title">{session ? session.routineName : '기록 상세'}</h1>
-      {session === null && <p>기록을 찾을 수 없어요</p>}
+    <main className="screen session-detail">
+      <h1 className="session-detail-title">{session ? session.routineName : '기록 상세'}</h1>
+      {session === null && <p>기록을 찾을 수 없습니다</p>}
       {session && (
         <>
           <p>
             {formatDateTime(session.endedAt)} · {session.completed ? '완료' : '미완료'}
           </p>
-          <SetTable sets={session.sets} />
+          <SessionStats session={session} />
           {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
+          <SetTable sets={session.sets} />
         </>
       )}
       {notice && <p role="status">{notice}</p>}
-      <div className="home-footer">
+      <div className="session-detail-footer">
         {mediaStore && session && (
-          <button type="button" onClick={() => setConfirming(true)}>
+          <button type="button" className="btn btn-ghost btn-danger" onClick={() => setConfirming(true)}>
             이 기록의 영상 삭제
           </button>
         )}
-        <button type="button" onClick={onBack}>
+        <button type="button" className="btn btn-ghost" onClick={onBack}>
           기록으로
         </button>
       </div>
       {confirming && (
         <ConfirmDialog
           title="이 기록의 영상 삭제"
-          message="이 기록의 영상을 지울까요? 분석 결과와 맞아요/틀려요는 남아요."
+          message="이 기록의 영상을 지우겠습니까? 분석 결과와 맞음/틀림 표시는 남습니다."
           confirmLabel="삭제"
           onConfirm={() => void deleteVideos()}
           onCancel={() => setConfirming(false)}

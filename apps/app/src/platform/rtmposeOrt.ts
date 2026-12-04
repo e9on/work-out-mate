@@ -35,7 +35,7 @@ export async function createRtmposeModel(
       lastErr = e;
     }
   }
-  if (!sess) throw lastErr instanceof Error ? lastErr : new Error('RTMPose 모델을 불러오지 못했어요');
+  if (!sess) throw lastErr instanceof Error ? lastErr : new Error('RTMPose 모델을 불러오지 못했습니다');
   const session = sess;
   const ctx = makeCtx();
   const inName = session.inputNames[0]!;
@@ -53,7 +53,7 @@ export async function createRtmposeModel(
       const [nx, ny] = session.outputNames;
       const ox = out[nx!];
       const oy = out[ny!];
-      if (!ox || !oy) throw new Error('RTMPose 출력이 올바르지 않아요');
+      if (!ox || !oy) throw new Error('RTMPose 출력이 올바르지 않습니다');
       const joints = ox.dims[1]!;
       return decodeSimcc(ox.data as Float32Array, oy.data as Float32Array, joints, crop);
     },

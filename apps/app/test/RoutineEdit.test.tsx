@@ -118,16 +118,25 @@ describe('RoutineEdit', () => {
     await storage.saveRoutine(existing);
     const { onDone } = setup({ routine: existing, storage });
     fireEvent.click(screen.getByRole('button', { name: '루틴 삭제' }));
-    const dialog = screen.getByRole('dialog');
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveClass('sheet');
+    expect(within(dialog).getByRole('button', { name: '삭제' })).toHaveClass('btn', 'btn-danger');
     fireEvent.click(within(dialog).getByRole('button', { name: '취소' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await storage.listRoutines()).toHaveLength(1);
     expect(onDone).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: '루틴 삭제' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '삭제' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(await storage.listRoutines()).toEqual([]);
+  });
+
+  it('삭제 버튼 이름은 루틴 삭제이고 위쪽 머리 줄에 있다', () => {
+    setup({ routine: existing });
+    const head = screen.getByRole('heading', { name: '루틴 편집' }).closest('header')!;
+    expect(within(head).getByRole('button', { name: '루틴 삭제' })).toBeInTheDocument();
+    expect(within(head).getByRole('button', { name: '편집 취소' })).toBeInTheDocument();
   });
 
   it('새 루틴에는 삭제 버튼이 없다', () => {
@@ -175,7 +184,7 @@ describe('RoutineEdit', () => {
     addExercise('squat');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('저장하지 못했어요. 다시 시도해 주세요.');
+    expect(alert.textContent).toContain('저장하지 못했습니다. 다시 시도하십시오.');
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
   });
@@ -187,10 +196,10 @@ describe('RoutineEdit', () => {
     };
     const { onDone } = setup({ routine: existing, storage });
     fireEvent.click(screen.getByRole('button', { name: '루틴 삭제' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '삭제' }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('삭제하지 못했어요. 다시 시도해 주세요.');
-    expect(alert.textContent).not.toContain('저장하지 못했어요');
+    expect(alert.textContent).toContain('삭제하지 못했습니다. 다시 시도하십시오.');
+    expect(alert.textContent).not.toContain('저장하지 못했습니다');
     expect(onDone).not.toHaveBeenCalled();
   });
 });

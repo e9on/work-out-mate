@@ -38,10 +38,16 @@ export type {
   SetLog,
   WorkoutSession,
 } from './session/model';
+export { normalizeWeightKg } from './session/model';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';
 export { recommendNext, completedCount } from './session/recommend';
+export { weeklyVolumeKg } from './session/volume';
 export { HALPE } from './form/halpe';
 export type { Kp2, KpFrame } from './form/halpe';
 export { SQUAT_ENABLED, SQUAT_RULES, computeSquatRepMetrics, judgeSquat } from './form/squatRules';
 export type { FindingKind, FormFinding, SetNote, SquatJudgement, SquatRepMetrics } from './form/squatRules';
+export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
+export { EVIDENCE, EVIDENCE_SOURCES, evidenceFor } from './coach/evidence';
+export { buildCoachFacts } from './coach/buildFacts';
+export { COACH_SYSTEM, coachUserMessage } from './coach/prompt';

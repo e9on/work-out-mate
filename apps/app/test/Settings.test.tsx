@@ -10,7 +10,7 @@ import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { DEFAULT_SETTINGS, type SetVideo, type VideoClip } from '../src/form/types';
 
-const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞아요/틀려요 정답)를 학습 데이터로 쓰는 데 동의합니다.';
+const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 학습 데이터로 쓰는 데 동의합니다.';
 
 const video = (sessionId: string, exerciseIndex = 0, setIndex = 0): SetVideo => ({
   key: `${sessionId}/${exerciseIndex}/${setIndex}`, sessionId, routineId: 'r', exerciseIndex, setIndex,
@@ -18,15 +18,63 @@ const video = (sessionId: string, exerciseIndex = 0, setIndex = 0): SetVideo => 
 });
 const clip = (setKey: string, index: number): VideoClip => ({ key: `${setKey}#${index}`, setKey, index, startedAt: 1, mimeType: 'video/webm', blob: new Blob(['y']) });
 
+describe('Settings 새 디자인', () => {
+  it('동의 토글 이름은 짧은 제목이고 동의 문장은 설명으로 연결된다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    const sw = await screen.findByRole('switch', { name: 'AI 개선에 데이터 제공' });
+    expect(screen.getByText(CONSENT_TEXT)).toBeInTheDocument();
+    expect(sw).toHaveAccessibleDescription(expect.stringContaining(CONSENT_TEXT));
+    expect(sw).toHaveAccessibleDescription(expect.stringContaining('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.'));
+  });
+
+  it('영상 저장 토글은 switch 역할로 찾을 수 있다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    const sw = await screen.findByRole('switch', { name: '영상 저장' });
+    expect(sw).toHaveAttribute('type', 'checkbox');
+    expect(sw).not.toBeChecked();
+  });
+
+  it('무리 제목과 영상 용량 meter(1GB 기준)를 보인다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    await screen.findByRole('switch', { name: '영상 저장' });
+    expect(screen.getByText('영상과 자세 분석')).toBeInTheDocument();
+    expect(screen.getByText('저장 공간')).toBeInTheDocument();
+    const meter = await screen.findByRole('meter');
+    expect(meter).toHaveAttribute('max', String(1024 * 1024 * 1024));
+  });
+
+  it('용량을 알 수 없으면 meter를 숨긴다', async () => {
+    const store = createMemoryMediaStore();
+    vi.spyOn(store, 'usageBytes').mockRejectedValue(new Error('x'));
+    render(<Settings mediaStore={store} />);
+    await screen.findByRole('switch', { name: '영상 저장' });
+    expect(screen.queryByRole('meter')).toBeNull();
+  });
+
+  it('삭제·확인 버튼은 공통 버튼 모양을 쓰고 대화상자는 아래 시트다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    fireEvent.click(await screen.findByRole('button', { name: '영상 전체 삭제' }));
+    const dlg = await screen.findByRole('alertdialog');
+    expect(dlg).toHaveClass('sheet');
+    expect(dlg.parentElement).toHaveClass('backdrop');
+    expect(within(dlg).getByRole('button', { name: '삭제' })).toHaveClass('btn', 'btn-danger');
+    expect(within(dlg).getByRole('button', { name: '취소' })).toHaveClass('btn', 'btn-ghost');
+  });
+});
+
 describe('Settings', () => {
   it('영상 저장을 처음 켜면 동의 화면이 뜨고, 체크 없이 확인해도 videoEnabled true·consent agreed false', async () => {
     const store = createMemoryMediaStore();
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('checkbox', { name: '영상 저장' }));
+    render(<Settings mediaStore={store} />);
+    fireEvent.click(await screen.findByRole('switch', { name: '영상 저장' }));
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).getByText(CONSENT_TEXT)).toBeInTheDocument();
-    expect(within(dlg).getByText('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않아요.')).toBeInTheDocument();
-    expect(within(dlg).getByText('설정에서 언제든 끌 수 있어요. 끄면 그 뒤 기록은 내보내기에 포함되지 않아요.')).toBeInTheDocument();
+    expect(within(dlg).getByText('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.')).toBeInTheDocument();
+    expect(within(dlg).getByText('설정에서 언제든 끌 수 있습니다. 끄면 그 뒤 기록은 내보내기에 포함되지 않습니다.')).toBeInTheDocument();
     fireEvent.click(within(dlg).getByRole('button', { name: '확인' }));
     await waitFor(async () => {
       const s = await store.getSettings();
@@ -37,8 +85,8 @@ describe('Settings', () => {
 
   it('동의를 체크하고 확인하면 consent {agreed:true, version:v1}', async () => {
     const store = createMemoryMediaStore();
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('checkbox', { name: '영상 저장' }));
+    render(<Settings mediaStore={store} />);
+    fireEvent.click(await screen.findByRole('switch', { name: '영상 저장' }));
     const dlg = await screen.findByRole('dialog');
     fireEvent.click(within(dlg).getByRole('checkbox'));
     fireEvent.click(within(dlg).getByRole('button', { name: '확인' }));
@@ -46,15 +94,15 @@ describe('Settings', () => {
     expect((await store.getSettings()).videoEnabled).toBe(true);
   });
 
-  it('동의를 끄면 "이미 내보낸 파일은 지울 수 없어요" 안내가 보이고 저장된다. 영상 저장을 끄면 videoEnabled false', async () => {
+  it('동의를 끄면 "이미 내보낸 파일은 지울 수 없습니다" 안내가 보이고 저장된다. 영상 저장을 끄면 videoEnabled false', async () => {
     const store = createMemoryMediaStore();
     await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
-    expect(screen.queryByText('이미 내보낸 파일은 지울 수 없어요.')).toBeNull();
-    fireEvent.click(await screen.findByRole('checkbox', { name: CONSENT_TEXT }));
-    expect(await screen.findByText('이미 내보낸 파일은 지울 수 없어요.')).toBeInTheDocument();
+    render(<Settings mediaStore={store} />);
+    expect(screen.queryByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeNull();
+    fireEvent.click(await screen.findByRole('switch', { name: 'AI 개선에 데이터 제공' }));
+    expect(await screen.findByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeInTheDocument();
     await waitFor(async () => expect((await store.getSettings()).consent?.agreed).toBe(false));
-    fireEvent.click(screen.getByRole('checkbox', { name: '영상 저장' }));
+    fireEvent.click(screen.getByRole('switch', { name: '영상 저장' }));
     await waitFor(async () => expect((await store.getSettings()).videoEnabled).toBe(false));
   });
 
@@ -64,7 +112,7 @@ describe('Settings', () => {
     await store.putVideo(video('s2'));
     await store.putClip(clip('s1/0/0', 0));
     const del = vi.spyOn(store, 'deleteVideo');
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
+    render(<Settings mediaStore={store} />);
     fireEvent.click(await screen.findByRole('button', { name: '영상 전체 삭제' }));
     const dlg = await screen.findByRole('alertdialog');
     fireEvent.click(within(dlg).getByRole('button', { name: '취소' }));
@@ -79,36 +127,29 @@ describe('Settings', () => {
   it('영상 용량을 MB 소수 한 자리로 보인다', async () => {
     const store = createMemoryMediaStore();
     vi.spyOn(store, 'usageBytes').mockResolvedValue(Math.round(12.3 * 1024 * 1024));
-    render(<Settings mediaStore={store} onBack={vi.fn()} />);
-    expect(await screen.findByText('영상 용량 12.3MB')).toBeInTheDocument();
+    render(<Settings mediaStore={store} />);
+    const num = await screen.findByText('12.3MB');
+    expect(num).toHaveClass('num');
+    expect(num.parentElement).toHaveTextContent('영상 용량 12.3MB');
   });
 
   it('내보내기 버튼은 onExport가 있을 때만 보인다', async () => {
     const store = createMemoryMediaStore();
-    const r = render(<Settings mediaStore={store} onBack={vi.fn()} />);
-    await screen.findByRole('checkbox', { name: '영상 저장' });
+    const r = render(<Settings mediaStore={store} />);
+    await screen.findByRole('switch', { name: '영상 저장' });
     expect(screen.queryByRole('button', { name: '학습 데이터 내보내기' })).toBeNull();
     const onExport = vi.fn();
-    r.rerender(<Settings mediaStore={store} onBack={vi.fn()} onExport={onExport} />);
+    r.rerender(<Settings mediaStore={store} onExport={onExport} />);
     fireEvent.click(screen.getByRole('button', { name: '학습 데이터 내보내기' }));
     expect(onExport).toHaveBeenCalled();
   });
 
   it('내보내기 결과 문구를 화면에 보인다', async () => {
     const store = createMemoryMediaStore();
-    const onExport = vi.fn().mockResolvedValue('내보낼 기록이 없어요');
-    render(<Settings mediaStore={store} onBack={vi.fn()} onExport={onExport} />);
+    const onExport = vi.fn().mockResolvedValue('내보낼 기록이 없습니다');
+    render(<Settings mediaStore={store} onExport={onExport} />);
     fireEvent.click(await screen.findByRole('button', { name: '학습 데이터 내보내기' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('내보낼 기록이 없어요');
-  });
-});
-
-describe('Home 설정 진입', () => {
-  it('onSettings가 있으면 설정 버튼으로 부른다', async () => {
-    const onSettings = vi.fn();
-    render(<Home storage={createMemoryStorage()} onStart={vi.fn()} onEdit={vi.fn()} onHistory={vi.fn()} onSettings={onSettings} />);
-    fireEvent.click(await screen.findByRole('button', { name: '설정' }));
-    expect(onSettings).toHaveBeenCalled();
+    expect(await screen.findByRole('status')).toHaveTextContent('내보낼 기록이 없습니다');
   });
 });
 
@@ -153,7 +194,7 @@ const view = (p: Partial<EngineView> = {}): EngineView => ({
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
   rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
 });
-const GUIDE = '폰을 몸 앞쪽 대각선(45도), 허리 높이에 두세요';
+const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두십시오';
 
 describe('Placement 스쿼트 촬영 안내', () => {
   it('영상 저장이 켜진 스쿼트에서 안내를 보이고 본 횟수를 1 올린다', async () => {
@@ -163,14 +204,14 @@ describe('Placement 스쿼트 촬영 안내', () => {
     expect(await screen.findByText(GUIDE)).toBeInTheDocument();
     expect(screen.getByText('머리부터 발끝까지 여유 있게')).toBeInTheDocument();
     expect(screen.getByText('무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로')).toBeInTheDocument();
-    expect(screen.getByText('팔은 앞으로 뻗거나 가슴 앞에 모으세요')).toBeInTheDocument();
+    expect(screen.getByText('팔은 앞으로 뻗거나 가슴 앞에 모으십시오')).toBeInTheDocument();
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(1));
   });
 
   it('영상 저장이 꺼져 있거나 3번 봤거나 스쿼트가 아니면 보이지 않는다', async () => {
     const off = createMemoryMediaStore();
     const r1 = render(<Placement view={view()} routine={ROUTINE} mediaStore={off} />);
-    await screen.findByText('옆에서, 온몸이 보이게');
+    await screen.findByText('옆에서 허리 높이에 두십시오');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     expect((await off.getSettings()).guideSeen).toBe(0);
@@ -179,7 +220,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
     const seen = createMemoryMediaStore();
     await seen.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, guideSeen: 3 });
     const r2 = render(<Placement view={view()} routine={ROUTINE} mediaStore={seen} />);
-    await screen.findByText('옆에서, 온몸이 보이게');
+    await screen.findByText('옆에서 허리 높이에 두십시오');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     r2.unmount();
@@ -187,20 +228,38 @@ describe('Placement 스쿼트 촬영 안내', () => {
     const bar = createMemoryMediaStore();
     await bar.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true });
     render(<Placement view={view({ exerciseIndex: 1 })} routine={ROUTINE} mediaStore={bar} />);
-    await screen.findByText('철봉과 손이 보이게');
+    await screen.findByText('철봉과 손이 보이게 하십시오');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     expect((await bar.getSettings()).guideSeen).toBe(0);
   });
 
-  it('"다시 보지 않기"는 guideSeen을 3으로 하고 안내를 닫는다', async () => {
+  it('"이 설명 닫기"는 guideSeen을 3으로 하고 안내를 닫는다', async () => {
     const store = createMemoryMediaStore();
     await store.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true });
     render(<Placement view={view()} routine={ROUTINE} mediaStore={store} />);
     await screen.findByText(GUIDE);
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(1));
-    fireEvent.click(screen.getByRole('button', { name: '다시 보지 않기' }));
+    fireEvent.click(screen.getByRole('button', { name: '이 설명 닫기' }));
     expect(screen.queryByText(GUIDE)).toBeNull();
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(3));
+  });
+});
+
+describe('Settings 카메라 배치 안내 다시 보기', () => {
+  it('placementHidden이 비어 있으면 버튼이 안 보인다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    await screen.findByRole('switch', { name: '영상 저장' });
+    expect(screen.queryByRole('button', { name: '카메라 배치 안내 다시 보기' })).toBeNull();
+  });
+
+  it('설정에서 다시 보기를 누르면 placementHidden이 []가 된다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putSettings({ ...DEFAULT_SETTINGS, placementHidden: ['squat'] });
+    render(<Settings mediaStore={store} />);
+    fireEvent.click(await screen.findByRole('button', { name: '카메라 배치 안내 다시 보기' }));
+    await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual([]));
+    expect(screen.queryByRole('button', { name: '카메라 배치 안내 다시 보기' })).toBeNull();
   });
 });

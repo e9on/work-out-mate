@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KpFrame, SetLog, WorkoutSession } from '@wom/core';
-import { buildExportRows, exportFileName, runExport, toJsonl, type ExportFile } from '../src/form/exportData';
+import { SIDE_VIEW_SINCE, buildExportRows, cameraAngleAt, exportFileName, runExport, toJsonl, type ExportFile } from '../src/form/exportData';
 import { setKey, type RepLabel, type SetAnalysis } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
@@ -51,6 +51,14 @@ describe('buildExportRows', () => {
     });
     expect(rows[0]!.metrics.index).toBe(0);
     expect(rows[1]!.findings).toEqual(['depth']);
+  });
+
+  it('측면 안내로 바꾼 시각 이후 세션은 side, 이전은 45deg', async () => {
+    expect(cameraAngleAt(SIDE_VIEW_SINCE - 1)).toBe('45deg');
+    expect(cameraAngleAt(SIDE_VIEW_SINCE)).toBe('side');
+    const { storage, store } = await seed({ startedAt: SIDE_VIEW_SINCE + 1000 });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows.map((r) => r.cameraAngle)).toEqual(['side', 'side']);
   });
 
   it('동의를 끈 세션이나 메타 없는 세션은 빠진다', async () => {
@@ -144,7 +152,7 @@ describe('runExport', () => {
   it('내보낼 기록이 없으면 저장하지 않고 안내한다', async () => {
     const save = vi.fn();
     const msg = await runExport({ storage: createMemoryStorage(), store: createMemoryMediaStore(), appVersion: 'x', file: { save } });
-    expect(msg).toBe('내보낼 기록이 없어요');
+    expect(msg).toBe('내보낼 기록이 없습니다');
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -160,6 +168,6 @@ describe('runExport', () => {
         },
       },
     });
-    expect(msg).toBe('내보내지 못했어요. 다시 시도해 주세요.');
+    expect(msg).toBe('내보내지 못했습니다. 다시 시도하십시오.');
   });
 });

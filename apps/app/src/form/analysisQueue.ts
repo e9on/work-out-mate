@@ -1,4 +1,4 @@
-import { computeSquatRepMetrics, judgeSquat, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
+import { computeSquatRepMetrics, judgeSquat, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
@@ -34,6 +34,8 @@ export type AnalysisQueueDeps = {
   now: () => number;
   /** 세션에서 세트 기록을 못 찾았을 때 다시 시도하기 전 기다리는 ms(기본 1000) */
   retryDelayMs?: number;
+  /** 판정 항목 켜기/끄기(기본 core의 SQUAT_ENABLED). 꺼 둔 항목의 연결을 시험할 때 주입한다 */
+  findingsEnabled?: Record<FindingKind, boolean>;
 };
 
 /** 분석 프레임 간격(15fps) */
@@ -198,7 +200,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     const clip = await reader.open(video.blob);
     const frames: KpFrame[] = [];
     try {
-      if (!(Number.isFinite(clip.durationMs) && clip.durationMs > 0)) throw new Error('영상 길이를 알 수 없어요');
+      if (!(Number.isFinite(clip.durationMs) && clip.durationMs > 0)) throw new Error('영상 길이를 알 수 없습니다');
       const step = 1000 / FPS;
       for (let i = 0; i * step <= clip.durationMs; i++) {
         await waitNotBusy();
@@ -247,7 +249,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
         a = failed(key, video.sessionId, 'noPerson', { videoStartedAt: video.startedAt });
       } else {
         const metrics = computeSquatRepMetrics(frames, log.reps);
-        const judged = judgeSquat(metrics, await gatherHistory(key, session, log));
+        const judged = judgeSquat(metrics, await gatherHistory(key, session, log), deps.findingsEnabled);
         a = {
           key,
           sessionId: video.sessionId,

@@ -1,0 +1,243 @@
+/* 자세 분석(요약 판 + 세트별 상세)과 반복 다시 보기 */
+.form-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  text-align: left;
+}
+.form-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.form-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.form-summary-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.form-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: var(--r-pill);
+}
+.form-dot-danger {
+  background: var(--danger);
+}
+.form-dot-warn {
+  background: var(--warn);
+}
+/* 글은 블록 흐름: 이름·숫자·"회"는 한 줄, 힌트만 아랫줄 */
+.form-summary-text {
+  flex: 1;
+  min-width: 0;
+}
+.form-summary-hint {
+  display: block;
+  margin-top: 2px;
+}
+.form-summary-good {
+  margin: 0;
+  color: var(--muted);
+}
+.form-set {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+.form-set-title {
+  margin: 0;
+  font-size: 1rem;
+}
+.form-finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* 아이콘과 문장은 한 덩어리로 한 줄을 다 쓰고, 버튼은 그 아랫줄 */
+.form-finding-main {
+  flex: 1 1 100%;
+}
+.form-vote[aria-pressed='true'],
+.player-vote[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.player-vote {
+  flex: 1;
+  border-color: var(--line);
+  background: transparent;
+}
+.form-progress,
+.form-none,
+.form-reason,
+.form-note {
+  margin: 0;
+}
+.form-reason,
+.form-progress,
+.form-none {
+  color: var(--muted);
+}
+.form-icon {
+  margin-right: 4px;
+}
+.form-icon-warn {
+  color: var(--warn);
+}
+.form-icon-info {
+  color: var(--info);
+}
+.form-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+/* 반복 다시 보기 */
+.rep-player {
+  gap: 12px;
+  padding-top: 14px;
+  padding-bottom: 16px;
+}
+.player-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.player-back {
+  min-width: 44px;
+  padding: 0;
+}
+.player-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.player-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: #000;
+}
+.player-video,
+.player-overlay {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  background: #000;
+}
+.player-overlay {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  background: transparent;
+  pointer-events: none;
+}
+.player-flags {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.player-flag {
+  border-color: transparent;
+  background: rgba(0, 0, 0, 0.67);
+  color: var(--warn);
+}
+.player-tools,
+.player-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.player-nav {
+  margin-top: auto;
+}
+.player-nav .btn {
+  flex: 1;
+}
+.player-tools .btn[aria-pressed='true'],
+.player-normal[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.player-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.player-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.player-verdict-text {
+  margin: 0;
+  font-weight: 700;
+}
+.player-verdict-kind {
+  color: var(--warn);
+}
+.player-verdict-buttons {
+  display: flex;
+  gap: 8px;
+}
+.player-other-title {
+  margin: 4px 0 0;
+}
+.player-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* 눌러 쓰는 칩: base .chip(28px)보다 크게 해 44px 터치 영역을 둔다 */
+.player-kind {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.player-kind[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.player-normal {
+  align-self: flex-start;
+}
+.player-note {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3em;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--s1);
+  color: var(--text);
+  font: inherit;
+}
+.player-status {
+  margin: 24px 0;
+  color: var(--muted);
+}
+.form-summary-open {
+  margin-left: auto;
+  color: var(--accent);
+}

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Routine, RoutineEvent, WorkoutSession } from '@wom/core';
 import type { EngineView } from '../src/workout/engine';
@@ -11,7 +11,7 @@ import { WorkoutFlow } from '../src/workout/WorkoutFlow';
 import { CameraError } from '../src/ports/pose';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
-import { setKey } from '../src/form/types';
+import { DEFAULT_SETTINGS, setKey } from '../src/form/types';
 import { FakePose, makeFakeWorkout } from './fakeWorkout';
 
 const ROUTINE: Routine = {
@@ -53,15 +53,16 @@ function view(p: Partial<EngineView> = {}): EngineView {
   };
 }
 
-function renderWorkout(v: EngineView) {
+function renderWorkout(v: EngineView, routine: Routine = ROUTINE) {
   const cb = { onPause: vi.fn(), onResume: vi.fn(), onSkip: vi.fn(), onStop: vi.fn(), onEndSet: vi.fn() };
   const pose = new FakePose();
-  const r = render(<Workout view={v} routine={ROUTINE} pose={pose} {...cb} />);
-  const rerender = (nv: EngineView) => r.rerender(<Workout view={nv} routine={ROUTINE} pose={pose} {...cb} />);
+  const r = render(<Workout view={v} routine={routine} pose={pose} {...cb} />);
+  const rerender = (nv: EngineView) => r.rerender(<Workout view={nv} routine={routine} pose={pose} {...cb} />);
   return { ...r, cb, pose, rerender };
 }
-const bigNumber = (c: HTMLElement) => c.querySelector('.big-number')?.textContent;
-const status = (c: HTMLElement) => c.querySelector('.workout-status')?.textContent ?? '';
+const restSeconds = (c: HTMLElement) => c.querySelector('.rest-count')?.textContent;
+const hudCount = (c: HTMLElement) => c.querySelector('.hud-count')?.textContent;
+const status = (c: HTMLElement) => c.querySelector('.hud-status')?.textContent ?? '';
 
 describe('Workout 화면', () => {
   it('세트 번호는 1부터 센다: "스쿼트 2/3세트"', () => {
@@ -71,15 +72,48 @@ describe('Workout 화면', () => {
 
   it('반복 운동은 횟수를, 매달리기는 버틴 초를 크게 보여 준다', () => {
     const { container, rerender } = renderWorkout(view({ set: setPart({ count: 7 }) }));
-    expect(bigNumber(container)).toBe('7회');
+    expect(hudCount(container)).toBe('7/10');
     rerender(view({ exerciseIndex: 1, set: setPart({ heldMs: 12400 }) }));
-    expect(bigNumber(container)).toBe('12초');
+    expect(hudCount(container)).toBe('12초');
     expect(screen.getByText('매달리기 1/2세트')).toBeInTheDocument();
   });
 
-  it('준비 대기 중이면 "준비 자세를 잡아 주세요", 카운트다운이면 올림한 숫자를 보여 준다', () => {
+  it('횟수 상자는 .hud-count 안에 있고 "8"과 "/12"를 보인다', () => {
+    const r12: Routine = { ...ROUTINE, exercises: [{ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 12 }, restSec: 60 }] };
+    const { container } = renderWorkout(view({ set: setPart({ count: 8 }) }), r12);
+    const box = container.querySelector('.hud-count');
+    expect(box).not.toBeNull();
+    expect(box!.querySelector('.num')?.textContent).toBe('8');
+    expect(box!.textContent).toContain('/12');
+    expect(container.querySelector('.big-number')).toBeNull();
+  });
+
+  it('초 운동은 "/목표" 없이 "N초"만 보인다', () => {
+    const { container } = renderWorkout(view({ exerciseIndex: 1, set: setPart({ heldMs: 5000 }) }));
+    expect(hudCount(container)).toBe('5초');
+    expect(container.querySelector('.hud-count')!.textContent).not.toContain('/');
+  });
+
+  it('상태 문구와 버튼은 .hud-bottom 안에 있고 .hud-count보다 DOM에서 뒤에 있다', () => {
+    const { container } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }));
+    const bottom = container.querySelector('.hud-bottom')!;
+    const count = container.querySelector('.hud-count')!;
+    expect(bottom).not.toBeNull();
+    expect(bottom.querySelector('.hud-status[aria-live="polite"]')).not.toBeNull();
+    expect(bottom.querySelectorAll('button').length).toBeGreaterThanOrEqual(3);
+    expect(count.compareDocumentPosition(bottom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bottom.contains(count)).toBe(false);
+  });
+
+  it('세트 진행 막대는 세트 수만큼 칸이 있고 끝남/현재/남음을 class로 나타낸다', () => {
+    const { container } = renderWorkout(view({ setIndex: 1 }));
+    const segs = [...container.querySelectorAll('.hud-set .seg')];
+    expect(segs.map((e) => e.className)).toEqual(['seg seg-done', 'seg seg-current', 'seg seg-todo']);
+  });
+
+  it('준비 대기 중이면 "준비 자세를 잡으십시오", 카운트다운이면 올림한 숫자를 보여 준다', () => {
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }));
-    expect(status(container)).toBe('준비 자세를 잡아 주세요');
+    expect(status(container)).toBe('준비 자세를 잡으십시오');
     rerender(view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2100 }) }));
     expect(status(container)).toBe('3');
   });
@@ -90,33 +124,33 @@ describe('Workout 화면', () => {
     // 카운트다운 숫자가 우선
     expect(status(container)).toBe('1');
     rerender(view({ set: setPart({ setPhase: 'finished' }), lastEvents: [] }));
-    expect(status(container)).toBe('몸이 화면에 다 보이게 해 주세요');
+    expect(status(container)).toBe('몸이 화면에 다 보이게 하십시오');
     rerender(view({ set: setPart({ setPhase: 'active' }), lastEvents: [] }));
     rerender(view({ set: setPart({ setPhase: 'finished' }), lastEvents: [] }));
     expect(status(container)).toBe('');
   });
 
-  it('준비 대기 중 waitingForBreak면 "자세를 풀었다가 다시 잡아 주세요"를 보여 주고, 진단 문구보다 먼저다', () => {
+  it('준비 대기 중 waitingForBreak면 "자세를 풀었다가 다시 잡으십시오"를 보여 주고, 진단 문구보다 먼저다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notReady' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }) }));
-    expect(status(container)).toBe('자세를 풀었다가 다시 잡아 주세요');
+    expect(status(container)).toBe('자세를 풀었다가 다시 잡으십시오');
     rerender(view({ set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }), lastEvents: [hint] }));
-    expect(status(container)).toBe('자세를 풀었다가 다시 잡아 주세요');
+    expect(status(container)).toBe('자세를 풀었다가 다시 잡으십시오');
     rerender(view({ paused: true, set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }), lastEvents: [] }));
     expect(status(container)).toBe('일시정지');
   });
 
-  it('준비 대기 중 마지막 hint 진단 문구가 있으면 "준비 자세를 잡아 주세요"보다 먼저 보여 준다', () => {
+  it('준비 대기 중 마지막 hint 진단 문구가 있으면 "준비 자세를 잡으십시오"보다 먼저 보여 준다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notReady' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [hint] }));
-    expect(status(container)).toBe('옆에서 찍어 주세요');
+    expect(status(container)).toBe('옆에서 찍으십시오');
     // 다음 렌더(이벤트 없음)에도 기억한다
     rerender(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [] }));
-    expect(status(container)).toBe('옆에서 찍어 주세요');
+    expect(status(container)).toBe('옆에서 찍으십시오');
     // active가 되면 지우고, 다시 대기로 오면 기본 문구
     rerender(view({ set: setPart({ setPhase: 'active' }), lastEvents: [] }));
     rerender(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [] }));
-    expect(status(container)).toBe('준비 자세를 잡아 주세요');
+    expect(status(container)).toBe('준비 자세를 잡으십시오');
   });
 
   it('일시정지 버튼 문구가 바뀌고 각각 pause·resume을 부른다', () => {
@@ -163,6 +197,51 @@ describe('Workout 화면', () => {
     expect(cb.onStop).toHaveBeenCalledTimes(1);
   });
 
+  describe('관절선 켜기/끄기', () => {
+    const renderWith = (store: ReturnType<typeof createMemoryMediaStore>) => {
+      const cb = { onPause: vi.fn(), onResume: vi.fn(), onSkip: vi.fn(), onStop: vi.fn(), onEndSet: vi.fn() };
+      const pose = new FakePose();
+      const r = render(<Workout view={view()} routine={ROUTINE} pose={pose} mediaStore={store} {...cb} />);
+      return { ...r, pose };
+    };
+
+    it('처음에는 관절선이 켜져 있고, 버튼을 누르면 꺼지며 설정에 저장된다', async () => {
+      const store = createMemoryMediaStore();
+      const { container, pose } = renderWith(store);
+      const btn = await screen.findByRole('button', { name: '관절선' });
+      expect(btn).toHaveAttribute('aria-pressed', 'true');
+      expect(container.querySelector('canvas')).not.toBeNull();
+      fireEvent.click(btn);
+      expect(btn).toHaveAttribute('aria-pressed', 'false');
+      expect(container.querySelector('canvas')).toBeNull();
+      expect(pose.listeners).toBe(0);
+      await waitFor(async () => expect((await store.getSettings()).poseOverlay).toBe(false));
+    });
+
+    it('꺼 둔 설정은 다음 운동에도 유지되고, 다시 누르면 켜진다', async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ ...(await store.getSettings()), guideSeen: 2, poseOverlay: false });
+      const { container } = renderWith(store);
+      const btn = await screen.findByRole('button', { name: '관절선' });
+      await waitFor(() => expect(btn).toHaveAttribute('aria-pressed', 'false'));
+      expect(container.querySelector('canvas')).toBeNull();
+      fireEvent.click(btn);
+      expect(container.querySelector('canvas')).not.toBeNull();
+      await waitFor(async () => {
+        const s = await store.getSettings();
+        expect(s.poseOverlay).toBe(true);
+        expect(s.guideSeen).toBe(2);
+      });
+    });
+
+    it('설정 저장소가 없으면 버튼은 동작하지만 저장하지 않는다', () => {
+      const { container } = renderWorkout(view());
+      const btn = screen.getByRole('button', { name: '관절선' });
+      fireEvent.click(btn);
+      expect(container.querySelector('canvas')).toBeNull();
+    });
+  });
+
   it('pose 프레임을 구독하고, canvas context가 없어도(jsdom) 오류 없이 넘어간다', () => {
     const { pose, unmount, container } = renderWorkout(view());
     expect(container.querySelector('canvas')).not.toBeNull();
@@ -185,31 +264,67 @@ describe('Rest 화면', () => {
     });
 
   it('남은 초를 올림해 크게 보여 주고 다음 세트를 알려 준다', () => {
-    const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} />);
-    expect(bigNumber(container)).toBe('36');
-    expect(screen.getByText('다음: 스쿼트 2세트 10회')).toBeInTheDocument();
+    const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(restSeconds(container)).toBe('36');
+    expect(screen.getByText('스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
   it('매달리기 목표는 초로 쓴다', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'deadHang', target: { kind: 'seconds', seconds: 30 } } },
     });
-    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} />);
-    expect(screen.getByText('다음: 매달리기 1세트 30초')).toBeInTheDocument();
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByText('매달리기 1세트 · 30초')).toBeInTheDocument();
   });
 
-  it('건너뛰기는 skipRest, 일시정지·다시 시작은 pause·resume을 부른다', () => {
+  it('바로 시작은 skipRest, 일시정지·다시 시작은 pause·resume을 부른다', () => {
     const onSkipRest = vi.fn();
     const onPause = vi.fn();
     const onResume = vi.fn();
-    const r = render(<Rest view={restView()} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} />);
-    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }));
+    const r = render(<Rest view={restView()} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
     expect(onSkipRest).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
     expect(onPause).toHaveBeenCalledTimes(1);
-    r.rerender(<Rest view={restView({ paused: true })} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} />);
+    r.rerender(<Rest view={restView({ paused: true })} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '다시 시작' }));
     expect(onResume).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Rest 화면: +10초와 원형 막대', () => {
+  const rv = (remainingMs: number, totalMs: number) =>
+    view({ phase: 'rest', set: null, rest: { remainingMs, totalMs, next: { exerciseIndex: 0, setIndex: 1, exercise: 'squat', target: { kind: 'reps', reps: 10 } } } });
+  const props = { onSkipRest: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onExtendRest: vi.fn() };
+
+  it('+10초를 누르면 onExtendRest가 불린다(aria-label은 10초 더 쉬기)', () => {
+    const onExtendRest = vi.fn();
+    render(<Rest view={rv(30000, 60000)} {...props} onExtendRest={onExtendRest} />);
+    fireEvent.click(screen.getByRole('button', { name: '10초 더 쉬기' }));
+    expect(onExtendRest).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toHaveTextContent('+10초');
+  });
+
+  it('남은 시간 숫자 옆에 초 글자가 없다', () => {
+    const { container } = render(<Rest view={rv(30000, 60000)} {...props} />);
+    expect(container.querySelector('.rest-count')?.textContent).toBe('30');
+    expect(container.querySelector('.rest-ring')?.textContent).toBe('30');
+  });
+
+  it('원형 막대는 남은 비율만큼 stroke-dasharray를 채운다', () => {
+    const { container, rerender } = render(<Rest view={rv(30000, 60000)} {...props} />);
+    const bar = () => container.querySelector('circle.rest-ring-bar')!;
+    const [filled, whole] = bar().getAttribute('stroke-dasharray')!.split(' ').map(Number);
+    expect(filled! / whole!).toBeCloseTo(0.5, 5);
+    rerender(<Rest view={rv(15000, 60000)} {...props} />);
+    const [f2, w2] = bar().getAttribute('stroke-dasharray')!.split(' ').map(Number);
+    expect(f2! / w2!).toBeCloseTo(0.25, 5);
+  });
+
+  it('totalMs가 0이면 막대는 0이다', () => {
+    const { container } = render(<Rest view={rv(0, 0)} {...props} />);
+    const [filled] = container.querySelector('circle.rest-ring-bar')!.getAttribute('stroke-dasharray')!.split(' ').map(Number);
+    expect(filled).toBe(0);
   });
 });
 
@@ -228,16 +343,17 @@ describe('Summary 화면', () => {
     ],
   };
 
-  it('세트 표(목표 대비 실제, 쉰 시간), 총 시간, 홈으로', () => {
+  it('요약 3칸(총 시간·총 반복·세트), 세트 기록 줄(목표 대비 실제, 쉰 시간), 홈으로', () => {
     const onHome = vi.fn();
     render(<Summary session={session} onHome={onHome} />);
-    const rows = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
+    const stats = screen.getAllByRole('group').map((g) => g.textContent);
+    expect(stats).toEqual(['5:03총 시간', '18총 반복', '3세트']);
+    const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
     expect(rows).toEqual([
-      ['스쿼트', '1', '10회', '10회', '-', '목표 달성'],
-      ['스쿼트', '2', '10회', '8회', '61초', '멈춤'],
-      ['매달리기', '1', '30초', '22초', '90초', '그만하기'],
+      '스쿼트 1세트목표 달성10/10회 ✓',
+      '스쿼트 2세트쉰 시간 61초 · 멈춤8/10회',
+      '매달리기 1세트쉰 시간 90초 · 그만하기22초/30초',
     ]);
-    expect(screen.getByText('총 시간 5분 3초')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
     expect(onHome).toHaveBeenCalledTimes(1);
   });
@@ -258,14 +374,21 @@ describe('Summary 화면', () => {
 });
 
 describe('카메라 오류', () => {
+  it('카메라 오류는 제목과 설명이 나뉜다', () => {
+    render(<CameraErrorView kind="denied" onRetry={vi.fn()} onHome={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: '카메라 권한이 필요합니다' })).toBeInTheDocument();
+  });
+
   it.each([
-    ['denied', '카메라 권한이 필요해요. 설정에서 허용한 뒤 다시 시도해 주세요'],
-    ['notFound', '카메라를 찾을 수 없어요'],
-    ['other', '카메라를 켜지 못했어요'],
-  ] as const)('%s: 문구와 다시 시도', (kind, text) => {
+    ['denied', '카메라 권한이 필요합니다', '설정에서 카메라를 허용한 뒤 다시 시도하십시오'],
+    ['notFound', '카메라를 찾을 수 없습니다', '카메라가 연결되어 있는지 확인하십시오'],
+    ['other', '카메라를 켜지 못했습니다', '잠시 뒤 다시 시도하십시오'],
+  ] as const)('%s: 제목·설명과 다시 시도', (kind, text, desc) => {
     const onRetry = vi.fn();
     render(<CameraErrorView kind={kind} onRetry={onRetry} onHome={vi.fn()} />);
     expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByText(desc)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(text + desc);
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -274,23 +397,145 @@ describe('카메라 오류', () => {
 describe('Placement', () => {
   it('paused인 view에서는 배치 안내를 그리지 않는다', () => {
     render(<Placement view={view({ paused: true, set: setPart({ setPhase: 'waitingReady' }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('옆에서, 온몸이 보이게')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
   });
 
   it('운동이 시작되면 배치 안내를 보여 주고, countdown·active가 되면 닫힌다. 다음 운동에서 다시 열린다', () => {
     const r = render(<Placement view={view({ set: setPart({ setPhase: 'waitingReady' }) })} routine={ROUTINE} />);
-    expect(screen.getByText('옆에서, 온몸이 보이게')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
     r.rerender(<Placement view={view({ set: setPart({ setPhase: 'active' }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('옆에서, 온몸이 보이게')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
     // 같은 운동의 다음 세트에서는 다시 열지 않는다
     r.rerender(<Placement view={view({ setIndex: 1, set: setPart({ setPhase: 'waitingReady' }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('옆에서, 온몸이 보이게')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
     // 철봉 운동으로 바뀌면 다시 연다
     const start: RoutineEvent = { type: 'exerciseStart', exerciseIndex: 1, exercise: 'deadHang' };
     r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'waitingReady' }), lastEvents: [start] })} routine={ROUTINE} />);
-    expect(screen.getByText('철봉과 손이 보이게')).toBeInTheDocument();
+    expect(screen.getByText('철봉과 손이 보이게 하십시오')).toBeInTheDocument();
     r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2000 }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('철봉과 손이 보이게')).toBeNull();
+    expect(screen.queryByText('철봉과 손이 보이게 하십시오')).toBeNull();
+  });
+
+  describe('다시 보지 않기(운동별)', () => {
+    const waiting = () => view({ set: setPart({ setPhase: 'waitingReady' }) });
+    const SQUAT_LINE = '옆에서 허리 높이에 두십시오';
+    // 설정 읽기(마이크로태스크·타이머)가 끝나 숨김 판정이 반영될 때까지 비운다. 그 뒤의 부정 단언만 의미가 있다.
+    const settle = () => act(async () => { await new Promise((res) => setTimeout(res, 0)); });
+
+    it('다시 보지 않기를 켜고 확인하면 그 운동이 placementHidden에 저장되고, 같은 운동은 다음부터 안내가 안 뜬다', async () => {
+      const store = createMemoryMediaStore();
+      const r = render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      fireEvent.click(await screen.findByRole('checkbox', { name: '다시 보지 않기' }));
+      fireEvent.click(screen.getByRole('button', { name: '확인' }));
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual(['squat']));
+      r.unmount();
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+    });
+
+    it('체크한 뒤 확인 없이 세트가 시작돼도 그 운동이 숨김에 저장된다', async () => {
+      const store = createMemoryMediaStore();
+      const r = render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      fireEvent.click(await screen.findByRole('checkbox', { name: '다시 보지 않기' }));
+      r.rerender(<Placement view={view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2000 }) })} routine={ROUTINE} mediaStore={store} />);
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      await waitFor(async () => expect((await store.getSettings()).placementHidden).toEqual(['squat']));
+    });
+
+    it('체크하지 않고 세트가 시작되면 저장하지 않는다', async () => {
+      const store = createMemoryMediaStore();
+      const r = render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      await screen.findByRole('checkbox', { name: '다시 보지 않기' });
+      r.rerender(<Placement view={view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2000 }) })} routine={ROUTINE} mediaStore={store} />);
+      await new Promise((res) => setTimeout(res, 10));
+      expect((await store.getSettings()).placementHidden).toBeUndefined();
+    });
+
+    it('체크 없이 확인하면 저장하지 않는다. 최신 설정과 합쳐 저장한다', async () => {
+      const store = createMemoryMediaStore();
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      fireEvent.click(await screen.findByRole('button', { name: '확인' }));
+      await new Promise((res) => setTimeout(res, 10));
+      expect((await store.getSettings()).placementHidden).toBeUndefined();
+
+      const s2 = createMemoryMediaStore();
+      await s2.putSettings({ ...DEFAULT_SETTINGS, placementHidden: ['pushup'] });
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={s2} />);
+      fireEvent.click((await screen.findAllByRole('checkbox', { name: '다시 보지 않기' })).at(-1)!);
+      fireEvent.click(screen.getAllByRole('button', { name: '확인' }).at(-1)!);
+      await waitFor(async () => expect((await s2.getSettings()).placementHidden).toEqual(['pushup', 'squat']));
+    });
+
+    it('스쿼트를 숨겨도 푸시업 안내는 뜬다', async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ ...DEFAULT_SETTINGS, placementHidden: ['squat'] });
+      const mixed: Routine = { ...ROUTINE, exercises: [
+        { exercise: 'squat', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60 },
+        { exercise: 'pushup', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60 },
+      ] };
+      const r = render(<Placement view={waiting()} routine={mixed} mediaStore={store} />);
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      const start: RoutineEvent = { type: 'exerciseStart', exerciseIndex: 1, exercise: 'pushup' };
+      r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'waitingReady' }), lastEvents: [start] })} routine={mixed} mediaStore={store} />);
+      expect(await screen.findByText(SQUAT_LINE)).toBeInTheDocument();
+    });
+
+    it('같은 운동이 루틴에 두 번 나와도 둘 다 숨는다', async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ ...DEFAULT_SETTINGS, placementHidden: ['squat'] });
+      const twice: Routine = { ...ROUTINE, exercises: [ROUTINE.exercises[0]!, ROUTINE.exercises[0]!] };
+      const r = render(<Placement view={waiting()} routine={twice} mediaStore={store} />);
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      const start: RoutineEvent = { type: 'exerciseStart', exerciseIndex: 1, exercise: 'squat' };
+      r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'waitingReady' }), lastEvents: [start] })} routine={twice} mediaStore={store} />);
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+    });
+
+    it('placementHidden이 없는 옛 설정은 모든 안내를 보인다', async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ videoEnabled: false, consent: null, guideSeen: 0 });
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      expect(await screen.findByText(SQUAT_LINE)).toBeInTheDocument();
+    });
+
+    it('getSettings가 실패하면 안내가 보인다', async () => {
+      const store = createMemoryMediaStore();
+      store.getSettings = () => Promise.reject(new Error('x'));
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      expect(await screen.findByText(SQUAT_LINE)).toBeInTheDocument();
+    });
+
+    it('설정을 읽는 동안에는 카드를 그리지 않고, 읽은 뒤 보인다', async () => {
+      const store = createMemoryMediaStore();
+      let resolve!: (s: Awaited<ReturnType<typeof store.getSettings>>) => void;
+      store.getSettings = () => new Promise((res) => { resolve = res; });
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      await settle();
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      await act(async () => resolve(DEFAULT_SETTINGS));
+      expect(screen.getByText(SQUAT_LINE)).toBeInTheDocument();
+    });
+
+    it('mediaStore가 없으면 다시 보지 않기 체크를 숨긴다', () => {
+      render(<Placement view={waiting()} routine={ROUTINE} />);
+      expect(screen.queryByRole('checkbox', { name: '다시 보지 않기' })).toBeNull();
+    });
+
+    it('저장이 실패해도 안내는 닫힌다', async () => {
+      const store = createMemoryMediaStore();
+      store.putSettings = () => Promise.reject(new Error('x'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      render(<Placement view={waiting()} routine={ROUTINE} mediaStore={store} />);
+      fireEvent.click(await screen.findByRole('checkbox', { name: '다시 보지 않기' }));
+      fireEvent.click(screen.getByRole('button', { name: '확인' }));
+      expect(screen.queryByText(SQUAT_LINE)).toBeNull();
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      warn.mockRestore();
+    });
   });
 });
 
@@ -310,23 +555,23 @@ describe('WorkoutFlow: 화면 선택', () => {
     expect(fw.pose.videos).toHaveLength(1);
     expect(fw.pose.videos[0]).toBeInstanceOf(HTMLVideoElement);
     expect(screen.getByText('스쿼트 1/2세트')).toBeInTheDocument();
-    expect(screen.getByText('옆에서, 온몸이 보이게')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
   });
 
   it('일시정지 중에는 배치 안내를 그리지 않아 "다시 시작" 버튼이 보이고, 다시 시작하면 안내가 돌아온다', async () => {
     const fw = makeFakeWorkout();
     render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
-    expect(screen.getByText('옆에서, 온몸이 보이게')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
     act(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
     expect(screen.getByRole('button', { name: '다시 시작' })).toBeInTheDocument();
-    expect(screen.queryByText('옆에서, 온몸이 보이게')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '다시 시작' }));
-    expect(screen.getByText('옆에서, 온몸이 보이게')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
   });
 
   it('카메라 오류면 오류 화면, 다시 시도하면 start를 다시 부른다', async () => {
@@ -334,7 +579,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     fw.pose.startError = new CameraError('denied');
     render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
-    expect(screen.getByText('카메라 권한이 필요해요. 설정에서 허용한 뒤 다시 시도해 주세요')).toBeInTheDocument();
+    expect(screen.getByText('카메라 권한이 필요합니다')).toBeInTheDocument();
     fw.pose.startError = null;
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     await flush();
@@ -347,10 +592,20 @@ describe('WorkoutFlow: 화면 선택', () => {
     const { container } = render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
     act(() => fw.doSquatSet(1));
-    expect(screen.getByText('다음: 스쿼트 2세트 1회')).toBeInTheDocument();
-    expect(container.querySelector('.rest .big-number')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }));
+    expect(screen.getByText('스쿼트 2세트 · 1회')).toBeInTheDocument();
+    expect(container.querySelector('.rest .rest-count')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
     expect(screen.getByText('스쿼트 2/2세트')).toBeInTheDocument();
+  });
+
+  it('쉬는 시간에 +10초를 누르면 엔진에 10초를 더해 남은 시간이 늘어난다', async () => {
+    const fw = makeFakeWorkout();
+    const { container } = render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
+    await flush();
+    act(() => fw.doSquatSet(1));
+    const before = Number(container.querySelector('.rest-count')!.textContent);
+    fireEvent.click(screen.getByRole('button', { name: '10초 더 쉬기' }));
+    expect(Number(container.querySelector('.rest-count')!.textContent)).toBe(before + 10);
   });
 
   it('세트 화면에서는 분석 대기열을 busy로, 쉬는 시간에는 풀고, 화면을 떠나면 푼다', async () => {
@@ -360,9 +615,9 @@ describe('WorkoutFlow: 화면 선택', () => {
     await flush();
     expect(queue.setBusy).toHaveBeenLastCalledWith(true);
     act(() => fw.doSquatSet(1));
-    expect(screen.getByText('다음: 스쿼트 2세트 1회')).toBeInTheDocument();
+    expect(screen.getByText('스쿼트 2세트 · 1회')).toBeInTheDocument();
     expect(queue.setBusy).toHaveBeenLastCalledWith(false);
-    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }));
+    fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
     expect(queue.setBusy).toHaveBeenLastCalledWith(true);
     unmount();
     expect(queue.setBusy).toHaveBeenLastCalledWith(false);
@@ -376,7 +631,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     act(() => fw.doSquatSet(2));
     expect(container.querySelector('.rest')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '세트 끝' }));
-    expect(screen.getByText('다음: 스쿼트 2세트 5회')).toBeInTheDocument();
+    expect(screen.getByText('스쿼트 2세트 · 5회')).toBeInTheDocument();
   });
 
   it('그만하기를 확인하면 Summary로 가고, 홈으로를 눌러야 onHome을 부른다', async () => {
@@ -387,7 +642,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     fireEvent.click(screen.getByRole('button', { name: '그만하기' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '그만하기' }));
     await flush();
-    expect(screen.getByText(/총 시간/)).toBeInTheDocument();
+    expect(screen.getByText('총 시간')).toBeInTheDocument();
     expect(onHome).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
     expect(onHome).toHaveBeenCalledTimes(1);
