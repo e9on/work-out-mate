@@ -58,4 +58,20 @@ describe('segmentReps', () => {
     expect(segmentReps([{ t: 0, kps: null }], DEAD_HANG_SPEC, 'front')).toEqual([]);
     expect(segmentReps([], PUSHUP_SPEC, 'side')).toEqual([]);
   });
+
+  it('쉬는 값이 반복마다 175→160→145로 흘러도 3개 모두 나뉜다', () => {
+    const rests = [175, 160, 145];
+    const frames = framesOf(6000, (t) => bump(rests[Math.floor(t / 2000)] ?? 145, 80, 2000)(t % 2000));
+    expect(segmentReps(frames, PUSHUP_SPEC, 'side')).toHaveLength(3);
+  });
+
+  it('쉬는 구간이 관절 null로 500ms 넘게 가려지면 그 틈을 가로지르는 반복은 만들지 않고, 두 반복이 하나로 합쳐지지 않는다', () => {
+    // 규칙: 관절이 없는 틈이 500ms를 넘으면 신호를 거기서 끊고, 틈에 걸친 반복은 버린다.
+    const all = framesOf(6000, (t) => bump(170, 90, 2000)(t % 2000));
+    const frames: KpFrame[] = all.map((f) => (f.t >= 1700 && f.t <= 2300 ? { t: f.t, kps: null } : f));
+    const reps = segmentReps(frames, PUSHUP_SPEC, 'side');
+    expect(reps.length).toBeLessThanOrEqual(2);
+    expect(reps.length).toBeGreaterThanOrEqual(1);
+    for (const r of reps) expect(r.endT - r.startT).toBeLessThan(2100);
+  });
 });

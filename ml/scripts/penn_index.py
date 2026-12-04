@@ -28,8 +28,11 @@ def main() -> int:
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     out = []
     for f in sorted(src.glob("*.mat")):
-        m = loadmat(str(f))
-        out.append({"clip": f.stem, "action": _text(m["action"]), "pose": _text(m["pose"])})
+        try:
+            m = loadmat(str(f))
+            out.append({"clip": f.stem, "action": _text(m["action"]), "pose": _text(m["pose"])})
+        except Exception as e:  # 깨진 .mat 하나가 전체를 막지 않게 건너뛴다
+            print(f"건너뜀: {f.name} ({e})", file=sys.stderr)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(f"{len(out)}개 클립 -> {dst}")

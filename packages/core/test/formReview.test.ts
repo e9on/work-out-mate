@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,9 +50,18 @@ describe('reviewClips', () => {
     expect(r.checks.find((c) => c.id === 'depth')!.byLabel).toBeUndefined();
   });
 
-  it('기준 물체가 필요한 항목이 없으면 referenceOkRate는 null이 아닌 수(푸시업은 바닥 기준 있음)', () => {
-    const r = reviewClips(PUSHUP_SPEC, [clip('a', null, 80)]);
-    expect(r.referenceOkRate === null || (r.referenceOkRate >= 0 && r.referenceOkRate <= 1)).toBe(true);
+  it('바닥 기준을 못 잡는 영상이 있으면 referenceOkRate가 내려간다', () => {
+    const noToe: ReviewClip = {
+      ...clip('noToe', null, 80),
+      // 발끝 점수를 0으로 만들어 floorProne 기준선을 못 구하게 한다
+      frames: clip('noToe', null, 80).frames.map((f) => ({
+        t: f.t,
+        kps: f.kps!.map((k, i) => (i === 20 || i === 21 ? { ...k, score: 0 } : k)),
+      })),
+    };
+    const r = reviewClips(PUSHUP_SPEC, [clip('a', null, 80), noToe]);
+    expect(r.referenceOkRate).toBe(0.5);
+    expect(reviewClips(PUSHUP_SPEC, [clip('a', null, 80)]).referenceOkRate).toBe(1);
   });
 });
 
@@ -72,7 +81,7 @@ describe('데이터셋 검토 CLI', () => {
   it('Mendeley 형식 합성 파일 2개 + 깨진 파일: 종료 코드 0, review-pushup.md 생성', () => {
     const pose = join(dir, 'pose');
     const out = join(dir, 'out');
-    require_mkdir(pose);
+    mkdirSync(pose, { recursive: true });
     writeFileSync(join(pose, 'push_up__good__side__subject_001_a.json'), poseFile(80));
     writeFileSync(join(pose, 'push_up__bad__side__subject_002_b.json'), poseFile(130));
     writeFileSync(join(pose, 'push_up__bad__front__subject_003_c.json'), '{깨짐');
@@ -94,8 +103,3 @@ describe('데이터셋 검토 CLI', () => {
     expect(r.stderr).toContain('사용법');
   });
 });
-
-import { mkdirSync } from 'node:fs';
-function require_mkdir(p: string) {
-  mkdirSync(p, { recursive: true });
-}

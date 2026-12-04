@@ -43,6 +43,7 @@ const outDir = opt('--out') ?? DEFAULT_OUT;
 if (!mendeleyDir && !kaggleDir && !pennPred) {
   fail('사용법: npm run review -w packages/core -- [--mendeley <폴더>] [--kaggle <폴더>] [--penn <pred.jsonl> --penn-index <index.json>] [--out <폴더>]');
 }
+if (pennPred && !existsSync(pennPred)) fail(`파일을 찾을 수 없습니다: ${pennPred}`);
 if (pennPred && !pennIndex) fail('--penn에는 --penn-index <json>이 함께 필요합니다');
 for (const d of [mendeleyDir, kaggleDir]) {
   if (d && !existsSync(d)) fail(`폴더를 찾을 수 없습니다: ${d}`);
