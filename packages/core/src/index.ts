@@ -47,6 +47,34 @@ export { HALPE } from './form/halpe';
 export type { Kp2, KpFrame } from './form/halpe';
 export { SQUAT_ENABLED, SQUAT_RULES, computeSquatRepMetrics, judgeSquat } from './form/squatRules';
 export type { FindingKind, FormFinding, SetNote, SquatJudgement, SquatRepMetrics } from './form/squatRules';
+export { registerSpec, specFor, listSpecs, validateSpec } from './form/spec';
+export type {
+  Joint,
+  View,
+  Equipment,
+  Tier,
+  ThresholdSource,
+  RefKind,
+  Segment,
+  Op,
+  CheckSpec,
+  ExerciseSpec,
+} from './form/spec';
+export {
+  MIN_SCORE,
+  FOOT_MIN_SCORE,
+  jointIndex,
+  nearSide,
+  segmentLength,
+  estimateReference,
+  signedDistance,
+} from './form/geometry';
+export type { Side, Line } from './form/geometry';
+export { computeRepItems, judgeSet } from './form/engine';
+export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
+export { registerBuiltinSpecs, SQUAT_SPEC } from './form/specs';
+export { calibrateCheck, isCalibratable } from './form/calibrate';
+export type { CalibRow, CalibResult, Rates } from './form/calibrate';
 export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
 export { EVIDENCE, EVIDENCE_SOURCES, evidenceFor } from './coach/evidence';
 export { buildCoachFacts } from './coach/buildFacts';

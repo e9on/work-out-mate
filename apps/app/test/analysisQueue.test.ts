@@ -1,7 +1,8 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Kp2, SetLog, WorkoutSession } from '@wom/core';
-import { SQUAT_ENABLED, type FindingKind } from '@wom/core';
+import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from '@wom/core';
+import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
 import { createAnalysisQueue, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
@@ -562,5 +563,91 @@ describe('분석 대기열', () => {
     await store.putVideo(video('s1', 0, 0));
     queue.enqueue(setKey('s1', 0, 0));
     expect((await analysisOf(store, setKey('s1', 0, 0))).videoStartedAt).toBe(STARTED);
+  });
+});
+
+describe('분석 대기열: 운동 설정 기준 일반화', () => {
+  // 등록 상태가 다른 테스트로 새지 않게 비운다(큐를 만들면 내장 설정이 다시 등록된다)
+  afterEach(() => __resetSpecsForTest());
+
+  const PUSHUP: ExerciseSpec = {
+    id: 'pushup',
+    label: '푸시업',
+    equipment: 'bodyweight',
+    unilateral: false,
+    views: [{ view: 'side', checks: ['elbow'] }],
+    defaultView: 'side',
+    checks: [{ id: 'elbow', label: '팔꿈치', tier: 'info', source: 'provisional', kind: 'angle', joints: ['shoulder', 'elbow', 'wrist'], at: 'bottom', op: 'lt', threshold: 90 }],
+  };
+
+  it('스쿼트 분석 결과에 공통 판정(items·judgement·view)도 함께 채우고 기존 필드는 그대로다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0, true, 95)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.judgement?.exercise).toBe('squat');
+    expect(a.view).toBe('side');
+    expect(a.items).toHaveLength(1);
+    expect(a.items![0]!.index).toBe(1);
+    expect(a.metrics).toHaveLength(1);
+    expect(a.notes).toContainEqual({ kind: 'shallow', count: 1, total: 1 });
+  });
+
+  it('설정이 없는 운동(pullup) 세트는 분석하지 않고 저장도 하지 않는다', async () => {
+    const { store, storage, model, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pullup' }, log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(await store.getAnalysis(setKey('s1', 0, 0))).toBeNull();
+    expect(model.calls).toHaveLength(37);
+  });
+
+  it('설정을 등록한 운동(pushup)은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
+    const { store, storage, queue } = await setup();
+    registerSpec(PUSHUP);
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pushup' }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(a.metrics).toEqual([]);
+    expect(a.findings).toEqual([]);
+    expect(a.notes).toEqual([]);
+    expect(a.uncertain).toEqual([]);
+    expect(a.view).toBe('side');
+    expect(a.judgement?.exercise).toBe('pushup');
+    expect(a.items).toHaveLength(1);
+  });
+
+  it('일반 계산이 예외를 내도 스쿼트는 기존 필드를 저장하고 done이며 일반 필드만 빠진다', async () => {
+    __resetSpecsForTest();
+    registerSpec({
+      id: 'squat',
+      label: '스쿼트',
+      equipment: 'bodyweight',
+      unilateral: false,
+      views: [{ view: 'side', checks: ['boom'] }],
+      defaultView: 'side',
+      checks: [{ id: 'boom', label: '폭발', tier: 'info', source: 'provisional', kind: 'custom', op: null, threshold: null, aggregate: 'setMean' }],
+      computeCustom: () => {
+        throw new Error('일반 엔진 오류');
+      },
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0, true, 95)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(a.metrics).toHaveLength(1);
+    expect(a.notes).toContainEqual({ kind: 'shallow', count: 1, total: 1 });
+    expect(a.items).toBeUndefined();
+    expect(a.judgement).toBeUndefined();
+    expect(a.view).toBeUndefined();
   });
 });
