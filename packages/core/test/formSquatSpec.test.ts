@@ -15,7 +15,8 @@ beforeEach(() => __resetSpecsForTest());
 
 /** 기존 판정과 엔진 결과가 같은지 비교한다(기본 SQUAT_ENABLED: 무릎 모임 꺼짐). */
 function expectSameAsLegacy(frames: KpFrame[], reps: RepTiming[]) {
-  const legacy = judgeSquat(computeSquatRepMetrics(frames, reps), []);
+  const metrics = computeSquatRepMetrics(frames, reps);
+  const legacy = judgeSquat(metrics, []);
   const items = computeRepItems(SQUAT_SPEC, 'side', frames, reps);
   const j = judgeSet(SQUAT_SPEC, 'side', items, frames, reps);
   const by = (id: string) => j.checks.find((c) => c.id === id)!;
@@ -23,7 +24,10 @@ function expectSameAsLegacy(frames: KpFrame[], reps: RepTiming[]) {
   const bias = legacy.notes.find((n) => n.kind === 'squatBias');
 
   expect(by('depth').hitIndexes.length).toBe(shallow?.count ?? 0);
-  expect(by('depth').judged).toBe(shallow?.total ?? 0);
+  // 기존은 얕은 반복이 0개면 shallow 메모를 만들지 않으므로 judged는 3D 최저점이 있는 반복 수로 직접 센다
+  const withDepth = metrics.filter((m) => m.depth3d != null).length;
+  expect(by('depth').judged).toBe(withDepth);
+  if (shallow) expect(shallow.total).toBe(withDepth);
   expect(by('heel').hitIndexes).toEqual(legacy.findings.filter((f) => f.kind === 'heel').map((f) => f.index));
   expect(by('descent').hit).toBe(legacy.notes.some((n) => n.kind === 'fastDescent'));
   if (bias) expect(by('trunkTibia').value).toBeCloseTo(bias.medianDeg, 9);
@@ -34,7 +38,7 @@ function expectSameAsLegacy(frames: KpFrame[], reps: RepTiming[]) {
 type RepSpec = { kneeDeg: number; heelRise: number; bottomSignal: number; noPerson?: boolean };
 
 /** 서 있음 → 내려가기 → 바닥 유지 → 올라오기 합성 세트. descentMs는 내려가기 시작~바닥 시간. */
-function makeSet(specs: RepSpec[], descentMs: number) {
+function makeSet(specs: RepSpec[], descentMs: number, withTrunk = true) {
   const frames: KpFrame[] = [];
   const reps: RepTiming[] = [];
   const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -59,7 +63,7 @@ function makeSet(specs: RepSpec[], descentMs: number) {
           kneeDeg: lerp(175, s.kneeDeg, u),
           kneeAnkleRatio: lerp(1, 1.5, u),
           heelRise: lerp(0, s.heelRise, u),
-          trunkDeg: lerp(5, 40, u),
+          trunkDeg: withTrunk ? lerp(5, 40, u) : undefined,
         }),
       );
     }
@@ -112,6 +116,22 @@ describe('스쿼트 회귀(합성 프레임)', () => {
     expect(j.checks.find((c) => c.id === 'descent')!.hit).toBe(true);
   });
 
+  it('얕은 반복이 하나도 없으면 기존은 shallow 메모가 없고 엔진 judged는 3D 최저점이 있는 반복 수다', () => {
+    const { frames, reps } = makeSet([GOOD, GOOD, GOOD, GOOD], 1400);
+    const { j, legacy } = expectSameAsLegacy(frames, reps);
+    expect(legacy.notes.some((n) => n.kind === 'shallow')).toBe(false);
+    const depth = j.checks.find((c) => c.id === 'depth')!;
+    expect(depth.hitIndexes).toEqual([]);
+    expect(depth.judged).toBe(4);
+  });
+
+  it('어깨가 안 보여 스쿼트 유형이 없으면 기존(squatBias 없음)과 엔진 모두 null이다', () => {
+    const { frames, reps } = makeSet(SIX, 1400, false);
+    const { j, legacy } = expectSameAsLegacy(frames, reps);
+    expect(legacy.notes.some((n) => n.kind === 'squatBias')).toBe(false);
+    expect(j.checks.find((c) => c.id === 'trunkTibia')!.value).toBeNull();
+  });
+
   it('반복이 없으면 예외 없이 비교가 같다', () => {
     expectSameAsLegacy([], []);
   });
@@ -131,6 +151,7 @@ type Row = {
 };
 
 describe.skipIf(trainFiles.length === 0)('스쿼트 회귀(개인 녹화)', () => {
+  // 실제 내보내기 파일이 생기면 exercise 필터와 프레임 t 중복 제거 가정부터 확인할 것
   it('세트별로 기존 판정과 같다', () => {
     let sets = 0;
     for (const file of trainFiles) {
