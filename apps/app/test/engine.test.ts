@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoutineRunner, type PoseFrame, type Routine, type RoutineEvent, type RoutineExercise } from '@wom/core';
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { buildPose } from '../../../packages/core/test/helpers/poseBuilder';
-import { REST_EXTEND_MS, WorkoutEngine, type EngineDeps, type EngineView } from '../src/workout/engine';
+import { REST_EXTEND_MS, REST_MAX_MS, WorkoutEngine, type EngineDeps, type EngineView } from '../src/workout/engine';
 import { useWorkout } from '../src/workout/useWorkout';
 import { CameraError, type PoseSource } from '../src/ports/pose';
 import type { Speech } from '../src/ports/speech';
@@ -887,5 +887,20 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     await e.start(video());
     expect(r.doSet(2)).toBe(true);
     e.dispose();
+  });
+});
+
+describe('WorkoutEngine: 쉬는 시간 상한', () => {
+  it('남은 시간이 REST_MAX_MS를 넘게 되는 연장은 하지 않는다', async () => {
+    const r = makeRig([sq(2, 2, 595), sq(1, 2, 0)]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    expect(r.last.phase).toBe('rest');
+    const before = r.last.rest!.remainingMs;
+    expect(before + REST_EXTEND_MS).toBeGreaterThan(REST_MAX_MS);
+    e.extendRest(REST_EXTEND_MS);
+    expect(r.last.rest!.remainingMs).toBeLessThanOrEqual(before);
   });
 });
