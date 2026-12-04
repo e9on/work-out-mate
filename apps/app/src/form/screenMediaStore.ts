@@ -13,14 +13,25 @@ import type { SetAnalysis, SetKey } from './types';
  * 둘 다 없는 옛 분석은 스쿼트로 본다.
  */
 export function screenMediaStore(store: MediaStore, storage: Storage): MediaStore {
-  const exerciseOfKey = async (key: SetKey): Promise<ExerciseId | undefined> => {
-    const [sessionId, exerciseIndex, setIndex] = key.split('/');
-    const session = await storage.getSession(sessionId ?? '').catch(() => null);
-    return session?.sets.find((s) => String(s.exerciseIndex) === exerciseIndex && String(s.setIndex) === setIndex)?.exercise;
-  };
-  const isSquatAnalysis = async (a: SetAnalysis): Promise<boolean> => {
-    const ex = (await exerciseOfKey(a.key)) ?? a.judgement?.exercise;
-    return ex === undefined || ex === 'squat';
+  /** 한 번의 호출 안에서만 쓰는 세션 읽기 캐시를 만든다(호출 사이에는 두지 않는다) */
+  const resolver = () => {
+    const sessions = new Map<string, ReturnType<Storage['getSession']>>();
+    const exerciseOfKey = async (key: SetKey): Promise<ExerciseId | undefined> => {
+      const [sessionId = '', exerciseIndex, setIndex] = key.split('/');
+      let p = sessions.get(sessionId);
+      if (!p) {
+        // 읽기에 실패하면 null로 두어 스쿼트로 간주한다(세션 기록이 없던 옛 기록을 숨기지 않으려는 안전한 쪽)
+        p = storage.getSession(sessionId).catch(() => null);
+        sessions.set(sessionId, p);
+      }
+      const session = await p;
+      return session?.sets.find((s) => String(s.exerciseIndex) === exerciseIndex && String(s.setIndex) === setIndex)?.exercise;
+    };
+    const isSquatAnalysis = async (a: SetAnalysis): Promise<boolean> => {
+      const ex = (await exerciseOfKey(a.key)) ?? a.judgement?.exercise;
+      return ex === undefined || ex === 'squat';
+    };
+    return { exerciseOfKey, isSquatAnalysis };
   };
   return {
     // 거르는 메서드 외에는 모두 원래 저장소로 통과시킨다(this 바인딩 문제 방지로 하나씩 위임)
@@ -41,16 +52,18 @@ export function screenMediaStore(store: MediaStore, storage: Storage): MediaStor
     usageBytes: () => store.usageBytes(),
     async getAnalysis(key) {
       const a = await store.getAnalysis(key);
-      return a && (await isSquatAnalysis(a)) ? a : null;
+      return a && (await resolver().isSquatAnalysis(a)) ? a : null;
     },
     async listAnalyses(sessionId) {
       const all = await store.listAnalyses(sessionId);
+      const { isSquatAnalysis } = resolver();
       const keep = await Promise.all(all.map(isSquatAnalysis));
       return all.filter((_, i) => keep[i]);
     },
     // FormFindings가 영상 수로 "분석 중 (n/m)"을 세므로, 숨긴 세트의 영상 키도 함께 뺀다
     async listVideoKeys() {
       const keys = await store.listVideoKeys();
+      const { exerciseOfKey, isSquatAnalysis } = resolver();
       const keep: boolean[] = [];
       for (const k of keys) {
         const ex = await exerciseOfKey(k);

@@ -122,7 +122,6 @@ describe('screenMediaStore', () => {
     const { container } = render(<FormFindings store={screenMediaStore(empty, storage)} sessionId={SID} session={{ ...session, sets: [log('pushup', 1)] }} />);
     await new Promise((r) => setTimeout(r, 30));
     expect(container).toBeEmptyDOMElement();
-    expect(store).toBeDefined();
   });
 
   it('SessionDetail에서도 스쿼트 외 세트가 보이지 않는다', async () => {
