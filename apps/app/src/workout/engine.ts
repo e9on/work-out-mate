@@ -1,4 +1,4 @@
-import { normalizeWeightKg, RoutineRunner, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
+import { normalizeWeightKg, RoutineRunner, registerBuiltinSpecs, specFor, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
 import { CameraError, type PoseSource } from '../ports/pose';
 import type { Speech } from '../ports/speech';
 import type { KeepAwake } from '../ports/keepAwake';
@@ -19,7 +19,7 @@ export type EngineDeps = {
   newId: () => string;
   setInterval: (cb: () => void, ms: number) => unknown;
   clearInterval: (h: unknown) => void;
-  /** 스쿼트 세트 영상 녹화·사람 상자 수집(없으면 아무것도 하지 않는다) */
+  /** 운동 설정이 있는 운동의 세트 영상 녹화·사람 상자 수집(없으면 아무것도 하지 않는다) */
   capture?: SetCapture;
 };
 
@@ -71,10 +71,11 @@ export class WorkoutEngine {
   private saving: Promise<void> = Promise.resolve();
   /** capture.beginSession을 불렀다 */
   private captureSessionBegun = false;
-  /** 스쿼트 세트가 capture에 열려 있다 */
+  /** 운동 설정이 있는 운동의 세트가 capture에 열려 있다 */
   private captureSetOpen = false;
 
   constructor(d: EngineDeps) {
+    registerBuiltinSpecs(); // 멱등. 녹화할 운동(설정이 있는 운동)을 알아내는 데 쓴다
     this.d = d;
     this.sessionId = d.newId();
     this.runner = new RoutineRunner(d.routine, {
@@ -281,7 +282,9 @@ export class WorkoutEngine {
     const c = this.d.capture;
     if (!c || e.type !== 'set') return;
     if (e.event.type === 'start') {
-      if (this.d.routine.exercises[e.exerciseIndex]?.exercise !== 'squat') return;
+      // 운동 설정이 있는 운동만 녹화한다
+      const exercise = this.d.routine.exercises[e.exerciseIndex]?.exercise;
+      if (!exercise || !specFor(exercise)) return;
       this.closeCaptureSet(false);
       this.captureSetOpen = true;
       try {
@@ -291,7 +294,8 @@ export class WorkoutEngine {
       }
     } else if (e.event.type === 'finished' && this.captureSetOpen) {
       const r = e.event.result;
-      this.closeCaptureSet(r.count > 0);
+      // 반복이 있거나(버티기는 반복 0) 버틴 시간이 있으면 저장한다
+      this.closeCaptureSet(r.count > 0 || r.heldMs > 0);
     }
   }
 

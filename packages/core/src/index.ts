@@ -72,9 +72,21 @@ export {
 export type { Side, Line } from './form/geometry';
 export { computeRepItems, judgeSet } from './form/engine';
 export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
-export { registerBuiltinSpecs, SQUAT_SPEC } from './form/specs';
+export { registerBuiltinSpecs, SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC } from './form/specs';
+export {
+  angleTrace,
+  bothSidesAngleAt,
+  dwellNearExtremeMs,
+  bodyLineDeviation,
+  thirdsTimeRatio,
+  holdPseudoRep,
+} from './form/specs/common';
 export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';
+export { segmentReps } from './form/segment';
+export { refineRepTimings } from './form/refine';
+export { reviewClips } from './form/review';
+export type { ReviewClip, ReviewReport, ReviewCheck, SkipCounts, LabelRate } from './form/review';
 export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
 export { EVIDENCE, EVIDENCE_SOURCES, evidenceFor } from './coach/evidence';
 export { buildCoachFacts } from './coach/buildFacts';

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Kp2, SetLog, WorkoutSession } from '@wom/core';
 import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from '@wom/core';
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
+import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
 import { createAnalysisQueue, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
@@ -12,6 +13,8 @@ import type { Storage } from '../src/ports/storage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 
+/** 앞으로도 등록될 일 없는 가짜 운동 id(설정이 없는 운동의 대리) */
+const NOT_AN_EXERCISE = 'notAnExercise' as never;
 const STARTED = 100_000;
 const DURATION = 2400;
 const BOX: Box = [0.1, 0.1, 0.9, 0.9];
@@ -570,9 +573,9 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
   // 등록 상태가 다른 테스트로 새지 않게 비운다(큐를 만들면 내장 설정이 다시 등록된다)
   afterEach(() => __resetSpecsForTest());
 
-  const PUSHUP: ExerciseSpec = {
-    id: 'pushup',
-    label: '푸시업',
+  const PLANK: ExerciseSpec = {
+    id: NOT_AN_EXERCISE,
+    label: '플랭크',
     equipment: 'bodyweight',
     unilateral: false,
     views: [{ view: 'side', checks: ['elbow'] }],
@@ -594,9 +597,9 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.notes).toContainEqual({ kind: 'shallow', count: 1, total: 1 });
   });
 
-  it('설정이 없는 운동(pullup) 세트는 분석하지 않고 저장도 하지 않는다', async () => {
+  it('설정이 없는 운동 세트는 분석하지 않고 저장도 하지 않는다', async () => {
     const { store, storage, model, queue } = await setup();
-    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pullup' }, log(0, 1)]));
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: NOT_AN_EXERCISE }, log(0, 1)]));
     await store.putVideo(video('s1', 0, 0));
     await store.putVideo(video('s1', 0, 1));
     queue.enqueue(setKey('s1', 0, 0));
@@ -606,10 +609,10 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(model.calls).toHaveLength(37);
   });
 
-  it('설정을 등록한 운동(pushup)은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
+  it('설정을 등록한 운동은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
     const { store, storage, queue } = await setup();
-    registerSpec(PUSHUP);
-    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pushup' }]));
+    registerSpec(PLANK);
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: NOT_AN_EXERCISE }]));
     await store.putVideo(video('s1', 0, 0));
     queue.enqueue(setKey('s1', 0, 0));
     const a = await analysisOf(store, setKey('s1', 0, 0));
@@ -619,8 +622,67 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.notes).toEqual([]);
     expect(a.uncertain).toEqual([]);
     expect(a.view).toBe('side');
-    expect(a.judgement?.exercise).toBe('pushup');
+    expect(a.judgement?.exercise).toBe(NOT_AN_EXERCISE);
     expect(a.items).toHaveLength(1);
+  });
+
+  it('매달리기 세트(반복 빈 배열, heldMs 3000)는 가짜 반복 하나로 분석한다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 3000, reps: [], startT: STARTED, endT: STARTED + 3000 }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(a.judgement?.exercise).toBe('deadHang');
+    expect(a.view).toBe('front');
+    expect(a.items).toHaveLength(1);
+    expect(a.items![0]!.values.holdTime).toBe(3);
+    expect(a.metrics).toEqual([]);
+  });
+
+  it('매달리기 holdTime은 세트 끝이 아니라 버틴 시간(heldMs)이다(놓은 뒤·일시정지 제외)', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 2500, reps: [], startT: STARTED, endT: STARTED + 3200 }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.items![0]!.values.holdTime).toBe(2.5);
+  });
+
+  it('푸시업은 카운터 반복 시각을 다듬어 판정한다: 이미 출발한 startT여도 맨 위 168은 lockout에 걸리지 않는다', async () => {
+    // 168 정지 → 1~2.5초에 85 → 0.3초 → 1초에 168 → 정지
+    const deg = (ms: number) =>
+      ms <= 1000 ? 168 : ms <= 2500 ? 168 - (83 * (ms - 1000)) / 1500 : ms <= 2800 ? 85 : ms <= 3800 ? 85 + (83 * (ms - 2800)) / 1000 : 168;
+    const { store, storage, queue } = await setup({ reader: fakeReader({ durationMs: 4400 }), model: fakeModel({ kps: (ms) => elbowFrame(ms, deg(ms)).kps! }) });
+    // 카운터처럼 startT는 이미 내려가기 시작한 1.3초(151°)
+    const rep = { index: 1, startT: STARTED + 1300, bottomT: STARTED + 2550, endT: STARTED + 3700 };
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pushup', endT: STARTED + 4400, reps: [rep] }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.items![0]!.values.lockout).toBeGreaterThan(165);
+    expect(a.judgement!.checks.find((c) => c.id === 'lockout')!.hitIndexes).toEqual([]);
+  });
+
+  it('스쿼트는 반복 시각을 다듬지 않는다(공통 결과의 bottomT가 기록된 값 그대로)', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0, true, 95)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.items![0]!.bottomT).toBe(STARTED + 1000);
+    expect(a.metrics[0]!.bottomT).toBe(STARTED + 1000);
+  });
+
+  it('매달리기라도 heldMs가 0이고 반복도 없으면 분석하지 않는다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 0, reps: [] }, log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(await store.getAnalysis(setKey('s1', 0, 0))).toBeNull();
   });
 
   it('일반 계산이 예외를 내도 스쿼트는 기존 필드를 저장하고 done이며 일반 필드만 빠진다', async () => {

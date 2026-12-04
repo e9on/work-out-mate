@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerSpec, type ExerciseSpec, type KpFrame, type SetLog, type WorkoutSession } from '@wom/core';
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
+import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { SIDE_VIEW_SINCE, buildExportRows, cameraAngleAt, exportFileName, runExport, toJsonl, type ExportFile } from '../src/form/exportData';
 import { setKey, type RepLabel, type SetAnalysis } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+
+/** 앞으로도 등록될 일 없는 가짜 운동 id(설정이 없는 운동의 대리) */
+const NOT_AN_EXERCISE = 'notAnExercise' as never;
 
 const frame = (t: number): KpFrame => ({ t, kps: [] }) as unknown as KpFrame;
 
@@ -102,7 +106,7 @@ describe('buildExportRows', () => {
   it('스쿼트가 아닌 세트는 건너뛴다', async () => {
     const { storage, store } = await seed();
     const s = mkSession('s2', 3_000_000);
-    (s.sets[0] as { exercise: string }).exercise = 'pushup';
+    (s.sets[0] as { exercise: string }).exercise = NOT_AN_EXERCISE;
     await storage.saveSession(s);
     await store.putAnalysis(analysis('s2'));
     await store.putCaptureMeta({ sessionId: 's2', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
@@ -224,33 +228,78 @@ describe('buildExportRows: 운동 설정 기준 일반화', () => {
     expect(rows[1]).toMatchObject({ items: { index: 1 }, checks: ['depth'] });
   });
 
-  it('설정이 있는 스쿼트 아닌 운동도 내보내며 metrics는 null이다', async () => {
-    const PUSHUP: ExerciseSpec = {
-      id: 'pushup', label: '푸시업', equipment: 'bodyweight', unilateral: false,
+  it('설정이 등록된 스쿼트 아닌 운동도 내보내며 metrics는 null이다', async () => {
+    const PLANK: ExerciseSpec = {
+      id: NOT_AN_EXERCISE, label: '플랭크', equipment: 'bodyweight', unilateral: false,
       views: [{ view: 'side', checks: [] }], defaultView: 'side', checks: [],
     };
-    registerSpec(PUSHUP);
+    registerSpec(PLANK);
     const storage = createMemoryStorage();
     const store = createMemoryMediaStore();
     const s = mkSession('p1', 1_000_000);
-    s.sets[0] = { ...s.sets[0]!, exercise: 'pushup' };
+    s.sets[0] = { ...s.sets[0]!, exercise: NOT_AN_EXERCISE };
     await storage.saveSession(s);
     await store.putAnalysis({
       key: setKey('p1', 0, 0), sessionId: 'p1', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [],
       frames: [], model: 'rtmpose-m-halpe26', analyzedAt: 1, view: 'side',
       items: [0, 1].map((index) => ({ index, bottomT: 0, values: {}, skipped: {} })),
-      judgement: { exercise: 'pushup', view: 'side', checks: [] },
+      judgement: { exercise: NOT_AN_EXERCISE, view: 'side', checks: [] },
     });
     await store.putCaptureMeta({ sessionId: 'p1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
     const rows = await buildExportRows({ storage, store, appVersion: 'x' });
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ exercise: 'pushup', view: 'side', metrics: null, findings: [], items: { index: 0 } });
+    expect(rows[0]).toMatchObject({ exercise: NOT_AN_EXERCISE, view: 'side', metrics: null, findings: [], items: { index: 0 } });
+  });
+
+  it('매달리기(버티기) 세트는 가짜 반복으로 행 하나를 낸다', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemoryMediaStore();
+    const s = mkSession('h1', 1_000_000);
+    s.sets[0] = { ...s.sets[0]!, exercise: 'deadHang', count: 0, heldMs: 3000, reps: [], startT: 5000, endT: 8000 } as SetLog;
+    await storage.saveSession(s);
+    await store.putAnalysis({
+      key: setKey('h1', 0, 0), sessionId: 'h1', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [],
+      frames: [4000, 5000, 6500, 8000, 8400, 9000].map(frame), model: 'rtmpose-m-halpe26', analyzedAt: 1, view: 'front',
+      items: [{ index: 0, bottomT: 6500, values: { holdTime: 3 }, skipped: {} }],
+      judgement: { exercise: 'deadHang', view: 'front', checks: [] },
+    });
+    await store.putCaptureMeta({ sessionId: 'h1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      exercise: 'deadHang', view: 'front', index: 0, rep: { index: 0, startT: 5000, bottomT: 6500, endT: 8000 }, metrics: null,
+      items: { index: 0, values: { holdTime: 3 } },
+    });
+    expect(rows[0]!.frames.map((f) => f.t)).toEqual([5000, 6500, 8000, 8400]);
+  });
+
+  it('옛 푸시업 분석의 즉석 계산은 다듬은 시각으로 판정하고 rep 필드는 원래 카운터 값이다', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemoryMediaStore();
+    const deg = (ms: number) =>
+      ms <= 1000 ? 168 : ms <= 2500 ? 168 - (83 * (ms - 1000)) / 1500 : ms <= 2800 ? 85 : ms <= 3800 ? 85 + (83 * (ms - 2800)) / 1000 : 168;
+    const rep = { index: 1, startT: 1300, bottomT: 2550, endT: 3700 };
+    const s = mkSession('u1', 1_000_000);
+    s.sets[0] = { ...s.sets[0]!, exercise: 'pushup', reps: [rep] } as SetLog;
+    await storage.saveSession(s);
+    const frames: KpFrame[] = [];
+    for (let t = 0; t <= 4400; t += 1000 / 15) frames.push(elbowFrame(t, deg(t)));
+    await store.putAnalysis({
+      key: setKey('u1', 0, 0), sessionId: 'u1', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [],
+      frames, model: 'rtmpose-m-halpe26', analyzedAt: 1,
+    });
+    await store.putCaptureMeta({ sessionId: 'u1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.rep).toEqual(rep);
+    expect(rows[0]!.items!.values.lockout).toBeGreaterThan(165);
+    expect(rows[0]!.checks).not.toContain('lockout');
   });
 
   it('설정이 없는 운동의 분석은 내보내지 않는다', async () => {
     const { storage, store } = await seed();
     const s = mkSession('q1', 2_000_000);
-    s.sets[0] = { ...s.sets[0]!, exercise: 'pullup' };
+    s.sets[0] = { ...s.sets[0]!, exercise: NOT_AN_EXERCISE };
     await storage.saveSession(s);
     await store.putAnalysis({ ...analysis('q1'), key: setKey('q1', 0, 0) });
     await store.putCaptureMeta({ sessionId: 'q1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });

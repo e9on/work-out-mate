@@ -1,6 +1,7 @@
-import { computeRepItems, judgeSet, registerBuiltinSpecs, specFor, type SetJudgement, type FindingKind, type KpFrame, type RepItem, type RepTiming, type SquatRepMetrics, type View } from '@wom/core';
+import { computeRepItems, judgeSet, refineRepTimings, registerBuiltinSpecs, specFor, type SetJudgement, type FindingKind, type KpFrame, type RepItem, type RepTiming, type SquatRepMetrics, type View } from '@wom/core';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
+import { repsForSet } from './setReps';
 import { setKey, type RepLabel } from './types';
 
 export type CameraAngle = '45deg' | 'side';
@@ -59,7 +60,10 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
     const labels = new Map((await store.listLabels(session.id)).map((l) => [l.key, l]));
     for (const set of session.sets) {
       const spec = specFor(set.exercise);
-      if (!spec || !set.reps) continue;
+      if (!spec) continue;
+      // 버티기(매달리기)는 세트 전체를 가짜 반복 하나로 낸다(눈금 맞춤에 쓰도록 rep 필드에 넣는다)
+      const setReps = repsForSet(spec, set);
+      if (setReps.length === 0) continue;
       const key = setKey(session.id, set.exerciseIndex, set.setIndex);
       const analysis = analyses.get(key);
       if (!analysis || analysis.status !== 'done') continue;
@@ -71,14 +75,16 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
       let judgement: SetJudgement | undefined = analysis.judgement;
       if (!items && analysis.frames.length > 0) {
         try {
-          items = computeRepItems(spec, view, analysis.frames, set.reps);
-          judgement ??= judgeSet(spec, view, items, analysis.frames, set.reps);
+          // 분석 대기열과 같게 스쿼트가 아니면 다듬은 시각으로 판정한다. 행의 rep 필드는 원래 카운터 값을 둔다
+          const judgedReps = isSquat ? setReps : refineRepTimings(spec, analysis.frames, setReps);
+          items = computeRepItems(spec, view, analysis.frames, judgedReps);
+          judgement ??= judgeSet(spec, view, items, analysis.frames, judgedReps);
         } catch (e) {
           console.warn('옛 분석 항목 계산 실패', e);
           items = null;
         }
       }
-      for (const rep of set.reps) {
+      for (const rep of setReps) {
         const metrics = isSquat ? (analysis.metrics.find((m) => m.index === rep.index) ?? null) : null;
         if (isSquat && !metrics) continue;
         const l = labels.get(`${key}#${rep.index}`);
