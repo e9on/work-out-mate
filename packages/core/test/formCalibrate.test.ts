@@ -70,6 +70,34 @@ describe('calibrateCheck', () => {
     expect(r.current).toBeNull();
     expect(r.nError).toBe(1);
   });
+
+  it('동점이면 현재 문턱값에 가까운 쪽, 현재 값이 없으면 가장 작은 후보를 고른다(기존 동작 고정)', () => {
+    // 틀림 90,100 / 바름 85,95: gt 85와 gt 95가 점수 0.5로 동점
+    const rows = [90, 100].map((v, i) => wrong(i, v)).concat([85, 95].map((v, i) => ok(i + 2, v)));
+    expect(calibrateCheck(rows, { ...depth, threshold: 94 } as CheckSpec).best!.threshold).toBe(95);
+    expect(calibrateCheck(rows, { ...depth, threshold: 86 } as CheckSpec).best!.threshold).toBe(85);
+    // 현재 문턱값이 없으면 후보를 오름차순으로 훑어 처음 나온(가장 작은) 동점 후보가 남는다
+    expect(calibrateCheck(rows, { ...depth, threshold: null } as CheckSpec).best!.threshold).toBe(85);
+  });
+
+  it('lt·lte 방향과 경계 값 처리', () => {
+    const lt: CheckSpec = { ...depth, op: 'lt', threshold: 30 } as CheckSpec;
+    const lte: CheckSpec = { ...depth, op: 'lte', threshold: 30 } as CheckSpec;
+    const rows = [10, 20].map((v, i) => wrong(i, v)).concat([50, 60].map((v, i) => ok(i + 2, v)));
+    const a = calibrateCheck(rows, lt);
+    expect(a.best!.rates).toEqual({ detect: 1, falseAlarm: 0 });
+    expect(a.best!.threshold).toBe(50); // lt 50: 50 미만만 걸림
+    const b = calibrateCheck(rows, lte);
+    expect(b.best!.rates).toEqual({ detect: 1, falseAlarm: 0 });
+    expect(b.best!.threshold).toBe(20); // lte 20: 20 이하 걸림
+    // 경계 일치: value === threshold
+    const edge = [wrong(0, 30), ok(1, 50)];
+    expect(calibrateCheck(edge, lte).current).toEqual({ detect: 1, falseAlarm: 0 });
+    expect(calibrateCheck(edge, lt).current).toEqual({ detect: 0, falseAlarm: 0 });
+    const hi = [wrong(0, 90), ok(1, 70)];
+    expect(calibrateCheck(hi, { ...depth, op: 'gte', threshold: 90 } as CheckSpec).current!.detect).toBe(1);
+    expect(calibrateCheck(hi, { ...depth, op: 'gt', threshold: 90 } as CheckSpec).current!.detect).toBe(0);
+  });
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -89,5 +117,19 @@ describe('calibrate CLI', () => {
     const j = spawnSync(process.execPath, [tsxCli, script, file, '--json'], { cwd: pkgDir, encoding: 'utf8' });
     expect(j.status).toBe(0);
     expect(JSON.parse(j.stdout)[0].results[0].id).toBe('depth');
+  });
+
+  it('등록 안 된 운동 행은 건너뛰고 경고만, --exercise로 지정하면 오류', () => {
+    const file = join(tmp, 'mixed.jsonl');
+    const alien = { ...wrong(0, 95), exercise: 'zumba' };
+    writeFileSync(file, [wrong(0, 95), ok(1, 70), alien].map((r) => JSON.stringify(r)).join('\n') + '\n');
+    const r = spawnSync(process.execPath, [tsxCli, script, file], { cwd: pkgDir, encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('depth');
+    expect(r.stderr).toContain('zumba');
+    expect(r.stderr).toContain('건너뜁니다');
+    const e = spawnSync(process.execPath, [tsxCli, script, file, '--exercise', 'zumba'], { cwd: pkgDir, encoding: 'utf8' });
+    expect(e.status).toBe(1);
+    expect(e.stderr).toContain('알 수 없는 운동입니다');
   });
 });

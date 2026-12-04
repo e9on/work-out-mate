@@ -64,10 +64,10 @@ function hits(op: Op, value: number, t: number): boolean {
 /** 반복 한 건의 항목 c 정답: 'error' | 'ok' | null(정답 없음). 틀림이 우선한다. */
 function truth(label: CalibRow['label'], c: string): 'error' | 'ok' | null {
   if (!label) return null;
-  if (label.manual.some((m) => MANUAL_TO_CHECK[m] === c)) return 'error';
-  if (label.verdicts.some((v) => v.kind === c && v.agree)) return 'error';
+  if ((label.manual ?? []).some((m) => MANUAL_TO_CHECK[m] === c)) return 'error';
+  if ((label.verdicts ?? []).some((v) => v.kind === c && v.agree)) return 'error';
   if (label.normal) return 'ok';
-  if (label.verdicts.some((v) => v.kind === c && !v.agree)) return 'ok';
+  if ((label.verdicts ?? []).some((v) => v.kind === c && !v.agree)) return 'ok';
   return null;
 }
 

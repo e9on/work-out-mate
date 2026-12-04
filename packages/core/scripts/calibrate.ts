@@ -10,7 +10,7 @@ const args = process.argv.slice(2);
 const asJson = args.includes('--json');
 const exIdx = args.indexOf('--exercise');
 const exercise = exIdx >= 0 ? args[exIdx + 1] : undefined;
-if (exIdx >= 0 && !exercise) fail('--exercise 뒤에 운동 id가 필요해요');
+if (exIdx >= 0 && !exercise) fail('--exercise 뒤에 운동 id가 필요합니다');
 const file = args.find((a, i) => !a.startsWith('--') && !(exIdx >= 0 && i === exIdx + 1));
 if (!file) fail('사용법: npm run calibrate --workspace packages/core -- <rows.jsonl> [--exercise squat] [--json]');
 
@@ -18,7 +18,7 @@ let raw: string;
 try {
   raw = readFileSync(file, 'utf8');
 } catch {
-  fail(`파일을 찾을 수 없어요: ${file}`);
+  fail(`파일을 찾을 수 없습니다: ${file}`);
 }
 
 const rows: CalibRow[] = [];
@@ -27,7 +27,7 @@ raw.split(/\r?\n/).forEach((line, i) => {
   try {
     rows.push(JSON.parse(line) as CalibRow);
   } catch {
-    fail(`${i + 1}번째 줄을 JSON으로 읽을 수 없어요`);
+    fail(`${i + 1}번째 줄을 JSON으로 읽을 수 없습니다`);
   }
 });
 
@@ -36,7 +36,11 @@ const exercises = exercise ? [exercise] : [...new Set(rows.map((r) => r.exercise
 const report: { exercise: string; results: CalibResult[] }[] = [];
 for (const ex of exercises) {
   const spec = specFor(ex);
-  if (!spec) fail(`알 수 없는 운동이에요: ${ex}`);
+  if (!spec) {
+    if (exercise) fail(`알 수 없는 운동입니다: ${ex}`);
+    console.error(`경고: 등록되지 않은 운동 ${ex}의 행은 건너뜁니다`);
+    continue;
+  }
   const exRows = rows.filter((r) => r.exercise === ex);
   report.push({ exercise: ex, results: spec.checks.filter(isCalibratable).map((c) => calibrateCheck(exRows, c)) });
 }
