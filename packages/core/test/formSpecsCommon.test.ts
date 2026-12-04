@@ -60,8 +60,20 @@ describe('angleTrace와 dwellNearExtremeMs', () => {
     const frames = degs.map((d, i) => frameAt(i * 10, d));
     const tr = angleTrace(frames, J, 0);
     const rep = { index: 0, startT: 0, bottomT: 50, endT: 100 };
-    // 92, 90, 91, 93이 90±5 안: t=40~70 → 30ms
-    expect(dwellNearExtremeMs(tr, rep, 5, 'min')).toBeCloseTo(30, 6);
+    // 92, 90, 91, 93이 90±5 안: t=40~70, 바깥 이웃(30, 80)까지 간격의 절반씩 5ms 더해 40ms
+    expect(dwellNearExtremeMs(tr, rep, 5, 'min')).toBeCloseTo(40, 6);
+  });
+
+  it('표본 하나만 근처여도 앞뒤 간격의 절반씩 더해 0이 아니다', () => {
+    const tr = [0, 10, 20, 30, 40].map((t, i) => ({ t, deg: [150, 120, 90, 120, 150][i]! }));
+    // 20ms 표본 하나: 바깥 이웃 10, 30까지 5ms씩 → 10ms
+    expect(dwellNearExtremeMs(tr, { index: 0, startT: 0, bottomT: 20, endT: 40 }, 5, 'min')).toBeCloseTo(10, 6);
+  });
+
+  it('구간 끝에서 바깥 이웃이 없으면 안쪽 이웃 간격의 절반을 쓴다', () => {
+    const tr = [0, 10, 20, 30].map((t, i) => ({ t, deg: [90, 92, 130, 170][i]! }));
+    // 0, 10ms 표본이 근처: 왼쪽은 바깥 이웃 없음 → 안쪽 간격 10의 절반 5, 오른쪽 바깥 이웃(20)까지 5 → 10 + 10 = 20
+    expect(dwellNearExtremeMs(tr, { index: 0, startT: 0, bottomT: 0, endT: 30 }, 5, 'min')).toBeCloseTo(20, 6);
   });
 
   it('구간에 표본이 없으면 null', () => {

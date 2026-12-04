@@ -68,6 +68,7 @@ export function bothSidesAngleAt(
 /**
  * 반복 구간(startT~endT)에서 극값(min 또는 max)을 찾고, bottomT에 가장 가까운 표본에서
  * 양쪽으로 극값±marginDeg 안에 연속으로 머문 시간(ms)을 낸다.
+ * 시간은 표본이 대표하는 구간 기준이라 연속 구간 양 끝에 바깥 이웃까지 간격의 절반씩 더한다.
  * 구간에 표본이 없거나 bottomT 표본이 극값 근처가 아니면 null.
  */
 export function dwellNearExtremeMs(trace: Trace, rep: RepTiming, marginDeg: number, mode: 'min' | 'max'): number | null {
@@ -84,7 +85,12 @@ export function dwellNearExtremeMs(trace: Trace, rep: RepTiming, marginDeg: numb
   let r = c;
   while (l > 0 && near(seg[l - 1]!)) l--;
   while (r < seg.length - 1 && near(seg[r + 1]!)) r++;
-  return seg[r]!.t - seg[l]!.t;
+  // 표본은 구간을 대표하므로 양 끝에서 바깥 이웃까지 간격의 절반씩 더한다.
+  // 바깥 이웃이 없으면 안쪽 이웃 간격의 절반, 표본이 하나뿐이고 이웃도 없으면 더하지 않는다.
+  const half = (a: number, b: number) => (b >= 0 && b < seg.length ? Math.abs(seg[a]!.t - seg[b]!.t) / 2 : null);
+  const left = half(l, l - 1) ?? half(l, l + 1) ?? 0;
+  const right = half(r, r + 1) ?? half(r, r - 1) ?? 0;
+  return seg[r]!.t - seg[l]!.t + left + right;
 }
 
 /**
