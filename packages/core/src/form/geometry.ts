@@ -15,6 +15,8 @@ const MIN_FRAMES = 5;
 const MIN_FLOOR_POINTS = 10;
 const MIN_TOE_HEEL_POINTS = 6;
 const BENCH_MAX_TILT_DEG = 30;
+/** 직선 맞춤에 쓰는 점 수의 상한(쌍 기울기 약 4만 개) */
+const MAX_FIT_POINTS = 300;
 
 const JOINT_NAMES: Record<Joint, [number, number]> = {
   shoulder: [HALPE.L_SHOULDER, HALPE.R_SHOULDER],
@@ -75,7 +77,12 @@ export function segmentLength(frames: KpFrame[], seg: Segment, side: Side): numb
 }
 
 /** Theil–Sen 직선 맞춤(난수 없음). 기울기는 모든 쌍 기울기의 중앙값, 절편은 잔차의 중앙값 */
-function theilSen(points: { x: number; y: number }[]): Line | null {
+function theilSen(all: { x: number; y: number }[]): Line | null {
+  // 쌍 수가 n^2로 늘지 않도록 점이 많으면 균등 간격으로 결정적으로 솎는다
+  const points =
+    all.length > MAX_FIT_POINTS
+      ? Array.from({ length: MAX_FIT_POINTS }, (_, i) => all[Math.floor((i * all.length) / MAX_FIT_POINTS)]!)
+      : all;
   const slopes: number[] = [];
   for (let i = 0; i < points.length; i++) {
     for (let j = i + 1; j < points.length; j++) {
@@ -176,12 +183,12 @@ export function estimateReference(frames: KpFrame[], ref: RefKind, side: Side): 
 }
 
 /** 선에 수직인 거리. 화면 위쪽(−y 쪽)이 +. 방향 벡터의 부호와 무관하다 */
-export function signedDistance(pt: { x: number; y: number }, line: Line): number {
+export function signedDistance(point: { x: number; y: number }, line: Line): number {
   let nx = -line.dir.y;
   let ny = line.dir.x;
   if (ny > 0 || (ny === 0 && nx < 0)) {
     nx = -nx;
     ny = -ny;
   }
-  return nx * (pt.x - line.p.x) + ny * (pt.y - line.p.y);
+  return nx * (point.x - line.p.x) + ny * (point.y - line.p.y);
 }

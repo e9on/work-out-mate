@@ -62,6 +62,27 @@ describe('estimateReference floorStanding', () => {
   });
 });
 
+describe('estimateReference 큰 입력과 빈 프레임', () => {
+  it('1000프레임(점 약 4000개)도 빠르고 결과가 맞다', () => {
+    const fr = Array.from({ length: 1000 }, (_, i) => {
+      const x = 100 + (i % 50) * 20;
+      const y = i % 5 === 0 ? 800 : 900;
+      return kpFrame(i, 0, { bigToe: { x, y }, heel: { x: x - 30, y } });
+    });
+    const t0 = Date.now();
+    const line = estimateReference(fr, 'floorStanding', 0)!;
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(Math.abs(signedDistance({ x: 500, y: 880 }, line) - 20)).toBeLessThan(2);
+  });
+  it('kps가 null인 프레임이 섞여도 동작한다', () => {
+    const fr = Array.from({ length: 12 }, (_, i) =>
+      i % 2 ? { t: i, kps: null } : kpFrame(i, 0, { elbow: { x: 0, y: 0 }, wrist: { x: 0, y: 100 } }),
+    );
+    expect(segmentLength(fr, 'forearm', 0)).toBeCloseTo(100);
+    expect(nearSide(fr, ['elbow'])).toBe(0);
+  });
+});
+
 describe('estimateReference bar', () => {
   it('손목이 어깨 위인 6프레임이면 y≈200', () => {
     const fr = Array.from({ length: 6 }, (_, i) =>
