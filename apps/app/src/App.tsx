@@ -8,7 +8,7 @@ import { createVideoFrameReader } from './platform/videoFrameReader';
 import { screenMediaStore } from './form/screenMediaStore';
 import { createIdbMediaStore } from './storage/idbMediaStore';
 import { createIdbStorage } from './storage/idbStorage';
-import { Home } from './screens/Home';
+import { Home, type HomeProps } from './screens/Home';
 import { TabBar, type Tab } from './screens/TabBar';
 import { Splash } from './screens/Splash';
 import { RoutineEdit } from './screens/RoutineEdit';
@@ -63,19 +63,28 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
     analysisQueue.resumePending().catch((e) => console.warn('분석 이어서 하기 실패', e));
   }, [analysisQueue]);
   // 시작 화면: 루틴·기록 읽기가 끝나고(실패해도, 최대 3초까지만 기다림) 최소 시간이 지나면 넘어간다. 오류 표시는 홈이 다시 읽어서 한다.
+  // 읽기에 성공하면 그 데이터를 처음 홈에 넘겨 홈이 빈 화면으로 깜빡이지 않게 한다(홈을 떠나면 버린다).
   const [ready, setReady] = useState(false);
+  const [preload, setPreload] = useState<HomeProps['initial']>(undefined);
   useEffect(() => {
     let alive = true;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const reads = Promise.race([Promise.allSettled([storage.listRoutines(), storage.listSessions()]), wait(SPLASH_MAX_WAIT_MS)]);
-    Promise.allSettled([reads, wait(splashMinMs)]).then(() => {
-      if (alive) setReady(true);
+    const both = Promise.all([storage.listRoutines(), storage.listSessions()]);
+    const reads = Promise.race([both.then(([routines, sessions]) => ({ routines, sessions })), wait(SPLASH_MAX_WAIT_MS).then(() => undefined)]);
+    Promise.allSettled([reads, wait(splashMinMs)]).then(([r]) => {
+      if (!alive) return;
+      if (r.status === 'fulfilled' && r.value) setPreload(r.value);
+      setReady(true);
     });
     return () => {
       alive = false;
     };
   }, [storage, splashMinMs]);
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
+  // 미리 읽은 데이터는 처음 홈에만 쓴다. 다른 화면에서 루틴·기록이 바뀔 수 있으니 홈을 떠나면 버린다.
+  useEffect(() => {
+    if (screen.kind !== 'home') setPreload(undefined);
+  }, [screen.kind]);
   // 처음 켤 때 영상 저장 안내: 동의 여부를 정한 적도, 안내를 본 적도 없으면 홈에서 한 번 보여 준다.
   // 홈으로 올 때마다 최신 설정으로 다시 판단한다(설정 화면에서 먼저 켰다면 묻지 않음).
   // 설정을 읽지 못하면(저장소 오류) 묻지 않는다. 설정 화면에서 언제든 켤 수 있다.
@@ -214,6 +223,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
         <>
           <Home
             storage={storage}
+            initial={preload}
             onStart={(routine) => setScreen({ kind: 'workout', routine })}
             onEdit={(routine) => setScreen({ kind: 'edit', routine })}
           />
