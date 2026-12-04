@@ -81,6 +81,31 @@ function extremes(v: number[], keepTail: boolean): Extreme[] {
 }
 
 /**
+ * 골 사이의 얕은 봉우리를 없애 두 골을 깊은 쪽 하나로 합친다. 봉우리가 양옆 골 중 높은 쪽보다
+ * MIN_DEPTH_DEG 미만으로만 높고 바깥 봉우리보다도 30° 이상 낮으면 바닥 되튐·하강 중 멈칫이라 반복의 쉬는 봉우리가 아니다.
+ * 더 바뀌지 않을 때까지 되풀이한다.
+ */
+function mergeShallow(ex: Extreme[], v: number[]): Extreme[] {
+  let cur = ex;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let k = 1; k + 1 < cur.length; k++) {
+      const [t1, p, t2] = [cur[k - 1]!, cur[k]!, cur[k + 1]!];
+      if (!p.peak || t1.peak || t2.peak) continue;
+      if (v[p.i]! - Math.max(v[t1.i]!, v[t2.i]!) >= MIN_DEPTH_DEG) continue;
+      // 준비 동작 같은 쉬는 값 근처 흔들림은 합치지 않는다: 바깥 봉우리 중 하나보다 30° 이상 낮을 때만 되튐이다
+      const outer = [cur[k - 2], cur[k + 2]].flatMap((e) => (e?.peak ? [v[e.i]!] : []));
+      if (outer.length === 0 || v[p.i]! > Math.max(...outer) - MIN_DEPTH_DEG) continue;
+      const deeper = v[t1.i]! <= v[t2.i]! ? t1 : t2;
+      cur = [...cur.slice(0, k - 1), deeper, ...cur.slice(k + 2)];
+      changed = true;
+      break;
+    }
+  }
+  return cur;
+}
+
+/**
  * 오프라인 반복 나누기. 설정의 신호 관절 각도(가까운 쪽)를 150ms 중앙값으로 다듬고,
  * 국소 극값(쉬는 쪽 봉우리, 반대쪽 골)을 찾아 (봉우리 → 골 → 다음 봉우리)를 반복 후보로 삼는다.
  * 쉬는 값은 영상 전체 하나가 아니라 반복마다 양옆 봉우리 값이라, 반복 사이에 쉬는 값이 흘러도 나뉜다.
@@ -120,6 +145,7 @@ export function segmentReps(frames: KpFrame[], spec: ExerciseSpec, view: View): 
     let ex = extremes(v, !ch.endsAtGap);
     // 틈 바로 뒤의 첫 극값은 동작 중간일 수 있어 버린다
     if (ch.startsAtGap && ex.length > 0 && ex[0]!.i === 0) ex = ex.slice(1);
+    ex = mergeShallow(ex, v);
     for (let k = 1; k + 1 < ex.length; k++) {
       const [l, m, r] = [ex[k - 1]!, ex[k]!, ex[k + 1]!];
       if (m.peak || !l.peak || !r.peak) continue;

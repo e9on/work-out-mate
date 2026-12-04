@@ -70,8 +70,32 @@ describe('segmentReps', () => {
     const all = framesOf(6000, (t) => bump(170, 90, 2000)(t % 2000));
     const frames: KpFrame[] = all.map((f) => (f.t >= 1700 && f.t <= 2300 ? { t: f.t, kps: null } : f));
     const reps = segmentReps(frames, PUSHUP_SPEC, 'side');
-    expect(reps.length).toBeLessThanOrEqual(2);
-    expect(reps.length).toBeGreaterThanOrEqual(1);
-    for (const r of reps) expect(r.endT - r.startT).toBeLessThan(2100);
+    // 첫 반복은 오른쪽 봉우리가, 둘째 반복은 왼쪽 봉우리가 틈에 가려져 버려지고 셋째만 남는다
+    expect(reps).toHaveLength(1);
+    for (const r of reps) expect(r.startT > 2300 || r.endT < 1700).toBe(true);
+  });
+
+  /** 꺾은선(시각 ms, 각도)을 선형 보간해 33ms 간격 프레임으로 */
+  const poly = (pts: [number, number][]) =>
+    framesOf(pts[pts.length - 1]![0], (t) => {
+      for (let i = 1; i < pts.length; i++) {
+        const [t0, a0] = pts[i - 1]!;
+        const [t1, a1] = pts[i]!;
+        if (t <= t1) return a0 + ((a1 - a0) * (t - t0)) / (t1 - t0);
+      }
+      return pts[pts.length - 1]![1];
+    });
+
+  it('바닥 되튐 175→60→85→60→175는 반복 1개', () => {
+    const reps = segmentReps(poly([[0, 175], [500, 175], [1200, 60], [1800, 85], [2400, 60], [3400, 175], [3900, 175]]), PUSHUP_SPEC, 'side');
+    expect(reps).toHaveLength(1);
+  });
+
+  it('하강 중 멈칫 175→115→140→60→175는 반복 1개이고 startT는 175에서 벗어난 시각', () => {
+    const frames = poly([[0, 175], [300, 175], [1000, 115], [1700, 140], [2500, 60], [3500, 175], [4000, 175]]);
+    const reps = segmentReps(frames, PUSHUP_SPEC, 'side');
+    expect(reps).toHaveLength(1);
+    // 140 되튐 지점(약 1200ms)이 아니라 처음 175에서 15° 벗어난 300ms 근처여야 한다
+    expect(reps[0]!.startT).toBeLessThan(700);
   });
 });

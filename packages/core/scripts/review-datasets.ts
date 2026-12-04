@@ -45,6 +45,7 @@ if (!mendeleyDir && !kaggleDir && !pennPred) {
 }
 if (pennPred && !existsSync(pennPred)) fail(`파일을 찾을 수 없습니다: ${pennPred}`);
 if (pennPred && !pennIndex) fail('--penn에는 --penn-index <json>이 함께 필요합니다');
+if (pennIndex && !existsSync(pennIndex)) fail(`파일을 찾을 수 없습니다: ${pennIndex}`);
 for (const d of [mendeleyDir, kaggleDir]) {
   if (d && !existsSync(d)) fail(`폴더를 찾을 수 없습니다: ${d}`);
 }
