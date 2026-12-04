@@ -1,7 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Routine, SetLog } from '@wom/core';
 import { Settings } from '../src/screens/Settings';
+import { LlmProbe } from '../src/screens/LlmProbe';
+import type { LlmEngine } from '../src/platform/llm';
 import { SetTable } from '../src/screens/SetTable';
 import { Workout } from '../src/screens/Workout';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
@@ -43,6 +45,17 @@ describe('숫자 글꼴(.num)에는 한글을 넣지 않는다', () => {
     const fn = vi.fn();
     const { container } = render(<Workout view={view} routine={routine} pose={new FakePose()} onPause={fn} onResume={fn} onSkip={fn} onStop={fn} onEndSet={fn} />);
     expect(container.querySelector('.hud-count')?.textContent).toBe('12초');
+    expect(hangulInNum(container)).toEqual([]);
+  });
+  it('LLM 확인의 전체 시간 "초"는 .num 밖에 있다', async () => {
+    const engine: LlmEngine = {
+      load: vi.fn().mockResolvedValue(undefined),
+      generate: vi.fn().mockResolvedValue({ text: '답', timings: { promptTokens: 1, promptMs: 440, genTokens: 1, genMs: 7000, device: 'npu' } }),
+      unload: vi.fn().mockResolvedValue(undefined),
+    };
+    const { container } = render(<LlmProbe engine={engine} onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Q4_0 NPU' }));
+    await screen.findByText('7.4');
     expect(hangulInNum(container)).toEqual([]);
   });
 });

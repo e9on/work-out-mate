@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Storage } from '../ports/storage';
 import type { MediaStore } from '../ports/mediaStore';
 import { DEFAULT_SETTINGS, setKey, type AppSettings } from '../form/types';
@@ -11,6 +12,8 @@ export type SettingsProps = {
   storage?: Storage;
   /** 없으면 내보내기 버튼을 숨긴다. 돌려준 문구(저장 위치·실패 사유)를 화면에 보여 준다 */
   onExport?: () => Promise<string | void> | void;
+  /** 설정 목록 끝에 그릴 개발용 항목(탭 바에 가려지지 않도록 화면 안에 둔다) */
+  devSlot?: ReactNode;
 };
 
 /** 용량 막대의 기준 최대값(1GB). 모양만 나타낸다 */
@@ -18,7 +21,7 @@ const USAGE_METER_MAX = 1024 * 1024 * 1024;
 
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
-export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
+export function Settings({ mediaStore, storage, onExport, devSlot }: SettingsProps) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -191,6 +194,7 @@ export function Settings({ mediaStore, storage, onExport }: SettingsProps) {
           onCancel={() => setDialog(null)}
         />
       )}
+      {devSlot}
     </main>
   );
 }

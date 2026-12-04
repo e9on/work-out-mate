@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createLlmEngine, type LlmEngine, type LlmPluginApi } from '../src/platform/llm';
+import { Settings } from '../src/screens/Settings';
+import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { LlmProbe, PROBE_MODELS, PROBE_SYSTEM, PROBE_USER } from '../src/screens/LlmProbe';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -57,7 +59,7 @@ describe('LlmProbe 화면', () => {
     expect(engine.generate).toHaveBeenCalledWith(PROBE_SYSTEM, PROBE_USER, expect.objectContaining({ temperature: 0.3 }));
     expect(screen.getByText('440 ms')).toBeInTheDocument();
     expect(screen.getByText('7000 ms')).toBeInTheDocument();
-    expect(screen.getByText('7.4초')).toBeInTheDocument();
+    expect(screen.getByText('7.4')).toBeInTheDocument();
   });
 
   it('형식·장치를 바꿀 때 이전 모델을 먼저 내리고, 화면을 떠나면 모델을 내린다', async () => {
@@ -89,5 +91,20 @@ describe('LlmProbe 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Q4_0 NPU' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Q4_0 NPU 실패: HTP0 장치가 없습니다');
     expect(engine.generate).not.toHaveBeenCalled();
+  });
+
+  it('위쪽 뒤로 가기 버튼이 onBack을 부른다', () => {
+    const onBack = vi.fn();
+    render(<LlmProbe engine={{ load: vi.fn(), generate: vi.fn(), unload: vi.fn().mockResolvedValue(undefined) }} onBack={onBack} />);
+    fireEvent.click(screen.getByRole('button', { name: '뒤로' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Settings devSlot', () => {
+  it('devSlot은 설정 화면(main.screen.settings) 안에 그려진다', async () => {
+    const { container } = render(<Settings mediaStore={createMemoryMediaStore()} devSlot={<button type="button">LLM 확인(개발용)</button>} />);
+    const btn = await screen.findByRole('button', { name: 'LLM 확인(개발용)' });
+    expect(container.querySelector('main.screen.settings')).toContainElement(btn);
   });
 });

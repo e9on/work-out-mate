@@ -87,7 +87,12 @@ export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onB
 
   return (
     <main className="screen settings">
-      <h1 className="settings-title">LLM 확인(개발용)</h1>
+      <header>
+        <button type="button" className="btn btn-ghost btn-sm" aria-label="뒤로" disabled={busy !== ''} onClick={onBack}>
+          ‹
+        </button>
+        <h1 className="settings-title">LLM 확인(개발용)</h1>
+      </header>
       <p className="label settings-note">Kanana 2.1B로 코치 답 하나를 만들고 시간을 잽니다. 모델 파일은 {MODEL_DIR}에 있어야 합니다.</p>
       {buttons.map(([format, device]) => (
         <button key={`${format}-${device}`} type="button" className="btn btn-primary" disabled={busy !== ''} onClick={() => void run(format, device)}>
@@ -116,7 +121,7 @@ export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onB
             <span className="num">{tokPerSec(result.timings.genTokens, result.timings.genMs)}</span> tok/s
           </p>
           <p className="list-item">
-            전체(질문 읽기+답 만들기) <span className="num">{((result.timings.promptMs + result.timings.genMs) / 1000).toFixed(1)}초</span>
+            전체(질문 읽기+답 만들기) <span className="num">{((result.timings.promptMs + result.timings.genMs) / 1000).toFixed(1)}</span>초
           </p>
           <p className="label settings-group">답 본문</p>
           <p className="list-item">{result.text}</p>

@@ -162,19 +162,19 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
     case 'settings':
       return withTabs(
         'settings',
-        <>
-          <Settings
-            mediaStore={mediaStore}
-            storage={storage}
-            onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
-          />
-          {/* 개발용 LLM 확인 화면 진입 버튼(LLM_PROBE_ENABLED일 때만) */}
-          {LLM_PROBE_ENABLED && (
-            <button type="button" className="btn btn-ghost" onClick={() => setScreen({ kind: 'llmProbe' })}>
-              LLM 확인(개발용)
-            </button>
-          )}
-        </>,
+        <Settings
+          mediaStore={mediaStore}
+          storage={storage}
+          onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
+          devSlot={
+            // 개발용 LLM 확인 화면 진입 버튼(LLM_PROBE_ENABLED일 때만)
+            LLM_PROBE_ENABLED ? (
+              <button type="button" className="btn btn-ghost" onClick={() => setScreen({ kind: 'llmProbe' })}>
+                LLM 확인(개발용)
+              </button>
+            ) : undefined
+          }
+        />,
       );
     case 'llmProbe':
       return LLM_PROBE_ENABLED ? <LlmProbe onBack={() => setScreen({ kind: 'settings' })} /> : null;
