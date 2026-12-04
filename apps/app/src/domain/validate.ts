@@ -36,6 +36,9 @@ export function validateRoutine(r: Routine): string[] {
       errors.push(`${label}: 횟수는 1~100 사이 정수로 입력하십시오.`);
     }
     if (!inIntRange(e.restSec, 0, 600)) errors.push(`${label}: 쉬는 시간은 0~600 사이 정수로 입력하십시오.`);
+    if (e.weightKg !== undefined && !(inRange(e.weightKg, 0, 500) && Number.isInteger(e.weightKg * 2))) {
+      errors.push(`${label}: 무게는 0~500 사이, 0.5kg 단위로 입력하십시오.`);
+    }
   });
   return errors;
 }
