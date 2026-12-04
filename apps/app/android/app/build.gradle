@@ -1,8 +1,20 @@
 apply plugin: 'com.android.application'
 
+// LLM 코치: llama.cpp 스냅드래곤 빌드(.so)가 있는 폴더. -PllamaDir=... 로 바꿀 수 있다.
+// 이 폴더가 없으면(예: CI) 네이티브 빌드를 건너뛴다. 그때 앱은 켜지지만 Llm 플러그인은 load에서 실패한다.
+def llamaDir = (project.findProperty('llamaDir') ?: 'D:/work-out-mate-data/llm/android_sd/llama-b12950').toString()
+def llamaEnabled = file("$llamaDir/lib/libllama.so").exists()
+// 앱 프로세스에 필요한 것만 복사한다(도구용 *-impl.so, libllama-common, libmtmd는 뺀다). DSP 모듈은 S23(Hexagon v73)용.
+def llamaLibs = ['libllama.so', 'libggml.so', 'libggml-base.so', 'libggml-cpu.so', 'libggml-rpc.so',
+                 'libggml-opencl.so', 'libggml-hexagon.so', 'libggml-htp-v73.so']
+if (!llamaEnabled) {
+    logger.warn("llama.cpp 라이브러리가 없어 LLM 네이티브 빌드를 건너뜁니다: $llamaDir")
+}
+
 android {
     namespace = "com.workoutmate.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    ndkVersion = "27.2.12479018"
     defaultConfig {
         applicationId "com.workoutmate.app"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -14,6 +26,32 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+        if (llamaEnabled) {
+            ndk {
+                abiFilters 'arm64-v8a'
+            }
+            externalNativeBuild {
+                cmake {
+                    arguments "-DLLAMA_DIR=${llamaDir}", "-DANDROID_STL=c++_static"
+                }
+            }
+        }
+    }
+    if (llamaEnabled) {
+        externalNativeBuild {
+            cmake {
+                path = file('src/main/cpp/CMakeLists.txt')
+                version = '3.22.1'
+            }
+        }
+    }
+    packaging {
+        jniLibs {
+            // Hexagon DSP가 ADSP_LIBRARY_PATH(nativeLibraryDir)에서 libggml-htp-v73.so를 파일로 읽으므로 압축 풀어 설치한다
+            useLegacyPackaging = true
+            // libggml-htp-*.so는 Hexagon용 ELF라 NDK strip이 다루지 못한다
+            keepDebugSymbols += ['**/libggml-htp-*.so']
         }
     }
     buildTypes {
@@ -51,4 +89,15 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// llama.cpp .so를 jniLibs로 복사한다. 복사본은 git에 넣지 않는다(.gitignore).
+tasks.register('copyLlamaLibs', Copy) {
+    from("$llamaDir/lib") {
+        include llamaLibs
+    }
+    into 'src/main/jniLibs/arm64-v8a'
+}
+if (llamaEnabled) {
+    preBuild.dependsOn 'copyLlamaLibs'
 }

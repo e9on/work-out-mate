@@ -34,7 +34,17 @@ export type SetResult = {
   endReason: EndReason;
   /** 반복별 시각(버티기 운동은 빈 배열). 되돌려진 반복은 빠져 count === reps.length. 옛 기록엔 없을 수 있다 */
   reps?: RepTiming[];
+  /**
+   * 이 세트에서 든 무게(kg). 0 이하는 저장하지 않는다(undefined, normalizeWeightKg로 걸러 넣는다).
+   * 옛 기록과 맨몸 운동에는 없다. 입력 UI는 나중 계획에서 만든다.
+   */
+  weightKg?: number;
 };
+
+/** 무게 입력을 저장할 값으로 바꾼다. 0 이하·NaN·무한대·null·undefined는 undefined(저장 안 함). */
+export function normalizeWeightKg(v: number | null | undefined): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+}
 
 /** 루틴 안의 운동 하나: 세트 수, 세트 목표, 이 운동 세트 앞의 쉬는 시간(초) */
 export type RoutineExercise = { exercise: ExerciseId; sets: number; target: Target; restSec: number };
