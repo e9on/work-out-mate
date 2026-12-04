@@ -251,14 +251,29 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
       if (frames.every((f) => f.kps === null)) {
         a = failed(key, video.sessionId, 'noPerson', { videoStartedAt: video.startedAt });
       } else {
-        // 스쿼트는 기존 필드(metrics·findings·notes·uncertain)를 그대로 채우고, 다른 운동은 빈 배열이다
+        // 스쿼트는 기존 필드(metrics·findings·notes·uncertain)를 먼저 확정한다. 다른 운동은 빈 배열이다
+        // (findingsEnabled·gatherHistory는 스쿼트 판정 전용이라 다른 운동에는 쓰지 않는다)
         const isSquat = log.exercise === 'squat';
         const metrics = isSquat ? computeSquatRepMetrics(frames, reps) : [];
         const judged = isSquat
           ? judgeSquat(metrics, await gatherHistory(key, session, log), deps.findingsEnabled)
           : { findings: [], notes: [], uncertain: [] };
-        const view = spec.defaultView;
-        const items = computeRepItems(spec, view, frames, reps);
+        // 공통 결과: 스쿼트는 덤이라 실패해도 기존 결과를 지키고 생략하며(옛 기록과 같게), 다른 운동은 본체라 예외를 그대로 둔다
+        let general: Pick<SetAnalysis, 'items' | 'judgement' | 'view'> = {};
+        const computeGeneral = (): Pick<SetAnalysis, 'items' | 'judgement' | 'view'> => {
+          const view = spec.defaultView;
+          const items = computeRepItems(spec, view, frames, reps);
+          return { items, judgement: judgeSet(spec, view, items, frames, reps), view };
+        };
+        if (isSquat) {
+          try {
+            general = computeGeneral();
+          } catch (e) {
+            warn('공통 판정 계산 실패(스쿼트 기존 결과는 유지)', e);
+          }
+        } else {
+          general = computeGeneral();
+        }
         a = {
           key,
           sessionId: video.sessionId,
@@ -272,9 +287,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
           model: 'rtmpose-m-halpe26',
           analyzedAt: now(),
           videoStartedAt: video.startedAt,
-          items,
-          judgement: judgeSet(spec, view, items, frames, reps),
-          view,
+          ...general,
         };
       }
     } catch (e) {

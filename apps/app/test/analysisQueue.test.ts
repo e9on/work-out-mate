@@ -622,4 +622,32 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.judgement?.exercise).toBe('pushup');
     expect(a.items).toHaveLength(1);
   });
+
+  it('일반 계산이 예외를 내도 스쿼트는 기존 필드를 저장하고 done이며 일반 필드만 빠진다', async () => {
+    __resetSpecsForTest();
+    registerSpec({
+      id: 'squat',
+      label: '스쿼트',
+      equipment: 'bodyweight',
+      unilateral: false,
+      views: [{ view: 'side', checks: ['boom'] }],
+      defaultView: 'side',
+      checks: [{ id: 'boom', label: '폭발', tier: 'info', source: 'provisional', kind: 'custom', op: null, threshold: null, aggregate: 'setMean' }],
+      computeCustom: () => {
+        throw new Error('일반 엔진 오류');
+      },
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0, true, 95)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(a.metrics).toHaveLength(1);
+    expect(a.notes).toContainEqual({ kind: 'shallow', count: 1, total: 1 });
+    expect(a.items).toBeUndefined();
+    expect(a.judgement).toBeUndefined();
+    expect(a.view).toBeUndefined();
+  });
 });

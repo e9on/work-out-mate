@@ -78,6 +78,7 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           consentAgreed: true,
           consentVersion: meta.consentVersion ?? '',
           exercise: set.exercise,
+          // 옛 스쿼트 분석에는 view가 없어 defaultView(side)로 채우므로, 45도로 찍은 옛 세션의 cameraAngle과 어긋날 수 있다
           view: analysis.view ?? spec.defaultView,
           sessionId: session.id,
           recordedAt: session.startedAt,
