@@ -2,6 +2,7 @@ import type { RepTiming } from '../session/model';
 import type { Kp2, KpFrame } from './halpe';
 import {
   estimateReference,
+  FOOT_MIN_SCORE,
   jointIndex,
   MIN_SCORE,
   nearSide,
@@ -77,7 +78,10 @@ function angle2d(a: Kp2, b: Kp2, c: Kp2): number {
 }
 
 function pointOk(kps: Kp2[], joints: Joint[], side: Side): boolean {
-  return joints.every((j) => (kps[jointIndex(j, side)]?.score ?? 0) >= MIN_SCORE);
+  // 발 관절은 geometry와 같은 낮은 기준을 쓴다
+  return joints.every(
+    (j) => (kps[jointIndex(j, side)]?.score ?? 0) >= (j === 'bigToe' || j === 'heel' ? FOOT_MIN_SCORE : MIN_SCORE),
+  );
 }
 
 function checkJoints(c: CheckSpec): Joint[] {
@@ -174,10 +178,10 @@ function tempoValue(
     const seen = inRep.some((f) => Math.abs(f.t - r.bottomT) <= WINDOW_MS && usable(f));
     return seen ? { value: r.endT - r.bottomT, skipped: null } : { value: null, skipped: 'lowScore' };
   }
-  // 내림: 시작 값은 startT + 창 안의 첫 유효 프레임, 변화 탐색은 bottomT까지만
+  // 내림: 시작 값은 startT + 창 안의 첫 유효 프레임, 변화 탐색은 bottomT 직전(f.t < bottomT)까지만
   let start: number | null = null;
   for (const f of inRep) {
-    if (f.t > r.bottomT) break;
+    if (f.t >= r.bottomT) break;
     if (!usable(f)) continue;
     const a = valueOf(f.kps!);
     if (!Number.isFinite(a)) continue;

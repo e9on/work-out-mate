@@ -183,6 +183,39 @@ describe('공통 판정 엔진', () => {
     expect(r.judged).toBe(0);
   });
 
+  it('tempo descent: 변화가 바닥 프레임에서야 처음 보이면 값은 null(lowScore)이고 걸리지 않는다', () => {
+    const c: CheckSpec = {
+      id: 'tempo', label: '내림', tier: 'judge', source: 'provisional', kind: 'tempo',
+      joints: ['shoulder', 'elbow', 'wrist'], phase: 'descent', startDropDeg: 10,
+      op: 'lt', thresholdMs: 1000, aggregate: 'perRep',
+    };
+    const spec = mkSpec([c]);
+    const reps: RepTiming[] = [{ index: 0, startT: 0, bottomT: 500, endT: 1000 }];
+    const frames: KpFrame[] = [];
+    for (let t = 0; t < 1000; t += 50) frames.push(elbowAt(t, t < 500 ? 170 : t === 500 ? 120 : 170));
+    const items = computeRepItems(spec, 'side', frames, reps);
+    expect(items[0]!.values.tempo).toBeNull();
+    expect(items[0]!.skipped.tempo).toBe('lowScore');
+    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    expect(r.hitIndexes).toEqual([]);
+    expect(r.judged).toBe(0);
+  });
+
+  it('발 관절(bigToe)은 점수 0.2여도 FOOT_MIN_SCORE 이상이라 값이 나온다', () => {
+    const c: CheckSpec = {
+      id: 'toe', label: '발끝', tier: 'judge', source: 'provisional', kind: 'angle',
+      joints: ['ankle', 'heel', 'bigToe'], at: 'bottom', op: 'lt', threshold: 150,
+    };
+    const spec = mkSpec([c]);
+    const reps = mkReps(1);
+    const frames = mkFrames(reps, (_i, t) =>
+      kpFrame(t, 0, { ankle: { x: 0, y: -50 }, heel: { x: 0, y: 0, score: 0.2 }, bigToe: { x: 100, y: 0, score: 0.2 } }),
+    );
+    const items = computeRepItems(spec, 'side', frames, reps);
+    expect(items[0]!.skipped.toe).toBeNull();
+    expect(items[0]!.values.toe).toBeCloseTo(90);
+  });
+
   it('tempo 사람 없음: contact·tempo도 바닥 창이 비면 noPerson', () => {
     const t1: CheckSpec = {
       id: 'tempo', label: '내림', tier: 'judge', source: 'provisional', kind: 'tempo',

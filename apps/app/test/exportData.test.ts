@@ -176,13 +176,36 @@ describe('runExport', () => {
 describe('buildExportRows: 운동 설정 기준 일반화', () => {
   afterEach(() => __resetSpecsForTest());
 
-  it('옛 분석(items 없음)도 예외 없이 내보내고 items는 null, 스쿼트 기존 필드는 그대로다', async () => {
+  it('옛 분석(items 없음)도 예외 없이 내보내고, 45도 세션은 view가 diag45이며 스쿼트 기존 필드는 그대로다', async () => {
     const { storage, store } = await seed();
     const rows = await buildExportRows({ storage, store, appVersion: 'x' });
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ exercise: 'squat', view: 'side', items: null, checks: [], findings: [], cameraAngle: '45deg' });
+    // 45도로 찍은 옛 세션이라 view도 diag45로 맞춘다
+    expect(rows[0]).toMatchObject({ exercise: 'squat', view: 'diag45', findings: [], cameraAngle: '45deg' });
     expect(rows[0]!.metrics?.index).toBe(0);
     expect(rows[1]!.findings).toEqual(['depth']);
+  });
+
+  it('측면 시기의 옛 스쿼트 분석은 view가 side다', async () => {
+    const { storage, store } = await seed({ startedAt: SIDE_VIEW_SINCE + 1000 });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows[0]).toMatchObject({ view: 'side', cameraAngle: 'side' });
+  });
+
+  it('옛 분석(items 없음, frames 있음)도 items를 즉석 계산해 values에 depth 키가 있다', async () => {
+    const { storage, store } = await seed({ startedAt: SIDE_VIEW_SINCE + 1000 });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows[0]!.items).not.toBeNull();
+    expect(rows[0]!.items!.index).toBe(0);
+    expect(rows[0]!.items!.values).toHaveProperty('depth');
+  });
+
+  it('frames가 빈 옛 분석은 예외 없이 items가 null이다', async () => {
+    const { storage, store } = await seed();
+    await store.putAnalysis({ ...analysis('s1'), frames: [] });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ items: null, checks: [] });
   });
 
   it('items와 judgement가 있으면 그 반복의 항목과 걸린 항목 id를 담는다', async () => {
