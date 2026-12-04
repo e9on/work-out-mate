@@ -75,3 +75,16 @@
 .history-chip-done {
   color: var(--accent);
 }
+.history-volume {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-volume-value {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.history-volume-value .num {
+  margin-right: 2px;
+}

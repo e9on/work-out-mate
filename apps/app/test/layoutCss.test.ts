@@ -42,4 +42,7 @@ describe('레이아웃 CSS', () => {
     expect(rule(f, '.form-finding-main')).toMatch(/flex:\s*1 1 100%/);
     expect(rule(f, '.form-finding-text')).not.toMatch(/flex:\s*1 1 100%/);
   });
+  it('루틴 편집 무게 칸은 세 칸 줄 아래 한 줄을 다 쓴다', () => {
+    expect(rule(css('routine-edit'), '.re-step-weight')).toMatch(/grid-column:\s*1 \/ -1/);
+  });
 });

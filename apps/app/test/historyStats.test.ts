@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutSession } from '@wom/core';
-import { clockText, durationText, monthCount, monthTitle, streakDays } from '../src/domain/historyStats';
+import { clockText, durationText, kgText, monthCount, monthTitle, streakDays, weekRange } from '../src/domain/historyStats';
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime();
 const mk = (endedAt: number, completed = true): WorkoutSession => ({
@@ -60,5 +60,25 @@ describe('표기', () => {
     const now = at(2026, 12, 3);
     expect(monthTitle(at(2026, 12, 1), now)).toBe('12월');
     expect(monthTitle(at(2025, 12, 1), now)).toBe('2025년 12월');
+  });
+});
+
+describe('weekRange', () => {
+  it('이번 주 월요일 0시부터 다음 월요일 0시까지(로컬 시각)', () => {
+    // 2026-12-03은 목요일
+    expect(weekRange(at(2026, 12, 3, 20))).toEqual([at(2026, 11, 30, 0), at(2026, 12, 7, 0)]);
+  });
+  it('일요일 밤은 그 주(앞 월요일)에 들어가고, 월요일 0시는 새 주다', () => {
+    expect(weekRange(at(2026, 12, 6, 23, 59))).toEqual([at(2026, 11, 30, 0), at(2026, 12, 7, 0)]);
+    expect(weekRange(at(2026, 12, 7, 0))).toEqual([at(2026, 12, 7, 0), at(2026, 12, 14, 0)]);
+  });
+});
+
+describe('kgText', () => {
+  it('천 단위 쉼표, 소수는 한 자리까지', () => {
+    expect(kgText(0)).toBe('0');
+    expect(kgText(1240)).toBe('1,240');
+    expect(kgText(1234567.5)).toBe('1,234,567.5');
+    expect(kgText(42.25)).toBe('42.3');
   });
 });

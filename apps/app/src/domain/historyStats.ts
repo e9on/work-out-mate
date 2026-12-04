@@ -49,3 +49,19 @@ export function monthTitle(ms: number, now: number): string {
   const m = `${d.getMonth() + 1}월`;
   return d.getFullYear() === new Date(now).getFullYear() ? m : `${d.getFullYear()}년 ${m}`;
 }
+
+/** `now`가 든 주의 [월요일 0시, 다음 월요일 0시) 로컬 시각 */
+export function weekRange(now: number): [number, number] {
+  const n = new Date(now);
+  const back = (n.getDay() + 6) % 7; // 월 0 … 일 6
+  const start = new Date(n.getFullYear(), n.getMonth(), n.getDate() - back);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+  return [start.getTime(), end.getTime()];
+}
+
+/** kg 숫자: 소수 한 자리까지(반올림), 정수부 천 단위 쉼표. toLocale 계열은 환경마다 달라서 쓰지 않는다. */
+export function kgText(v: number): string {
+  const [int, frac] = String(Math.round(v * 10) / 10).split('.');
+  const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return frac ? `${grouped}.${frac}` : grouped;
+}

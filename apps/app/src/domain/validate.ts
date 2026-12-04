@@ -18,6 +18,10 @@ export function newRoutine(name: string, order: number, now: number, id: string)
 const inRange = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max;
 const inIntRange = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max;
 
+export const WEIGHT_ERROR = '무게는 0~500 사이, 0.5kg 단위로 입력하십시오.';
+/** 무게 입력 범위: 0~500kg, 0.5kg 단위 */
+export const isValidWeightKg = (v: number) => inRange(v, 0, 500) && Number.isInteger(v * 2);
+
 /** 한국어 오류 문구 목록. 비어 있으면 통과. */
 export function validateRoutine(r: Routine): string[] {
   const errors: string[] = [];
@@ -36,6 +40,7 @@ export function validateRoutine(r: Routine): string[] {
       errors.push(`${label}: 횟수는 1~100 사이 정수로 입력하십시오.`);
     }
     if (!inIntRange(e.restSec, 0, 600)) errors.push(`${label}: 쉬는 시간은 0~600 사이 정수로 입력하십시오.`);
+    if (e.weightKg !== undefined && !isValidWeightKg(e.weightKg)) errors.push(`${label}: ${WEIGHT_ERROR}`);
   });
   return errors;
 }
