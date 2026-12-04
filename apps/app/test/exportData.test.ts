@@ -250,6 +250,28 @@ describe('buildExportRows: 운동 설정 기준 일반화', () => {
     expect(rows[0]).toMatchObject({ exercise: NOT_AN_EXERCISE, view: 'side', metrics: null, findings: [], items: { index: 0 } });
   });
 
+  it('매달리기(버티기) 세트는 가짜 반복으로 행 하나를 낸다', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemoryMediaStore();
+    const s = mkSession('h1', 1_000_000);
+    s.sets[0] = { ...s.sets[0]!, exercise: 'deadHang', count: 0, heldMs: 3000, reps: [], startT: 5000, endT: 8000 } as SetLog;
+    await storage.saveSession(s);
+    await store.putAnalysis({
+      key: setKey('h1', 0, 0), sessionId: 'h1', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [],
+      frames: [4000, 5000, 6500, 8000, 8400, 9000].map(frame), model: 'rtmpose-m-halpe26', analyzedAt: 1, view: 'front',
+      items: [{ index: 0, bottomT: 6500, values: { holdTime: 3 }, skipped: {} }],
+      judgement: { exercise: 'deadHang', view: 'front', checks: [] },
+    });
+    await store.putCaptureMeta({ sessionId: 'h1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      exercise: 'deadHang', view: 'front', index: 0, rep: { index: 0, startT: 5000, bottomT: 6500, endT: 8000 }, metrics: null,
+      items: { index: 0, values: { holdTime: 3 } },
+    });
+    expect(rows[0]!.frames.map((f) => f.t)).toEqual([5000, 6500, 8000, 8400]);
+  });
+
   it('설정이 없는 운동의 분석은 내보내지 않는다', async () => {
     const { storage, store } = await seed();
     const s = mkSession('q1', 2_000_000);

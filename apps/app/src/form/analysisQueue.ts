@@ -2,6 +2,7 @@ import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, register
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
+import { repsForSet } from './setReps';
 import type { Box, SetAnalysis, SetKey, SetVideo } from './types';
 
 /** 숨은 영상에서 원하는 시각의 프레임 이미지를 뽑는다. */
@@ -238,8 +239,9 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     // 옛 기록(반복 시각 없음)이나 운동 설정이 없는 세트는 분석하지 않고 건너뛴다.
     // 반복 시각은 있어도 bottomSignal(3D 최저점)이 없는 세트는 분석은 하되 깊이 조언(notes)은 내지 않는다.
     const spec = specFor(log.exercise);
-    if (!spec || !log.reps || log.reps.length === 0) return 'done';
-    const reps = log.reps;
+    // 버티기(매달리기)는 반복이 없고 세트 전체를 가짜 반복 하나로 본다
+    const reps = spec ? repsForSet(spec, log) : [];
+    if (!spec || reps.length === 0) return 'done';
 
     let a: SetAnalysis;
     try {

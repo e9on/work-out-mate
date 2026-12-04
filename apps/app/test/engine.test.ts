@@ -2,6 +2,7 @@ import { createElement, StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RoutineRunner, type PoseFrame, type Routine, type RoutineEvent, type RoutineExercise } from '@wom/core';
+import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { buildPose } from '../../../packages/core/test/helpers/poseBuilder';
 import { REST_EXTEND_MS, WorkoutEngine, type EngineDeps, type EngineView } from '../src/workout/engine';
 import { useWorkout } from '../src/workout/useWorkout';
@@ -773,18 +774,61 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     e.dispose();
   });
 
-  it('푸시업 세트는 capture를 부르지 않는다(beginSession 제외)', async () => {
+  it('푸시업 세트도 운동 설정이 있어 beginSet을 부른다', async () => {
     const r = makeRig([pu(1, 2, 0)]);
     const { cap, log } = fakeCapture();
     const e = new WorkoutEngine({ ...r.deps, capture: cap });
     r.attach(e);
     await e.start(video());
-    e.skipExercise();
-    await flush();
+    // 푸시업은 엎드린 자세(몸통 수평)가 준비되면 세트가 시작된다
+    for (let i = 0; i < 300 && !noFrames(log).includes('begin:0:0'); i++) {
+      r.advance(DT);
+      r.pose.emit(buildPose({ t: r.t, elbow: 170, torso: 'flat' }));
+    }
+    expect(noFrames(log)).toContain('begin:0:0');
+    expect(cap.beginSet).toHaveBeenCalledTimes(1);
+    e.dispose();
+  });
+
+  it('운동 설정이 없는 운동 세트는 capture를 부르지 않는다(beginSession 제외)', async () => {
+    const r = makeRig([pu(1, 2, 0)]);
+    const { cap, log } = fakeCapture();
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    // 러너는 내장 운동 id만 받으므로, 엔진을 만든 뒤 설정 등록을 비워 "설정 없는 운동"을 흉내 낸다
+    __resetSpecsForTest();
+    r.attach(e);
+    await e.start(video());
+    // 설정이 있었다면 세트가 시작됐을 만큼 엎드린 자세를 충분히 보낸다
+    for (let i = 0; i < 300; i++) {
+      r.advance(DT);
+      r.pose.emit(buildPose({ t: r.t, elbow: 170, torso: 'flat' }));
+    }
+    expect(r.events.some((ev) => ev.type === 'set' && ev.event.type === 'start')).toBe(true);
     expect(noFrames(log).filter((l) => l.startsWith('begin') || l.startsWith('end'))).toEqual([]);
     expect(cap.beginSet).not.toHaveBeenCalled();
     expect(cap.endSet).not.toHaveBeenCalled();
     expect(cap.addFrame).not.toHaveBeenCalled();
+    e.dispose();
+  });
+
+  it('매달리기 세트는 반복이 없어도 버틴 시간(heldMs)이 있으면 endSet(true)로 저장한다', async () => {
+    const r = makeRig([{ exercise: 'deadHang', sets: 1, target: { kind: 'seconds', seconds: 60 }, restSec: 0 }]);
+    const { cap, log } = fakeCapture();
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    r.attach(e);
+    await e.start(video());
+    const hang = (ms: number, on: boolean) => {
+      for (let i = 0; i < Math.ceil(ms / DT); i++) {
+        r.advance(DT);
+        r.pose.emit(buildPose({ t: r.t, elbow: 170, wristAboveNose: on }));
+      }
+    };
+    hang(500, false);
+    hang(3000, true);
+    expect(noFrames(log)).toContain('begin:0:0');
+    e.skipExercise();
+    await flush();
+    expect(noFrames(log).filter((l) => l.startsWith('end'))).toEqual(['end:true']);
     e.dispose();
   });
 

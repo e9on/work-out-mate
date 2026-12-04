@@ -72,7 +72,7 @@ export {
 export type { Side, Line } from './form/geometry';
 export { computeRepItems, judgeSet } from './form/engine';
 export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
-export { registerBuiltinSpecs, SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC } from './form/specs';
+export { registerBuiltinSpecs, SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC } from './form/specs';
 export {
   angleTrace,
   bothSidesAngleAt,

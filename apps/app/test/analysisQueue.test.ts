@@ -625,6 +625,31 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.items).toHaveLength(1);
   });
 
+  it('매달리기 세트(반복 빈 배열, heldMs 3000)는 가짜 반복 하나로 분석한다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 3000, reps: [], startT: STARTED, endT: STARTED + 3000 }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(a.judgement?.exercise).toBe('deadHang');
+    expect(a.view).toBe('front');
+    expect(a.items).toHaveLength(1);
+    expect(a.items![0]!.values.holdTime).toBe(3);
+    expect(a.metrics).toEqual([]);
+  });
+
+  it('매달리기라도 heldMs가 0이고 반복도 없으면 분석하지 않는다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 0, reps: [] }, log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(await store.getAnalysis(setKey('s1', 0, 0))).toBeNull();
+  });
+
   it('일반 계산이 예외를 내도 스쿼트는 기존 필드를 저장하고 done이며 일반 필드만 빠진다', async () => {
     __resetSpecsForTest();
     registerSpec({
