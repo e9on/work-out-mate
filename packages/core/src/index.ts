@@ -70,3 +70,4 @@ export {
 export type { Side, Line } from './form/geometry';
 export { computeRepItems, judgeSet } from './form/engine';
 export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
+export { registerBuiltinSpecs, SQUAT_SPEC } from './form/specs';
