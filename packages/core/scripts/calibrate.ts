@@ -11,8 +11,11 @@ const asJson = args.includes('--json');
 const exIdx = args.indexOf('--exercise');
 const exercise = exIdx >= 0 ? args[exIdx + 1] : undefined;
 if (exIdx >= 0 && !exercise) fail('--exercise 뒤에 운동 id가 필요합니다');
-const file = args.find((a, i) => !a.startsWith('--') && !(exIdx >= 0 && i === exIdx + 1));
-if (!file) fail('사용법: npm run calibrate --workspace packages/core -- <rows.jsonl> [--exercise squat] [--json]');
+const viewIdx = args.indexOf('--view');
+const view = viewIdx >= 0 ? args[viewIdx + 1] : undefined;
+if (viewIdx >= 0 && !view) fail('--view 뒤에 보기 방향(side, front 등)이 필요합니다');
+const file = args.find((a, i) => !a.startsWith('--') && !(exIdx >= 0 && i === exIdx + 1) && !(viewIdx >= 0 && i === viewIdx + 1));
+if (!file) fail('사용법: npm run calibrate --workspace packages/core -- <rows.jsonl> [--exercise squat] [--view side] [--json]');
 
 let raw: string;
 try {
@@ -42,7 +45,7 @@ for (const ex of exercises) {
     continue;
   }
   const exRows = rows.filter((r) => r.exercise === ex);
-  report.push({ exercise: ex, results: spec.checks.filter(isCalibratable).map((c) => calibrateCheck(exRows, c)) });
+  report.push({ exercise: ex, results: spec.checks.filter(isCalibratable).map((c) => calibrateCheck(exRows, c, view)) });
 }
 
 const pct = (n: number) => `${(n * 100).toFixed(0)}%`;

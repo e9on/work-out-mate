@@ -78,8 +78,9 @@ function ratesAt(op: Op, t: number, errs: number[], oks: number[]): Rates {
   };
 }
 
-/** 라벨 붙은 반복들로 한 항목의 문턱값을 찾는다. rows는 같은 운동만 넣는다. */
-export function calibrateCheck(rows: CalibRow[], check: CheckSpec): CalibResult {
+/** 라벨 붙은 반복들로 한 항목의 문턱값을 찾는다. rows는 같은 운동만 넣는다. view를 주면 그 보기 방향 행만 쓴다. */
+export function calibrateCheck(allRows: CalibRow[], check: CheckSpec, view?: string): CalibResult {
+  const rows = view === undefined ? allRows : allRows.filter((r) => r.view === view);
   const errs: number[] = [];
   const oks: number[] = [];
   for (const r of rows) {

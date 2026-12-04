@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import type { KpFrame } from '../src/form/halpe';
+import { segmentReps } from '../src/form/segment';
+import type { ExerciseSpec } from '../src/form/spec';
+import { DEAD_HANG_SPEC, NEGATIVE_SPEC, PUSHUP_SPEC } from '../src/form/specs';
+import { framesOf } from './helpers/elbowFrames';
+
+/** 쉬는 값 rest에서 peak까지 갔다 오는 부드러운 한 번(주기 periodMs) */
+const bump = (rest: number, peak: number, periodMs: number) => (t: number) =>
+  rest + (peak - rest) * 0.5 * (1 - Math.cos((2 * Math.PI * t) / periodMs));
+
+describe('segmentReps', () => {
+  it('170→90→170 세 번과 앞뒤 준비 동작: 반복 3개, 준비 동작은 세지 않는다', () => {
+    const prep = (t: number) => 170 + 10 * Math.sin(t / 150);
+    const frames = [
+      ...framesOf(1500, prep),
+      ...framesOf(6000, (t) => bump(170, 90, 2000)(t % 2000), 1533),
+      ...framesOf(1500, prep, 1533 + 6033),
+    ];
+    const reps = segmentReps(frames, PUSHUP_SPEC, 'side');
+    expect(reps).toHaveLength(3);
+    reps.forEach((r, i) => {
+      expect(r.index).toBe(i);
+      expect(r.startT).toBeLessThan(r.bottomT);
+      expect(r.bottomT).toBeLessThan(r.endT);
+      // 반복 구간은 본 동작 구간(1533~7566) 안에 든다
+      expect(r.startT).toBeGreaterThanOrEqual(1500);
+      expect(r.endT).toBeLessThanOrEqual(7600);
+    });
+  });
+
+  it('깊이 20°뿐인 흔들림은 반복이 아니다', () => {
+    const frames = framesOf(6000, (t) => bump(170, 150, 1500)(t % 1500));
+    expect(segmentReps(frames, PUSHUP_SPEC, 'side')).toEqual([]);
+  });
+
+  it('쉬는 쪽이 low인 신호(네거티브)에서도 나눈다', () => {
+    // 위(굽힘 60°)에서 쉬다가 160°까지 내려갔다 돌아옴
+    const frames = framesOf(6000, (t) => bump(60, 160, 2000)(t % 2000));
+    expect(segmentReps(frames, NEGATIVE_SPEC, 'front')).toHaveLength(3);
+  });
+
+  it('신호가 없는 설정은 빈 배열', () => {
+    const spec: ExerciseSpec = { ...PUSHUP_SPEC, signal: undefined };
+    expect(segmentReps(framesOf(3000, bump(170, 90, 2000)), spec, 'side')).toEqual([]);
+  });
+
+  it('버티기 설정은 사람이 보이는 첫·끝 프레임으로 가짜 반복 하나', () => {
+    const frames: KpFrame[] = [{ t: 0, kps: null }, ...framesOf(3000, () => 175, 100), { t: 4000, kps: null }];
+    const reps = segmentReps(frames, DEAD_HANG_SPEC, 'front');
+    expect(reps).toHaveLength(1);
+    expect(reps[0]!.startT).toBe(100);
+    expect(reps[0]!.endT).toBe(frames[frames.length - 2]!.t);
+  });
+
+  it('사람이 없는 프레임뿐이면 빈 배열', () => {
+    expect(segmentReps([{ t: 0, kps: null }], PUSHUP_SPEC, 'side')).toEqual([]);
+    expect(segmentReps([{ t: 0, kps: null }], DEAD_HANG_SPEC, 'front')).toEqual([]);
+    expect(segmentReps([], PUSHUP_SPEC, 'side')).toEqual([]);
+  });
+});

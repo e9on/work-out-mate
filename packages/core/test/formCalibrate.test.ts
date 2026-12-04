@@ -33,6 +33,19 @@ describe('calibrateCheck', () => {
     expect(r.current).toEqual({ detect: 1, falseAlarm: 0 });
   });
 
+  it('view를 주면 그 보기 방향 행만 쓴다', () => {
+    const front = (r: CalibRow): CalibRow => ({ ...r, view: 'front' });
+    // front 행은 값이 반대로 섞여 있어, 거르지 않으면 겹쳐서 demote가 된다
+    const rows = [90, 95, 100].map((v, i) => wrong(i, v)).concat([70, 75, 80].map((v, i) => ok(i + 3, v)));
+    const mixed = [...rows, front(wrong(10, 60)), front(ok(11, 99))];
+    expect(calibrateCheck(mixed, depth).verdict).toBe('demote');
+    const r = calibrateCheck(mixed, depth, 'side');
+    expect(r.nError).toBe(3);
+    expect(r.nOk).toBe(3);
+    expect(r.verdict).toBe('pass');
+    expect(calibrateCheck(mixed, depth, 'front').nError).toBe(1);
+  });
+
   it('틀림 라벨이 없으면 noData', () => {
     const r = calibrateCheck([70, 75].map((v, i) => ok(i, v)), depth);
     expect(r.verdict).toBe('noData');
