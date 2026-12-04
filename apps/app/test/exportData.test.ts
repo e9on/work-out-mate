@@ -6,6 +6,9 @@ import { setKey, type RepLabel, type SetAnalysis } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 
+/** 앞으로도 등록될 일 없는 가짜 운동 id(설정이 없는 운동의 대리) */
+const NOT_AN_EXERCISE = 'notAnExercise' as never;
+
 const frame = (t: number): KpFrame => ({ t, kps: [] }) as unknown as KpFrame;
 
 function mkSession(id: string, startedAt: number): WorkoutSession {
@@ -102,7 +105,7 @@ describe('buildExportRows', () => {
   it('스쿼트가 아닌 세트는 건너뛴다', async () => {
     const { storage, store } = await seed();
     const s = mkSession('s2', 3_000_000);
-    (s.sets[0] as { exercise: string }).exercise = 'plank';
+    (s.sets[0] as { exercise: string }).exercise = NOT_AN_EXERCISE;
     await storage.saveSession(s);
     await store.putAnalysis(analysis('s2'));
     await store.putCaptureMeta({ sessionId: 's2', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
@@ -224,33 +227,33 @@ describe('buildExportRows: 운동 설정 기준 일반화', () => {
     expect(rows[1]).toMatchObject({ items: { index: 1 }, checks: ['depth'] });
   });
 
-  it('설정이 있는 스쿼트 아닌 운동도 내보내며 metrics는 null이다', async () => {
+  it('설정이 등록된 스쿼트 아닌 운동도 내보내며 metrics는 null이다', async () => {
     const PLANK: ExerciseSpec = {
-      id: 'plank', label: '플랭크', equipment: 'bodyweight', unilateral: false,
+      id: NOT_AN_EXERCISE, label: '플랭크', equipment: 'bodyweight', unilateral: false,
       views: [{ view: 'side', checks: [] }], defaultView: 'side', checks: [],
     };
     registerSpec(PLANK);
     const storage = createMemoryStorage();
     const store = createMemoryMediaStore();
     const s = mkSession('p1', 1_000_000);
-    s.sets[0] = { ...s.sets[0]!, exercise: 'plank' as never };
+    s.sets[0] = { ...s.sets[0]!, exercise: NOT_AN_EXERCISE };
     await storage.saveSession(s);
     await store.putAnalysis({
       key: setKey('p1', 0, 0), sessionId: 'p1', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [],
       frames: [], model: 'rtmpose-m-halpe26', analyzedAt: 1, view: 'side',
       items: [0, 1].map((index) => ({ index, bottomT: 0, values: {}, skipped: {} })),
-      judgement: { exercise: 'plank', view: 'side', checks: [] },
+      judgement: { exercise: NOT_AN_EXERCISE, view: 'side', checks: [] },
     });
     await store.putCaptureMeta({ sessionId: 'p1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
     const rows = await buildExportRows({ storage, store, appVersion: 'x' });
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ exercise: 'plank', view: 'side', metrics: null, findings: [], items: { index: 0 } });
+    expect(rows[0]).toMatchObject({ exercise: NOT_AN_EXERCISE, view: 'side', metrics: null, findings: [], items: { index: 0 } });
   });
 
   it('설정이 없는 운동의 분석은 내보내지 않는다', async () => {
     const { storage, store } = await seed();
     const s = mkSession('q1', 2_000_000);
-    s.sets[0] = { ...s.sets[0]!, exercise: 'pullup' };
+    s.sets[0] = { ...s.sets[0]!, exercise: NOT_AN_EXERCISE };
     await storage.saveSession(s);
     await store.putAnalysis({ ...analysis('q1'), key: setKey('q1', 0, 0) });
     await store.putCaptureMeta({ sessionId: 'q1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });

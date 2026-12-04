@@ -12,6 +12,8 @@ import type { Storage } from '../src/ports/storage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 
+/** 앞으로도 등록될 일 없는 가짜 운동 id(설정이 없는 운동의 대리) */
+const NOT_AN_EXERCISE = 'notAnExercise' as never;
 const STARTED = 100_000;
 const DURATION = 2400;
 const BOX: Box = [0.1, 0.1, 0.9, 0.9];
@@ -571,7 +573,7 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
   afterEach(() => __resetSpecsForTest());
 
   const PLANK: ExerciseSpec = {
-    id: 'plank',
+    id: NOT_AN_EXERCISE,
     label: '플랭크',
     equipment: 'bodyweight',
     unilateral: false,
@@ -594,9 +596,9 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.notes).toContainEqual({ kind: 'shallow', count: 1, total: 1 });
   });
 
-  it('설정이 없는 운동(pullup) 세트는 분석하지 않고 저장도 하지 않는다', async () => {
+  it('설정이 없는 운동 세트는 분석하지 않고 저장도 하지 않는다', async () => {
     const { store, storage, model, queue } = await setup();
-    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pullup' }, log(0, 1)]));
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: NOT_AN_EXERCISE }, log(0, 1)]));
     await store.putVideo(video('s1', 0, 0));
     await store.putVideo(video('s1', 0, 1));
     queue.enqueue(setKey('s1', 0, 0));
@@ -606,10 +608,10 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(model.calls).toHaveLength(37);
   });
 
-  it('설정을 등록한 운동(plank)은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
+  it('설정을 등록한 운동은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
     const { store, storage, queue } = await setup();
     registerSpec(PLANK);
-    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'plank' as never }]));
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: NOT_AN_EXERCISE }]));
     await store.putVideo(video('s1', 0, 0));
     queue.enqueue(setKey('s1', 0, 0));
     const a = await analysisOf(store, setKey('s1', 0, 0));
@@ -619,7 +621,7 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.notes).toEqual([]);
     expect(a.uncertain).toEqual([]);
     expect(a.view).toBe('side');
-    expect(a.judgement?.exercise).toBe('plank');
+    expect(a.judgement?.exercise).toBe(NOT_AN_EXERCISE);
     expect(a.items).toHaveLength(1);
   });
 
