@@ -55,6 +55,41 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
       next[j] = a;
       return next;
     });
+  // 끌어서 순서 바꾸기: 손잡이를 누른 채 위아래 운동 칸의 가운데를 지나면 그 자리로 옮긴다.
+  // 화면 읽기·키보드는 위로·아래로 버튼을 쓴다(손잡이는 aria-hidden).
+  const rowEls = useRef<(HTMLLIElement | null)[]>([]);
+  const dragRef = useRef<number | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const mid = (i: number) => {
+    const r = rowEls.current[i]?.getBoundingClientRect();
+    return r ? r.top + r.height / 2 : null;
+  };
+  const dragTo = (y: number) => {
+    const from = dragRef.current;
+    if (from === null) return;
+    let to = from;
+    for (;;) {
+      const below = mid(to + 1);
+      const above = mid(to - 1);
+      if (to + 1 < rows.length && below !== null && y > below) to += 1;
+      else if (to > 0 && above !== null && y < above) to -= 1;
+      else break;
+    }
+    if (to === from) return;
+    setRows((rs) => {
+      const next = [...rs];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item!);
+      return next;
+    });
+    dragRef.current = to;
+    setDragging(to);
+  };
+  const endDrag = () => {
+    dragRef.current = null;
+    setDragging(null);
+  };
+
   const changeExercise = (i: number, id: ExerciseId) =>
     setRows((rs) =>
       rs.map((r, j) => {
@@ -135,7 +170,22 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
           const n = i + 1;
           const hold = isHold(r.exercise);
           return (
-            <li key={i} className="panel re-ex">
+            <li key={i} ref={(el) => (rowEls.current[i] = el)} className={dragging === i ? 'panel re-ex re-ex-dragging' : 'panel re-ex'}>
+              <span
+                className="re-drag"
+                aria-hidden="true"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  dragRef.current = i;
+                  setDragging(i);
+                }}
+                onPointerMove={(e) => dragTo(e.clientY)}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+              >
+                ⠿
+              </span>
               <label className="re-field">
                 <span className="label">{n}번 운동</span>
                 <select className="re-input" value={r.exercise} onChange={(e) => changeExercise(i, e.target.value as ExerciseId)}>
