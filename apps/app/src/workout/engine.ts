@@ -1,4 +1,4 @@
-import { RoutineRunner, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
+import { normalizeWeightKg, RoutineRunner, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
 import { CameraError, type PoseSource } from '../ports/pose';
 import type { Speech } from '../ports/speech';
 import type { KeepAwake } from '../ports/keepAwake';
@@ -244,11 +244,12 @@ export class WorkoutEngine {
     }
     if (texts.length > 0) this.say(texts.join(', '));
     if (end) {
+      end = this.withWeights(end);
       this.ended = end;
       if (end.sets.length > 0) this.save(end);
       this.teardown();
     } else if (saveMid) {
-      this.save(this.runner.sessionSoFar(this.d.now()));
+      this.save(this.withWeights(this.runner.sessionSoFar(this.d.now())));
     }
     this.notify(evs);
     return this.saving;
@@ -311,6 +312,17 @@ export class WorkoutEngine {
     } catch {
       // 음성이 없어도 운동은 계속한다.
     }
+  }
+
+  /** 루틴 운동의 기본 무게를 그 운동 세트마다 넣는다(무게 없는 운동 세트엔 필드를 두지 않는다) */
+  private withWeights(s: WorkoutSession): WorkoutSession {
+    return {
+      ...s,
+      sets: s.sets.map((set) => {
+        const w = normalizeWeightKg(this.d.routine.exercises[set.exerciseIndex]?.weightKg);
+        return w === undefined ? set : { ...set, weightKg: w };
+      }),
+    };
   }
 
   private save(s: WorkoutSession): void {
