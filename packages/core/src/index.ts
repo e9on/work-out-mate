@@ -38,9 +38,11 @@ export type {
   SetLog,
   WorkoutSession,
 } from './session/model';
+export { normalizeWeightKg } from './session/model';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';
 export { recommendNext, completedCount } from './session/recommend';
+export { weeklyVolumeKg } from './session/volume';
 export { HALPE } from './form/halpe';
 export type { Kp2, KpFrame } from './form/halpe';
 export { SQUAT_ENABLED, SQUAT_RULES, computeSquatRepMetrics, judgeSquat } from './form/squatRules';
@@ -73,3 +75,7 @@ export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engi
 export { registerBuiltinSpecs, SQUAT_SPEC } from './form/specs';
 export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';
+export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
+export { EVIDENCE, EVIDENCE_SOURCES, evidenceFor } from './coach/evidence';
+export { buildCoachFacts } from './coach/buildFacts';
+export { COACH_SYSTEM, coachUserMessage } from './coach/prompt';
