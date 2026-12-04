@@ -24,6 +24,7 @@ import type { AppSettings, SetKey } from './form/types';
 import { WorkoutFlow, type WorkoutFlowDeps } from './workout/WorkoutFlow';
 import { useBackHandler } from './platform/backButton';
 import { LLM_PROBE_ENABLED, LlmProbe } from './screens/LlmProbe';
+import { updateSettings } from './form/updateSettings';
 
 // 라우터 라이브러리 없이 상태 하나로 화면을 고른다.
 type Screen =
@@ -109,10 +110,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   // 닫을 때 최신 설정을 다시 읽어 병합한다. 그 사이 동의 여부가 정해졌으면 그 값을 덮어쓰지 않는다.
   const finishFirstRun = (pick: (s: AppSettings) => AppSettings) => {
     setFirstRun(false);
-    mediaStore
-      .getSettings()
-      .then((latest) => mediaStore.putSettings(latest.consent === null ? pick(latest) : { ...latest, firstRunPrompted: true }))
-      .catch((e) => console.warn('첫 실행 안내 결과 저장 실패', e));
+    updateSettings(mediaStore, (latest) => (latest.consent === null ? pick(latest) : { ...latest, firstRunPrompted: true })).catch((e) => console.warn('첫 실행 안내 결과 저장 실패', e));
   };
   const firstRunDialog = firstRun && (
     <ConsentPrompt

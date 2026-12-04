@@ -7,6 +7,7 @@ import type { PoseSource } from '../ports/pose';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
 import { phraseFor } from '../domain/phrases';
+import { updateSettings } from '../form/updateSettings';
 
 export type WorkoutProps = {
   view: EngineView;
@@ -47,10 +48,7 @@ function usePoseOverlaySetting(store: MediaStore | undefined): [boolean, () => v
     const next = !on;
     setOn(next);
     if (!store) return;
-    store
-      .getSettings()
-      .then((s) => store.putSettings({ ...s, poseOverlay: next }))
-      .catch((e) => console.warn('관절선 설정 저장 실패', e));
+    updateSettings(store, (s) => ({ ...s, poseOverlay: next })).catch((e) => console.warn('관절선 설정 저장 실패', e));
   };
   return [on, toggle];
 }
