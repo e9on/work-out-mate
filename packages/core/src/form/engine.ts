@@ -167,15 +167,24 @@ function tempoValue(
 ): Computed {
   const inRep = frames.filter((f) => f.t >= r.startT && f.t <= r.endT);
   if (!inRep.some((f) => f.kps)) return { value: null, skipped: 'noPerson' };
-  if (c.phase === 'ascent') return { value: r.endT - r.bottomT, skipped: null };
   const valueOf = angleValueOf(c.joints, side);
+  const usable = (f: KpFrame) => !!f.kps && pointOk(f.kps, c.joints, side);
+  if (c.phase === 'ascent') {
+    // 시작 기준(바닥) 근처에서 관절이 보였을 때만 인정한다
+    const seen = inRep.some((f) => Math.abs(f.t - r.bottomT) <= WINDOW_MS && usable(f));
+    return seen ? { value: r.endT - r.bottomT, skipped: null } : { value: null, skipped: 'lowScore' };
+  }
+  // 내림: 시작 값은 startT + 창 안의 첫 유효 프레임, 변화 탐색은 bottomT까지만
   let start: number | null = null;
   for (const f of inRep) {
-    if (!f.kps || !pointOk(f.kps, c.joints, side)) continue;
-    const a = valueOf(f.kps);
+    if (f.t > r.bottomT) break;
+    if (!usable(f)) continue;
+    const a = valueOf(f.kps!);
     if (!Number.isFinite(a)) continue;
-    if (start === null) start = a;
-    else if (Math.abs(a - start) >= c.startDropDeg) return { value: r.bottomT - f.t, skipped: null };
+    if (start === null) {
+      if (f.t > r.startT + WINDOW_MS) break;
+      start = a;
+    } else if (Math.abs(a - start) >= c.startDropDeg) return { value: r.bottomT - f.t, skipped: null };
   }
   return { value: null, skipped: 'lowScore' };
 }

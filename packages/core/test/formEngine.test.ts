@@ -163,6 +163,38 @@ describe('공통 판정 엔진', () => {
     expect(r.hit).toBe(false); // info는 항상 false
   });
 
+
+  it('tempo descent: 내림 앞부분을 못 보면 값은 null(lowScore)이고 걸림에 들지 않는다', () => {
+    const c: CheckSpec = {
+      id: 'tempo', label: '내림', tier: 'judge', source: 'provisional', kind: 'tempo',
+      joints: ['shoulder', 'elbow', 'wrist'], phase: 'descent', startDropDeg: 10,
+      op: 'lt', thresholdMs: 1000, aggregate: 'perRep',
+    };
+    const spec = mkSpec([c]);
+    const reps: RepTiming[] = [{ index: 0, startT: 0, bottomT: 500, endT: 1000 }];
+    // 0~250ms는 사람 없음, 300ms부터 바닥 자세(120도), 올림에서 170도로 바뀐다
+    const frames: KpFrame[] = [];
+    for (let t = 0; t < 1000; t += 50) frames.push(t < 300 ? { t, kps: null } : elbowAt(t, t <= 500 ? 120 : 170));
+    const items = computeRepItems(spec, 'side', frames, reps);
+    expect(items[0]!.values.tempo).toBeNull();
+    expect(items[0]!.skipped.tempo).toBe('lowScore');
+    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    expect(r.hitIndexes).toEqual([]);
+    expect(r.judged).toBe(0);
+  });
+
+  it('tempo 사람 없음: contact·tempo도 바닥 창이 비면 noPerson', () => {
+    const t1: CheckSpec = {
+      id: 'tempo', label: '내림', tier: 'judge', source: 'provisional', kind: 'tempo',
+      joints: ['shoulder', 'elbow', 'wrist'], phase: 'ascent', startDropDeg: 10,
+      op: 'lt', thresholdMs: 1000, aggregate: 'perRep',
+    };
+    const spec = mkSpec([t1]);
+    const reps = mkReps(1);
+    const frames: KpFrame[] = mkFrames(reps, (_i, t) => ({ t, kps: null }));
+    expect(computeRepItems(spec, 'side', frames, reps)[0]!.skipped.tempo).toBe('noPerson');
+  });
+
   describe('fatigue', () => {
     const c: CheckSpec = {
       id: 'fat', label: '피로', tier: 'guide', source: 'provisional', kind: 'fatigue',
