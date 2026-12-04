@@ -45,3 +45,16 @@ export { HALPE } from './form/halpe';
 export type { Kp2, KpFrame } from './form/halpe';
 export { SQUAT_ENABLED, SQUAT_RULES, computeSquatRepMetrics, judgeSquat } from './form/squatRules';
 export type { FindingKind, FormFinding, SetNote, SquatJudgement, SquatRepMetrics } from './form/squatRules';
+export { registerSpec, specFor, listSpecs, validateSpec } from './form/spec';
+export type {
+  Joint,
+  View,
+  Equipment,
+  Tier,
+  ThresholdSource,
+  RefKind,
+  Segment,
+  Op,
+  CheckSpec,
+  ExerciseSpec,
+} from './form/spec';

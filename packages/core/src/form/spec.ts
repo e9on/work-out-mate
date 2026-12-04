@@ -1,0 +1,93 @@
+import type { RepTiming } from '../session/model';
+import type { KpFrame } from './halpe';
+
+/** 쪽 없는 관절 이름. 엔진이 카메라에 가까운 쪽 번호로 바꾼다. */
+export type Joint = 'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'ankle' | 'bigToe' | 'heel';
+export type View = 'side' | 'front' | 'back' | 'head' | 'feet' | 'diag45';
+export type Equipment = 'bodyweight' | 'dumbbell' | 'barbell' | 'cable';
+export type Tier = 'judge' | 'guide' | 'info';
+export type ThresholdSource = 'paper' | 'calibrated' | 'provisional';
+export type RefKind = 'floorStanding' | 'floorProne' | 'bar' | 'bench';
+export type Segment = 'forearm' | 'upperArm' | 'shin' | 'thigh';
+/** 값이 이 조건이면 걸린다. */
+export type Op = 'lt' | 'lte' | 'gt' | 'gte';
+
+type CheckBase = { id: string; label: string; tier: Tier; source: ThresholdSource };
+
+export type CheckSpec = CheckBase &
+  (
+    | { kind: 'angle'; joints: [Joint, Joint, Joint]; at: 'bottom' | 'top'; op: Op; threshold: number }
+    | { kind: 'contact'; point: Joint; ref: RefKind; scale: Segment; at: 'bottom' | 'top'; op: Op; threshold: number }
+    | {
+        kind: 'tempo';
+        joints: [Joint, Joint, Joint];
+        phase: 'descent' | 'ascent';
+        startDropDeg: number;
+        op: Op;
+        thresholdMs: number;
+        aggregate: 'perRep' | 'setMean';
+      }
+    /** 값은 마지막 3회 평균 올림 시간 ÷ 처음 2회 평균. */
+    | { kind: 'fatigue'; minReps: number; op: Op; threshold: number }
+    /** 값은 computeCustom이 낸다. op가 null이면 info 전용. */
+    | {
+        kind: 'custom';
+        op: Op | null;
+        threshold: number | null;
+        aggregate: 'perRep' | 'setMean' | 'setMedian';
+      }
+  );
+
+export type ExerciseSpec = {
+  id: string;
+  label: string;
+  equipment: Equipment;
+  unilateral: boolean;
+  views: { view: View; checks: string[] }[];
+  defaultView: View;
+  checks: CheckSpec[];
+  /** 배열 길이는 reps.length, 키는 custom 항목 id. */
+  computeCustom?: (frames: KpFrame[], reps: RepTiming[]) => Record<string, (number | null)[]>;
+};
+
+/** 설정의 문제 목록(한국어). 문제가 없으면 빈 배열. */
+export function validateSpec(spec: ExerciseSpec): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  for (const c of spec.checks) {
+    if (ids.has(c.id)) problems.push(`항목 id 중복: ${c.id}`);
+    ids.add(c.id);
+    if (c.kind === 'custom' && c.tier !== 'info' && c.op === null) {
+      problems.push(`판정 항목에 비교 조건(op)이 없음: ${c.id}`);
+    }
+  }
+  for (const v of spec.views) {
+    for (const id of v.checks) {
+      if (!ids.has(id)) problems.push(`촬영 각도 ${v.view}가 없는 항목을 가리킴: ${id}`);
+    }
+  }
+  if (!spec.views.some((v) => v.view === spec.defaultView)) {
+    problems.push(`defaultView가 views에 없음: ${spec.defaultView}`);
+  }
+  return problems;
+}
+
+const registry = new Map<string, ExerciseSpec>();
+
+export function registerSpec(spec: ExerciseSpec): void {
+  if (registry.has(spec.id)) throw new Error(`이미 등록된 운동 설정: ${spec.id}`);
+  registry.set(spec.id, spec);
+}
+
+export function specFor(exercise: string): ExerciseSpec | null {
+  return registry.get(exercise) ?? null;
+}
+
+export function listSpecs(): ExerciseSpec[] {
+  return [...registry.values()];
+}
+
+/** 테스트 전용. index.ts에는 내보내지 않는다. */
+export function __resetSpecsForTest(): void {
+  registry.clear();
+}
