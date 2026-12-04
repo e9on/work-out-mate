@@ -84,6 +84,7 @@ export {
 export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';
 export { segmentReps } from './form/segment';
+export { refineRepTimings } from './form/refine';
 export { reviewClips } from './form/review';
 export type { ReviewClip, ReviewReport, ReviewCheck, SkipCounts, LabelRate } from './form/review';
 export type { MetricKey, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';

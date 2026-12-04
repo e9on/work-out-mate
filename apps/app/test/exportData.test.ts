@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerSpec, type ExerciseSpec, type KpFrame, type SetLog, type WorkoutSession } from '@wom/core';
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
+import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { SIDE_VIEW_SINCE, buildExportRows, cameraAngleAt, exportFileName, runExport, toJsonl, type ExportFile } from '../src/form/exportData';
 import { setKey, type RepLabel, type SetAnalysis } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
@@ -270,6 +271,29 @@ describe('buildExportRows: 운동 설정 기준 일반화', () => {
       items: { index: 0, values: { holdTime: 3 } },
     });
     expect(rows[0]!.frames.map((f) => f.t)).toEqual([5000, 6500, 8000, 8400]);
+  });
+
+  it('옛 푸시업 분석의 즉석 계산은 다듬은 시각으로 판정하고 rep 필드는 원래 카운터 값이다', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemoryMediaStore();
+    const deg = (ms: number) =>
+      ms <= 1000 ? 168 : ms <= 2500 ? 168 - (83 * (ms - 1000)) / 1500 : ms <= 2800 ? 85 : ms <= 3800 ? 85 + (83 * (ms - 2800)) / 1000 : 168;
+    const rep = { index: 1, startT: 1300, bottomT: 2550, endT: 3700 };
+    const s = mkSession('u1', 1_000_000);
+    s.sets[0] = { ...s.sets[0]!, exercise: 'pushup', reps: [rep] } as SetLog;
+    await storage.saveSession(s);
+    const frames: KpFrame[] = [];
+    for (let t = 0; t <= 4400; t += 1000 / 15) frames.push(elbowFrame(t, deg(t)));
+    await store.putAnalysis({
+      key: setKey('u1', 0, 0), sessionId: 'u1', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [],
+      frames, model: 'rtmpose-m-halpe26', analyzedAt: 1,
+    });
+    await store.putCaptureMeta({ sessionId: 'u1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.rep).toEqual(rep);
+    expect(rows[0]!.items!.values.lockout).toBeGreaterThan(165);
+    expect(rows[0]!.checks).not.toContain('lockout');
   });
 
   it('설정이 없는 운동의 분석은 내보내지 않는다', async () => {

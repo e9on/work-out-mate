@@ -97,6 +97,29 @@ describe('데이터셋 검토 CLI', () => {
     expect(depth.byLabel.bad.hitRate).toBeGreaterThan(depth.byLabel.good.hitRate);
   });
 
+  it('출처가 여럿이면 md에 출처별 줄과 근사 안내를 두고 json에 bySource를 담는다', () => {
+    const men = join(dir, 'men2');
+    const kag = join(dir, 'kag2');
+    const out = join(dir, 'out2');
+    mkdirSync(men, { recursive: true });
+    mkdirSync(kag, { recursive: true });
+    writeFileSync(join(men, 'push_up__good__side__subject_001_a.json'), poseFile(80));
+    writeFileSync(join(kag, 'Correct sequence__1.json'), poseFile(80));
+    writeFileSync(join(kag, 'Wrong sequence__2.json'), poseFile(130));
+    const r = spawnSync(process.execPath, [tsxCli, script, '--mendeley', men, '--kaggle', kag, '--out', out], { cwd: pkgDir, encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    const md = readFileSync(join(out, 'review-pushup.md'), 'utf8');
+    expect(md).toContain('## 출처별');
+    expect(md).toMatch(/\| Mendeley \| 1 \| 1 \|/);
+    expect(md).toMatch(/\| Kaggle \| 2 \| 2 \|/);
+    expect(md).toContain('## 근사');
+    expect(md).toContain('다듬은 시각');
+    const rep = JSON.parse(readFileSync(join(out, 'review-pushup.json'), 'utf8'));
+    expect(rep.nClips).toBe(3);
+    expect(rep.bySource.mendeley.nClips).toBe(1);
+    expect(rep.bySource.kaggle.nClips).toBe(2);
+  });
+
   it('옵션이 없으면 종료 코드 1', () => {
     const r = spawnSync(process.execPath, [tsxCli, script], { cwd: pkgDir, encoding: 'utf8' });
     expect(r.status).toBe(1);

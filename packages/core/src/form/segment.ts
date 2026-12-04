@@ -1,6 +1,7 @@
 import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
 import { nearSide } from './geometry';
+import { refineRepTimings } from './refine';
 import type { ExerciseSpec, View } from './spec';
 import { angleTrace, holdPseudoRep } from './specs/common';
 
@@ -114,6 +115,7 @@ function mergeShallow(ex: Extreme[], v: number[]): Extreme[] {
  * 관절이 500ms 넘게 안 보이는 틈에서는 신호를 끊고, 틈에 걸친 반복(끝이 확정되지 않은 쪽)은 버린다.
  * 시작 전·끝난 뒤의 작은 준비 동작은 깊이가 모자라 반복이 되지 않는다.
  * 신호가 없는 설정은 빈 배열이고, 버티기 설정은 사람이 보이는 첫~끝 프레임을 가짜 반복 하나로 낸다.
+ * 나눈 뒤 refineRepTimings로 시각을 다시 잡아 앱(카운터 시각을 다듬은 것)과 같은 정의로 맞춘다.
  */
 export function segmentReps(frames: KpFrame[], spec: ExerciseSpec, view: View): RepTiming[] {
   void view;
@@ -162,5 +164,5 @@ export function segmentReps(frames: KpFrame[], spec: ExerciseSpec, view: View): 
       reps.push({ index: reps.length, startT, bottomT: ch.pts[m.i]!.t, endT });
     }
   }
-  return reps;
+  return refineRepTimings(spec, frames, reps);
 }

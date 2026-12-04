@@ -1,4 +1,4 @@
-import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
+import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
@@ -264,8 +264,11 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
         let general: Pick<SetAnalysis, 'items' | 'judgement' | 'view'> = {};
         const computeGeneral = (): Pick<SetAnalysis, 'items' | 'judgement' | 'view'> => {
           const view = spec.defaultView;
-          const items = computeRepItems(spec, view, frames, reps);
-          return { items, judgement: judgeSet(spec, view, items, frames, reps), view };
+          // 스쿼트가 아닌 반복 운동은 카운터 시각(이미 출발한 시각·반환선)을 쉬는 자세 기준으로 다듬어 판정한다.
+          // 스쿼트는 결과 불변을 위해 기록된 시각 그대로다(버티기는 refineRepTimings가 그대로 돌려준다)
+          const judgedReps = isSquat ? reps : refineRepTimings(spec, frames, reps);
+          const items = computeRepItems(spec, view, frames, judgedReps);
+          return { items, judgement: judgeSet(spec, view, items, frames, judgedReps), view };
         };
         if (isSquat) {
           try {

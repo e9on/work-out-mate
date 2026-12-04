@@ -3,6 +3,7 @@ import type { KpFrame } from '../src/form/halpe';
 import { segmentReps } from '../src/form/segment';
 import type { ExerciseSpec } from '../src/form/spec';
 import { DEAD_HANG_SPEC, NEGATIVE_SPEC, PUSHUP_SPEC } from '../src/form/specs';
+import { angleTrace } from '../src/form/specs/common';
 import { framesOf } from './helpers/elbowFrames';
 
 /** 쉬는 값 rest에서 peak까지 갔다 오는 부드러운 한 번(주기 periodMs) */
@@ -23,9 +24,15 @@ describe('segmentReps', () => {
       expect(r.index).toBe(i);
       expect(r.startT).toBeLessThan(r.bottomT);
       expect(r.bottomT).toBeLessThan(r.endT);
-      // 반복 구간은 본 동작 구간(1533~7566) 안에 든다
-      expect(r.startT).toBeGreaterThanOrEqual(1500);
-      expect(r.endT).toBeLessThanOrEqual(7600);
+      // 바닥은 본 동작 구간(1533~7566) 안에 든다
+      expect(r.bottomT).toBeGreaterThanOrEqual(1533);
+      expect(r.bottomT).toBeLessThanOrEqual(7566);
+      // 복귀는 다듬기로 "구간 쉬는 쪽 극값 −5° 안에 처음 든 시각"이라, 마지막 반복은 끝난 뒤 준비 동작(170±10)의
+      // 높은 쪽(175 이상)에 든 시각일 수 있다. 준비 동작 한 주기(약 0.95초) 안이다
+      expect(r.endT).toBeLessThanOrEqual(7566 + 950);
+      // startT는 다듬기(refineRepTimings)로 출발 직전 쉬는 쪽 극값이라, 첫 반복은 준비 동작의 쉬는 자세(170±10)일 수 있다.
+      // 그래도 쉬는 자세 시각이어야 한다(각도 165 이상)
+      expect(angleTrace(frames, ['shoulder', 'elbow', 'wrist'], 0).find((p) => p.t === r.startT)!.deg).toBeGreaterThanOrEqual(165);
     });
   });
 

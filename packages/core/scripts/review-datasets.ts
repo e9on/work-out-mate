@@ -146,7 +146,38 @@ async function loadPenn(pred: string, indexPath: string): Promise<void> {
 const pct = (n: number | null) => (n === null ? '-' : `${(n * 100).toFixed(0)}%`);
 const num = (n: number | null) => (n === null ? '-' : n.toFixed(2));
 
-function toMarkdown(r: ReviewReport, label: string): string {
+const SOURCE_NAME: Record<string, string> = { penn: 'Penn', mendeley: 'Mendeley', kaggle: 'Kaggle' };
+const SOURCE_ORDER = ['penn', 'mendeley', 'kaggle'];
+
+/** 출처별 줄: 영상·사용·반복 수와 항목별 걸린 영상 비율 */
+function sourceTable(bySource: Record<string, ReviewReport>, ids: string[]): string[] {
+  const lines = [
+    '## 출처별',
+    '',
+    `| 출처 | 영상 | 사용 | 반복 | ${ids.map((id) => `${id} 걸림`).join(' | ')} |`,
+    `|---|---|---|---|${ids.map(() => '---|').join('')}`,
+  ];
+  const sources = Object.keys(bySource).sort((a, b) => SOURCE_ORDER.indexOf(a) - SOURCE_ORDER.indexOf(b));
+  for (const src of sources) {
+    const r = bySource[src]!;
+    const hit = ids.map((id) => pct(r.checks.find((c) => c.id === id)?.hitRate ?? null));
+    lines.push(`| ${SOURCE_NAME[src] ?? src} | ${r.nClips} | ${r.nUsed} | ${r.nReps} | ${hit.join(' | ')} |`);
+  }
+  return lines;
+}
+
+/** 판정이 기대는 근사. 해당 운동·출처에 맞는 것만 적는다 */
+function approximations(exercise: string, sources: string[]): string[] {
+  const notes: string[] = [];
+  if (exercise === 'dumbbellBench' && sources.includes('penn')) {
+    notes.push('- Penn bench_press는 바벨 영상인데 덤벨 벤치프레스 설정으로 판정한다.');
+    notes.push('- Penn 정면(front) 벤치 영상은 발 쪽 보기(feet)로 가정한다.');
+  }
+  notes.push('- 반복 시각은 오프라인 나누기 뒤 refineRepTimings로 다듬은 시각이다. 앱도 카운터 시각을 같은 정의로 다듬어 판정한다.');
+  return ['## 근사', '', ...notes];
+}
+
+function toMarkdown(r: ReviewReport, label: string, bySource: Record<string, ReviewReport>): string {
   const s = r.nSkipped;
   const lines = [
     `# 데이터셋 검토: ${label}`,
@@ -165,6 +196,8 @@ function toMarkdown(r: ReviewReport, label: string): string {
       `| ${c.label} (${c.id}) | ${pct(c.judgedRate)} | ${pct(c.hitRate)} | ${g ? `${pct(g.hitRate)} (n=${g.n})` : '-'} | ${b ? `${pct(b.hitRate)} (n=${b.n})` : '-'} | ${num(c.values.p10)} | ${num(c.values.p50)} | ${num(c.values.p90)} |`,
     );
   }
+  const ids = r.checks.map((c) => c.id);
+  lines.push('', ...sourceTable(bySource, ids), '', ...approximations(r.exercise, Object.keys(bySource)));
   return lines.join('\n') + '\n';
 }
 
@@ -176,8 +209,13 @@ async function main(): Promise<void> {
     const spec = specFor(exercise);
     if (!spec) continue;
     const report = reviewClips(spec, clips);
-    writeFileSync(join(outDir, `review-${exercise}.json`), JSON.stringify(report, null, 2));
-    writeFileSync(join(outDir, `review-${exercise}.md`), toMarkdown(report, spec.label));
+    // 출처별로도 같은 계산을 그 출처 영상만으로 한다
+    const bySource: Record<string, ReviewReport> = {};
+    for (const src of new Set(clips.map((c) => c.source))) {
+      bySource[src] = reviewClips(spec, clips.filter((c) => c.source === src));
+    }
+    writeFileSync(join(outDir, `review-${exercise}.json`), JSON.stringify({ ...report, bySource }, null, 2));
+    writeFileSync(join(outDir, `review-${exercise}.md`), toMarkdown(report, spec.label, bySource));
     console.log(`${exercise}: 영상 ${report.nClips}개, 사용 ${report.nUsed}개, 반복 ${report.nReps}회`);
   }
 }

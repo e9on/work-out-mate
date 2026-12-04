@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Kp2, SetLog, WorkoutSession } from '@wom/core';
 import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from '@wom/core';
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
+import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
 import { createAnalysisQueue, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
@@ -637,6 +638,40 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.items).toHaveLength(1);
     expect(a.items![0]!.values.holdTime).toBe(3);
     expect(a.metrics).toEqual([]);
+  });
+
+  it('매달리기 holdTime은 세트 끝이 아니라 버틴 시간(heldMs)이다(놓은 뒤·일시정지 제외)', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 2500, reps: [], startT: STARTED, endT: STARTED + 3200 }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.items![0]!.values.holdTime).toBe(2.5);
+  });
+
+  it('푸시업은 카운터 반복 시각을 다듬어 판정한다: 이미 출발한 startT여도 맨 위 168은 lockout에 걸리지 않는다', async () => {
+    // 168 정지 → 1~2.5초에 85 → 0.3초 → 1초에 168 → 정지
+    const deg = (ms: number) =>
+      ms <= 1000 ? 168 : ms <= 2500 ? 168 - (83 * (ms - 1000)) / 1500 : ms <= 2800 ? 85 : ms <= 3800 ? 85 + (83 * (ms - 2800)) / 1000 : 168;
+    const { store, storage, queue } = await setup({ reader: fakeReader({ durationMs: 4400 }), model: fakeModel({ kps: (ms) => elbowFrame(ms, deg(ms)).kps! }) });
+    // 카운터처럼 startT는 이미 내려가기 시작한 1.3초(151°)
+    const rep = { index: 1, startT: STARTED + 1300, bottomT: STARTED + 2550, endT: STARTED + 3700 };
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pushup', endT: STARTED + 4400, reps: [rep] }]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.items![0]!.values.lockout).toBeGreaterThan(165);
+    expect(a.judgement!.checks.find((c) => c.id === 'lockout')!.hitIndexes).toEqual([]);
+  });
+
+  it('스쿼트는 반복 시각을 다듬지 않는다(공통 결과의 bottomT가 기록된 값 그대로)', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0, true, 95)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.items![0]!.bottomT).toBe(STARTED + 1000);
+    expect(a.metrics[0]!.bottomT).toBe(STARTED + 1000);
   });
 
   it('매달리기라도 heldMs가 0이고 반복도 없으면 분석하지 않는다', async () => {
