@@ -1,4 +1,4 @@
-import { computeSquatRepMetrics, judgeSquat, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
+import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
@@ -87,6 +87,7 @@ const usableBox = (b: Box): boolean => {
 const sessionIdOf = (key: SetKey): string => key.split('/')[0] ?? key;
 
 export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
+  registerBuiltinSpecs(); // 멱등. 운동 설정이 등록돼 있어야 분석할 운동을 알 수 있다
   const { store, storage, reader, now } = deps;
   const retryDelayMs = deps.retryDelayMs ?? 1000;
   const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -234,9 +235,11 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     const session = await storage.getSession(video.sessionId);
     const log = session?.sets.find((l) => l.exerciseIndex === video.exerciseIndex && l.setIndex === video.setIndex);
     if (!session || !log) return 'retry';
-    // 옛 기록(반복 시각 없음)이나 스쿼트가 아닌 세트는 분석하지 않고 건너뛴다.
+    // 옛 기록(반복 시각 없음)이나 운동 설정이 없는 세트는 분석하지 않고 건너뛴다.
     // 반복 시각은 있어도 bottomSignal(3D 최저점)이 없는 세트는 분석은 하되 깊이 조언(notes)은 내지 않는다.
-    if (log.exercise !== 'squat' || !log.reps || log.reps.length === 0) return 'done';
+    const spec = specFor(log.exercise);
+    if (!spec || !log.reps || log.reps.length === 0) return 'done';
+    const reps = log.reps;
 
     let a: SetAnalysis;
     try {
@@ -248,8 +251,14 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
       if (frames.every((f) => f.kps === null)) {
         a = failed(key, video.sessionId, 'noPerson', { videoStartedAt: video.startedAt });
       } else {
-        const metrics = computeSquatRepMetrics(frames, log.reps);
-        const judged = judgeSquat(metrics, await gatherHistory(key, session, log), deps.findingsEnabled);
+        // 스쿼트는 기존 필드(metrics·findings·notes·uncertain)를 그대로 채우고, 다른 운동은 빈 배열이다
+        const isSquat = log.exercise === 'squat';
+        const metrics = isSquat ? computeSquatRepMetrics(frames, reps) : [];
+        const judged = isSquat
+          ? judgeSquat(metrics, await gatherHistory(key, session, log), deps.findingsEnabled)
+          : { findings: [], notes: [], uncertain: [] };
+        const view = spec.defaultView;
+        const items = computeRepItems(spec, view, frames, reps);
         a = {
           key,
           sessionId: video.sessionId,
@@ -263,6 +272,9 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
           model: 'rtmpose-m-halpe26',
           analyzedAt: now(),
           videoStartedAt: video.startedAt,
+          items,
+          judgement: judgeSet(spec, view, items, frames, reps),
+          view,
         };
       }
     } catch (e) {

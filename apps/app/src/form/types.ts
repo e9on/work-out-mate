@@ -1,4 +1,4 @@
-import type { ExerciseId, FindingKind, FormFinding, KpFrame, SetNote, SquatRepMetrics } from '@wom/core';
+import type { ExerciseId, FindingKind, FormFinding, KpFrame, RepItem, SetJudgement, SetNote, SquatRepMetrics, View } from '@wom/core';
 
 export type SetKey = string; // `${sessionId}/${exerciseIndex}/${setIndex}`
 export const setKey = (sessionId: string, exerciseIndex: number, setIndex: number): SetKey =>
@@ -43,6 +43,12 @@ export type SetAnalysis = {
   videoStartedAt?: number;
   /** reason이 'error'일 때 지금까지 시도한 횟수(옛 분석에는 없음 = 1회) */
   attempts?: number;
+  /** 공통 판정 엔진의 반복별 항목 값(옛 분석에는 없음) */
+  items?: RepItem[];
+  /** 공통 판정 엔진의 세트 판정(옛 분석에는 없음) */
+  judgement?: SetJudgement;
+  /** 판정에 쓴 촬영 각도(옛 분석에는 없음) */
+  view?: View;
 };
 
 export type ManualErrorKind = 'depth' | 'kneeIn' | 'heel' | 'trunkLean' | 'lumbarFlexion' | 'bounce' | 'other';

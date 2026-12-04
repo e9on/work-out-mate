@@ -1,4 +1,4 @@
-import type { FindingKind, KpFrame, RepTiming, SquatRepMetrics } from '@wom/core';
+import { registerBuiltinSpecs, specFor, type FindingKind, type KpFrame, type RepItem, type RepTiming, type SquatRepMetrics, type View } from '@wom/core';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 import { setKey, type RepLabel } from './types';
@@ -15,7 +15,8 @@ export type ExportRow = {
   source: 'own-app';
   consentAgreed: true;
   consentVersion: string;
-  exercise: 'squat';
+  exercise: string;
+  view: View;
   sessionId: string;
   recordedAt: number;
   exerciseIndex: number;
@@ -27,7 +28,12 @@ export type ExportRow = {
   appVersion: string;
   /** 반복 [startT-500, endT+500] 구간의 관절점 */
   frames: KpFrame[];
-  metrics: SquatRepMetrics;
+  /** 스쿼트만 있다. 다른 운동은 null */
+  metrics: SquatRepMetrics | null;
+  /** 공통 판정 엔진의 그 반복 항목 값. 옛 분석에는 없어 null */
+  items: RepItem | null;
+  /** 그 반복이 걸린 항목 id */
+  checks: string[];
   findings: FindingKind[];
   uncertain: boolean;
   label: Omit<RepLabel, 'key' | 'sessionId' | 'setKey'> | null;
@@ -43,6 +49,7 @@ const NOTHING = '내보낼 기록이 없습니다';
 const FAILED = '내보내지 못했습니다. 다시 시도하십시오.';
 
 export async function buildExportRows(deps: { storage: Storage; store: MediaStore; appVersion: string }): Promise<ExportRow[]> {
+  registerBuiltinSpecs(); // 멱등
   const { storage, store, appVersion } = deps;
   const rows: ExportRow[] = [];
   for (const session of await storage.listSessions()) {
@@ -51,13 +58,15 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
     const analyses = new Map((await store.listAnalyses(session.id)).map((a) => [a.key, a]));
     const labels = new Map((await store.listLabels(session.id)).map((l) => [l.key, l]));
     for (const set of session.sets) {
-      if (set.exercise !== 'squat' || !set.reps) continue;
+      const spec = specFor(set.exercise);
+      if (!spec || !set.reps) continue;
       const key = setKey(session.id, set.exerciseIndex, set.setIndex);
       const analysis = analyses.get(key);
       if (!analysis || analysis.status !== 'done') continue;
       for (const rep of set.reps) {
-        const metrics = analysis.metrics.find((m) => m.index === rep.index);
-        if (!metrics) continue;
+        const isSquat = set.exercise === 'squat';
+        const metrics = isSquat ? (analysis.metrics.find((m) => m.index === rep.index) ?? null) : null;
+        if (isSquat && !metrics) continue;
         const l = labels.get(`${key}#${rep.index}`);
         let label: ExportRow['label'] = null;
         if (l) {
@@ -68,7 +77,8 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           source: 'own-app',
           consentAgreed: true,
           consentVersion: meta.consentVersion ?? '',
-          exercise: 'squat',
+          exercise: set.exercise,
+          view: analysis.view ?? spec.defaultView,
           sessionId: session.id,
           recordedAt: session.startedAt,
           exerciseIndex: set.exerciseIndex,
@@ -80,6 +90,8 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           appVersion,
           frames: analysis.frames.filter((f) => f.t >= rep.startT - PAD_MS && f.t <= rep.endT + PAD_MS),
           metrics,
+          items: analysis.items?.find((it) => it.index === rep.index) ?? null,
+          checks: (analysis.judgement?.checks ?? []).filter((c) => c.hitIndexes.includes(rep.index)).map((c) => c.id),
           findings: analysis.findings.filter((f) => f.index === rep.index).map((f) => f.kind),
           uncertain: analysis.uncertain.includes(rep.index),
           label,
