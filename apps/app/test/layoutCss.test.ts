@@ -42,6 +42,9 @@ describe('레이아웃 CSS', () => {
     expect(rule(f, '.form-finding-main')).toMatch(/flex:\s*1 1 100%/);
     expect(rule(f, '.form-finding-text')).not.toMatch(/flex:\s*1 1 100%/);
   });
+  it('루틴 편집 무게 칸은 세 칸 줄 아래 한 줄을 다 쓴다', () => {
+    expect(rule(css('routine-edit'), '.re-step-weight')).toMatch(/grid-column:\s*1 \/ -1/);
+  });
   it('루틴 편집 끌기 손잡이는 44px 이상이고 터치 스크롤을 막으며, 버튼 줄과 겹치지 않게 자리를 비운다', () => {
     const c = css('routine-edit');
     const h = rule(c, '.re-drag');

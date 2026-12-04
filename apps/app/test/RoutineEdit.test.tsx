@@ -204,6 +204,58 @@ describe('RoutineEdit', () => {
   });
 });
 
+describe('RoutineEdit 무게', () => {
+  it('무게를 넣고 저장하면 weightKg가 저장되고, 빈칸이면 필드가 없다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', '하체');
+    addExercise('squat');
+    addExercise('pushup');
+    type('1번 무게(kg)', '42.5');
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const [r] = await storage.listRoutines();
+    expect(r!.exercises[0]).toEqual({ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60, weightKg: 42.5 });
+    expect(r!.exercises[1]).not.toHaveProperty('weightKg');
+  });
+
+  it('기존 루틴의 무게를 칸에 채워 보여 준다', () => {
+    setup({ routine: { ...existing, exercises: [{ ...existing.exercises[0]!, weightKg: 60 }, existing.exercises[1]!] } });
+    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(60);
+    expect(screen.getByLabelText('2번 무게(kg)')).toHaveValue(null);
+  });
+
+  it('매달리기에는 무게 칸이 없다', () => {
+    setup();
+    addExercise('deadHang');
+    expect(screen.queryByLabelText('1번 무게(kg)')).toBeNull();
+  });
+
+  it('무게가 0.5 단위가 아니거나 500 넘으면 오류', async () => {
+    const { storage } = setup();
+    type('루틴 이름', '하체');
+    addExercise('squat');
+    addExercise('pullup');
+    type('1번 무게(kg)', '600');
+    type('2번 무게(kg)', '10.3');
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('1번 스쿼트: 무게');
+    expect(alert.textContent).toContain('2번 턱걸이: 무게');
+    expect(await storage.listRoutines()).toEqual([]);
+  });
+
+  it('무게 0은 맨몸으로 보고 저장하지 않는다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', '하체');
+    addExercise('squat');
+    type('1번 무게(kg)', '0');
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const [r] = await storage.listRoutines();
+    expect(r!.exercises[0]).not.toHaveProperty('weightKg');
+  });
+});
+
 describe('RoutineEdit 끌어서 순서 바꾸기', () => {
   // jsdom에는 PointerEvent가 없어 clientY가 사라지므로 MouseEvent 기반으로 채운다
   if (!('PointerEvent' in window)) {

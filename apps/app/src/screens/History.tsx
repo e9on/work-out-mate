@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { WorkoutSession } from '@wom/core';
+import { weeklyVolumeKg, type WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { clockText, durationText, monthCount, monthTitle, streakDays } from '../domain/historyStats';
+import { clockText, durationText, kgText, monthCount, monthTitle, streakDays, weekRange } from '../domain/historyStats';
 
 export type HistoryProps = {
   storage: Storage;
   onOpen: (sessionId: string) => void;
+  now?: () => number;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -16,7 +17,7 @@ export function formatDateTime(ms: number): string {
   return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function History({ storage, onOpen }: HistoryProps) {
+export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps) {
   const [sessions, setSessions] = useState<WorkoutSession[] | null>(null);
   const [error, setError] = useState('');
 
@@ -35,7 +36,7 @@ export function History({ storage, onOpen }: HistoryProps) {
     };
   }, [storage]);
 
-  const now = Date.now();
+  const now = clock();
   const all = sessions ?? [];
   const groups: { title: string; items: WorkoutSession[] }[] = [];
   for (const s of all) {
@@ -57,6 +58,12 @@ export function History({ storage, onOpen }: HistoryProps) {
           <b className="num history-stat-num">{streakDays(all, now)}</b>
           <span className="label">연속 일수</span>
         </div>
+      </div>
+      <div className="panel history-volume">
+        <span className="label">이번 주 든 무게</span>
+        <b className="history-volume-value">
+          <span className="num history-stat-num">{kgText(weeklyVolumeKg(all, ...weekRange(now)))}</span>kg
+        </b>
       </div>
       {error && (
         <p role="alert" className="error-text">

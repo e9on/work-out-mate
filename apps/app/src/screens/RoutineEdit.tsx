@@ -1,7 +1,7 @@
 import { BackHandlerOn } from '../platform/backButton';
 import { Sheet } from './Sheet';
 import { useRef, useState } from 'react';
-import type { ExerciseId, Routine } from '@wom/core';
+import type { ExerciseId, Routine, RoutineExercise } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 
@@ -15,11 +15,11 @@ export type RoutineEditProps = {
 };
 
 /** 입력 중에는 문자열로 들고 있다가 저장할 때 숫자로 바꾼다. */
-type Row = { exercise: ExerciseId; sets: string; value: string; restSec: string };
+type Row = { exercise: ExerciseId; sets: string; value: string; restSec: string; weight: string };
 
 const isHold = (id: ExerciseId) => id === 'deadHang';
 const defaultValue = (id: ExerciseId) => (isHold(id) ? '30' : '10');
-const newRow = (id: ExerciseId): Row => ({ exercise: id, sets: '3', value: defaultValue(id), restSec: '60' });
+const newRow = (id: ExerciseId): Row => ({ exercise: id, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
 
 /** 빈칸은 NaN이 되어 검증에서 걸린다. */
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
@@ -30,6 +30,7 @@ function toRows(r?: Routine): Row[] {
     sets: String(e.sets),
     value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
     restSec: String(e.restSec),
+    weight: e.weightKg === undefined ? '' : String(e.weightKg),
   }));
 }
 
@@ -121,12 +122,18 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
       ...base,
       name: name.trim(),
       updatedAt: now(),
-      exercises: rows.map((r) => ({
-        exercise: r.exercise,
-        sets: num(r.sets),
-        target: isHold(r.exercise) ? { kind: 'seconds', seconds: num(r.value) } : { kind: 'reps', reps: num(r.value) },
-        restSec: num(r.restSec),
-      })),
+      exercises: rows.map((r) => {
+        const ex: RoutineExercise = {
+          exercise: r.exercise,
+          sets: num(r.sets),
+          target: isHold(r.exercise) ? { kind: 'seconds', seconds: num(r.value) } : { kind: 'reps', reps: num(r.value) },
+          restSec: num(r.restSec),
+        };
+        // 빈칸·0은 맨몸(저장 안 함). 매달리기는 무게 칸이 없다.
+        const w = isHold(r.exercise) || r.weight.trim() === '' ? undefined : Number(r.weight);
+        if (w !== undefined && w !== 0) ex.weightKg = w;
+        return ex;
+      }),
     };
     const errs = validateRoutine(candidate);
     setErrors(errs);
@@ -209,6 +216,21 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
                   <span className="label">{n}번 쉬는 시간(초)</span>
                   <input className="re-input num" type="number" step={1} value={r.restSec} onChange={(e) => update(i, { restSec: e.target.value })} />
                 </label>
+                {!hold && (
+                  <label className="re-step re-step-weight">
+                    <span className="label">{n}번 무게(kg)</span>
+                    <input
+                      className="re-input num"
+                      type="number"
+                      inputMode="decimal"
+                      step={0.5}
+                      min={0}
+                      placeholder="맨몸"
+                      value={r.weight}
+                      onChange={(e) => update(i, { weight: e.target.value })}
+                    />
+                  </label>
+                )}
               </div>
               <div className="re-actions">
                 <button type="button" className="btn btn-ghost btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>
