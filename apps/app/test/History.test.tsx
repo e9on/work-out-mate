@@ -112,3 +112,59 @@ describe('SessionDetail', () => {
     expect(onPlay).toHaveBeenCalledWith(key, 1);
   });
 });
+
+describe('SessionDetail 무게', () => {
+  it('무게가 있는 세트 줄에 "40kg"을 보인다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(mk('s', '하체', 1000, true, [log({ weightKg: 40 }), log({ setIndex: 1 })]));
+    render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('40kg');
+    expect(rows[1]).not.toHaveTextContent('kg');
+  });
+
+  it('무게 고치기 → 값 바꾸고 저장하면 세션에 저장되고, 빈칸은 무게를 지운다. 매달리기 세트엔 칸이 없다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(
+      mk('s', '하체', 1000, true, [
+        log({ weightKg: 40 }),
+        log({ setIndex: 1, weightKg: 40 }),
+        log({ exercise: 'deadHang', target: { kind: 'seconds', seconds: 30 }, count: 0, heldMs: 30000, exerciseIndex: 1 }),
+      ]),
+    );
+    render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
+    expect(screen.getByLabelText('스쿼트 1세트 무게(kg)')).toHaveValue(40);
+    expect(screen.queryByLabelText('매달리기 1세트 무게(kg)')).toBeNull();
+    fireEvent.change(screen.getByLabelText('스쿼트 1세트 무게(kg)'), { target: { value: '45' } });
+    fireEvent.change(screen.getByLabelText('스쿼트 2세트 무게(kg)'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: '무게 저장' }));
+    await screen.findByRole('button', { name: '무게 고치기' });
+    const s = (await storage.getSession('s'))!;
+    expect(s.sets[0]!.weightKg).toBe(45);
+    expect(s.sets[1]).not.toHaveProperty('weightKg');
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('45kg');
+  });
+
+  it('범위 밖 무게는 저장하지 않고 오류를 보인다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(mk('s', '하체', 1000, true, [log({ weightKg: 40 })]));
+    render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
+    fireEvent.change(screen.getByLabelText('스쿼트 1세트 무게(kg)'), { target: { value: '12.3' } });
+    fireEvent.click(screen.getByRole('button', { name: '무게 저장' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('0.5kg 단위');
+    expect((await storage.getSession('s'))!.sets[0]!.weightKg).toBe(40);
+  });
+
+  it('취소하면 바꾼 값을 버린다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(mk('s', '하체', 1000, true, [log({ weightKg: 40 })]));
+    render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
+    fireEvent.change(screen.getByLabelText('스쿼트 1세트 무게(kg)'), { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('40kg');
+    expect((await storage.getSession('s'))!.sets[0]!.weightKg).toBe(40);
+  });
+});
