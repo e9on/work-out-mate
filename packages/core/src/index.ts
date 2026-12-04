@@ -68,3 +68,5 @@ export {
   signedDistance,
 } from './form/geometry';
 export type { Side, Line } from './form/geometry';
+export { computeRepItems, judgeSet } from './form/engine';
+export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
