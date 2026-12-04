@@ -1,11 +1,11 @@
 import type { WorkoutSession } from '@wom/core';
-import { clockText, summaryStats } from '../domain/summary';
+import { elapsedClock, summaryStats } from '../domain/summary';
 
 /** 요약 3칸(총 시간, 총 반복, 세트): 완료 화면과 기록 상세 공용 */
 export function SessionStats({ session }: { session: WorkoutSession }) {
   const { durationMs, totalReps, setCount } = summaryStats(session);
   const cells: [string, string][] = [
-    [clockText(durationMs), '총 시간'],
+    [elapsedClock(durationMs), '총 시간'],
     [String(totalReps), '총 반복'],
     [String(setCount), '세트'],
   ];

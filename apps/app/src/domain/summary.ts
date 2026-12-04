@@ -10,7 +10,7 @@ export function summaryStats(session: WorkoutSession): SummaryStats {
 }
 
 /** 총 시간 표기: "m:ss", 1시간이 넘으면 "h:mm:ss" */
-export function clockText(ms: number): string {
+export function elapsedClock(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
