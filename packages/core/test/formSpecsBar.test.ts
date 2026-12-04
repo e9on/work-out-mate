@@ -111,12 +111,15 @@ describe('PULLUP_SPEC', () => {
     expect(t.hitIndexes).toEqual([]);
   });
 
-  it('내려오기가 600ms인 반복만 lowering에 걸린다', () => {
+  it('내려오기가 400ms인 반복만 lowering에 걸리고 600ms는 안 걸린다(문턱 500ms)', () => {
     const slow = pullRep(0, 170, 60, -40);
-    const fast: Rep = { ...pullRep(1, 170, 60, -40), endT: 3000 + 1600, elbow: [[0, 170], [300, 170], [700, 60], [1300, 60], [1500, 170], [1600, 170]], nose: [[0, 300], [1600, 300]] };
-    const { frames, reps } = build([slow, fast]);
+    // 문턱(500ms) 위: 내려오기 600ms
+    const mid: Rep = { ...pullRep(1, 170, 60, -40), endT: 3000 + 1600, elbow: [[0, 170], [300, 170], [700, 60], [1300, 60], [1500, 170], [1600, 170]], nose: [[0, 300], [1600, 300]] };
+    // 문턱 아래: 내려오기 400ms
+    const fast: Rep = { ...pullRep(2, 170, 60, -40), endT: 6000 + 1400, elbow: [[0, 170], [300, 170], [700, 60], [1100, 60], [1200, 170], [1400, 170]], nose: [[0, 300], [1400, 300]] };
+    const { frames, reps } = build([slow, mid, fast]);
     const l = by(judge(PULLUP_SPEC, frames, reps), 'lowering');
-    expect(l.hitIndexes).toEqual([1]);
+    expect(l.hitIndexes).toEqual([2]);
   });
 
   /** 왼팔·오른팔 프레임을 합친다. right가 null이면 오른팔은 가려진 것 */
@@ -171,6 +174,12 @@ describe('NEGATIVE_SPEC', () => {
     expect(d.tier).toBe('judge');
     expect(d.hitIndexes).toEqual([1]);
     expect(d.judged).toBe(2);
+  });
+
+  it('내림 5000ms는 통과, 3800ms는 descent(문턱 4300ms)에 걸린다', () => {
+    const { frames, reps } = build([negRep(0, 5000), negRep(1, 3800)]);
+    const d = by(judge(NEGATIVE_SPEC, frames, reps), 'descent');
+    expect(d.hitIndexes).toEqual([1]);
   });
 
   it('끝까지 안 내려온 반복(팔꿈치 150)은 endExtension에 걸린다', () => {

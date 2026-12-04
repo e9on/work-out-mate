@@ -141,6 +141,24 @@ describe('실제 카운터가 낸 RepTiming을 다듬으면 정상 자세가 걸
     expect(hits.lockout).toHaveLength(reps.length);
   });
 
+  it('푸시업 맨 위 155는 lockout(문턱 150)에 안 걸리고 145는 걸린다', () => {
+    for (const [top, hit] of [[155, false], [145, true]] as const) {
+      const { frames, reps } = simulate(pushupCounter(), pushupKeys(top, 1500));
+      expect(reps.length).toBeGreaterThan(0);
+      const { hits } = hitsOf(PUSHUP_SPEC, 'side', frames, reps);
+      expect(hits.lockout).toHaveLength(hit ? reps.length : 0);
+    }
+  });
+
+  it('푸시업 내림 700ms는 descent(문턱 500ms)에 안 걸리고 300ms는 걸린다', () => {
+    for (const [ms, hit] of [[700, false], [300, true]] as const) {
+      const { frames, reps } = simulate(pushupCounter(), pushupKeys(168, ms));
+      expect(reps.length).toBeGreaterThan(0);
+      const { hits } = hitsOf(PUSHUP_SPEC, 'side', frames, reps);
+      expect(hits.descent).toHaveLength(hit ? reps.length : 0);
+    }
+  });
+
   it('완벽한 6초 네거티브(60→175): descent·endExtension·endDrop 걸림 0, 다듬은 bottomT는 175 쪽', () => {
     const { frames, reps } = simulate(negativeCounter(), negativeKeys(6000));
     expect(reps).toHaveLength(2);

@@ -30,21 +30,24 @@ export const PUSHUP_SPEC: ExerciseSpec = {
       scale: 'upperArm',
       at: 'bottom',
       op: 'gt',
-      threshold: 0.8,
+      // 데이터셋 검토(2026-12-04): 0.8은 좋은 자세 영상의 55%를 걸어 1.0으로 완화
+      threshold: 1.0,
     },
-    { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 160 },
+    // 데이터셋 검토(2026-12-04): 160은 좋은 자세 영상의 30%를 걸어 150으로 완화
+    { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 150 },
     { id: 'bodyLine', label: '몸 일직선', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.15, aggregate: 'perRep' },
     {
       id: 'descent',
       label: '빠른 내림',
       tier: 'guide',
-      source: 'paper',
+      source: 'provisional',
       kind: 'tempo',
       joints: ELBOW,
       phase: 'descent',
       startDropDeg: 15,
       op: 'lt',
-      thresholdMs: 1000,
+      // 데이터셋 검토(2026-12-04): 1000ms는 좋은 자세 영상의 75%를 걸고 tempo가 15° 벗어난 뒤부터 재서 짧게 나오므로 500으로 완화
+      thresholdMs: 500,
       aggregate: 'perRep',
     },
     { id: 'knees', label: '무릎 대고 함', tier: 'info', source: 'provisional', kind: 'custom', op: null, threshold: null, aggregate: 'setMedian' },
