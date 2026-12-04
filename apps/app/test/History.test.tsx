@@ -168,3 +168,26 @@ describe('SessionDetail 무게', () => {
     expect((await storage.getSession('s'))!.sets[0]!.weightKg).toBe(40);
   });
 });
+
+describe('History 이번 주 든 무게', () => {
+  it('이번 주(월요일 0시~) 세션 세트의 무게×횟수만 더해 kg으로 보인다', async () => {
+    const storage = createMemoryStorage();
+    const thu = new Date(2026, 11, 3, 20, 0).getTime();
+    const mon = new Date(2026, 10, 30, 9, 0).getTime();
+    const lastSun = new Date(2026, 10, 29, 23, 0).getTime();
+    await storage.saveSession(mk('a', '하체', thu, true, [log({ weightKg: 60, count: 10 }), log({ weightKg: 62.5, count: 8 })]));
+    await storage.saveSession(mk('b', '상체', mon, true, [log({ weightKg: 20, count: 10 }), log({ count: 12 })]));
+    await storage.saveSession(mk('c', '지난주', lastSun, true, [log({ weightKg: 100, count: 10 })]));
+    render(<History storage={storage} onOpen={vi.fn()} now={() => thu + 3600000} />);
+    const label = await screen.findByText('이번 주 든 무게');
+    const value = label.parentElement!.querySelector('.history-volume-value')!;
+    expect(value).toHaveTextContent('1,300kg');
+    expect(value.querySelector('.num')).toHaveTextContent(/^1,300$/);
+  });
+
+  it('무게 기록이 없으면 0kg', async () => {
+    render(<History storage={createMemoryStorage()} onOpen={vi.fn()} />);
+    const label = await screen.findByText('이번 주 든 무게');
+    expect(label.parentElement!.querySelector('.history-volume-value')).toHaveTextContent('0kg');
+  });
+});
