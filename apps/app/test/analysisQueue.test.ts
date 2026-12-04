@@ -570,9 +570,9 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
   // 등록 상태가 다른 테스트로 새지 않게 비운다(큐를 만들면 내장 설정이 다시 등록된다)
   afterEach(() => __resetSpecsForTest());
 
-  const PUSHUP: ExerciseSpec = {
-    id: 'pushup',
-    label: '푸시업',
+  const PLANK: ExerciseSpec = {
+    id: 'plank',
+    label: '플랭크',
     equipment: 'bodyweight',
     unilateral: false,
     views: [{ view: 'side', checks: ['elbow'] }],
@@ -606,10 +606,10 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(model.calls).toHaveLength(37);
   });
 
-  it('설정을 등록한 운동(pushup)은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
+  it('설정을 등록한 운동(plank)은 분석하고, 스쿼트 전용 필드는 빈 배열이다', async () => {
     const { store, storage, queue } = await setup();
-    registerSpec(PUSHUP);
-    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'pushup' }]));
+    registerSpec(PLANK);
+    await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'plank' as never }]));
     await store.putVideo(video('s1', 0, 0));
     queue.enqueue(setKey('s1', 0, 0));
     const a = await analysisOf(store, setKey('s1', 0, 0));
@@ -619,7 +619,7 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.notes).toEqual([]);
     expect(a.uncertain).toEqual([]);
     expect(a.view).toBe('side');
-    expect(a.judgement?.exercise).toBe('pushup');
+    expect(a.judgement?.exercise).toBe('plank');
     expect(a.items).toHaveLength(1);
   });
 
