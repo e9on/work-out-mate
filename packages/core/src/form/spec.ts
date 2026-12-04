@@ -2,7 +2,7 @@ import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
 
 /** 쪽 없는 관절 이름. 엔진이 카메라에 가까운 쪽 번호로 바꾼다. */
-export type Joint = 'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'ankle' | 'bigToe' | 'heel';
+export type Joint = 'nose' | 'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'ankle' | 'bigToe' | 'heel';
 export type View = 'side' | 'front' | 'back' | 'head' | 'feet' | 'diag45';
 export type Equipment = 'bodyweight' | 'dumbbell' | 'barbell' | 'cable';
 export type Tier = 'judge' | 'guide' | 'info';
@@ -45,6 +45,10 @@ export type ExerciseSpec = {
   unilateral: boolean;
   views: { view: View; checks: string[] }[];
   defaultView: View;
+  /** 없으면 reps. hold는 버티기(세트 전체를 가짜 반복 1개로 본다). */
+  kind?: 'reps' | 'hold';
+  /** 오프라인 반복 나누기에 쓰는 각도 신호. restSide는 쉬는 자세에서 각도가 큰지(high) 작은지(low). */
+  signal?: { joints: [Joint, Joint, Joint]; restSide: 'high' | 'low' };
   checks: CheckSpec[];
   /** 배열 길이는 reps.length, 키는 custom 항목 id. */
   computeCustom?: (frames: KpFrame[], reps: RepTiming[]) => Record<string, (number | null)[]>;

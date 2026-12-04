@@ -1,7 +1,8 @@
-import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
+import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
+import { repsForSet } from './setReps';
 import type { Box, SetAnalysis, SetKey, SetVideo } from './types';
 
 /** 숨은 영상에서 원하는 시각의 프레임 이미지를 뽑는다. */
@@ -238,8 +239,9 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     // 옛 기록(반복 시각 없음)이나 운동 설정이 없는 세트는 분석하지 않고 건너뛴다.
     // 반복 시각은 있어도 bottomSignal(3D 최저점)이 없는 세트는 분석은 하되 깊이 조언(notes)은 내지 않는다.
     const spec = specFor(log.exercise);
-    if (!spec || !log.reps || log.reps.length === 0) return 'done';
-    const reps = log.reps;
+    // 버티기(매달리기)는 반복이 없고 세트 전체를 가짜 반복 하나로 본다
+    const reps = spec ? repsForSet(spec, log) : [];
+    if (!spec || reps.length === 0) return 'done';
 
     let a: SetAnalysis;
     try {
@@ -262,8 +264,11 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
         let general: Pick<SetAnalysis, 'items' | 'judgement' | 'view'> = {};
         const computeGeneral = (): Pick<SetAnalysis, 'items' | 'judgement' | 'view'> => {
           const view = spec.defaultView;
-          const items = computeRepItems(spec, view, frames, reps);
-          return { items, judgement: judgeSet(spec, view, items, frames, reps), view };
+          // 스쿼트가 아닌 반복 운동은 카운터 시각(이미 출발한 시각·반환선)을 쉬는 자세 기준으로 다듬어 판정한다.
+          // 스쿼트는 결과 불변을 위해 기록된 시각 그대로다(버티기는 refineRepTimings가 그대로 돌려준다)
+          const judgedReps = isSquat ? reps : refineRepTimings(spec, frames, reps);
+          const items = computeRepItems(spec, view, frames, judgedReps);
+          return { items, judgement: judgeSet(spec, view, items, frames, judgedReps), view };
         };
         if (isSquat) {
           try {

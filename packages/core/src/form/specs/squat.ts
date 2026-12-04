@@ -13,6 +13,7 @@ export const SQUAT_SPEC: ExerciseSpec = {
   unilateral: false,
   views: [{ view: 'side', checks: ['depth', 'heel', 'descent', 'trunkTibia'] }],
   defaultView: 'side',
+  signal: { joints: ['hip', 'knee', 'ankle'], restSide: 'high' },
   checks: [
     {
       id: 'depth',
