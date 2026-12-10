@@ -85,7 +85,9 @@ const ADAPTIVE_CFG = {
   romanianDeadlift: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 172, minBaseline: 150, ...CALIBRATE, ...COMMON },
   // 데드리프트: 매 반복 바닥에서 시작해 바닥으로 돌아오므로 쉬는 자세는 바닥(엉덩이 각 ~80°) → 선 ~178°.
   // 'low'라 minBaseline은 상한이다(130°보다 편 자세, 즉 선 자세는 준비 자세로 잡지 않음).
-  deadlift: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 80, minBaseline: 130, ...CALIBRATE, ...COMMON },
+  // 선 자세로 기다리는 동안은 보정 시계를 멈춘다(서서 3초 넘게 기다리면 기본값 80으로 잡혀
+  // 바닥 엉덩이 각 110~120°인 사람이 0회가 되던 문제). 바닥에 내려온 뒤의 시간만 타임아웃에 센다.
+  deadlift: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 80, minBaseline: 130, pauseClockOutsideLimit: true, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;

@@ -111,6 +111,46 @@ describe('데드리프트: 바닥이 쉬는 자세', () => {
     const { kfs } = framesOf(prof, body);
     expect(segmentReps(kfs, DEADLIFT_SPEC, 'side')).toHaveLength(5);
   });
+
+  /**
+   * 서서 standMs 기다림 → 1초 숙여 바닥 → 바닥 1초 → 5회(올림 1.5초, 위 0.4초, 내림 1.5초, 바닥 0.6초).
+   * 바닥 자세는 몸통 숙임·무릎 각으로 정하고, 선 자세는 같다(약 178°).
+   */
+  function standThenLift(standMs: number, floorTorso: number, floorKnee: number): PoseFrame[] {
+    const b = (p: number) => {
+      const torso = lerp(floorTorso, 0, p);
+      return sideBody({ shin: lerp(20, 0, p), knee: lerp(floorKnee, 178, p), torso, flex: torso, elbow: 172 });
+    };
+    const per = 600 + 1500 + 400 + 1500;
+    const at = (t: number): number => {
+      if (t < standMs) return 1;
+      if (t < standMs + 1000) return 1 - ease((t - standMs) / 1000);
+      let u = t - standMs - 2000;
+      if (u < 0) return 0;
+      const i = Math.floor(u / per);
+      if (i >= 5) return 0;
+      u -= i * per;
+      if (u < 1500) return ease(u / 1500);
+      u -= 1500;
+      if (u < 400) return 1;
+      u -= 400;
+      if (u < 1500) return 1 - ease(u / 1500);
+      return 0;
+    };
+    const pfs: PoseFrame[] = [];
+    for (let t = 0; t <= standMs + 2000 + 5 * per + 2000; t += 33) pfs.push(bothFrames(t, b(at(t))).pf);
+    return pfs;
+  }
+  // [바닥 엉덩이 각, 몸통 숙임, 무릎 각]
+  const FLOORS = [[80, 50, 110], [90, 40, 110], [100, 35, 115], [110, 30, 120], [120, 25, 125]] as const;
+
+  it.each(FLOORS)('4초 서 있다가 바닥 엉덩이 각 %i°에서 시작해도 5회를 센다', (_hip, torso, knee) => {
+    expect(replay('deadlift', standThenLift(4000, torso, knee)).count).toBe(5);
+  });
+
+  it.each(FLOORS)('1초만 서 있다가 바닥 엉덩이 각 %i°에서 시작해도 5회를 센다', (_hip, torso, knee) => {
+    expect(replay('deadlift', standThenLift(1000, torso, knee)).count).toBe(5);
+  });
 });
 
 describe('덤벨 플라이: 수평을 지나도 한 방향으로 변하는 신호', () => {
