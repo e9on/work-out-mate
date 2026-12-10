@@ -7,7 +7,7 @@ type Ctx = { routine: Routine };
 
 const isUnilateral = (id: ExerciseId): boolean => UNILATERAL_EXERCISES.has(id);
 /** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지는 다리가, 그 밖의 한쪽 운동은 팔이) */
-const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
+export const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
 const leftFacing = (id: ExerciseId): string => `왼쪽 ${limbOf(id)} 카메라를 향하게 서십시오`;
 

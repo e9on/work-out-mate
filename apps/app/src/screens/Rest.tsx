@@ -1,6 +1,7 @@
 import type { EngineView } from '../workout/engine';
 import { EXERCISE_NAMES } from '../domain/validate';
 import { setName, targetText } from '../domain/format';
+import { limbOf } from '../domain/phrases';
 
 export type RestProps = {
   view: EngineView;
@@ -22,9 +23,17 @@ export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: Rest
   const sec = rest ? Math.max(0, Math.ceil(rest.remainingMs / 1000)) : 0;
   const ratio = rest && rest.totalMs > 0 ? Math.min(1, Math.max(0, rest.remainingMs / rest.totalMs)) : 0;
   const next = rest?.next;
+  // 한쪽 운동의 왼쪽 하위 세트 뒤: 쉬는 시간이 아니라 반대쪽으로 바꾸는 짧은 대기
+  const switching = rest?.switchSide === true;
   return (
-    <section className="rest screen" aria-label="쉬는 시간">
-      <p className="label rest-label">{view.paused ? '일시정지' : '쉬는 시간'}</p>
+    <section className="rest screen" aria-label={switching ? '반대쪽으로 바꾸기' : '쉬는 시간'}>
+      <p className="label rest-label">{view.paused ? '일시정지' : switching ? '반대쪽' : '쉬는 시간'}</p>
+      {switching && (
+        <div className="rest-switch">
+          <p className="rest-switch-title">반대쪽으로 바꾸십시오</p>
+          <p className="rest-switch-hint">{`오른쪽 ${limbOf(next?.exercise)} 카메라를 향하게 서십시오`}</p>
+        </div>
+      )}
       <div className="rest-ring">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle className="rest-ring-track" cx="100" cy="100" r={RADIUS} fill="none" strokeWidth="10" />
@@ -52,9 +61,11 @@ export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: Rest
           바로 시작
         </button>
         <div className="rest-actions-row">
-          <button type="button" className="btn btn-ghost btn-sm" aria-label="10초 더 쉬기" onClick={onExtendRest}>
-            +10초
-          </button>
+          {!switching && (
+            <button type="button" className="btn btn-ghost btn-sm" aria-label="10초 더 쉬기" onClick={onExtendRest}>
+              +10초
+            </button>
+          )}
           {view.paused ? (
             <button type="button" className="btn btn-ghost btn-sm" onClick={onResume}>
               다시 시작

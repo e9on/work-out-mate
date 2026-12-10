@@ -51,3 +51,24 @@ describe('한쪽 운동 세트 이름', () => {
     expect(screen.getByText('덤벨 컬 1세트 오른쪽')).toBeInTheDocument();
   });
 });
+
+describe('쪽 전환 대기 화면', () => {
+  const sw = (exercise: 'dumbbellCurl' | 'lunge') =>
+    view({ phase: 'rest', set: null, setIndex: 0, side: 'left', rest: { remainingMs: 4200, totalMs: 5000, switchSide: true, next: { exerciseIndex: 0, setIndex: 1, side: 'right', exercise, target: { kind: 'reps', reps: 10 } } } });
+
+  it('쉬는 시간 대신 "반대쪽으로 바꾸십시오"와 오른쪽 팔 안내, 남은 초, 바로 시작(+10초 없음)', () => {
+    const { container } = render(<Rest view={sw('dumbbellCurl')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByRole('region', { name: '반대쪽으로 바꾸기' })).toBeInTheDocument();
+    expect(screen.getByText('반대쪽으로 바꾸십시오')).toBeInTheDocument();
+    expect(screen.getByText('오른쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+    expect(container.querySelector('.rest-count')?.textContent).toBe('5');
+    expect(screen.queryByText('쉬는 시간')).toBeNull();
+    expect(screen.queryByRole('button', { name: '10초 더 쉬기' })).toBeNull();
+    expect(screen.getByRole('button', { name: '바로 시작' })).toBeInTheDocument();
+  });
+
+  it('런지는 다리', () => {
+    render(<Rest view={sw('lunge')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByText('오른쪽 다리가 카메라를 향하게 서십시오')).toBeInTheDocument();
+  });
+});
