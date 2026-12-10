@@ -1,0 +1,64 @@
+import { checkAnswer } from './checkAnswer';
+import type { CoachFacts } from './types';
+
+/** 교사 답 jsonl 한 묶음을 학습 입력과 맞춰 checkAnswer로 검사한다(scripts/coach-check.ts가 쓴다). */
+export type CheckedRow = { id: string; ok: boolean; reasons: string[]; text: string };
+export type SkipCounts = { blank: number; badJson: number; badShape: number };
+export type BatchResult = {
+  rows: CheckedRow[];
+  skipped: SkipCounts & { unknownId: number }; // 답 파일에서 건너뛴 줄
+  inputSkipped: SkipCounts; // 입력 파일에서 건너뛴 줄
+};
+
+const zero = (): SkipCounts => ({ blank: 0, badJson: 0, badShape: 0 });
+
+function parse(line: string, counts: SkipCounts): Record<string, unknown> | null {
+  if (line.trim() === '') { counts.blank++; return null; }
+  try {
+    const v: unknown = JSON.parse(line);
+    if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;
+  } catch { /* 아래에서 깨진 줄로 센다 */ }
+  counts.badJson++;
+  return null;
+}
+
+export function checkBatch(inputLines: string[], answerLines: string[]): BatchResult {
+  const inputSkipped = zero();
+  const facts = new Map<string, CoachFacts>();
+  for (const line of inputLines) {
+    const o = parse(line, inputSkipped);
+    if (!o) continue;
+    if (typeof o.id !== 'string' || !o.facts || typeof o.facts !== 'object') { inputSkipped.badShape++; continue; }
+    facts.set(o.id, o.facts as CoachFacts);
+  }
+  const skipped = { ...zero(), unknownId: 0 };
+  const rows: CheckedRow[] = [];
+  for (const line of answerLines) {
+    const o = parse(line, skipped);
+    if (!o) continue;
+    if (typeof o.id !== 'string' || typeof o.answer !== 'string') { skipped.badShape++; continue; }
+    const f = facts.get(o.id);
+    if (!f) { skipped.unknownId++; continue; }
+    const r = checkAnswer(f, o.answer);
+    rows.push({ id: o.id, ok: r.ok, reasons: r.reasons, text: r.text });
+  }
+  return { rows, skipped, inputSkipped };
+}
+
+/**
+ * 답 파일 인자를 파일 목록으로 푼다. 파일 이름 부분에만 `*`를 쓸 수 있다(셸이 이미 풀었으면 그대로).
+ * listDir(폴더) = 그 폴더의 파일 이름 목록.
+ */
+export function expandAnswerArgs(args: string[], listDir: (dir: string) => string[]): string[] {
+  const out: string[] = [];
+  for (const a of args) {
+    const norm = a.replaceAll('\\', '/');
+    const slash = norm.lastIndexOf('/');
+    const base = norm.slice(slash + 1);
+    if (!base.includes('*')) { out.push(a); continue; }
+    const dir = slash >= 0 ? norm.slice(0, slash) : '.';
+    const re = new RegExp('^' + base.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+    for (const name of listDir(dir).filter((n) => re.test(n)).sort()) out.push(slash >= 0 ? `${dir}/${name}` : name);
+  }
+  return out;
+}
