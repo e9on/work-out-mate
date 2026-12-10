@@ -1,15 +1,19 @@
 import { registerSpec, specFor } from '../spec';
 import { HAMMER_CURL_SPEC, DUMBBELL_CURL_SPEC } from './curl';
 import { DEAD_HANG_SPEC } from './deadHang';
+import { DEADLIFT_SPEC, ROMANIAN_DEADLIFT_SPEC } from './deadlifts';
 import { DUMBBELL_BENCH_SPEC } from './dumbbellBench';
 import { DUMBBELL_FLY_SPEC } from './dumbbellFly';
+import { LAT_PULLDOWN_SPEC } from './latPulldown';
 import { LATERAL_RAISE_SPEC } from './lateralRaise';
 import { LUNGE_SPEC } from './lunge';
 import { NEGATIVE_SPEC } from './negative';
 import { PLANK_SPEC } from './plank';
 import { PULLUP_SPEC } from './pullup';
 import { PUSHUP_SPEC } from './pushup';
+import { ROPE_PUSHDOWN_SPEC } from './ropePushdown';
 import { SQUAT_SPEC } from './squat';
+import { TBAR_ROW_SPEC } from './tbarRow';
 
 /** 내장 운동 설정을 등록한다. 앱 시작 때 한 번 부르며, 여러 번 불러도 안전하다. */
 export function registerBuiltinSpecs(): void {
@@ -26,6 +30,11 @@ export function registerBuiltinSpecs(): void {
     LATERAL_RAISE_SPEC,
     DUMBBELL_CURL_SPEC,
     HAMMER_CURL_SPEC,
+    ROPE_PUSHDOWN_SPEC,
+    LAT_PULLDOWN_SPEC,
+    TBAR_ROW_SPEC,
+    ROMANIAN_DEADLIFT_SPEC,
+    DEADLIFT_SPEC,
   ]) {
     if (!specFor(spec.id)) registerSpec(spec);
   }
@@ -44,4 +53,9 @@ export {
   LATERAL_RAISE_SPEC,
   DUMBBELL_CURL_SPEC,
   HAMMER_CURL_SPEC,
+  ROPE_PUSHDOWN_SPEC,
+  LAT_PULLDOWN_SPEC,
+  TBAR_ROW_SPEC,
+  ROMANIAN_DEADLIFT_SPEC,
+  DEADLIFT_SPEC,
 };

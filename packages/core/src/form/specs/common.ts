@@ -1,6 +1,6 @@
 import type { RepTiming } from '../../session/model';
 import type { Kp2, KpFrame } from '../halpe';
-import { jointIndex, MIN_SCORE, type Side } from '../geometry';
+import { FOOT_MIN_SCORE, jointIndex, MIN_SCORE, type Side } from '../geometry';
 import type { Joint } from '../spec';
 
 /** 반복 값 창(±ms). 엔진의 WINDOW_MS와 같다. */
@@ -282,4 +282,103 @@ export function shrugRatio(frames: KpFrame[], topT: number, bottomT: number): nu
   });
   const [l, r] = drops;
   return l === null || l === undefined || r === null || r === undefined ? null : (l + r) / 2;
+}
+
+/** startT~endT 구간 흐름의 최댓값. 표본이 없으면 null */
+export function traceMax(trace: Trace, startT: number, endT: number): number | null {
+  const seg = trace.filter((p) => p.t >= startT && p.t <= endT);
+  return seg.length === 0 ? null : Math.max(...seg.map((p) => p.deg));
+}
+
+/** 시각 t ±windowMs 창에서 세 점 각도(가까운 쪽)의 중앙값. 쓸 값이 없으면 null */
+export function angleAt(
+  frames: KpFrame[],
+  joints: [Joint, Joint, Joint],
+  side: Side,
+  t: number,
+  windowMs: number = WINDOW_MS,
+): number | null {
+  return windowMedianAt(frames, t, (k) => frameAngle(k, joints, side), windowMs);
+}
+
+/** 코가 귀보다 오른쪽이면 1, 왼쪽이면 −1. 코나 귀가 안 보이거나 x가 같으면 null */
+export function faceDirection(kps: Kp2[], side: Side): 1 | -1 | null {
+  const n = kps[jointIndex('nose', side)];
+  const e = kps[jointIndex('ear', side)];
+  if (!n || !e || n.score < MIN_SCORE || e.score < MIN_SCORE || n.x === e.x) return null;
+  return n.x > e.x ? 1 : -1;
+}
+
+/** 발 중앙(엄지발가락·뒤꿈치 중점). 둘 중 하나라도 점수가 FOOT_MIN_SCORE 미만이면 null */
+export function footCenter(kps: Kp2[], side: Side): { x: number; y: number } | null {
+  const t = kps[jointIndex('bigToe', side)];
+  const h = kps[jointIndex('heel', side)];
+  if (!t || !h || t.score < FOOT_MIN_SCORE || h.score < FOOT_MIN_SCORE) return null;
+  return { x: (t.x + h.x) / 2, y: (t.y + h.y) / 2 };
+}
+
+/** 두 점이 모두 보이면 위팔 방향 판별용 점을 돌려준다(어깨·손목 등 한 관절) */
+function ptOf(kps: Kp2[], j: Joint, side: Side): Kp2 | null {
+  const k = kps[jointIndex(j, side)];
+  return k && k.score >= MIN_SCORE ? k : null;
+}
+
+/**
+ * 손목 x가 귀 x보다 얼굴 방향으로 얼마나 앞인지 ÷ scale. 얼굴 방향(코가 귀보다 앞인 쪽)이 +,
+ * 손목이 귀보다 뒤면 음수. 코·귀·손목이 안 보이면 null.
+ */
+export function wristAheadOfEar(kps: Kp2[], side: Side, scale: number): number | null {
+  const face = faceDirection(kps, side);
+  const w = ptOf(kps, 'wrist', side);
+  const e = ptOf(kps, 'ear', side);
+  if (face === null || !w || !e || scale <= 0) return null;
+  return (face * (w.x - e.x)) / scale;
+}
+
+/**
+ * 팔꿈치가 어깨–엉덩이 선 뒤로 넘어간 부호 있는 거리 ÷ scale(뒤가 +).
+ * 앞쪽은 얼굴 방향(코–귀), 없으면 같은 쪽 발끝–뒤꿈치 방향으로 정한다. 방향을 모르거나 선이 거의 가로면 null.
+ */
+export function elbowBehindTorsoLine(kps: Kp2[], side: Side, scale: number): number | null {
+  const s = ptOf(kps, 'shoulder', side);
+  const h = ptOf(kps, 'hip', side);
+  const el = ptOf(kps, 'elbow', side);
+  if (!s || !h || !el || scale <= 0) return null;
+  let face = faceDirection(kps, side);
+  if (face === null) {
+    const toe = kps[jointIndex('bigToe', side)];
+    const heel = kps[jointIndex('heel', side)];
+    if (toe && heel && toe.score >= FOOT_MIN_SCORE && heel.score >= FOOT_MIN_SCORE && toe.x !== heel.x) face = toe.x > heel.x ? 1 : -1;
+  }
+  if (face === null) return null;
+  const dx = h.x - s.x;
+  const dy = h.y - s.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-9) return null;
+  // 선의 법선(−dy, dx)/len 중 얼굴 방향 쪽을 앞으로 잡는다
+  let nx = -dy / len;
+  if (Math.abs(nx) < 0.2) return null;
+  let ny = dx / len;
+  if (nx * face < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const front = nx * (el.x - s.x) + ny * (el.y - s.y);
+  return -front / scale;
+}
+
+/** (손목 y − 무릎 y) ÷ scale. 손목이 무릎보다 아래(화면 y가 큼)면 +. 점수가 낮으면 null */
+export function wristBelowKnee(kps: Kp2[], side: Side, scale: number): number | null {
+  const w = ptOf(kps, 'wrist', side);
+  const k = ptOf(kps, 'knee', side);
+  if (!w || !k || scale <= 0) return null;
+  return (w.y - k.y) / scale;
+}
+
+/** 손목과 발 중앙의 수평 거리 ÷ scale. 손목이나 발 점이 안 보이면 null */
+export function wristFootDistance(kps: Kp2[], side: Side, scale: number): number | null {
+  const w = ptOf(kps, 'wrist', side);
+  const c = footCenter(kps, side);
+  if (!w || !c || scale <= 0) return null;
+  return Math.abs(w.x - c.x) / scale;
 }

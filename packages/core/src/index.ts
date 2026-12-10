@@ -87,6 +87,11 @@ export {
   LATERAL_RAISE_SPEC,
   DUMBBELL_CURL_SPEC,
   HAMMER_CURL_SPEC,
+  ROPE_PUSHDOWN_SPEC,
+  LAT_PULLDOWN_SPEC,
+  TBAR_ROW_SPEC,
+  ROMANIAN_DEADLIFT_SPEC,
+  DEADLIFT_SPEC,
 } from './form/specs';
 export {
   angleTrace,
@@ -104,6 +109,14 @@ export {
   traceRange,
   earShoulderDistance,
   shrugRatio,
+  traceMax,
+  angleAt,
+  faceDirection,
+  footCenter,
+  wristAheadOfEar,
+  elbowBehindTorsoLine,
+  wristBelowKnee,
+  wristFootDistance,
 } from './form/specs/common';
 export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';
