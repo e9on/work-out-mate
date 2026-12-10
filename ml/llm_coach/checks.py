@@ -59,7 +59,19 @@ def sentences(text: str) -> list[str]:
     return out
 
 
+def normalize_case(c: dict) -> dict:
+    """평가 입력 두 형식을 하나로 맞춘다. 새 형식 {facts, mustTerms, user}, 옛 형식 {input, must}."""
+    if "input" in c:
+        return c
+    return {**c, "input": c["facts"], "must": c.get("mustTerms", []), "forbidden": c.get("forbidden", [])}
+
+
+def load_cases(path) -> list[dict]:
+    return [normalize_case(json.loads(l)) for l in open(path, encoding="utf-8") if l.strip()]
+
+
 def check(case: dict, raw: str) -> dict:
+    case = normalize_case(case)
     text = clean(raw)
     inp = json.dumps(case["input"], ensure_ascii=False)
     in_nums = set(NUM.findall(inp))
@@ -84,7 +96,7 @@ def check(case: dict, raw: str) -> dict:
         "citation": citation,  # 입력에 없는 연도(논문 출처 흔적). passes() 기준에는 넣지 않음(CRITERIA.md 고정)
         # 입력에 없는 다른 운동의 말. 입력은 모델에게 준 사용자 메시지 그대로(core coachUserMessage와 같다). passes()에는 넣지 않음
         "other_exercise": other_exercise_words(exercise_from_name(case["input"]["운동"]), text,
-                                               user_message(case["input"])),
+                                               case.get("user") or user_message(case["input"])),
     }
 
 
