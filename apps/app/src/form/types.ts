@@ -58,8 +58,10 @@ export type RepLabel = {
   sessionId: string;
   setKey: SetKey;
   index: number;
-  verdicts: { kind: FindingKind; agree: boolean }[];
-  manual: ManualErrorKind[];
+  /** kind: 스쿼트는 FindingKind, 다른 운동은 판정 항목 id(specFor(운동).checks[].id) */
+  verdicts: { kind: string; agree: boolean }[];
+  /** 직접 고른 오류: 스쿼트는 ManualErrorKind, 다른 운동은 항목 id. 'other'는 기타(메모) */
+  manual: string[];
   normal: boolean;
   note: string;
   updatedAt: number;
