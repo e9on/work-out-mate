@@ -36,6 +36,8 @@ const captureWarn = (e: unknown): void => {
 
 /** 쉬는 시간 화면의 "+10초" 버튼이 늘리는 시간 */
 export const REST_EXTEND_MS = 10_000;
+/** +10초로 늘릴 수 있는 남은 쉬는 시간 상한(ms). 루틴 편집의 쉬는 시간 최대(600초)와 같다 */
+export const REST_MAX_MS = 600_000;
 
 /** 프레임이 없을 때도 시간을 흘리는 tick 간격 */
 const TICK_MS = 200;
@@ -162,9 +164,11 @@ export class WorkoutEngine {
     void this.handle(this.runner.skipRest(this.d.now()));
   }
 
-  /** 쉬는 시간을 ms만큼 늘린다(쉬는 시간이 아니면 아무 일도 없다) */
+  /** 쉬는 시간을 ms만큼 늘린다(쉬는 시간이 아니거나, 남은 시간이 REST_MAX_MS를 넘게 되면 아무 일도 없다) */
   extendRest(ms: number): void {
     if (!this.canControl()) return;
+    const rest = this.runner.snapshot(this.d.now()).rest;
+    if (rest && rest.remainingMs + ms > REST_MAX_MS) return;
     void this.handle(this.runner.extendRest(this.d.now(), ms));
   }
 

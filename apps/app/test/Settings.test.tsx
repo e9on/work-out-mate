@@ -263,3 +263,16 @@ describe('Settings 카메라 배치 안내 다시 보기', () => {
     expect(screen.queryByRole('button', { name: '카메라 배치 안내 다시 보기' })).toBeNull();
   });
 });
+
+describe('Settings 저장은 바꾼 값만 합친다', () => {
+  it('화면을 연 뒤 다른 곳에서 바뀐 설정(guideSeen)을 영상 저장 토글이 덮어쓰지 않는다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v1', at: 1 }, guideSeen: 0 });
+    render(<Settings mediaStore={store} />);
+    const sw = await screen.findByRole('switch', { name: '영상 저장' });
+    await store.putSettings({ ...(await store.getSettings()), guideSeen: 3 });
+    fireEvent.click(sw);
+    await waitFor(async () => expect((await store.getSettings()).videoEnabled).toBe(false));
+    expect((await store.getSettings()).guideSeen).toBe(3);
+  });
+});

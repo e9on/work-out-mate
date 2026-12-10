@@ -45,4 +45,13 @@ describe('레이아웃 CSS', () => {
   it('루틴 편집 무게 칸은 세 칸 줄 아래 한 줄을 다 쓴다', () => {
     expect(rule(css('routine-edit'), '.re-step-weight')).toMatch(/grid-column:\s*1 \/ -1/);
   });
+  it('루틴 편집 끌기 손잡이는 44px 이상이고 터치 스크롤을 막으며, 버튼 줄과 겹치지 않게 자리를 비운다', () => {
+    const c = css('routine-edit');
+    const h = rule(c, '.re-drag');
+    expect(h).toMatch(/touch-action:\s*none/);
+    expect(h).toMatch(/width:\s*44px/);
+    expect(h).toMatch(/height:\s*44px/);
+    expect(rule(c, '.re-ex')).toMatch(/position:\s*relative/);
+    expect(rule(c, '.re-actions')).toMatch(/padding-right:\s*52px/);
+  });
 });

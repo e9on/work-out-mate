@@ -14,6 +14,19 @@ const session = (id: string, r: Routine, endedAt: number, completed = true): Wor
 const handlers = () => ({ onStart: vi.fn(), onEdit: vi.fn() });
 
 describe('Home', () => {
+  it('initial(시작 화면에서 읽은 데이터)이 있으면 첫 그림부터 루틴을 보인다', () => {
+    const a = routine('a', '상체데이', 1);
+    const b = routine('b', '하체데이', 0);
+    const storage = createMemoryStorage();
+    storage.listRoutines = () => new Promise(() => undefined); // 다시 읽기가 끝나지 않아도
+    render(<Home storage={storage} initial={{ routines: [a, b], sessions: [] }} {...handlers()} />);
+    const list = screen.getByRole('list', { name: '루틴 목록' });
+    expect(within(list).getAllByRole('button', { name: /편집$/ }).map((x) => x.textContent)).toEqual([
+      expect.stringContaining('하체데이'),
+      expect.stringContaining('상체데이'),
+    ]);
+  });
+
   it('제목과 루틴이 없을 때의 안내·만들기 버튼', async () => {
     const h = handlers();
     render(<Home storage={createMemoryStorage()} {...h} />);

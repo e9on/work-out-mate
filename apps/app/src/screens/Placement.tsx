@@ -3,6 +3,7 @@ import type { ExerciseId, Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
+import { updateSettings } from '../form/updateSettings';
 
 export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
 
@@ -82,20 +83,17 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
   const dismissGuide = () => {
     setGuideFor(null);
     if (!mediaStore) return;
-    mediaStore.getSettings().then((s) => mediaStore.putSettings({ ...s, guideSeen: GUIDE_MAX_SEEN })).catch(() => undefined);
+    updateSettings(mediaStore, (s) => ({ ...s, guideSeen: GUIDE_MAX_SEEN })).catch(() => undefined);
   };
 
   /** 이 운동을 숨김에 넣고 저장한다. 최신 설정을 다시 읽어 합치며, 저장이 실패해도 안내는 이미 닫혀 있다. */
   const persistHidden = (id: ExerciseId) => {
     if (!mediaStore) return;
     setHidden((h) => (h && !h.includes(id) ? [...h, id] : h));
-    mediaStore
-      .getSettings()
-      .then((s) => {
-        const prev = s.placementHidden ?? [];
-        return mediaStore.putSettings({ ...s, placementHidden: prev.includes(id) ? prev : [...prev, id] });
-      })
-      .catch((e) => console.warn('카메라 배치 안내 숨김을 저장하지 못했습니다', e));
+    updateSettings(mediaStore, (s) => {
+      const prev = s.placementHidden ?? [];
+      return { ...s, placementHidden: prev.includes(id) ? prev : [...prev, id] };
+    }).catch((e) => console.warn('카메라 배치 안내 숨김을 저장하지 못했습니다', e));
   };
 
   const confirm = () => {

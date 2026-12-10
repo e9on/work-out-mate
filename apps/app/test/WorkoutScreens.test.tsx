@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Routine, RoutineEvent, WorkoutSession } from '@wom/core';
-import type { EngineView } from '../src/workout/engine';
+import { REST_MAX_MS, type EngineView } from '../src/workout/engine';
 import { Workout } from '../src/screens/Workout';
 import { Rest } from '../src/screens/Rest';
 import { Summary } from '../src/screens/Summary';
@@ -303,6 +303,14 @@ describe('Rest 화면: +10초와 원형 막대', () => {
     fireEvent.click(screen.getByRole('button', { name: '10초 더 쉬기' }));
     expect(onExtendRest).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toHaveTextContent('+10초');
+  });
+
+  it('남은 시간이 10분(REST_MAX_MS)을 넘게 되면 +10초를 막는다', () => {
+    expect(REST_MAX_MS).toBe(600_000);
+    const { rerender } = render(<Rest view={rv(REST_MAX_MS - 10_000, REST_MAX_MS)} {...props} />);
+    expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toBeEnabled();
+    rerender(<Rest view={rv(REST_MAX_MS - 9_000, REST_MAX_MS)} {...props} />);
+    expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toBeDisabled();
   });
 
   it('남은 시간 숫자 옆에 초 글자가 없다', () => {

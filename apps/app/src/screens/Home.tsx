@@ -13,10 +13,16 @@ export type HomeProps = {
   onStart: (routine: Routine) => void;
   /** 인자 없이 부르면 새 루틴 */
   onEdit: (routine?: Routine) => void;
+  /** 시작 화면에서 미리 읽은 루틴·기록. 있으면 첫 그림에 쓰고, 그래도 한 번 다시 읽는다 */
+  initial?: { routines: Routine[]; sessions: WorkoutSession[] };
 };
 
-export function Home({ storage, onStart, onEdit }: HomeProps) {
-  const [data, setData] = useState<{ routines: Routine[]; sessions: WorkoutSession[] } | null>(null);
+type HomeData = { routines: Routine[]; sessions: WorkoutSession[] };
+const sorted = (d: HomeData): HomeData => ({ routines: [...d.routines].sort((a, b) => a.order - b.order), sessions: d.sessions });
+
+export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
+  // 시작 화면에서 읽어 둔 데이터가 있으면 첫 그림부터 쓴다(다시 읽는 동안 빈 화면이 깜빡이지 않게)
+  const [data, setData] = useState<HomeData | null>(() => (initial ? sorted(initial) : null));
   const [error, setError] = useState('');
   const [moving, setMoving] = useState(false);
   const movingRef = useRef(false);
@@ -25,7 +31,7 @@ export function Home({ storage, onStart, onEdit }: HomeProps) {
   const load = useCallback(async () => {
     try {
       const [routines, sessions] = await Promise.all([storage.listRoutines(), storage.listSessions()]);
-      if (alive.current) setData({ routines: [...routines].sort((a, b) => a.order - b.order), sessions });
+      if (alive.current) setData(sorted({ routines, sessions }));
     } catch {
       if (alive.current) setError('불러오지 못했습니다. 다시 시도하십시오.');
     }

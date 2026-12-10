@@ -61,9 +61,34 @@
   list-style: none;
 }
 .re-ex {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* 끌기 손잡이: 운동 칸 오른쪽 아래(위로·아래로·제거 버튼 줄 끝) */
+.re-drag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.re-ex-dragging {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.re-ex-dragging .re-drag {
+  color: var(--accent);
+  cursor: grabbing;
 }
 .re-steps {
   display: grid;
@@ -86,6 +111,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding-right: 52px;
 }
 .re-remove {
   color: var(--danger);

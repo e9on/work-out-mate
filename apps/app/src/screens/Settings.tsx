@@ -5,6 +5,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import { DEFAULT_SETTINGS, setKey, type AppSettings } from '../form/types';
 import { CONSENT_NOTES, CONSENT_TEXT, CONSENT_VERSION, ConsentPrompt } from './ConsentPrompt';
 import { ConfirmDialog } from './ConfirmDialog';
+import { updateSettings } from '../form/updateSettings';
 
 export type SettingsProps = {
   mediaStore: MediaStore;
@@ -58,9 +59,10 @@ export function Settings({ mediaStore, storage, onExport, devSlot }: SettingsPro
     };
   }, [mediaStore, refreshUsage]);
 
-  const save = async (next: AppSettings) => {
+  /** 바꾼 값만 최신 설정에 합쳐 저장한다(다른 곳에서 바뀐 값을 덮어쓰지 않음) */
+  const save = async (patch: Partial<AppSettings>) => {
     try {
-      await mediaStore.putSettings(next);
+      const next = await updateSettings(mediaStore, (s) => ({ ...s, ...patch }));
       if (alive.current) {
         setSettings(next);
         setError('');
@@ -74,18 +76,18 @@ export function Settings({ mediaStore, storage, onExport, devSlot }: SettingsPro
     if (!settings) return;
     // 동의 여부를 한 번도 묻지 않았다면 처음 켤 때 안내를 먼저 보여 준다
     if (on && settings.consent === null) setDialog('consent');
-    else void save({ ...settings, videoEnabled: on });
+    else void save({ videoEnabled: on });
   };
 
   const confirmConsent = async (agreed: boolean) => {
     if (!settings) return;
     setDialog(null);
-    await save({ ...settings, videoEnabled: true, consent: { agreed, version: CONSENT_VERSION, at: Date.now() } });
+    await save({ videoEnabled: true, consent: { agreed, version: CONSENT_VERSION, at: Date.now() } });
   };
 
   const toggleConsent = (on: boolean) => {
     if (!settings) return;
-    void save({ ...settings, consent: { agreed: on, version: CONSENT_VERSION, at: Date.now() } });
+    void save({ consent: { agreed: on, version: CONSENT_VERSION, at: Date.now() } });
   };
 
   const deleteAll = async () => {
@@ -157,7 +159,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot }: SettingsPro
           </label>
           {settings.consent !== null && !agreed && <p className="label settings-note">이미 내보낸 파일은 지울 수 없습니다.</p>}
           {(settings.placementHidden?.length ?? 0) > 0 && (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void save({ ...settings, placementHidden: [] })}>
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void save({ placementHidden: [] })}>
               카메라 배치 안내 다시 보기
             </button>
           )}
