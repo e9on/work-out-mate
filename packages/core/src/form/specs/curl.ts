@@ -15,12 +15,14 @@ function makeCurlSpec(id: string, label: string): ExerciseSpec {
     defaultView: 'side',
     signal: { joints: ELBOW, restSide: 'high' },
     checks: [
-      { id: 'bottomExtension', label: '아래에서 덜 폄', tier: 'judge', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 160 },
-      { id: 'topFlexion', label: '위에서 덜 굽힘', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 60 },
+      // 데이터셋 검토(Ruling 5): 덜 폄 160 → 155(좋은 자세 오경보 40→32%, 아직 큼), 덜 굽힘 60 → 70(좋음/나쁨 36/68→8/48%)(임시)
+      { id: 'bottomExtension', label: '아래에서 덜 폄', tier: 'judge', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 155 },
+      { id: 'topFlexion', label: '위에서 덜 굽힘', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 70 },
       { id: 'upperArmDrift', label: '위팔 움직임', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 25, aggregate: 'perRep' },
       { id: 'torsoSwing', label: '몸통 반동', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
       // 엔진 의미상 ascent는 bottom → top(쉬는 자세 복귀)이므로 컬에서는 내리는 구간이다
-      { id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'tempo', joints: ELBOW, phase: 'ascent', startDropDeg: 15, op: 'lt', thresholdMs: 500, aggregate: 'perRep' },
+      // 데이터셋 검토(Ruling 5): 500ms는 나쁜 자세를 하나도 못 잡아(좋음/나쁨 0/20%) 700ms로 올림(4/44%)(임시)
+      { id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'tempo', joints: ELBOW, phase: 'ascent', startDropDeg: 15, op: 'lt', thresholdMs: 700, aggregate: 'perRep' },
       { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
     ],
     computeCustom(frames, reps) {

@@ -81,9 +81,16 @@ describe('PUSHUP_SPEC', () => {
     expect(b.hitIndexes).toEqual([1]);
   });
 
-  it('bodyLine 문턱은 각도 15도(임시값)다', () => {
+  // 데이터셋 검토(Ruling 5)로 15 → 12
+  it('bodyLine 문턱은 각도 12도(임시값)다', () => {
     const c = PUSHUP_SPEC.checks.find((x) => x.id === 'bodyLine')!;
-    expect(c).toMatchObject({ op: 'gt', threshold: 15, source: 'provisional', tier: 'guide' });
+    expect(c).toMatchObject({ op: 'gt', threshold: 12, source: 'provisional', tier: 'guide' });
+  });
+
+  it('bodyLine 경계: 13.5도 처짐은 걸리고 10.5도는 걸리지 않는다', () => {
+    const hipFor = (devDeg: number) => 100 / Math.tan(rad((180 - devDeg) / 2));
+    const { frames, reps } = makeSet([{ bottomDeg: 90, hipY: hipFor(13.5) }, { bottomDeg: 90, hipY: hipFor(10.5) }]);
+    expect(by(judge(PUSHUP_SPEC, 'side', frames, reps), 'bodyLine').hitIndexes).toEqual([0]);
   });
 
   it('엉덩이가 솟아도 절댓값이라 bodyLine에 걸린다', () => {

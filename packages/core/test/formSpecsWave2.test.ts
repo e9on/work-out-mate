@@ -345,6 +345,21 @@ describe('DUMBBELL_CURL_SPEC / HAMMER_CURL_SPEC (측면, 한쪽)', () => {
         expect(by(run(spec, (t) => frame(t, 100, 5, ramp(0, 8, t))).j, 'torsoSwing').hitIndexes).toEqual([]);
       });
 
+      // 데이터셋 검토(Ruling 5): topFlexion 60 → 70, descent 500 → 700, bottomExtension 160 → 155
+      it('문턱 경계: topFlexion 75는 걸리고 65는 걸리지 않는다', () => {
+        expect(by(run(spec, (t) => frame(t, atBottom(t) ? 75 : 170)).j, 'topFlexion').hitIndexes).toEqual([0]);
+        expect(by(run(spec, (t) => frame(t, atBottom(t) ? 65 : 170)).j, 'topFlexion').hitIndexes).toEqual([]);
+      });
+      it('문턱 경계: bottomExtension 152는 걸리고 158은 걸리지 않는다', () => {
+        expect(by(run(spec, (t) => frame(t, atBottom(t) ? 50 : 152)).j, 'bottomExtension').hitIndexes).toEqual([0]);
+        expect(by(run(spec, (t) => frame(t, atBottom(t) ? 50 : 158)).j, 'bottomExtension').hitIndexes).toEqual([]);
+      });
+      it('문턱 경계: descent 600ms는 걸리고 800ms는 걸리지 않는다', () => {
+        const at = (ms: number) => run(spec, (t) => frame(t, 100), { index: 0, startT: 0, bottomT: 2000 - ms, endT: 2000 });
+        expect(by(at(600).j, 'descent').hitIndexes).toEqual([0]);
+        expect(by(at(800).j, 'descent').hitIndexes).toEqual([]);
+      });
+
       it('descent: 올림 끝에서 복귀까지 300ms는 걸리고 1000ms는 걸리지 않는다', () => {
         const fast = run(spec, (t) => frame(t, 100), { index: 0, startT: 0, bottomT: 1700, endT: 2000 });
         const slow = run(spec, (t) => frame(t, 100), { index: 0, startT: 0, bottomT: 1000, endT: 2000 });

@@ -37,7 +37,8 @@ export const PUSHUP_SPEC: ExerciseSpec = {
     // 데이터셋 검토(2026-12-04): 160은 좋은 자세 영상의 30%를 걸어 150으로 완화
     { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 150 },
     // 각도 기준(2026-12-04 전환): |180 − 어깨–엉덩이–발목 각도|(도). 15는 기존 몸통 15% 기준을 대략 옮긴 출발점이며 데이터셋으로 다시 맞춘다
-    { id: 'bodyLine', label: '몸 일직선', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
+    // 데이터셋 검토(Ruling 5): 15 → 12로 나쁜 자세 검출 44→60%, 좋은 자세 오경보 5→7%(임시)
+    { id: 'bodyLine', label: '몸 일직선', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 12, aggregate: 'perRep' },
     {
       id: 'descent',
       label: '빠른 내림',

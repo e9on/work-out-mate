@@ -163,6 +163,15 @@ describe('TBAR_ROW_SPEC pullHeight', () => {
     expect(r.items[0]!.values.pullHeight).toBeNull();
     expect(by(r.j, 'pullHeight').hitIndexes).toEqual([]);
   });
+  // 데이터셋 검토(Ruling 5)로 15 → 30
+  it('torsoChange 경계: 몸통이 반복 중 35도 변하면 걸리고 25도면 걸리지 않는다', () => {
+    const sway = (deg: number) => times.map((t) => {
+      const a = rad(45 + (deg * t) / 2000);
+      return kpFrame(t, 0, { shoulder: { x: 300 * Math.sin(a), y: -300 * Math.cos(a) }, hip: { x: 0, y: 0 } });
+    });
+    expect(by(judge(TBAR_ROW_SPEC, sway(35)).j, 'torsoChange').hitIndexes).toEqual([0]);
+    expect(by(judge(TBAR_ROW_SPEC, sway(25)).j, 'torsoChange').hitIndexes).toEqual([]);
+  });
   it('bottomExtension: 아래에서 팔꿈치 140도는 걸린다', () => {
     expect(by(judge(TBAR_ROW_SPEC, still(elbowPts(140))).j, 'bottomExtension').hitIndexes).toEqual([0]);
   });
@@ -207,6 +216,23 @@ describe('ROMANIAN_DEADLIFT_SPEC', () => {
     const r = judge(ROMANIAN_DEADLIFT_SPEC, still({ ...barPts(60, 150), bigToe: { x: 40, y: 210, score: 0 } }));
     expect(r.items[0]!.values.barDistance).toBeNull();
     expect(by(r.j, 'barDistance').hitIndexes).toEqual([]);
+  });
+  // 데이터셋 검토(Ruling 5)로 3000 → 2500. 엉덩이 175 → 95를 D ms에 직선으로 내리면 15° 보정 뒤 값은 D × 65/80
+  it('descent 경계: 보정 뒤 2200ms는 걸리고 2800ms는 걸리지 않는다', () => {
+    const at = (valueMs: number) => {
+      const D = Math.round((valueMs * 80) / 65);
+      const f = Array.from({ length: Math.floor((D + 1000) / 10) + 1 }, (_, i) => i * 10).map((t) =>
+        kpFrame(t, 0, legPts(175 - 80 * Math.min(1, t / D), 165)),
+      );
+      const rep: RepTiming = { index: 0, startT: 0, bottomT: D, endT: D + 1000 };
+      const items = computeRepItems(ROMANIAN_DEADLIFT_SPEC, 'side', f, [rep]);
+      return { items, j: judgeSet(ROMANIAN_DEADLIFT_SPEC, 'side', items, f, [rep]) };
+    };
+    const fast = at(2200);
+    expect(fast.items[0]!.values.descent).toBeGreaterThan(2100);
+    expect(fast.items[0]!.values.descent).toBeLessThan(2300);
+    expect(by(fast.j, 'descent').hitIndexes).toEqual([0]);
+    expect(by(at(2800).j, 'descent').hitIndexes).toEqual([]);
   });
   it('lockout: 위에서 엉덩이 150도는 걸리고 175도는 걸리지 않는다', () => {
     expect(by(judge(ROMANIAN_DEADLIFT_SPEC, still(legPts(150, 170))).j, 'lockout').hitIndexes).toEqual([0]);

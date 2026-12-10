@@ -16,7 +16,8 @@ export const TBAR_ROW_SPEC: ExerciseSpec = {
   checks: [
     { id: 'bottomExtension', label: '아래에서 덜 폄', tier: 'guide', source: 'paper', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 150 },
     { id: 'pullHeight', label: '덜 당김', tier: 'guide', source: 'provisional', kind: 'custom', op: 'lt', threshold: 0, aggregate: 'perRep' },
-    { id: 'torsoChange', label: '몸통 각 변화', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
+    // 데이터셋 검토(Ruling 5): 15°는 좋은 자세 오경보가 61%라 30°로 완화(좋음/나쁨 35/43%, 구분력 약함)(임시)
+    { id: 'torsoChange', label: '몸통 각 변화', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 30, aggregate: 'perRep' },
     { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
   ],
   computeCustom(frames, reps) {

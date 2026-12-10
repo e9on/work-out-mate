@@ -48,7 +48,8 @@ export const ROMANIAN_DEADLIFT_SPEC: ExerciseSpec = {
     { id: 'kneeBend', label: '무릎 많이 굽힘', tier: 'guide', source: 'paper', kind: 'angle', joints: KNEE, at: 'bottom', op: 'lt', threshold: 145 },
     { id: 'depth', label: '덜 내림', tier: 'guide', source: 'paper', kind: 'custom', op: 'lt', threshold: 0, aggregate: 'perRep' },
     { id: 'barDistance', label: '바가 몸에서 멂', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.4, aggregate: 'perRep' },
-    { id: 'descent', label: '빠른 내림', tier: 'guide', source: 'paper', kind: 'tempo', joints: HIP, phase: 'descent', startDropDeg: 15, op: 'lt', thresholdMs: 3000, aggregate: 'perRep' },
+    // 데이터셋 검토(Ruling 5): 권장 4초 내림도 15° 보정 때문에 절반쯤 3000ms 아래로 재여 2500ms로 낮춤(임시)
+    { id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'tempo', joints: HIP, phase: 'descent', startDropDeg: 15, op: 'lt', thresholdMs: 2500, aggregate: 'perRep' },
     { id: 'lockout', label: '위에서 덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: HIP, at: 'top', op: 'lt', threshold: 165 },
   ],
   computeCustom(frames, reps) {
