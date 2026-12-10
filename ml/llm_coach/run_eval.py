@@ -4,6 +4,7 @@ python ml/llm_coach/run_eval.py --server D:/.../llama-server.exe --models f16=D:
     --cases C:/llmtrain/data/eval_inputs.jsonl --out D:/.../eval
 --models는 `형식이름=경로`(형식 이름이 결과 파일 이름) 또는 경로/글롭(파일 이름 stem이 형식 이름).
 모델마다 서버를 띄웠다 내린다. 결과: <out>/<형식>.jsonl(답·검사·운동·kind), <out>/summary.json,
+같은 폴더에 <형식>.answers.jsonl({"id","answer"})도 쓴다. TS coach-check --answers에 바로 쓴다.
 끝나면 rescore로 <out>/eval_summary.json(운동별·kind별 통과율, 형식별 표, 7기준)을 낸다.
 --cases는 새 형식(eval_inputs.jsonl: user·facts·mustTerms)과 옛 형식(eval_cases.jsonl: input·must) 모두 받는다.
 """
@@ -59,6 +60,11 @@ def parse_models(specs: list[str]) -> list[tuple[str, str]]:
     return out
 
 
+def should_skip(prev, cases_key: str, n_cases: int, limit: int) -> bool:
+    """이미 끝낸 형식만 건너뛴다: 같은 평가 세트 경로·같은 사례 수이고 --limit 시험이 아닐 때."""
+    return bool(prev) and not limit and prev.get("cases") == cases_key and prev.get("n") == n_cases
+
+
 def user_text(c: dict) -> str:
     """모델에 보낼 사용자 메시지. 새 형식은 user 그대로, 옛 형식은 입력으로 만든다."""
     return c.get("user") or user_message(c["input"])
@@ -82,8 +88,10 @@ def main():
     models = parse_models(a.models)
     summary_path = out / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
+    cases_key = str(Path(a.cases).resolve())
     for name, m in models:
-        if name in summary:
+        # 건너뛰기: 같은 평가 세트로 전체를 끝낸 형식만(사례 수·경로가 같을 때)
+        if should_skip(summary.get(name), cases_key, len(cases), a.limit):
             print("skip", name, flush=True)
             continue
         log = open(out / f"{name}.server.log", "w", encoding="utf-8")
@@ -119,14 +127,23 @@ def main():
         with open(out / f"{name}.jsonl", "w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        with open(out / f"{name}.answers.jsonl", "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps({"id": r["id"], "answer": r["text"]}, ensure_ascii=False) + "\n")
+        if a.limit:  # 일부만 돌린 시험은 완료로 기록하지 않는다(옛 완료 기록도 지워 다시 돌리게)
+            summary.pop(name, None)
+            summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+            print("LIMIT run, not recorded:", name, flush=True)
+            continue
         s = summarize(rows)
+        s["cases"] = cases_key
         tps = [r["gen_tps"] for r in rows if r["gen_tps"]]
         s["pc_gen_tps_median"] = round(sorted(tps)[len(tps) // 2], 1) if tps else None
-        s["pass"] = passes(s)
+        s["python_prelim_pass"] = passes(s)
         summary[name] = s
         summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
         print("SUMMARY", name, s, flush=True)
-    res = rescore_dir(out, None, a.ref)
+    res = rescore_dir(out, a.cases, a.ref)
     print(table(res), flush=True)
     print("ALL DONE", flush=True)
 

@@ -59,11 +59,17 @@ def sentences(text: str) -> list[str]:
     return out
 
 
+KOREAN_KEYS = ("운동", "오늘", "지난번", "좋아진 점", "나빠진 점", "결론", "근거")
+
+
 def normalize_case(c: dict) -> dict:
     """평가 입력 두 형식을 하나로 맞춘다. 새 형식 {facts, mustTerms, user}, 옛 형식 {input, must}."""
     if "input" in c:
         return c
-    return {**c, "input": c["facts"], "must": c.get("mustTerms", []), "forbidden": c.get("forbidden", [])}
+    f = c["facts"]
+    # 모델에게 준 입력 = 한글 7키만(TS inputJson·synth toEvalCase와 같다). kind·mustTerms·forbidden 같은 영어 키는 뺀다
+    inp = {k: f[k] for k in KOREAN_KEYS if k in f}
+    return {**c, "input": inp, "must": c.get("mustTerms", []), "forbidden": c.get("forbidden", [])}
 
 
 def load_cases(path) -> list[dict]:

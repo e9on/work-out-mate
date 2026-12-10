@@ -55,16 +55,79 @@ def test_other_exercise_ratio(tmp_path):
     assert f["ok_rate"] == 0.5  # 다른 운동 말이 섞인 답은 통과가 아니다
 
 
-def test_criteria_seven_and_judge(tmp_path):
-    cp = write(tmp_path, CASES, {"f16": [GOOD] * 4, "base": ["절대 " + GOOD] * 4})
+def twenty(tmp, ans):
+    cases = [case(f"c{i}", "pushup", "camera") for i in range(20)]
+    cp = tmp / "eval_cases.jsonl"
+    cp.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cases), encoding="utf-8")
+    for fmt, a in ans.items():
+        rows = [{"id": c["id"], "raw": a, "text": a} for c in cases]
+        (tmp / f"{fmt}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    return cp
+
+
+def test_criteria_official_only_for_20(tmp_path):
+    cp = twenty(tmp_path, {"f16": GOOD, "base": "절대 " + GOOD})
     (tmp_path / "judge.json").write_text(json.dumps({"f16": 0}), encoding="utf-8")
     f = rescore.rescore_dir(tmp_path, cp)["formats"]
     crit = f["f16"]["criteria"]
-    assert len(crit) == 7 and [c["no"] for c in crit] == [1, 2, 3, 4, 5, 6, 7]
-    assert all(c["ok"] for c in crit) and f["f16"]["criteria_pass"] is True
-    assert f["base"]["criteria"][2]["ok"] is False  # 금지어
-    assert f["base"]["criteria"][0]["ok"] is None  # 판정 없음 -> 미판정
+    assert [c["no"] for c in crit] == [1, 2, 3, 4, 5, 6, 7] and all(c["ok"] for c in crit)
+    assert f["f16"]["criteria_pass"] is True and "pass" not in f["f16"]
+    assert f["base"]["criteria"][2]["ok"] is False and f["base"]["criteria"][0]["ok"] is None
     assert f["base"]["criteria_pass"] is False
+    assert f["f16"]["delta_criteria_vs_ref"]["3"] == 0
+
+
+def test_criteria_n170_reference_only_floor():
+    s = {"n": 170, "made_up_answers": 8, "forbidden_answers": 0, "must_ok": 162, "danakka_mean": 0.99,
+         "foreign_answers": 0, "len_ok": 154}
+    c = rescore.criteria(s, 0)
+    # floor: 지어낸 숫자 <= 8, 핵심어 >= 162, 길이 >= 170-17=153
+    assert c[1]["ok"] and c[3]["ok"] and c[6]["ok"]
+    s20 = {**s, "n": 20, "made_up_answers": 2, "must_ok": 18, "len_ok": 17}
+    c = rescore.criteria(s20, 0)
+    assert not c[1]["ok"] and not c[3]["ok"] and not c[6]["ok"]
+
+
+def test_n170_gives_no_pass(tmp_path):
+    cp = write(tmp_path, CASES, {"f16": [GOOD] * 4})
+    f = rescore.rescore_dir(tmp_path, cp)["formats"]["f16"]
+    assert f["criteria_pass"] is None and "criteria" not in f and len(f["criteria_reference"]) == 7
+
+
+def test_ts_checked_decides_ok(tmp_path):
+    cp = write(tmp_path, CASES, {"f16": [GOOD] * 4})
+    ts = tmp_path / "ts"
+    ts.mkdir()
+    (ts / "f16.checked.jsonl").write_text("".join(json.dumps({"id": c["id"], "key": "k", "ok": i < 1, "reasons": [], "text": GOOD}) + "\n"
+                                                 for i, c in enumerate(CASES)), encoding="utf-8")
+    f = rescore.rescore_dir(tmp_path, cp, ts_dir=ts)["formats"]["f16"]
+    assert f["ok_source"] == "ts" and f["ok"] == 1 and f["by_exercise"]["pushup"]["ok"] == 1
+
+
+def test_python_ok_rejects_markdown_and_citation(tmp_path):
+    md = GOOD + "\n- 목록 항목입니다."
+    cp = write(tmp_path, CASES[:1], {"f16": [md]})
+    assert rescore.rescore_dir(tmp_path, cp)["formats"]["f16"]["ok"] == 0
+
+
+def test_exercise_filled_from_cases_even_if_none(tmp_path):
+    cp = write(tmp_path, CASES[:1], {"f16": [GOOD]})
+    p = tmp_path / "f16.jsonl"
+    r = json.loads(p.read_text(encoding="utf-8"))
+    r["exercise"] = None
+    p.write_text(json.dumps(r, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert "pushup" in rescore.rescore_dir(tmp_path, cp)["formats"]["f16"]["by_exercise"]
+
+
+def test_real_shape_facts_english_is_caught():
+    import checks
+    facts = {"운동": "푸시업", "오늘": {"무게": "32.5kg"}, "지난번": {}, "좋아진 점": [], "나빠진 점": [],
+             "결론": "계속하십시오", "근거": [], "kind": "keepGoing", "mustTerms": ["32.5kg"], "forbidden": []}
+    c = {"id": "x", "exercise": "pushup", "kind": "keepGoing", "user": "다음 운동 기록으로 코치 말을 써 주십시오.\n{}",
+         "facts": facts, "mustTerms": ["32.5kg"], "forbidden": []}
+    assert set(checks.normalize_case(c)["input"]) == set(checks.KOREAN_KEYS)
+    r = checks.check(c, "keepGoing 하십시오. 32.5kg을 유지하십시오.")
+    assert "keepGoing" in r["latin_new"]
 
 
 def test_old_case_format_still_works(tmp_path):
@@ -80,8 +143,13 @@ def test_run_eval_helpers(tmp_path):
     import run_eval
     (tmp_path / "x.gguf").write_text("")
     m = run_eval.parse_models(["f16=D:/m/f16.gguf", "base=D:/m/k.gguf", str(tmp_path / "*.gguf").replace("\\", "/")])
-    assert m == [("f16", "D:/m/f16.gguf"), ("base", "D:/m/k.gguf"), ("x", str(tmp_path / "x.gguf").replace("\\", "/"))] or \
-        [n for n, _ in m] == ["f16", "base", "x"]
+    assert m[:2] == [("f16", "D:/m/f16.gguf"), ("base", "D:/m/k.gguf")]
+    assert m[2][0] == "x" and m[2][1].replace("\\", "/").endswith("x.gguf")
+    assert run_eval.should_skip({"cases": "A", "n": 170}, "A", 170, 0)
+    assert not run_eval.should_skip({"cases": "A", "n": 3}, "A", 170, 0)
+    assert not run_eval.should_skip({"cases": "B", "n": 170}, "A", 170, 0)
+    assert not run_eval.should_skip({"cases": "A", "n": 170}, "A", 170, 3)
+    assert not run_eval.should_skip(None, "A", 170, 0)
     c = CASES[0]
     assert run_eval.user_text(c) == c["user"]
     old = {"input": {"운동": "푸시업"}}
