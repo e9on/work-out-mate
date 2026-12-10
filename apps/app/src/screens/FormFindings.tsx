@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FindingKind, WorkoutSession } from '@wom/core';
+import { registerBuiltinSpecs, specFor, type SetLog, type WorkoutSession } from '@wom/core';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
 import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, isAdviceNote, notePhrase, unjudgedText } from '../domain/formPhrases';
 import { setKey as makeSetKey } from '../form/types';
-import { SHALLOW_LABEL, summarizeFindings, summaryHint } from '../domain/findingSummary';
+import { SHALLOW_LABEL, summarizeFindings, summaryHint, type FindingSummaryRow } from '../domain/findingSummary';
 import { withVerdict } from '../domain/repLabel';
+import { judgementView } from '../domain/judgementView';
+import { JudgementFindings } from './JudgementFindings';
+
+/** 요약 줄. judgeId가 있으면 스쿼트 외 운동의 판정 항목 줄이다 */
+type SummaryRow = FindingSummaryRow & { judgeId?: string };
+
+/** 스쿼트가 아니고 공통 판정 결과가 있는 분석이면 그 운동 id */
+const judgedExercise = (a: SetAnalysis | undefined, log: SetLog | undefined): string | null => {
+  const ex = log?.exercise ?? a?.judgement?.exercise;
+  return a?.judgement && ex && ex !== 'squat' ? ex : null;
+};
 
 export type FormFindingsProps = {
   store: MediaStore;
@@ -88,7 +99,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   const videoKeys = new Set(data.videoStart.keys());
   const done = data.analyses.filter((a) => videoKeys.has(a.key)).length;
 
-  const vote = async (a: SetAnalysis, index: number, kind: FindingKind, agree: boolean) => {
+  const vote = async (a: SetAnalysis, index: number, kind: string, agree: boolean) => {
     const key = `${a.key}#${index}`;
     // 재생 화면 등 다른 곳이 저장한 최신 라벨을 덮어쓰지 않도록 저장 직전에 저장소를 읽는다
     const fresh = (await store.listLabels(sessionId).catch(() => [] as RepLabel[])).find((l) => l.key === key);
@@ -118,9 +129,15 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
 
   const byKey = new Map(data.analyses.map((a) => [a.key, a]));
   const keys = new Set<SetKey>([...byKey.keys(), ...videoKeys]);
+  // 기록에서 녹화 대상(판정 설정이 있는 운동) 세트도 넣는다: 녹화가 실패한 세트에 "영상 없음"을 보이려고
+  registerBuiltinSpecs(); // 멱등
   for (const l of session.sets) {
-    if (l.exercise === 'squat' && l.count >= 1) keys.add(makeSetKey(sessionId, l.exerciseIndex, l.setIndex));
+    if (specFor(l.exercise) && (l.count >= 1 || l.heldMs > 0)) keys.add(makeSetKey(sessionId, l.exerciseIndex, l.setIndex));
   }
+  const logOf = (key: SetKey) => {
+    const [e, i] = parseKey(key);
+    return session.sets.find((x) => x.exerciseIndex === e && x.setIndex === i);
+  };
   const ordered = [...keys].sort((x, y) => {
     const [xe, xs] = parseKey(x);
     const [ye, ys] = parseKey(y);
@@ -129,31 +146,43 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   if (ordered.length === 0) return null;
 
   // 요약 판: 종류별 합계와, 분석한 반복 중 지적 없는 반복 수(판정 못 한 반복은 뺀다)
-  const doneAnalyses = data.analyses.filter((a) => a.status === 'done');
-  const rows = summarizeFindings(doneAnalyses, (k) => parseKey(k)[1] + 1);
+  const doneAll = data.analyses.filter((a) => a.status === 'done');
+  // 스쿼트(옛 지적·조언)와 스쿼트 외(공통 판정)를 나눈다
+  const doneAnalyses = doneAll.filter((a) => judgedExercise(a, logOf(a.key)) === null);
+  const judgedAnalyses = doneAll.filter((a) => judgedExercise(a, logOf(a.key)) !== null);
+  const rows: SummaryRow[] = [...summarizeFindings(doneAnalyses, (k) => parseKey(k)[1] + 1), ...summarizeJudgements(judgedAnalyses)].sort(
+    (x, y) => y.count - x.count || x.label.localeCompare(y.label, 'ko'),
+  );
   // 깊이 부족은 findings가 아니라 notes.shallow(count)로만 나오므로 세트마다 그 수를 뺀다
   const goodReps = doneAnalyses.reduce((n, a) => {
     const flagged = new Set(a.findings.map((f) => f.index));
     const clean = a.metrics.filter((m) => m.skipped === null && !flagged.has(m.index)).length;
     const shallow = a.notes.reduce((c, note) => (note.kind === 'shallow' ? c + note.count : c), 0);
     return n + Math.max(0, clean - shallow);
-  }, 0);
+  }, 0) + judgedAnalyses.reduce((n, a) => n + goodJudgedReps(a), 0);
   const firstRepOf = (key: SetKey): number => {
     const [e, i] = parseKey(key);
     const reps = session.sets.find((s) => s.exerciseIndex === e && s.setIndex === i)?.reps;
     return reps && reps.length > 0 ? Math.min(...reps.map((r) => r.index)) : 1;
   };
   /** 요약 줄의 보기 대상: topKey 세트에서 그 줄의 종류가 있고 영상이 있는 분석 */
-  const findTarget = (r: (typeof rows)[number]) =>
-    doneAnalyses.find(
+  const findTarget = (r: SummaryRow) =>
+    r.judgeId !== undefined
+      ? judgedAnalyses.find((x) => x.reason !== 'noVideo' && x.key === r.topKey)
+      : doneAnalyses.find(
       (x) =>
         x.reason !== 'noVideo' &&
         x.key === r.topKey &&
         (x.findings.some((f) => r.kinds.includes(f.kind)) || (r.kinds.includes('shallow') && x.notes.some((n) => n.kind === 'shallow'))),
     );
-  const openRow = (r: (typeof rows)[number]) => {
+  const openRow = (r: SummaryRow) => {
     const a = findTarget(r);
     if (!a || !onPlay) return;
+    if (r.judgeId !== undefined) {
+      const hits = a.judgement?.checks.find((c) => c.id === r.judgeId)?.hitIndexes ?? [];
+      onPlay(a.key, hits.length > 0 ? Math.min(...hits) : firstRepOf(a.key));
+      return;
+    }
     const idx = a.findings.filter((f) => r.kinds.includes(f.kind)).map((f) => f.index);
     onPlay(a.key, idx.length > 0 ? Math.min(...idx) : firstRepOf(a.key));
   };
@@ -188,7 +217,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
     const [exerciseIndex, setIndex] = parseKey(key);
     const log = session.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex);
     const setTitle = log
-      ? `${EXERCISE_NAMES[log.exercise]} ${setIndex + 1}세트  ${log.count}회${log.endReason === 'target' ? '  ✓ 목표 달성' : ''}`
+      ? `${EXERCISE_NAMES[log.exercise]} ${setIndex + 1}세트  ${log.target.kind === 'seconds' ? `${Math.round(log.heldMs / 1000)}초` : `${log.count}회`}${log.endReason === 'target' ? '  ✓ 목표 달성' : ''}`
       : `${setIndex + 1}세트`;
     let body;
     if (!a) {
@@ -201,8 +230,22 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
       const judged = a.metrics.filter((m) => m.skipped === null).length;
       const unjudged = a.metrics.length - judged;
       let content;
+      const judgedEx = judgedExercise(a, log);
       if (a.status === 'failed') {
         content = <p className="form-reason">{a.reason ? REASON_PHRASES[a.reason] : REASON_PHRASES.error}</p>;
+      } else if (judgedEx !== null && a.judgement) {
+        content = (
+          <JudgementFindings
+            analysis={a}
+            view={judgementView(a.judgement)}
+            exercise={judgedEx}
+            log={log}
+            videoStart={videoStart}
+            labels={data.labels}
+            onPlay={onPlay}
+            onVote={(index, id, agree) => void vote(a, index, id, agree)}
+          />
+        );
       } else if (a.metrics.length > 0 && judged === 0) {
         // 깊이 조언은 운동 중 3D 값으로 만들어 2D 사람 인식 실패와 무관하므로 문구 아래에 그대로 보인다(설계 2절)
         content = (
@@ -283,4 +326,45 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
       {sections}
     </section>
   );
+}
+
+/** 스쿼트 외 운동의 판정(judge) 항목을 "운동 이름 + 항목 이름" 줄로 묶는다. 세트 번호는 세트 키의 뒤 숫자 */
+function summarizeJudgements(analyses: SetAnalysis[]): SummaryRow[] {
+  registerBuiltinSpecs(); // 멱등
+  const byLabel = new Map<string, { id: string; sets: Map<SetKey, number> }>();
+  for (const a of analyses) {
+    const j = a.judgement;
+    if (!j) continue;
+    const spec = specFor(j.exercise);
+    for (const c of j.checks) {
+      if (c.tier !== 'judge' || !c.hit) continue;
+      const n = Math.max(1, c.hitIndexes.length);
+      const label = `${EXERCISE_NAMES[j.exercise as keyof typeof EXERCISE_NAMES] ?? spec?.label ?? j.exercise} ${spec?.checks.find((x) => x.id === c.id)?.label ?? c.id}`;
+      const row = byLabel.get(label) ?? { id: c.id, sets: new Map<SetKey, number>() };
+      row.sets.set(a.key, (row.sets.get(a.key) ?? 0) + n);
+      byLabel.set(label, row);
+    }
+  }
+  const setNo = (k: SetKey) => parseKey(k)[1] + 1;
+  return [...byLabel].map(([label, { id, sets }]) => {
+    let topKey = '' as SetKey;
+    let top = 0;
+    let count = 0;
+    for (const [key, n] of [...sets].sort((x, y) => setNo(x[0]) - setNo(y[0]) || (x[0] < y[0] ? -1 : 1))) {
+      count += n;
+      if (n > top) {
+        top = n;
+        topKey = key;
+      }
+    }
+    return { label, kinds: [], count, topSet: setNo(topKey), topKey, setsWithAny: sets.size, judgeId: id };
+  });
+}
+
+/** 판정(judge) 항목을 모두 판정했고 하나도 안 걸린 반복 수. 판정 항목이 없는 운동(매달리기)은 0 */
+function goodJudgedReps(a: SetAnalysis): number {
+  const judges = (a.judgement?.checks ?? []).filter((c) => c.tier === 'judge');
+  if (judges.length === 0) return 0;
+  const flagged = new Set(judges.flatMap((c) => c.hitIndexes));
+  return (a.items ?? []).filter((it) => !flagged.has(it.index) && judges.every((c) => it.values[c.id] !== null && it.values[c.id] !== undefined)).length;
 }
