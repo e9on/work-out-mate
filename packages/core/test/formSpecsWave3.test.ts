@@ -214,14 +214,34 @@ describe('ROMANIAN_DEADLIFT_SPEC', () => {
   });
 });
 
+describe('DEADLIFT_SPEC (바닥이 쉬는 자세)', () => {
+  it('lockout은 반대쪽 끝(bottom = 선 자세)에서 본다: 그때 엉덩이 150도면 걸리고, 바닥 각도는 보지 않는다', () => {
+    // 시작(바닥) 90도 → 1000ms(선 자세)에 hipAt
+    const lift = (hipAt: number) => times.map((t) => kpFrame(t, 0, legPts(90 + (hipAt - 90) * Math.min(1, t / 1000), 170)));
+    expect(by(judge(DEADLIFT_SPEC, lift(150)).j, 'lockout').hitIndexes).toEqual([0]);
+    expect(by(judge(DEADLIFT_SPEC, lift(175)).j, 'lockout').hitIndexes).toEqual([]);
+  });
+  it('barDistance는 바닥(startT)에서 잰다', () => {
+    // 0ms(바닥)에는 손목이 발 중앙에서 0.6배, 1000ms(선 자세)에는 0
+    const f = times.map((t) => kpFrame(t, 0, {
+      knee: { x: 0, y: 100 }, ankle: { x: 0, y: 200 }, bigToe: { x: 40, y: 210 }, heel: { x: -40, y: 210 },
+      wrist: { x: t < 500 ? 60 : 0, y: 150 },
+    }));
+    const r = judge(DEADLIFT_SPEC, f);
+    expect(r.items[0]!.values.barDistance).toBeCloseTo(0.6, 2);
+    expect(by(r.j, 'barDistance').hitIndexes).toEqual([0]);
+  });
+});
+
 describe('DEADLIFT_SPEC hipsFirst', () => {
-  /** 바닥(1000ms)에서 1300ms까지 직선으로 증가한 뒤 유지 */
-  const ramp = (a: number, inc: number, t: number) => a + inc * Math.min(1, Math.max(0, (t - 1000) / 300));
+  /** 바닥(쉬는 자세, startT 0ms)에서 300ms까지 직선으로 증가한 뒤 유지. 계산 구간은 [0, 0.3·1000] */
+  const ramp = (a: number, inc: number, t: number) => a + inc * Math.min(1, Math.max(0, t / 300));
   const lift = (hip: [number, number], knee: [number, number]) =>
     times.map((t) => kpFrame(t, 0, legPts(ramp(hip[0], hip[1], t), ramp(knee[0], knee[1], t))));
 
-  it('무릎만 펴지고 엉덩이 증가가 작으면(+6, 무릎 +30) 비율 5라 걸린다', () => {
-    const r = judge(DEADLIFT_SPEC, lift([90, 6], [120, 30]));
+  // startT 창(±150ms)이 0ms 앞으로는 표본이 없어 오르는 중간 값이 섞이므로, 측정 증가량은 약 3/4이다
+  it('무릎만 펴지고 엉덩이 증가가 작으면(+12, 무릎 +60) 비율 5라 걸린다', () => {
+    const r = judge(DEADLIFT_SPEC, lift([90, 12], [100, 60]));
     expect(r.items[0]!.values.hipsFirst).toBeCloseTo(5, 1);
     expect(by(r.j, 'hipsFirst').hitIndexes).toEqual([0]);
   });

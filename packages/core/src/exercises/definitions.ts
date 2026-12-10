@@ -81,9 +81,11 @@ const ADAPTIVE_CFG = {
   // 컬: 팔꿈치 ~170° → ~50°
   dumbbellCurl: { restSide: 'high', depth: 70, rebound: 40, startDrop: 12, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
   hammerCurl: { restSide: 'high', depth: 70, rebound: 40, startDrop: 12, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
-  // RDL·데드리프트: 어깨-엉덩이-무릎(엉덩이 각) 선 ~175° → 숙인 ~90~110°
+  // RDL: 어깨-엉덩이-무릎(엉덩이 각) 선 ~175° → 숙인 ~90~110°
   romanianDeadlift: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 172, minBaseline: 150, ...CALIBRATE, ...COMMON },
-  deadlift: { restSide: 'high', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 172, minBaseline: 150, ...CALIBRATE, ...COMMON },
+  // 데드리프트: 매 반복 바닥에서 시작해 바닥으로 돌아오므로 쉬는 자세는 바닥(엉덩이 각 ~80°) → 선 ~178°.
+  // 'low'라 minBaseline은 상한이다(130°보다 편 자세, 즉 선 자세는 준비 자세로 잡지 않음).
+  deadlift: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 80, minBaseline: 130, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
@@ -290,7 +292,8 @@ export const EXERCISES = {
   },
   deadlift: {
     id: 'deadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: uprightReady, adaptive: ADAPTIVE_CFG.deadlift,
+    // 준비 자세는 바닥에서 바를 잡고 숙인 자세: 몸통이 수평에서 20° 넘게 일어나 있음(티바로우와 같음)
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: bentReady, adaptive: ADAPTIVE_CFG.deadlift,
   },
   // 케이블·티바: 턱걸이와 같은 고정 임계값 방식. 시작 자세는 몸통이 서 있음(티바로우는 숙여도 됨).
   ropePushdown: {

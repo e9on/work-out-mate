@@ -537,7 +537,8 @@ describe('운동 11종 추가', () => {
     ['hammerCurl', T.elbow, 170, 50],
     ['lunge', T.knee, 170, 95],
     ['lateralRaise', T.raise, 15, 90],
-    ['deadlift', T.hip, 175, 90],
+    // 데드리프트는 바닥(엉덩이 각 80)이 쉬는 자세다
+    ['deadlift', T.hip, 80, 178],
     ['romanianDeadlift', T.hip, 175, 90],
   ] as const)('%s: 3회', (id, tri, rest, bottom) => {
     expect(replay(id, seriesOf(three(rest, bottom), tri)).count).toBe(3);
