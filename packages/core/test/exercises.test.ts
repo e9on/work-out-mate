@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISES, createTracker, replay } from '../src/exercises/runner';
+import { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay } from '../src/exercises/runner';
 import { LM } from '../src/types';
 import type { TrackerState } from '../src/exercises/runner';
 import { buildPose, series } from './helpers/poseBuilder';
@@ -156,9 +156,9 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 6종을 모두 가진다', () => {
-    expect(Object.keys(EXERCISES).sort()).toEqual(
-      ['deadHang', 'dumbbellBench', 'negative', 'pullup', 'pushup', 'squat'],
+  it('EXERCISES는 기존 6종을 모두 가진다(11종 추가는 아래 별도 시험)', () => {
+    expect(Object.keys(EXERCISES)).toEqual(
+      expect.arrayContaining(['deadHang', 'dumbbellBench', 'negative', 'pullup', 'pushup', 'squat']),
     );
   });
 });
@@ -484,5 +484,81 @@ describe('TrackerState 판별 유니온과 진단(#4, #2)', () => {
   it('mode 판별자: squat·pushup·dumbbellBench는 adaptive, pullup·negative는 fixed', () => {
     for (const id of ['squat', 'pushup', 'dumbbellBench'] as const) expect(EXERCISES[id].mode).toBe('adaptive');
     for (const id of ['pullup', 'negative'] as const) expect(EXERCISES[id].mode).toBe('fixed');
+  });
+});
+
+// ---- 묶음 2·3: 남은 운동 11개(임시 세기 정의) ----
+type Tri = readonly [number, number, number];
+const T = {
+  elbow: [LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST] as Tri,
+  knee: [LM.L_HIP, LM.L_KNEE, LM.L_ANKLE] as Tri,
+  hip: [LM.L_SHOULDER, LM.L_HIP, LM.L_KNEE] as Tri,
+  raise: [LM.L_HIP, LM.L_SHOULDER, LM.L_ELBOW] as Tri,
+  fly: [LM.R_SHOULDER, LM.L_SHOULDER, LM.L_ELBOW] as Tri,
+};
+/** 세 점 a-b-c에서 c를 b 둘레로 돌려 각도를 deg로 맞춘다(좌우 같은 번호 쌍 모두, image·world 모두, 2D). */
+function setAngle(f: ReturnType<typeof buildPose>, tri: Tri, deg: number): void {
+  const mirror = (i: number) => (i === LM.R_SHOULDER ? LM.L_SHOULDER : i === LM.L_SHOULDER ? LM.R_SHOULDER : i % 2 === 1 ? i + 1 : i - 1);
+  for (const t of [tri, [mirror(tri[0]), mirror(tri[1]), mirror(tri[2])] as unknown as Tri]) {
+    for (const arr of [f.image, f.world]) {
+      const [a, b, c] = [arr[t[0]]!, arr[t[1]]!, arr[t[2]]!];
+      const len = Math.hypot(c.x - b.x, c.y - b.y) || 0.15;
+      const base = Math.atan2(a.y - b.y, a.x - b.x);
+      const th = base + (deg * Math.PI) / 180;
+      c.x = b.x + len * Math.cos(th);
+      c.y = b.y + len * Math.sin(th);
+    }
+  }
+}
+function seriesOf(values: number[], tri: Tri, extra: Partial<Omit<Parameters<typeof buildPose>[0], 't'>> = {}) {
+  return values.map((v, i) => {
+    const f = buildPose({ ...extra, t: i * 33 });
+    setAngle(f, tri, v);
+    return f;
+  });
+}
+const ids11 = ['plank', 'lunge', 'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl', 'ropePushdown', 'latPulldown', 'tbarRow', 'romanianDeadlift', 'deadlift'] as const;
+
+describe('운동 11종 추가', () => {
+  it('11개 모두 EXERCISES에 있고 plank만 hold', () => {
+    for (const id of ids11) {
+      expect(EXERCISES[id].id).toBe(id);
+      expect(EXERCISES[id].kind).toBe(id === 'plank' ? 'hold' : 'reps');
+    }
+  });
+  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬', () => {
+    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['dumbbellCurl', 'hammerCurl', 'lunge']);
+  });
+  const three = (rest: number, bottom: number) => [...ready(rest), ...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)];
+  it.each([
+    ['dumbbellCurl', T.elbow, 170, 50],
+    ['hammerCurl', T.elbow, 170, 50],
+    ['lunge', T.knee, 170, 95],
+    ['lateralRaise', T.raise, 15, 90],
+    ['deadlift', T.hip, 175, 90],
+    ['romanianDeadlift', T.hip, 175, 90],
+  ] as const)('%s: 3회', (id, tri, rest, bottom) => {
+    expect(replay(id, seriesOf(three(rest, bottom), tri)).count).toBe(3);
+  });
+  it('dumbbellFly: 팔 벌림 90→165→90 ×3 = 3회(누운 자세)', () => {
+    expect(replay('dumbbellFly', seriesOf(three(90, 165), T.fly, FLAT)).count).toBe(3);
+  });
+  it.each([
+    ['ropePushdown', T.elbow, 70, 165],
+    ['latPulldown', T.elbow, 170, 70],
+    ['tbarRow', T.elbow, 170, 80],
+  ] as const)('%s: 3회(고정 임계값)', (id, tri, rest, bottom) => {
+    expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri)).count).toBe(3);
+  });
+  it('plank: 몸통 수평 5초 버티면 heldMs ≈ 5000', () => {
+    const frames = Array.from({ length: 160 }, (_, i) => buildPose({ t: i * 33, torso: 'flat' }));
+    const r = replay('plank', frames);
+    expect(r.kind).toBe('hold');
+    expect(r.heldMs).toBeGreaterThan(4500);
+    expect(r.heldMs).toBeLessThanOrEqual(5300);
+  });
+  it('plank: 서 있으면(몸통 수직) 버티기가 아니다', () => {
+    const frames = Array.from({ length: 160 }, (_, i) => buildPose({ t: i * 33 }));
+    expect(replay('plank', frames).heldMs).toBe(0);
   });
 });

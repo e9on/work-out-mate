@@ -8,7 +8,7 @@ export { AdaptiveRepCounter } from './counter/adaptiveRepCounter';
 export type { AdaptiveConfig, AdaptivePhase } from './counter/adaptiveRepCounter';
 export { HoldTimer } from './counter/holdTimer';
 export type { HoldConfig } from './counter/holdTimer';
-export { EXERCISES, createTracker, replay } from './exercises/runner';
+export { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay } from './exercises/runner';
 export type {
   ExerciseId,
   StartMode,
