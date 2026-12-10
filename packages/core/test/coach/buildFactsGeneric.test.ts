@@ -1,0 +1,293 @@
+import { describe, expect, test } from 'vitest';
+import { buildCoachFacts, toSummaryCheck } from '../../src/coach/buildFacts';
+import type { CheckResult } from '../../src/form/engine';
+import { DUMBBELL_CURL_SPEC, LUNGE_SPEC, PLANK_SPEC, PUSHUP_SPEC, SQUAT_SPEC } from '../../src/form/specs';
+import type { CheckSpec } from '../../src/form/spec';
+import type { ExerciseSummary, SummaryCheck } from '../../src/coach/types';
+
+// ---- 요약 만들기 도우미 ----
+
+const per = (id: string, label: string, tier: SummaryCheck['tier'], hit: number, judged: number): SummaryCheck => ({
+  id, label, tier, kind: 'perRep', hit, judged, value: null, unit: '',
+});
+const set = (id: string, label: string, tier: SummaryCheck['tier'], value: number | null, hit: 0 | 1, unit: SummaryCheck['unit'], judged = 10): SummaryCheck => ({
+  id, label, tier, kind: 'set', hit, judged, value, unit,
+});
+
+function pushup(o: Partial<ExerciseSummary> & { depth?: number; line?: number; fatigue?: [number, 0 | 1] } = {}): ExerciseSummary {
+  const { depth = 1, line = 0, fatigue = [1.1, 0], ...rest } = o;
+  return {
+    exercise: 'pushup', label: '푸시업', date: '12/10', weightKg: null, repsPerSet: [10, 10], heldSec: null,
+    checks: [
+      per('depth', '덜 내려감', 'judge', depth, 20),
+      per('bodyLine', '몸 일직선', 'guide', line, 20),
+      set('fatigue', '반복 속도 저하', 'info', fatigue[0], fatigue[1], '배'),
+    ],
+    unjudged: { count: 0, total: 20 },
+    ...rest,
+  };
+}
+
+function curl(o: Partial<ExerciseSummary> & { ext?: number } = {}): ExerciseSummary {
+  const { ext = 2, ...rest } = o;
+  return {
+    exercise: 'dumbbellCurl', label: '덤벨 컬', date: '12/10', weightKg: 10, repsPerSet: [19, 18, 16],
+    sides: { left: [10, 9, 8], right: [9, 9, 8] }, heldSec: null,
+    checks: [per('bottomExtension', '아래에서 덜 폄', 'judge', ext, 53), per('topFlexion', '위에서 덜 굽힘', 'guide', 0, 53)],
+    unjudged: null,
+    ...rest,
+  };
+}
+
+function plank(o: Partial<ExerciseSummary> & { hip?: number } = {}): ExerciseSummary {
+  const { hip = 0, ...rest } = o;
+  return {
+    exercise: 'plank', label: '플랭크', date: '12/10', weightKg: null, repsPerSet: [1, 1, 1], heldSec: 35, checks: [
+      per('hipShift', '엉덩이 처짐·들림', 'guide', hip, 3),
+      set('holdTime', '버틴 시간', 'info', 12, 0, '초', 3),
+    ],
+    unjudged: null,
+    ...rest,
+  };
+}
+
+function squat(o: Partial<ExerciseSummary> & { depth?: number; heel?: number; descent?: [number, 0 | 1] } = {}): ExerciseSummary {
+  const { depth = 1, heel = 0, descent = [2.3, 0], ...rest } = o;
+  return {
+    exercise: 'squat', label: '바벨 스쿼트', date: '12/10', weightKg: 60, repsPerSet: [10, 10, 10], heldSec: null,
+    checks: [
+      per('depth', '덜 앉음', 'judge', depth, 30),
+      per('heel', '뒤꿈치 들림', 'judge', heel, 30),
+      set('descent', '빠른 내림', 'guide', descent[0], descent[1], '초', 30),
+      set('trunkTibia', '스쿼트 유형', 'info', 8, 0, '도', 30),
+    ],
+    unjudged: { count: 0, total: 30 },
+    ...rest,
+  };
+}
+
+const last = <T extends ExerciseSummary>(s: T): T => ({ ...s, date: '12/03' });
+
+// ---- kind 10개 ----
+
+describe('buildCoachFacts(판정 항목) — kind 10개', () => {
+  test('camera: 스쿼트 판정 못 한 반복 60%', () => {
+    const f = buildCoachFacts(squat({ unjudged: { count: 18, total: 30 } }), last(squat()));
+    expect(f.kind).toBe('camera');
+    expect(f.결론).toContain('18회');
+    expect(f.mustTerms).toEqual(['화면']);
+  });
+  test('first: 푸시업 첫 기록', () => {
+    const f = buildCoachFacts(pushup(), null);
+    expect(f.kind).toBe('first');
+    expect(f.결론.startsWith('첫 기록입니다')).toBe(true);
+    expect(f.결론).toContain('덜 내려감');
+    expect(f.mustTerms).toEqual(['첫']);
+  });
+  test('weightUpWorse: 스쿼트 무게 올리고 덜 앉음 늘어남', () => {
+    const f = buildCoachFacts(squat({ weightKg: 60, depth: 9 }), last(squat({ weightKg: 55, depth: 1 })));
+    expect(f.kind).toBe('weightUpWorse');
+    expect(f.결론).toContain('55kg');
+    expect(f.결론).toContain('덜 앉음');
+    expect(f.mustTerms).toEqual(['55kg']);
+    expect(f.forbidden).toEqual(['60kg을 유지', '무게를 더 올리']);
+    expect(f['나빠진 점']).toEqual(['덜 앉음 반복이 1회에서 9회로 늘었습니다', '무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 늘었습니다']);
+  });
+  test('weightUpOk: 컬 무게 올리고 판정 그대로', () => {
+    const f = buildCoachFacts(curl({ weightKg: 12 }), last(curl({ weightKg: 10 })));
+    expect(f.kind).toBe('weightUpOk');
+    expect(f.결론).toContain('12kg');
+    expect(f.mustTerms).toEqual(['12kg']);
+    expect(f['좋아진 점'][0]).toBe('무게를 10kg에서 12kg으로 올렸습니다');
+  });
+  test('weightDownBetter: 스쿼트 무게 내리고 덜 앉음 줄어듦', () => {
+    const f = buildCoachFacts(squat({ weightKg: 50, depth: 0 }), last(squat({ weightKg: 60, depth: 8 })));
+    expect(f.kind).toBe('weightDownBetter');
+    expect(f['좋아진 점']).toEqual(['덜 앉음 반복이 8회에서 0회로 줄었습니다']);
+  });
+  test('judgeWorse: 푸시업 덜 내려감 늘어남, 결론에 label', () => {
+    const f = buildCoachFacts(pushup({ depth: 8 }), last(pushup({ depth: 1 })));
+    expect(f.kind).toBe('judgeWorse');
+    expect(f.결론).toContain('덜 내려감');
+    expect(f.mustTerms).toContain('덜 내려감');
+    expect(f['나빠진 점']).toEqual(['덜 내려감 반복이 1회에서 8회로 늘었습니다']);
+  });
+  test('guideWorse: 플랭크 엉덩이 처짐 늘어남', () => {
+    const f = buildCoachFacts(plank({ hip: 2 }), last(plank({ hip: 0 })));
+    expect(f.kind).toBe('guideWorse');
+    expect(f.결론).toContain('엉덩이 처짐·들림');
+    expect(f.mustTerms).toContain('엉덩이 처짐·들림');
+  });
+  test('fatigue: 푸시업 반복 속도 저하 걸림', () => {
+    const f = buildCoachFacts(pushup({ fatigue: [1.6, 1] }), last(pushup()));
+    expect(f.kind).toBe('fatigue');
+    expect(f.결론).toContain('피로');
+    expect(f.mustTerms).toEqual(['피로']);
+    // info 항목은 좋아짐·나빠짐에 넣지 않는다
+    expect(f['나빠진 점']).toEqual([]);
+  });
+  test('allBetter: 컬 아래에서 덜 폄 줄어듦', () => {
+    const f = buildCoachFacts(curl({ ext: 0 }), last(curl({ ext: 12 })));
+    expect(f.kind).toBe('allBetter');
+    expect(f.mustTerms).toEqual(['좋아']);
+    expect(f['좋아진 점']).toEqual(['아래에서 덜 폄 반복이 12회에서 0회로 줄었습니다']);
+  });
+  test('keepGoing: 플랭크 그대로', () => {
+    const f = buildCoachFacts(plank(), last(plank()));
+    expect(f.kind).toBe('keepGoing');
+    expect(f['좋아진 점']).toEqual([]);
+    expect(f['나빠진 점']).toEqual([]);
+  });
+});
+
+// ---- 경계와 Review Focus ----
+
+describe('buildCoachFacts(판정 항목) — 경계', () => {
+  test('Review Focus 1: 판정 항목 0개, 영상 없음 → first 또는 keepGoing', () => {
+    const none = (s: ExerciseSummary): ExerciseSummary => ({ ...s, checks: [], unjudged: null });
+    for (const make of [() => pushup(), () => curl(), () => plank(), () => squat()]) {
+      expect(buildCoachFacts(none(make()), null).kind).toBe('first');
+      expect(buildCoachFacts(none(make()), last(none(make()))).kind).toBe('keepGoing');
+      // 무게가 바뀌어도 비교할 자세 항목이 없으면 적응했다고 말하지 않는다
+      const up = none({ ...make(), weightKg: 20 });
+      expect(buildCoachFacts(up, last(none({ ...make(), weightKg: 10 }))).kind).toBe('keepGoing');
+      // 빈 세트·버티기 없음도 예외 없이
+      const empty = none({ ...make(), repsPerSet: [], sides: undefined, heldSec: null });
+      expect(['first', 'keepGoing']).toContain(buildCoachFacts(empty, null).kind);
+      expect(['first', 'keepGoing']).toContain(buildCoachFacts(empty, last(empty)).kind);
+    }
+  });
+  test('판정 못 한 반복 60%면 camera, 정확히 50%면 아님', () => {
+    expect(buildCoachFacts(pushup({ unjudged: { count: 12, total: 20 } }), null).kind).toBe('camera');
+    expect(buildCoachFacts(pushup({ unjudged: { count: 10, total: 20 } }), null).kind).toBe('first');
+  });
+  test('Review Focus 2: 지난번에만 있는 항목은 비교하지 않는다', () => {
+    const today = squat({ depth: 1 });
+    today.checks = today.checks.filter((c) => c.id !== 'heel');
+    const f = buildCoachFacts(today, last(squat({ depth: 1, heel: 20 })));
+    expect(f.kind).toBe('keepGoing');
+    expect(f['좋아진 점']).toEqual([]);
+    expect(f['나빠진 점']).toEqual([]);
+    expect(f.지난번?.['뒤꿈치 들림']).toBe('30회 중 20회');
+    expect(f.오늘['뒤꿈치 들림']).toBeUndefined();
+  });
+  test('오늘에만 있는 항목도 비교하지 않는다', () => {
+    const prev = last(squat());
+    prev.checks = prev.checks.filter((c) => c.id !== 'heel');
+    expect(buildCoachFacts(squat({ heel: 20 }), prev).kind).toBe('keepGoing');
+  });
+  test('judged 0인 항목은 기록에도 비교에도 없다', () => {
+    const today = pushup({ depth: 0 });
+    today.checks[0] = per('depth', '덜 내려감', 'judge', 0, 0);
+    const f = buildCoachFacts(today, last(pushup({ depth: 15 })));
+    expect(f.오늘['덜 내려감']).toBeUndefined();
+    expect(f.kind).toBe('keepGoing');
+  });
+  test('걸림 비율 변화가 10%p 미만이면 같음', () => {
+    expect(buildCoachFacts(pushup({ depth: 2 }), last(pushup({ depth: 1 }))).kind).toBe('keepGoing'); // 5%p
+    expect(buildCoachFacts(pushup({ depth: 3 }), last(pushup({ depth: 1 }))).kind).toBe('judgeWorse'); // 10%p
+  });
+  test('set 항목은 걸림 여부가 바뀔 때만 본다', () => {
+    const worse = buildCoachFacts(squat({ descent: [1.8, 1] }), last(squat({ descent: [2.3, 0] })));
+    expect(worse.kind).toBe('guideWorse');
+    expect(worse['나빠진 점']).toEqual(['빠른 내림이 2.3초에서 1.8초로 바뀌어 기준에 걸렸습니다']);
+    const better = buildCoachFacts(squat({ descent: [2.3, 0] }), last(squat({ descent: [1.8, 1] })));
+    expect(better.kind).toBe('allBetter');
+    expect(better['좋아진 점']).toEqual(['빠른 내림이 1.8초에서 2.3초로 바뀌어 기준 안으로 들어왔습니다']);
+    // 값만 바뀌고 걸림 여부가 같으면 같음
+    expect(buildCoachFacts(squat({ descent: [2.0, 0] }), last(squat({ descent: [2.9, 0] }))).kind).toBe('keepGoing');
+  });
+  test('info 항목 값이 바뀌어도 좋아짐·나빠짐이 아니다', () => {
+    const t = squat();
+    t.checks[3] = set('trunkTibia', '스쿼트 유형', 'info', 25, 1, '도', 30);
+    const f = buildCoachFacts(t, last(squat()));
+    expect(f.kind).toBe('keepGoing');
+  });
+  test('judge가 guide보다 먼저', () => {
+    const f = buildCoachFacts(pushup({ depth: 8, line: 10 }), last(pushup({ depth: 1, line: 0 })));
+    expect(f.kind).toBe('judgeWorse');
+    expect(f['나빠진 점']).toHaveLength(2);
+  });
+  test('무게 0.5kg 미만 차이는 같음', () => {
+    expect(buildCoachFacts(squat({ weightKg: 60.4 }), last(squat({ weightKg: 60 }))).kind).toBe('keepGoing');
+  });
+  test('무게 내림이고 judge 좋아짐이 없으면 weightDownBetter가 아니다', () => {
+    expect(buildCoachFacts(squat({ weightKg: 50 }), last(squat({ weightKg: 60 }))).kind).toBe('keepGoing');
+  });
+});
+
+describe('buildCoachFacts(판정 항목) — 오늘·지난번 기록', () => {
+  test('푸시업: 세트, 판정 항목, info, 판정 못 한 반복', () => {
+    const f = buildCoachFacts(pushup({ depth: 3, fatigue: [1.55, 1], unjudged: { count: 2, total: 20 } }), null);
+    expect(f.운동).toBe('푸시업');
+    expect(f.오늘).toEqual({
+      날짜: '12/10',
+      세트: '2세트 10·10회',
+      '덜 내려감': '20회 중 3회',
+      '몸 일직선': '20회 중 0회',
+      '반복 속도 저하': '1.6배',
+      '판정 못 한 반복': '20회 중 2회',
+    });
+  });
+  test('한쪽 운동: 세트 문구가 "왼 …, 오 …"', () => {
+    const f = buildCoachFacts(curl(), null);
+    expect(f.오늘['세트']).toBe('3세트 왼 10·9·8회, 오 9·9·8회');
+    expect(f.오늘['무게']).toBe('10kg');
+  });
+  test('버티기: "버틴 시간 35초"와 info 값', () => {
+    const f = buildCoachFacts(plank(), null);
+    expect(f.오늘['세트']).toBe('버틴 시간 35초');
+    expect(f.오늘['버틴 시간']).toBe('12초');
+    expect(f.오늘['엉덩이 처짐·들림']).toBe('3회 중 0회');
+  });
+  test('스쿼트: set 항목 값과 각도', () => {
+    const f = buildCoachFacts(squat({ weightKg: 62.5 }), null);
+    expect(f.오늘['무게']).toBe('62.5kg');
+    expect(f.오늘['빠른 내림']).toBe('2.3초');
+    expect(f.오늘['스쿼트 유형']).toBe('8도');
+    expect(f.오늘['판정 못 한 반복']).toBeUndefined();
+  });
+});
+
+// ---- 판정 결과 → 요약 항목 ----
+
+function res(o: Partial<CheckResult> & { id: string }): CheckResult {
+  return { tier: 'guide', value: null, hit: false, hitIndexes: [], judged: 0, total: 10, skipped: null, ...o };
+}
+const specOf = (checks: CheckSpec[], id: string) => checks.find((c) => c.id === id)!;
+
+describe('toSummaryCheck', () => {
+  test('angle 항목은 perRep, hit는 걸린 반복 수, 단위 도', () => {
+    const c = toSummaryCheck(specOf(PUSHUP_SPEC.checks, 'depth'), res({ id: 'depth', tier: 'judge', hit: true, hitIndexes: [1, 4], judged: 9 }));
+    expect(c).toEqual({ id: 'depth', label: '덜 내려감', tier: 'judge', kind: 'perRep', hit: 2, judged: 9, value: null, unit: '도' });
+  });
+  test('contact 항목은 perRep', () => {
+    expect(toSummaryCheck(specOf(PUSHUP_SPEC.checks, 'chestFloor'), res({ id: 'chestFloor', judged: 5 })).kind).toBe('perRep');
+  });
+  test('tempo perRep은 단위 초', () => {
+    const c = toSummaryCheck(specOf(PUSHUP_SPEC.checks, 'descent'), res({ id: 'descent', hitIndexes: [2], hit: true, judged: 8 }));
+    expect(c.kind).toBe('perRep');
+    expect(c.unit).toBe('초');
+    expect(c.hit).toBe(1);
+  });
+  test('스쿼트 빠른 내림(setMean, ms)은 set, 초로 바꿈', () => {
+    const c = toSummaryCheck(specOf(SQUAT_SPEC.checks, 'descent'), res({ id: 'descent', value: 1834, hit: true, judged: 30 }));
+    expect(c).toEqual({ id: 'descent', label: '빠른 내림', tier: 'guide', kind: 'set', hit: 1, judged: 30, value: 1.8, unit: '초' });
+  });
+  test('fatigue는 info여도 문턱을 넘으면 걸림(엔진 hit는 info라 false)', () => {
+    const c = toSummaryCheck(specOf(PUSHUP_SPEC.checks, 'fatigue'), res({ id: 'fatigue', tier: 'info', value: 1.5, hit: false, judged: 10 }));
+    expect(c).toMatchObject({ kind: 'set', unit: '배', hit: 1, value: 1.5 });
+    const ok = toSummaryCheck(specOf(PUSHUP_SPEC.checks, 'fatigue'), res({ id: 'fatigue', tier: 'info', value: 1.2, judged: 10 }));
+    expect(ok.hit).toBe(0);
+  });
+  test('label의 단위 괄호는 빼고 unit으로', () => {
+    expect(toSummaryCheck(specOf(PLANK_SPEC.checks, 'holdTime'), res({ id: 'holdTime', tier: 'info', value: 35, judged: 1 })))
+      .toMatchObject({ label: '버틴 시간', unit: '초', kind: 'set', value: 35 });
+    expect(toSummaryCheck(specOf(LUNGE_SPEC.checks, 'torsoLean'), res({ id: 'torsoLean', tier: 'info', value: 12.4, judged: 8 })))
+      .toMatchObject({ label: '몸통 기울기', unit: '도' });
+    expect(toSummaryCheck(specOf(SQUAT_SPEC.checks, 'trunkTibia'), res({ id: 'trunkTibia', tier: 'info', value: 7, judged: 8 })).unit).toBe('도');
+  });
+  test('custom perRep(컬 위팔 움직임)은 perRep', () => {
+    expect(toSummaryCheck(specOf(DUMBBELL_CURL_SPEC.checks, 'upperArmDrift'), res({ id: 'upperArmDrift', judged: 4 })).kind).toBe('perRep');
+  });
+});

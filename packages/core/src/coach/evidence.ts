@@ -45,19 +45,18 @@ export const EVIDENCE_SOURCES: Record<keyof typeof EVIDENCE, string> = {
 
 type EvidenceKey = keyof typeof EVIDENCE;
 
+// Task 2에서 항목별 근거 표(evidenceFor(kind, exercise, checkIds))로 바뀐다. 지금은 새 kind 이름에 맞춘 최소 표다.
 const SQUAT_BY_KIND: Record<ConclusionKind, EvidenceKey> = {
   weightUpWorse: 'squat_depth',
   weightUpOk: 'squat_depth',
   weightDownBetter: 'squat_depth',
+  judgeWorse: 'squat_depth',
   keepGoing: 'squat_depth',
   first: 'squat_parallel',
   camera: 'squat_parallel',
-  tempo: 'tempo',
+  guideWorse: 'tempo',
   fatigue: 'failure',
-  condition: 'failure',
   allBetter: 'failure',
-  heel: 'heel',
-  biasInfo: 'bias',
 };
 
 /** 결론에 맞는 근거 문장 1~2개. */
@@ -66,7 +65,7 @@ export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId): string[
     case 'squat':
       return [EVIDENCE[SQUAT_BY_KIND[kind]]];
     case 'pushup':
-      return kind === 'fatigue' || kind === 'condition'
+      return kind === 'fatigue'
         ? [EVIDENCE.pushup_depth, EVIDENCE.failure]
         : [EVIDENCE.pushup_depth];
     case 'pullup':

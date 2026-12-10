@@ -28,7 +28,7 @@ describe('coach evidence', () => {
   });
 
   test('every conclusion kind has evidence for squat', () => {
-    for (const k of ['weightUpWorse', 'fatigue', 'tempo', 'heel', 'biasInfo', 'first', 'camera'] as const) {
+    for (const k of ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'] as const) {
       expect(evidenceFor(k, 'squat').length).toBeGreaterThan(0);
     }
   });
@@ -37,7 +37,8 @@ describe('coach evidence', () => {
     expect(evidenceFor('weightUpWorse', 'squat')).toEqual([EVIDENCE.squat_depth]);
     expect(evidenceFor('first', 'squat')).toEqual([EVIDENCE.squat_parallel]);
     expect(evidenceFor('allBetter', 'squat')).toEqual([EVIDENCE.failure]);
-    expect(evidenceFor('biasInfo', 'squat')).toEqual([EVIDENCE.bias]);
+    expect(evidenceFor('judgeWorse', 'squat')).toEqual([EVIDENCE.squat_depth]);
+    expect(evidenceFor('guideWorse', 'squat')).toEqual([EVIDENCE.tempo]);
   });
 
   test('other exercises', () => {
