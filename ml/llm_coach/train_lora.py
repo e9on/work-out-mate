@@ -8,8 +8,10 @@
         --out C:/llmtrain/runs/<이름> [--qlora] [--max-steps N]
 
 입력 파일은 줄마다 {"messages": [system, user, assistant]}이다.
-손실은 assistant 답 토큰(끝 토큰 <|eot_id|> 포함)에만 건다. 채팅 템플릿은 모델 토크나이저의 것을 쓴다.
-최대 길이를 넘는 예시는 잘라내지 않고 건너뛰고 개수를 기록한다.
+손실은 assistant 답 토큰(끝 토큰 <|eot_id|> 포함)에만 건다. 채팅 템플릿은 모델 토크나이저의 것
+(Kanana 공식 Jinja, 맨 앞 빈 system 블록 포함)을 그대로 쓴다(컨트롤러 결정 Ruling 13).
+앱 추론도 이 템플릿 문자열과 토큰이 같아야 한다(llama_chat_apply_template의 LLAMA_3 형식은 빈 system 블록이 없어 다르다).
+최대 길이를 넘는 예시는 잘라내지 않고 건너뛰고 개수와 줄 번호·운동별 개수를 기록한다.
 
 산출(--out 아래)
 - best/: val 손실이 가장 낮은 에폭의 어댑터
@@ -21,11 +23,15 @@ import argparse
 import json
 import math
 import random
+import re
 import sys
 import time
 from pathlib import Path
 
 import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kanana_compat import allow_explicit_head_dim  # noqa: E402  (병합·변환 스크립트와 같이 쓴다)
 
 IGNORE = -100
 
@@ -37,7 +43,8 @@ LORA_DROPOUT = 0.05
 LR = 2e-4
 WARMUP_RATIO = 0.03
 EPOCHS = 3
-MAX_LEN = 1024
+# 질문 부분이 최대 914토큰이라 1024이면 컬 운동 예시가 많이 빠진다. 1280은 최악 배치에서도 5.9GB(Ruling 11).
+MAX_LEN = 1280
 BATCH = 2
 GRAD_ACCUM = 8
 SEED = 42
@@ -65,26 +72,47 @@ def build_example(tokenizer, messages):
     return {"input_ids": full_ids, "labels": labels}
 
 
+_EXERCISE_RE = re.compile(r'"운동"\s*:\s*"([^"]+)"')
+
+
+def exercise_name(messages):
+    """사용자 메시지의 운동 기록 JSON에서 "운동" 이름을 꺼낸다. sft 줄에는 운동 정보가 따로 없다."""
+    for m in messages:
+        if m.get("role") == "user":
+            found = _EXERCISE_RE.search(m.get("content") or "")
+            if found:
+                return found.group(1)
+    return "알 수 없음"
+
+
 def load_examples(path, tokenizer, max_len=MAX_LEN):
     """jsonl을 읽어 예시 목록과 개수 통계를 돌려준다. 깨진 줄과 너무 긴 예시는 건너뛴다."""
     examples = []
     stats = {"lines": 0, "used": 0, "skipped_too_long": 0, "skipped_broken": 0}
+    too_long_lines, too_long_by_exercise = [], {}
     with open(path, encoding="utf-8-sig") as f:
         for line in f:
             if not line.strip():
                 continue
             stats["lines"] += 1
             try:
-                ex = build_example(tokenizer, json.loads(line)["messages"])
+                messages = json.loads(line)["messages"]
+                ex = build_example(tokenizer, messages)
             except (ValueError, KeyError, TypeError, AttributeError) as e:  # JSONDecodeError는 ValueError
                 stats["skipped_broken"] += 1
                 print(f"[건너뜀] {path} {stats['lines']}번째 줄: {e}", file=sys.stderr)
                 continue
             if len(ex["input_ids"]) > max_len:
                 stats["skipped_too_long"] += 1
+                too_long_lines.append(stats["lines"])
+                name = exercise_name(messages)
+                too_long_by_exercise[name] = too_long_by_exercise.get(name, 0) + 1
                 continue
             examples.append(ex)
     stats["used"] = len(examples)
+    # 줄 번호는 빈 줄을 빼고 센 번호다(1부터).
+    stats["too_long_lines"] = too_long_lines
+    stats["too_long_by_exercise"] = too_long_by_exercise
     return examples, stats
 
 
@@ -130,40 +158,10 @@ def check_qlora():
                          "--qlora 없이 bf16 LoRA로 실행하십시오.")
 
 
-def allow_explicit_head_dim():
-    """Kanana(hidden 1792, 머리 24개, head_dim 128)를 transformers 5.24가 불러오게 한다.
-
-    transformers 5.24의 LlamaConfig 검사는 hidden_size가 머리 수로 나누어떨어져야 한다고 본다.
-    그러나 Llama 모델 코드는 config.head_dim을 그대로 쓰므로, head_dim이 따로 적혀 있으면
-    나누어떨어지지 않아도 된다. head_dim × 머리 수가 hidden_size와 다를 때만 이 검사를 건너뛰고
-    (Kanana가 이 경우다) 나머지 경우와 다른 검사는 그대로 둔다. 이 프로세스의 LlamaConfig에만 적용된다.
-    """
-    from transformers import LlamaConfig
-
-    validators = getattr(LlamaConfig, "__class_validators__", None)
-    if not validators:
-        return
-    for i, v in enumerate(validators):
-        if v.__name__ != "validate_architecture" or getattr(v, "_head_dim_ok", False):
-            continue
-
-        def relaxed(self, _orig=v):
-            head_dim = getattr(self, "head_dim", None)
-            if head_dim and head_dim * self.num_attention_heads != self.hidden_size:
-                return  # head_dim이 따로 적힌 모델(Kanana)
-            _orig(self)
-
-        relaxed.__name__ = "validate_architecture"
-        relaxed._head_dim_ok = True
-        relaxed._orig = v
-        validators[i] = relaxed
-
-
 def load_model(base, qlora, device):
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM
 
-    allow_explicit_head_dim()
     if qlora:
         from peft import prepare_model_for_kbit_training
         from transformers import BitsAndBytesConfig
@@ -245,7 +243,7 @@ def main(argv=None):
     args = parse_args(argv)
     if args.qlora:
         check_qlora()
-    allow_explicit_head_dim()  # 토크나이저도 config를 읽으므로 무엇이든 불러오기 전에 푼다
+    allow_explicit_head_dim(args.base)  # 토크나이저도 config를 읽으므로 무엇이든 불러오기 전에 푼다
     from transformers import AutoTokenizer, get_cosine_schedule_with_warmup
 
     out = Path(args.out)
