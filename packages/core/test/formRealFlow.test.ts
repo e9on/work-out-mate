@@ -153,13 +153,16 @@ describe('데드리프트: 바닥이 쉬는 자세', () => {
   });
 });
 
-describe('덤벨 플라이: 수평을 지나도 한 방향으로 변하는 신호', () => {
+describe('덤벨 플라이: 카메라 높이와 상관없는 부호 있는 높이각 신호', () => {
   const rad = (d: number) => (d * Math.PI) / 180;
   /**
-   * 발 쪽에서 본 누운 몸. b는 위팔이 천장(화면 위) 방향에서 바깥으로 벌어진 각: 0 = 위로 모음, 90 = 수평, 100 = 수평 아래 10°.
-   * world는 누운 몸(몸통이 z 방향 수평)이라 lyingReady가 참이다. 화면에서 엉덩이는 어깨 아래에 보인다.
+   * 발 쪽(또는 머리 쪽)에서 본 누운 몸. bL·bR은 좌우 위팔이 천장(화면 위) 방향에서 바깥으로 벌어진 각:
+   * 0 = 위로 모음, 90 = 수평, 100 = 수평 아래 10°(높이각 −10°), 75 = 수평 위 15°(높이각 +15°).
+   * world는 누운 몸(몸통이 z 방향 수평)이라 lyingReady가 참이다.
+   * hipDy는 깊이 1m당 화면에서 아래(+)로 밀리는 정도다. 카메라가 발 쪽 위에 있으면 엉덩이가 어깨 아래(+),
+   * 머리 쪽 위에서 보면 어깨 위(−), 벤치 높이면 0이다. 어깨·팔꿈치는 같은 깊이라 높이각은 그대로다.
    */
-  function flyFrames(t: number, b: number, hipScore = 0.9): { pf: PoseFrame; kf: KpFrame } {
+  function flyFrames(t: number, bL: number, bR: number, hipDy: number, hipScore = 0.9): { pf: PoseFrame; kf: KpFrame } {
     const blank = () => ({ x: 0, y: 0, z: 0, visibility: 0 });
     const image = Array.from({ length: 33 }, blank);
     const world = Array.from({ length: 33 }, blank);
@@ -168,6 +171,7 @@ describe('덤벨 플라이: 수평을 지나도 한 방향으로 변하는 신�
     const HPI: Record<string, [number, number]> = { shoulder: [5, 6], elbow: [7, 8], wrist: [9, 10], hip: [11, 12], knee: [13, 14], ankle: [15, 16] };
     for (const s of [0, 1] as const) {
       const sg = s === 0 ? 1 : -1;
+      const b = s === 0 ? bL : bR;
       const sh: [number, number] = [0.2 * sg, 0];
       const el: [number, number] = [sh[0] + 0.3 * Math.sin(rad(b)) * sg, -0.3 * Math.cos(rad(b))];
       const wr: [number, number] = [el[0] + 0.27 * Math.sin(rad(b - 15)) * sg, el[1] - 0.27 * Math.cos(rad(b - 15))];
@@ -176,7 +180,7 @@ describe('덤벨 플라이: 수평을 지나도 한 방향으로 변하는 신�
         shoulder: [sh, 0], elbow: [el, 0], wrist: [wr, 0], hip: [[0.12 * sg, 0], 0.5], knee: [[0.12 * sg, 0], 0.95], ankle: [[0.12 * sg, 0], 1.4],
       };
       for (const [k, [p, depth]] of Object.entries(pts)) {
-        const iy = 0.4 + p[1] * 0.6 + depth * 0.25;
+        const iy = 0.4 + p[1] * 0.6 + depth * hipDy;
         const sc = k === 'hip' ? hipScore : 0.9;
         image[MPI[k]![s]] = { x: 0.5 + p[0] * 0.6, y: iy, z: 0, visibility: 0.9 };
         world[MPI[k]![s]] = { x: p[0], y: p[1], z: depth, visibility: 0.9 };
@@ -186,48 +190,64 @@ describe('덤벨 플라이: 수평을 지나도 한 방향으로 변하는 신�
     return { pf: { t, image, world }, kf: { t, kps } };
   }
 
-  /** 위 b = −5에서 bottom까지 1.5초 내림, 0.3초 머묾, 1.2초 올림 × 5 */
-  function run(bottom: number, view: View = 'feet', hipScore = 0.9) {
+  /** 위 b = −5에서 바닥(좌 botL, 우 botR)까지 1.5초 내림, 0.3초 머묾, 1.2초 올림 × 5 */
+  function run(botL: number, botR: number, hipDy: number, view: View = 'feet', hipScore = 0.9) {
     const prof: Prof = { lead: 2500, rest: 800, out: 1500, hold: 300, back: 1200, reps: 5 };
     const total = prof.lead + prof.reps * (prof.rest + prof.out + prof.hold + prof.back) + 2000;
     const pfs: PoseFrame[] = [];
     const kfs: KpFrame[] = [];
     for (let t = 0; t <= total; t += 33) {
-      const { pf, kf } = flyFrames(t, lerp(-5, bottom, profile(t, prof)), hipScore);
+      const p = profile(t, prof);
+      const { pf, kf } = flyFrames(t, lerp(-5, botL, p), lerp(-5, botR, p), hipDy, hipScore);
       pfs.push(pf);
       if (t % 66 === 0) kfs.push(kf);
     }
     const reps = countedReps('dumbbellFly', pfs);
-    return { reps, ...judgeRefined(DUMBBELL_FLY_SPEC, view, kfs, reps) };
+    return { reps, kfs, ...judgeRefined(DUMBBELL_FLY_SPEC, view, kfs, reps) };
   }
 
-  it('위팔을 수평 아래 10°까지 내린 정상 반복 5회는 depth·bounce가 걸리지 않는다', () => {
-    const r = run(100);
+  // [이름, 엉덩이 화면 밀림, 보기]
+  const CAMS = [
+    ['발 쪽 높은 카메라', 0.25, 'feet'],
+    ['머리 쪽 높은 카메라(엉덩이가 어깨 위로 보임)', -0.25, 'head'],
+    ['벤치 높이 카메라', 0, 'feet'],
+    ['엉덩이–어깨 차이가 작음', 0.05, 'feet'],
+  ] as const;
+
+  it.each(CAMS)('%s: 수평 아래 10° 정상 반복 5회는 depth·bounce·symmetry가 걸리지 않는다', (_n, hipDy, view) => {
+    const r = run(100, 100, hipDy, view);
     expect(r.reps).toHaveLength(5);
     for (const it of r.items) {
-      expect(it.values.depth).toBeGreaterThan(0);
+      // 높이각(도): 수평 아래 10°
+      expect(it.values.depth).toBeCloseTo(-10, 0);
       expect(it.values.bounce).not.toBeNull();
+      expect(it.values.symmetry).toBeCloseTo(0, 0);
     }
     expect(r.hits.depth).toEqual([]);
     expect(r.hits.bounce).toEqual([]);
+    expect(r.hits.symmetry).toEqual([]);
   });
 
-  it('수평 위 15°에서 멈춘 반복은 depth가 걸린다', () => {
-    const r = run(75);
+  it.each(CAMS)('%s: 수평 위 15°에서 멈춘 반복은 depth가 걸린다', (_n, hipDy, view) => {
+    const r = run(75, 75, hipDy, view);
     expect(r.reps).toHaveLength(5);
     expect(r.hits.depth).toHaveLength(5);
   });
 
-  it('머리 쪽 보기에서도 엉덩이가 보이면 같은 신호로 판정한다', () => {
-    const r = run(100, 'head');
-    expect(r.hits.depth).toEqual([]);
-    expect(r.hits.bounce).toEqual([]);
-    for (const it of r.items) expect(it.values.bounce).not.toBeNull();
+  it.each(CAMS)('%s: 오프라인 segmentReps도 5회다', (_n, hipDy, view) => {
+    const r = run(100, 100, hipDy, view);
+    expect(segmentReps(r.kfs, DUMBBELL_FLY_SPEC, view)).toHaveLength(5);
   });
 
-  it('엉덩이가 안 보이면 bounce는 null이다', () => {
-    const r = run(100, 'head', 0);
-    for (const it of r.items) expect(it.values.bounce).toBeNull();
+  it('좌 수평 아래 10°·우 수평 위 10°면 symmetry ≈ 20이고 걸린다', () => {
+    const r = run(100, 80, 0.25);
+    for (const it of r.items) expect(it.values.symmetry).toBeCloseTo(20, 0);
+    expect(r.hits.symmetry).toHaveLength(5);
+  });
+
+  it('엉덩이가 안 보여도 높이각은 어깨·팔꿈치만 쓰므로 bounce를 낸다', () => {
+    const r = run(100, 100, -0.25, 'head', 0);
+    for (const it of r.items) expect(it.values.bounce).not.toBeNull();
     expect(r.hits.bounce).toEqual([]);
   });
 });

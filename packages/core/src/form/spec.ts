@@ -61,8 +61,16 @@ export type ExerciseSpec = {
   defaultView: View;
   /** 없으면 reps. hold는 버티기(세트 전체를 가짜 반복 1개로 본다). */
   kind?: 'reps' | 'hold';
-  /** 오프라인 반복 나누기에 쓰는 각도 신호. restSide는 쉬는 자세에서 각도가 큰지(high) 작은지(low). */
-  signal?: { joints: [Joint, Joint, Joint]; restSide: 'high' | 'low' };
+  /**
+   * 오프라인 반복 나누기·시각 다듬기에 쓰는 각도 신호. restSide는 쉬는 자세에서 각도가 큰지(high) 작은지(low).
+   * 보통은 joints 세 점(가까운 쪽)의 2D 각도다. trace가 있으면 joints 대신 그 함수가 낸 시간순 값(도)을 쓴다
+   * (세 점 각도로 나타낼 수 없는 신호용, 예: 덤벨 플라이 위팔 높이각). 없으면 지금까지와 같다.
+   */
+  signal?: {
+    joints: [Joint, Joint, Joint];
+    restSide: 'high' | 'low';
+    trace?: (frames: KpFrame[]) => { t: number; deg: number }[];
+  };
   checks: CheckSpec[];
   /** 배열 길이는 reps.length, 키는 custom 항목 id. */
   computeCustom?: (frames: KpFrame[], reps: RepTiming[]) => Record<string, (number | null)[]>;

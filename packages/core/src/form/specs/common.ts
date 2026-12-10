@@ -1,7 +1,7 @@
 import type { RepTiming } from '../../session/model';
 import type { Kp2, KpFrame } from '../halpe';
-import { FOOT_MIN_SCORE, jointIndex, MIN_SCORE, type Side } from '../geometry';
-import type { Joint } from '../spec';
+import { FOOT_MIN_SCORE, jointIndex, MIN_SCORE, nearSide, type Side } from '../geometry';
+import type { ExerciseSpec, Joint } from '../spec';
 
 /** 반복 값 창(±ms). 엔진의 WINDOW_MS와 같다. */
 const WINDOW_MS = 150;
@@ -43,6 +43,43 @@ export function angleTrace(frames: KpFrame[], joints: [Joint, Joint, Joint], sid
     if (!f.kps) continue;
     const deg = frameAngle(f.kps, joints, side);
     if (deg !== null) out.push({ t: f.t, deg });
+  }
+  return out;
+}
+
+/**
+ * 설정 신호의 시간순 값. signal.trace가 있으면 그것을, 없으면 joints 세 점(가까운 쪽) 각도를 쓴다.
+ * refine·segment가 함께 쓴다.
+ */
+export function signalTrace(signal: NonNullable<ExerciseSpec['signal']>, frames: KpFrame[]): Trace {
+  return signal.trace ? signal.trace(frames) : angleTrace(frames, signal.joints, nearSide(frames, signal.joints));
+}
+
+/**
+ * 위팔 높이각(도): 화면 위쪽을 천장으로 보고 어깨→팔꿈치 방향이 수평에서 위로 몇 도인지.
+ * 수평 0, 위로 +90, 아래로 −(최대 −90). 좌우(x) 방향은 부호 없이 본다(안쪽·바깥쪽 같음).
+ * 어깨·팔꿈치만 쓰므로 엉덩이 위치(카메라 높이)와 상관없다. 점수가 낮거나 길이가 0이면 null.
+ */
+export function upperArmElevation(kps: Kp2[], side: Side): number | null {
+  const sh = kps[jointIndex('shoulder', side)];
+  const el = kps[jointIndex('elbow', side)];
+  if (!sh || !el || sh.score < MIN_SCORE || el.score < MIN_SCORE) return null;
+  const dx = Math.abs(el.x - sh.x);
+  const up = sh.y - el.y; // 화면 y는 아래로 커진다
+  if (dx === 0 && up === 0) return null;
+  const v = (Math.atan2(up, dx) * 180) / Math.PI;
+  return Number.isFinite(v) ? v : null;
+}
+
+/** 프레임마다 좌우 위팔 높이각의 평균(한쪽만 보이면 그쪽). 둘 다 없으면 그 프레임은 빠진다. */
+export function upperArmElevationTrace(frames: KpFrame[]): Trace {
+  const out: Trace = [];
+  for (const f of frames) {
+    if (!f.kps) continue;
+    const l = upperArmElevation(f.kps, 0);
+    const r = upperArmElevation(f.kps, 1);
+    if (l !== null && r !== null) out.push({ t: f.t, deg: (l + r) / 2 });
+    else if (l !== null || r !== null) out.push({ t: f.t, deg: (l ?? r)! });
   }
   return out;
 }

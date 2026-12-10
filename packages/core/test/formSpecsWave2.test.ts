@@ -59,8 +59,9 @@ describe('설정 검증과 구성', () => {
     expect(DUMBBELL_FLY_SPEC.defaultView).toBe('feet');
     expect(DUMBBELL_FLY_SPEC.views.map((v) => v.view)).toEqual(['feet', 'head']);
     expect(DUMBBELL_FLY_SPEC.views[0]!.checks).toEqual(DUMBBELL_FLY_SPEC.views[1]!.checks);
-    // 판정 신호는 수평을 지나도 한 방향으로 변하는 엉덩이–어깨–팔꿈치(위 180 → 수평 90 → 아래 90 미만)
-    expect(DUMBBELL_FLY_SPEC.signal).toEqual({ joints: ['hip', 'shoulder', 'elbow'], restSide: 'high' });
+    // 판정 신호는 카메라 높이와 상관없는 위팔 높이각(사용자 정의 trace, 위 +90 → 수평 0 → 아래 −)
+    expect(DUMBBELL_FLY_SPEC.signal?.restSide).toBe('high');
+    expect(typeof DUMBBELL_FLY_SPEC.signal?.trace).toBe('function');
   });
 });
 
@@ -210,83 +211,80 @@ describe('LUNGE_SPEC (측면, 한쪽: 가까운 쪽 = 앞다리)', () => {
   });
 });
 
-describe('DUMBBELL_FLY_SPEC (feet, 양팔)', () => {
+describe('DUMBBELL_FLY_SPEC (feet, 양팔, 부호 있는 높이각)', () => {
   /**
-   * 좌우 어깨 (∓100,0). 팔 벌림 φ = 반대쪽 어깨–어깨–팔꿈치 각도, 팔꿈치가 어깨보다 아래(+y)로 sinφ.
-   * φ가 음수면 팔꿈치가 어깨보다 위(화면)다. 위팔 길이 100, 팔꿈치 각도는 elbowDeg.
+   * 좌우 어깨 (∓100,0). 위팔(길이 100)의 높이각 e: 화면 위쪽을 천장으로 보고 어깨→팔꿈치 방향이
+   * 수평(바깥)에서 위로 +, 아래로 −. 팔꿈치 각도는 elbowDeg(손목은 위팔을 그만큼 접은 곳).
+   * 엉덩이는 hipY(어깨 기준 화면 y, 기본 없음)에 둔다.
    */
-  function frame(t: number, leftPhi: number, rightPhi: number | null, elbowDeg = 155): KpFrame {
-    const one = (side: 0 | 1, phi: number): KpFrame => {
-      const sgn = side === 0 ? -1 : 1;
-      const s: P = { x: sgn * 100, y: 0 };
-      // 반대 어깨 쪽(−sgn 방향의 안쪽)으로 φ만큼 벌린 위치
-      const ex: P = { x: s.x - sgn * 100 * Math.cos(rad(phi)), y: 100 * Math.sin(rad(phi)) };
-      const ux = (s.x - ex.x) / 100;
-      const uy = (s.y - ex.y) / 100;
+  function frame(t: number, leftE: number, rightE: number | null, elbowDeg = 155, hipY: number | null = null): KpFrame {
+    const one = (side: 0 | 1, e: number): KpFrame => {
+      const out = side === 0 ? -1 : 1;
+      const s: P = { x: out * 100, y: 0 };
+      const el: P = { x: s.x + out * 100 * Math.cos(rad(e)), y: -100 * Math.sin(rad(e)) };
+      const ux = (s.x - el.x) / 100;
+      const uy = (s.y - el.y) / 100;
       const r = rad(180 - elbowDeg);
-      const w: P = { x: ex.x - 100 * (ux * Math.cos(r) - uy * Math.sin(r)), y: ex.y - 100 * (ux * Math.sin(r) + uy * Math.cos(r)) };
-      return kpFrame(t, side, { shoulder: s, elbow: ex, wrist: w });
+      const w: P = { x: el.x - 100 * (ux * Math.cos(r) - uy * Math.sin(r)), y: el.y - 100 * (ux * Math.sin(r) + uy * Math.cos(r)) };
+      const pts: Record<string, P> = { shoulder: s, elbow: el, wrist: w };
+      if (hipY !== null) pts.hip = { x: s.x * 0.6, y: hipY };
+      return kpFrame(t, side, pts);
     };
-    const left = one(0, leftPhi);
-    return rightPhi === null ? left : merge(left, one(1, rightPhi));
+    const left = one(0, leftE);
+    return rightE === null ? left : merge(left, one(1, rightE));
   }
   const run = (build: (t: number) => KpFrame) => judge(DUMBBELL_FLY_SPEC, 'feet', times().map(build), [REP]);
 
-  it('depth: 팔꿈치가 어깨 위(−0.3)면 걸리고 아래(+0.1)면 걸리지 않는다', () => {
-    const phiFor = (v: number) => (Math.asin(v) * 180) / Math.PI;
-    const shallow = run((t) => frame(t, phiFor(-0.3), phiFor(-0.3)));
-    const deep = run((t) => frame(t, phiFor(0.1), phiFor(0.1)));
-    expect(shallow.items[0]!.values.depth).toBeCloseTo(-0.3, 2);
+  it('depth: 바닥 높이각(도) 좌우 평균. 수평 위 15°는 걸리고 수평 아래 10°는 걸리지 않는다', () => {
+    const shallow = run((t) => frame(t, 15, 15));
+    const deep = run((t) => frame(t, -10, -10));
+    expect(shallow.items[0]!.values.depth).toBeCloseTo(15, 3);
+    expect(deep.items[0]!.values.depth).toBeCloseTo(-10, 3);
     expect(by(shallow.j, 'depth').hitIndexes).toEqual([0]);
     expect(by(deep.j, 'depth').hitIndexes).toEqual([]);
   });
 
-  it('depth 문턱 −0.1: 어깨보다 조금 위(−0.05)는 봐 주고 −0.15는 걸린다', () => {
-    const phiFor = (v: number) => (Math.asin(v) * 180) / Math.PI;
-    expect(by(run((t) => frame(t, phiFor(-0.05), phiFor(-0.05))).j, 'depth').hitIndexes).toEqual([]);
-    expect(by(run((t) => frame(t, phiFor(-0.15), phiFor(-0.15))).j, 'depth').hitIndexes).toEqual([0]);
+  it('depth 문턱 6°(provisional): 수평 위 3°는 봐 주고 9°는 걸린다', () => {
+    expect(by(run((t) => frame(t, 3, 3)).j, 'depth').hitIndexes).toEqual([]);
+    expect(by(run((t) => frame(t, 9, 9)).j, 'depth').hitIndexes).toEqual([0]);
+    const c = DUMBBELL_FLY_SPEC.checks.find((x) => x.id === 'depth')!;
+    expect(c.source).toBe('provisional');
+  });
+
+  it('depth는 엉덩이 위치(카메라 높이)와 상관없다', () => {
+    for (const hipY of [300, -300, 0, 30]) {
+      const r = run((t) => frame(t, -10, -10, 155, hipY));
+      expect(r.items[0]!.values.depth).toBeCloseTo(-10, 3);
+    }
   });
 
   it('elbowKeep: 팔꿈치 각도가 30도 변하면 걸리고 10도면 걸리지 않는다', () => {
-    const phi = 30;
-    const wide = run((t) => frame(t, phi, phi, 150 + (30 * t) / 2000));
-    const narrow = run((t) => frame(t, phi, phi, 150 + (10 * t) / 2000));
+    const wide = run((t) => frame(t, -10, -10, 150 + (30 * t) / 2000));
+    const narrow = run((t) => frame(t, -10, -10, 150 + (10 * t) / 2000));
     expect(by(wide.j, 'elbowKeep').hitIndexes).toEqual([0]);
     expect(by(narrow.j, 'elbowKeep').hitIndexes).toEqual([]);
   });
 
-  /**
-   * 팔 내림(엉덩이–어깨–팔꿈치)이 lowerDeg인 양팔. 엉덩이는 어깨 바로 아래(+y 300),
-   * 팔꿈치는 엉덩이 방향에서 바깥으로 lowerDeg 돌린 곳(위팔 길이 100)
-   */
-  function lowerFrame(t: number, lowerDeg: number): KpFrame {
-    const one = (side: 0 | 1): KpFrame => {
-      const out = side === 0 ? -1 : 1;
-      const s: P = { x: out * 100, y: 0 };
-      const e: P = { x: s.x + out * 100 * Math.sin(rad(lowerDeg)), y: 100 * Math.cos(rad(lowerDeg)) };
-      return kpFrame(t, side, { shoulder: s, elbow: e, wrist: { x: e.x, y: e.y - 100 }, hip: { x: s.x, y: 300 } });
-    };
-    return merge(one(0), one(1));
-  }
-  /** 바닥(가장 내린 값 80°)에 holdMs 동안 머물고 1ms당 1도씩 벗어나는 팔 내림 */
-  const lowerAt = (t: number, holdMs: number) => Math.min(180, 80 + Math.max(0, Math.abs(t - 1000) - holdMs / 2));
+  /** 바닥(높이각 −10°)에 holdMs 동안 머물고 1ms당 1도씩 올라가는 높이각 */
+  const elevAt = (t: number, holdMs: number) => Math.min(85, -10 + Math.max(0, Math.abs(t - 1000) - holdMs / 2));
 
-  it('bounce: 바닥 머묾 40ms는 걸리고 300ms는 걸리지 않는다(팔 내림 신호)', () => {
-    const quick = run((t) => lowerFrame(t, lowerAt(t, 40)));
-    const slow = run((t) => lowerFrame(t, lowerAt(t, 300)));
+  it('bounce: 높이각 바닥 머묾 40ms는 걸리고 300ms는 걸리지 않는다', () => {
+    const quick = run((t) => frame(t, elevAt(t, 40), elevAt(t, 40)));
+    const slow = run((t) => frame(t, elevAt(t, 300), elevAt(t, 300)));
     expect(by(quick.j, 'bounce').hitIndexes).toEqual([0]);
     expect(by(slow.j, 'bounce').hitIndexes).toEqual([]);
   });
 
-  it('symmetry: 좌우 팔 벌림 차이 25도는 걸리고 5도는 걸리지 않는다', () => {
-    const diff = run((t) => frame(t, 100, 75));
-    const same = run((t) => frame(t, 100, 95));
-    expect(by(diff.j, 'symmetry').hitIndexes).toEqual([0]);
+  it('symmetry: 좌우 높이각 차이. 좌 −10°·우 +10°는 약 20이라 걸리고, −10°·−15°(5)는 걸리지 않는다', () => {
+    const straddle = run((t) => frame(t, -10, 10));
+    const same = run((t) => frame(t, -10, -15));
+    expect(straddle.items[0]!.values.symmetry).toBeCloseTo(20, 3);
+    expect(by(straddle.j, 'symmetry').hitIndexes).toEqual([0]);
     expect(by(same.j, 'symmetry').hitIndexes).toEqual([]);
   });
 
   it('반대 팔이 가려지면 depth·symmetry는 null이라 걸리지 않는다', () => {
-    const r = run((t) => frame(t, -20, null));
+    const r = run((t) => frame(t, 20, null));
     for (const id of ['depth', 'symmetry']) {
       expect(by(r.j, id).hitIndexes).toEqual([]);
       expect(by(r.j, id).judged).toBe(0);
