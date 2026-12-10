@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ExerciseId, Routine } from '@wom/core';
+import { UNILATERAL_EXERCISES, type ExerciseId, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
+import { leftFacing, shootFrom } from '../domain/phrases';
 
 export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
 
@@ -10,7 +11,17 @@ export const GUIDE_MAX_SEEN = 3;
 
 const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'negative', 'deadHang']);
 
-const FLOOR_CHECKS = ['옆에서 허리 높이에 두십시오', '머리부터 발끝까지 보이게 하십시오'];
+/**
+ * 바닥·서서 하는 운동의 확인 항목. 폰 위치는 운동 설정의 기본 시점(옆·정면·발 쪽)을 따르고,
+ * 한쪽 운동은 처음(왼쪽) 하위 세트에 카메라를 향할 쪽을 더한다.
+ */
+function floorChecks(id: ExerciseId): string[] {
+  const from = shootFrom(id);
+  const where = from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
+  const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
+  if (UNILATERAL_EXERCISES.has(id)) checks.push(leftFacing(id));
+  return checks;
+}
 const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
 
 export const isBarExercise = (id: ExerciseId) => BAR_EXERCISES.has(id);
@@ -119,7 +130,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         <h2 className="placement-title">{EXERCISE_NAMES[ex.exercise]}</h2>
         {bar ? <BarSilhouette /> : <FloorSilhouette />}
         <ul className="placement-checks">
-          {(bar ? BAR_CHECKS : FLOOR_CHECKS).map((t) => (
+          {(bar ? BAR_CHECKS : floorChecks(ex.exercise)).map((t) => (
             <li key={t}>
               <span className="placement-check" aria-hidden="true">✓</span>
               {t}

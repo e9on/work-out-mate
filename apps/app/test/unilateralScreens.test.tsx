@@ -72,3 +72,29 @@ describe('쪽 전환 대기 화면', () => {
     expect(screen.getByText('오른쪽 다리가 카메라를 향하게 서십시오')).toBeInTheDocument();
   });
 });
+
+describe('운동별 카메라 배치 안내와 대기 문구', () => {
+  const routineOf = (exercise: Routine['exercises'][number]['exercise']): Routine => ({ ...ROUTINE, exercises: [{ exercise, sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60 }] });
+  const waiting = view({ set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null } });
+
+  it('기본 시점이 정면인 운동(레터럴 레이즈)은 "정면에서", 발 쪽(덤벨 플라이)은 "발 쪽에서"', async () => {
+    const { Placement } = await import('../src/screens/Placement');
+    const r = render(<Placement view={waiting} routine={routineOf('lateralRaise')} />);
+    expect(screen.getByText('정면에서 허리 높이에 두십시오')).toBeInTheDocument();
+    r.unmount();
+    render(<Placement view={waiting} routine={routineOf('dumbbellFly')} />);
+    expect(screen.getByText('발 쪽에서 벤치 높이에 두십시오')).toBeInTheDocument();
+  });
+
+  it('한쪽 운동은 왼쪽 팔이 카메라를 향하게 서라고 더한다', async () => {
+    const { Placement } = await import('../src/screens/Placement');
+    render(<Placement view={waiting} routine={routineOf('dumbbellCurl')} />);
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+  });
+
+  it('데드리프트 준비 대기 중이면 "바를 잡고 바닥 자세를 잡으십시오"', () => {
+    const { container } = render(<Workout view={waiting} routine={routineOf('deadlift')} pose={new FakePose()} onPause={vi.fn()} onResume={vi.fn()} onSkip={vi.fn()} onStop={vi.fn()} onEndSet={vi.fn()} />);
+    expect(container.querySelector('.hud-status')?.textContent).toBe('바를 잡고 바닥 자세를 잡으십시오');
+  });
+});

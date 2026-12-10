@@ -79,7 +79,8 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   else if (set?.setPhase === 'countdown' && set.countdownRemainingMs !== null) status = String(Math.ceil(set.countdownRemainingMs / 1000));
   else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡으십시오';
   else if (hint) status = hint;
-  else if (set?.setPhase === 'waitingReady') status = '준비 자세를 잡으십시오';
+  // 데드리프트는 바닥 자세에서 보정이 시작된다(선 자세로 기다리면 시작되지 않는다)
+  else if (set?.setPhase === 'waitingReady') status = ex?.exercise === 'deadlift' ? '바를 잡고 바닥 자세를 잡으십시오' : '준비 자세를 잡으십시오';
 
   return (
     <section className="workout" aria-label="운동">
