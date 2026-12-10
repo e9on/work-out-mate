@@ -224,6 +224,20 @@ describe('RoutineEdit 무게', () => {
     expect(screen.getByLabelText('2번 무게(kg)')).toHaveValue(null);
   });
 
+  it('플랭크도 버티기 운동이라 목표는 초(기본 30), 무게 칸이 없다', () => {
+    setup({ routine: existing });
+    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'plank' } });
+    expect(screen.getByLabelText('1번 초')).toHaveValue(30);
+    expect(screen.queryByLabelText('1번 무게(kg)')).toBeNull();
+  });
+
+  it('운동 고르기 목록에 새 운동(데드리프트·덤벨 컬)도 있다', () => {
+    setup({ routine: existing });
+    const opts = [...(screen.getByLabelText('1번 운동') as HTMLSelectElement).options].map((o) => o.textContent);
+    expect(opts).toContain('바벨 데드리프트');
+    expect(opts).toHaveLength(17);
+  });
+
   it('매달리기에는 무게 칸이 없다', () => {
     setup();
     addExercise('deadHang');

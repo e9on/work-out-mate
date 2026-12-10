@@ -20,13 +20,9 @@ export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   deadlift: '바벨 데드리프트',
 };
 
-export const EXERCISE_IDS: ExerciseId[] = ['squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang'];
-
-/**
- * 새로 들어온 11개 운동. 이름·음성 문구·판정 설정은 갖췄지만 선택 목록(EXERCISE_IDS)에는 아직 넣지 않는다.
- * 화면 작업이 끝나면 이 목록을 선택 목록에 합친다.
- */
-export const PENDING_EXERCISE_IDS: ExerciseId[] = [
+/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 뒤 11개는 2026-12 추가 */
+export const EXERCISE_IDS: ExerciseId[] = [
+  'squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang',
   'plank', 'lunge', 'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl',
   'ropePushdown', 'latPulldown', 'tbarRow', 'romanianDeadlift', 'deadlift',
 ];

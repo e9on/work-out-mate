@@ -1,7 +1,7 @@
 import { BackHandlerOn } from '../platform/backButton';
 import { Sheet } from './Sheet';
 import { useRef, useState } from 'react';
-import type { ExerciseId, Routine, RoutineExercise } from '@wom/core';
+import { EXERCISES, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 
@@ -17,7 +17,8 @@ export type RoutineEditProps = {
 /** 입력 중에는 문자열로 들고 있다가 저장할 때 숫자로 바꾼다. */
 type Row = { exercise: ExerciseId; sets: string; value: string; restSec: string; weight: string };
 
-const isHold = (id: ExerciseId) => id === 'deadHang';
+/** 버티기 운동(매달리기·플랭크): 목표는 초, 무게 칸 없음 */
+const isHold = (id: ExerciseId) => EXERCISES[id].kind === 'hold';
 const defaultValue = (id: ExerciseId) => (isHold(id) ? '30' : '10');
 const newRow = (id: ExerciseId): Row => ({ exercise: id, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
 
