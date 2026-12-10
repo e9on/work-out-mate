@@ -1,7 +1,12 @@
 """1단계: PC llama.cpp(llama-server)로 GGUF 후보마다 평가 세트를 돌리고 자동 검사한다.
 
-python ml/llm_coach/run_eval.py --server D:/.../llama-server.exe --models D:/.../gguf/*.gguf --out D:/.../eval
-모델마다 서버를 띄웠다 내린다. 결과: <out>/<모델>.jsonl(답·검사), <out>/summary.json
+python ml/llm_coach/run_eval.py --server D:/.../llama-server.exe --models f16=D:/.../f16.gguf q4_k_m=D:/.../q4.gguf base=D:/.../kanana.gguf \
+    --cases C:/llmtrain/data/eval_inputs.jsonl --out D:/.../eval
+--models는 `형식이름=경로`(형식 이름이 결과 파일 이름) 또는 경로/글롭(파일 이름 stem이 형식 이름).
+모델마다 서버를 띄웠다 내린다. 결과: <out>/<형식>.jsonl(답·검사·운동·kind), <out>/summary.json,
+같은 폴더에 <형식>.answers.jsonl({"id","answer"})도 쓴다. TS coach-check --answers에 바로 쓴다.
+끝나면 rescore로 <out>/eval_summary.json(운동별·kind별 통과율, 형식별 표, 7기준)을 낸다.
+--cases는 새 형식(eval_inputs.jsonl: user·facts·mustTerms)과 옛 형식(eval_cases.jsonl: input·must) 모두 받는다.
 """
 import argparse
 import glob
@@ -11,8 +16,9 @@ import time
 import urllib.request
 from pathlib import Path
 
-from checks import check, clean, summarize, passes
+from checks import check, clean, load_cases, summarize, passes
 from prompt import SYSTEM, user_message
+from rescore import rescore_dir, table
 
 PORT = 8089
 
@@ -39,23 +45,58 @@ def wait_ready(proc, limit=180):
     raise TimeoutError("server not ready")
 
 
+def parse_models(specs: list[str]) -> list[tuple[str, str]]:
+    """`이름=경로` 또는 경로/글롭 -> [(형식 이름, 경로)]. 이름이 겹치면 오류."""
+    out: list[tuple[str, str]] = []
+    for spec in specs:
+        head, sep, tail = spec.partition("=")
+        if sep and len(head) > 1 and "/" not in head and "\\" not in head:  # 'D:/..'의 드라이브 글자는 이름이 아님
+            out.append((head, tail))
+        else:
+            out.extend((Path(m).stem, m) for m in sorted(glob.glob(spec)))
+    names = [n for n, _ in out]
+    if len(set(names)) != len(names):
+        raise ValueError(f"형식 이름이 겹침: {names}")
+    return out
+
+
+def should_skip(prev, cases_key: str, n_cases: int, limit: int) -> bool:
+    """이미 끝낸 형식만 건너뛴다: 같은 평가 세트 경로·같은 사례 수이고 --limit 시험이 아닐 때."""
+    return bool(prev) and not limit and prev.get("cases") == cases_key and prev.get("n") == n_cases
+
+
+def result_stem(name: str, limit: int) -> str:
+    """결과 파일 이름 줄기. 전체 실행은 형식 이름 그대로, --limit 시험은 <형식>.limit."""
+    return f"{name}.limit" if limit else name
+
+
+def user_text(c: dict) -> str:
+    """모델에 보낼 사용자 메시지. 새 형식은 user 그대로, 옛 형식은 입력으로 만든다."""
+    return c.get("user") or user_message(c["input"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
-    ap.add_argument("--models", nargs="+", required=True)
+    ap.add_argument("--models", nargs="+", required=True, help="형식이름=경로 또는 경로/글롭")
     ap.add_argument("--out", required=True)
     ap.add_argument("--cases", default=str(Path(__file__).with_name("eval_cases.jsonl")))
     ap.add_argument("--temp", type=float, default=0.3)
+    ap.add_argument("--ref", default="f16", help="점수 차이의 기준 형식")
+    ap.add_argument("--limit", type=int, default=0, help="앞에서 n개만(시험용)")
     a = ap.parse_args()
-    cases = [json.loads(l) for l in open(a.cases, encoding="utf-8") if l.strip()]
+    cases = load_cases(a.cases)
+    if a.limit:
+        cases = cases[:a.limit]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    models = sorted({m for pat in a.models for m in glob.glob(pat)})
+    models = parse_models(a.models)
     summary_path = out / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
-    for m in models:
-        name = Path(m).stem
-        if name in summary:
+    cases_key = str(Path(a.cases).resolve())
+    for name, m in models:
+        # 건너뛰기: 같은 평가 세트로 전체를 끝낸 형식만(사례 수·경로가 같을 때)
+        if should_skip(summary.get(name), cases_key, len(cases), a.limit):
             print("skip", name, flush=True)
             continue
         log = open(out / f"{name}.server.log", "w", encoding="utf-8")
@@ -67,13 +108,13 @@ def main():
             for c in cases:
                 t0 = time.time()
                 r = post("/v1/chat/completions", {
-                    "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_message(c["input"])}],
+                    "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_text(c)}],
                     "temperature": a.temp, "seed": 0, "max_tokens": 500,
                     "chat_template_kwargs": {"enable_thinking": False},
                 })
                 raw = r["choices"][0]["message"].get("content") or ""
                 tim = r.get("timings", {})
-                rows.append({"id": c["id"], "raw": raw, "text": clean(raw), "check": check(c, raw),
+                rows.append({"id": c["id"], "exercise": c.get("exercise"), "kind": c.get("kind"), "raw": raw, "text": clean(raw), "check": check(c, raw),
                              "sec": round(time.time() - t0, 2), "gen_tps": tim.get("predicted_per_second"),
                              "tokens": tim.get("predicted_n")})
                 print(name, c["id"], "ok", flush=True)
@@ -88,16 +129,30 @@ def main():
             log.close()
         if not rows:
             continue
-        with open(out / f"{name}.jsonl", "w", encoding="utf-8") as f:
+        # --limit 시험은 <형식>.limit.jsonl 등 다른 이름으로 써서 전체 결과를 덮어쓰지 않는다
+        stem = result_stem(name, a.limit)
+        with open(out / f"{stem}.jsonl", "w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        with open(out / f"{stem}.answers.jsonl", "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps({"id": r["id"], "answer": r["text"]}, ensure_ascii=False) + "\n")
+        if a.limit:  # 일부만 돌린 시험은 완료 기록·전체 결과를 건드리지 않는다
+            print("LIMIT run, not recorded:", stem, flush=True)
+            continue
         s = summarize(rows)
+        s["cases"] = cases_key
         tps = [r["gen_tps"] for r in rows if r["gen_tps"]]
         s["pc_gen_tps_median"] = round(sorted(tps)[len(tps) // 2], 1) if tps else None
-        s["pass"] = passes(s)
+        s["python_prelim_pass"] = passes(s)
         summary[name] = s
         summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
         print("SUMMARY", name, s, flush=True)
+    if a.limit:  # 시험 실행은 다시 채점하지 않는다(전체 결과의 요약을 바꾸지 않는다)
+        print("ALL DONE (limit)", flush=True)
+        return
+    res = rescore_dir(out, a.cases, a.ref)
+    print(table(res), flush=True)
     print("ALL DONE", flush=True)
 
 

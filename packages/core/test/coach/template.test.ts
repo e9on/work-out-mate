@@ -2,84 +2,148 @@ import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
-import type { CoachFacts, ConclusionKind, ExerciseSummary } from '../../src/coach/types';
+import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../../src/coach/types';
 import { loadEvalCases } from './evalCases';
 
-function sum(overrides: Partial<ExerciseSummary>): ExerciseSummary {
+const per = (id: string, label: string, tier: SummaryCheck['tier'], hit: number, judged: number): SummaryCheck => ({
+  id, label, tier, kind: 'perRep', hit, judged, value: null, unit: '',
+});
+const fat = (value: number, hit: 0 | 1): SummaryCheck => ({ id: 'fatigue', label: '반복 속도 저하', tier: 'info', kind: 'set', hit, judged: 20, value, unit: '배' });
+
+/**
+ * 운동 5개. judge·guide 항목 이름은 각 운동 설정의 label을 쓴다.
+ * 플랭크에는 실제로 judge·fatigue 항목이 없지만 문장 틀 검사용으로 judge 1개·fatigue를 넣는다(문장 계약만 본다).
+ */
+type Ex = { exercise: ExerciseSummary['exercise']; label: string; judge: string; guide: string; weighted: boolean; sides?: boolean; hold?: boolean };
+const EXS: Ex[] = [
+  { exercise: 'squat', label: '바벨 스쿼트', judge: '덜 앉음', guide: '빠른 내림', weighted: true },
+  { exercise: 'pushup', label: '푸시업', judge: '덜 내려감', guide: '몸 일직선', weighted: false },
+  { exercise: 'dumbbellCurl', label: '덤벨 컬', judge: '아래에서 덜 폄', guide: '위에서 덜 굽힘', weighted: true, sides: true },
+  { exercise: 'plank', label: '플랭크', judge: '엉덩이 처짐·들림', guide: '팔꿈치 위치', weighted: false, hold: true },
+  { exercise: 'pullup', label: '턱걸이', judge: '바닥에서 덜 폄', guide: '꼭대기 팔꿈치', weighted: false },
+];
+
+/** 실제 설정처럼 judge 항목이 없는 운동(바벨 데드리프트: guide 2개 + info 피로). 무게 결론은 guide로 정한다(R3). */
+function deadliftSum(k: { a?: number; b?: number; f?: [number, 0 | 1]; w?: number; u?: number; date?: string } = {}): ExerciseSummary {
+  const { a = 1, b = 1, f = [1.1, 0], w = 100, u = 0, date = '12/10' } = k;
   return {
-    exercise: 'squat',
-    label: '바벨 스쿼트',
-    date: '12/03',
-    weightKg: 60,
-    repsPerSet: [10, 10, 10],
-    shallow: { count: 0, total: 30 },
-    avgDescentSec: 2.0,
-    heel: { count: 0, total: 30 },
-    lateCollapseDeg: 2,
-    unjudged: { count: 0, total: 30 },
-    bias: 'neutral',
-    ...overrides,
+    exercise: 'deadlift', label: '바벨 데드리프트', date, weightKg: w, repsPerSet: [5, 5, 5], heldSec: null,
+    checks: [per('hipsFirst', '엉덩이 먼저 솟음', 'guide', a, 15), per('barDistance', '바가 몸에서 멂', 'guide', b, 15), fat(...f)],
+    unjudged: { count: u, total: 15 },
   };
 }
-const prev = (o: Partial<ExerciseSummary>) => sum({ date: '11/26', ...o });
+const DEADLIFT_CASES: [ConclusionKind, ExerciseSummary, ExerciseSummary | null][] = [
+  ['camera', deadliftSum({ u: 9 }), deadliftSum({ date: '12/03' })],
+  ['first', deadliftSum(), null],
+  ['weightUpWorse', deadliftSum({ w: 110, b: 8 }), deadliftSum({ date: '12/03' })],
+  ['weightUpOk', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
+  ['weightDownBetter', deadliftSum({ w: 90, b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
+  ['guideWorse', deadliftSum({ a: 8 }), deadliftSum({ date: '12/03' })],
+  ['fatigue', deadliftSum({ f: [1.6, 1] }), deadliftSum({ date: '12/03' })],
+  ['allBetter', deadliftSum({ b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
+  ['keepGoing', deadliftSum(), deadliftSum({ date: '12/03' })],
+];
 
-const CASES: Record<ConclusionKind, [ExerciseSummary, ExerciseSummary | null]> = {
-  camera: [sum({ unjudged: { count: 27, total: 45 } }), prev({})],
-  first: [sum({}), null],
-  weightUpWorse: [sum({ weightKg: 60, shallow: { count: 7, total: 28 } }), prev({ weightKg: 55, shallow: { count: 1, total: 30 } })],
-  weightUpOk: [sum({ weightKg: 60 }), prev({ weightKg: 55, shallow: { count: 1, total: 30 } })],
-  weightDownBetter: [sum({ weightKg: 55, shallow: { count: 0, total: 30 } }), prev({ weightKg: 60, shallow: { count: 7, total: 30 } })],
-  fatigue: [sum({ lateCollapseDeg: 11 }), prev({ lateCollapseDeg: 3 })],
-  condition: [sum({ repsPerSet: [10, 8, 6], shallow: { count: 6, total: 24 } }), prev({ repsPerSet: [10, 10, 10] })],
-  tempo: [sum({ avgDescentSec: 0.9 }), prev({ avgDescentSec: 1.9 })],
-  heel: [sum({ heel: { count: 8, total: 30 } }), prev({ heel: { count: 1, total: 30 } })],
-  allBetter: [sum({ repsPerSet: [12, 12, 12], shallow: { count: 0, total: 36 } }), prev({ shallow: { count: 6, total: 30 } })],
-  biasInfo: [sum({ bias: 'hip' }), prev({ bias: 'neutral' })],
-  keepGoing: [sum({}), prev({})],
-};
+type Knobs = { j?: number; g?: number; f?: [number, 0 | 1]; w?: number | null; u?: number; date?: string };
+function summary(e: Ex, k: Knobs = {}): ExerciseSummary {
+  const { j = 2, g = 2, f = [1.1, 0], w = e.weighted ? 20 : null, u = 0, date = '12/10' } = k;
+  return {
+    exercise: e.exercise,
+    label: e.label,
+    date,
+    weightKg: w,
+    repsPerSet: e.hold ? [1, 1] : [10, 10],
+    sides: e.sides ? { left: [10, 9], right: [10, 10] } : undefined,
+    heldSec: e.hold ? 42 : null,
+    checks: [per('j', e.judge, 'judge', j, 20), per('g', e.guide, 'guide', g, 20), fat(...f)],
+    unjudged: { count: u, total: 20 },
+  };
+}
+
+function pair(e: Ex, kind: ConclusionKind): [ExerciseSummary, ExerciseSummary | null] {
+  const t = (k: Knobs) => summary(e, k);
+  const l = (k: Knobs) => summary(e, { date: '12/03', ...k });
+  switch (kind) {
+    case 'camera': return [t({ u: 12 }), l({})];
+    case 'first': return [t({}), null];
+    case 'weightUpWorse': return [t({ w: 25, j: 9 }), l({ w: 20 })];
+    case 'weightUpOk': return [t({ w: 25 }), l({ w: 20 })];
+    case 'weightDownBetter': return [t({ w: 15, j: 0 }), l({ w: 20, j: 8 })];
+    case 'judgeWorse': return [t({ j: 9 }), l({})];
+    case 'guideWorse': return [t({ g: 9 }), l({})];
+    case 'fatigue': return [t({ f: [1.6, 1] }), l({})];
+    case 'allBetter': return [t({ g: 0 }), l({ g: 8 })];
+    case 'keepGoing': return [t({}), l({})];
+  }
+}
+
+const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
 
 function expectPasses(f: CoachFacts) {
   const t = renderTemplate(f);
   const r = checkAnswer(f, t);
   expect({ reasons: r.reasons, text: t }).toEqual({ reasons: [], text: t });
   expect(r.ok).toBe(true);
+  const n = [...t].length;
+  expect(n).toBeGreaterThanOrEqual(120);
+  expect(n).toBeLessThanOrEqual(600);
 }
 
-describe('renderTemplate', () => {
-  for (const [kind, [today, last]] of Object.entries(CASES)) {
-    test(`대표 사례 ${kind}`, () => {
+describe('renderTemplate — kind 10개 × 운동 5개', () => {
+  for (const e of EXS) {
+    for (const kind of KINDS) {
+      // 맨몸 운동은 무게 비교 kind가 없다
+      if (!e.weighted && kind.startsWith('weight')) continue;
+      test(`${e.label} ${kind}`, () => {
+        const [today, last] = pair(e, kind);
+        const f = buildCoachFacts(today, last);
+        expect(f.kind).toBe(kind);
+        expectPasses(f);
+      });
+    }
+  }
+  test('맨몸 운동도 무게 kind 문장 틀이 통과한다(무게를 넣은 경우)', () => {
+    for (const e of EXS.filter((x) => !x.weighted)) {
+      for (const kind of KINDS.filter((k) => k.startsWith('weight'))) {
+        const [today, last] = pair({ ...e, weighted: true }, kind);
+        const f = buildCoachFacts(today, last);
+        expect(f.kind, `${e.label} ${kind}`).toBe(kind);
+        expectPasses(f);
+      }
+    }
+  });
+});
+
+describe('renderTemplate — judge 없는 운동(바벨 데드리프트, 실제 설정 label)', () => {
+  for (const [kind, today, last] of DEADLIFT_CASES) {
+    test(kind, () => {
       const f = buildCoachFacts(today, last);
       expect(f.kind).toBe(kind);
       expectPasses(f);
     });
   }
+});
+
+describe('renderTemplate — 기타', () => {
   for (const c of loadEvalCases()) {
     test(`평가 세트 ${c.id}`, () => expectPasses(c.facts));
   }
-  // 퍼즈에서 찾은 경우: 세트 없는 푸시업 첫 기록이 120자 미만이었다.
-  test('세트 없는 푸시업 첫 기록도 120자 이상이고 검사를 통과한다', () => {
-    const f = buildCoachFacts(
-      sum({ exercise: 'pushup', label: '푸시업', weightKg: 50, repsPerSet: [], shallow: { count: 0, total: 9 }, avgDescentSec: 1.4, heel: { count: 7, total: 9 }, lateCollapseDeg: 10.664281845092773, unjudged: { count: 3, total: 9 } }),
-      null,
-    );
-    expect(f.kind).toBe('first');
-    expect([...renderTemplate(f)].length).toBeGreaterThanOrEqual(120);
-    expectPasses(f);
-  });
-  test('근거가 적은 운동에서 세트·지표가 없어도 120자 이상', () => {
-    const none: Partial<ExerciseSummary> = { repsPerSet: [], shallow: null, heel: null, avgDescentSec: null, lateCollapseDeg: null, unjudged: null, bias: null, weightKg: null };
-    const exs = [['pushup', '푸시업'], ['pullup', '턱걸이'], ['negative', '네거티브 턱걸이'], ['squat', '맨몸 스쿼트']] as const;
-    for (const [exercise, label] of exs) {
-      for (const last of [null, prev({ ...none, exercise, label })]) {
-        const f = buildCoachFacts(sum({ ...none, exercise, label }), last);
-        expect([...renderTemplate(f)].length, `${label} ${f.kind}`).toBeGreaterThanOrEqual(120);
+  test('세트·판정 항목이 없어도 120자 이상', () => {
+    for (const e of EXS) {
+      const none: ExerciseSummary = { ...summary(e), repsPerSet: [], sides: undefined, heldSec: null, checks: [], unjudged: null, weightKg: null };
+      for (const last of [null, { ...none, date: '12/03' }]) {
+        const f = buildCoachFacts(none, last);
         expectPasses(f);
       }
     }
   });
   test('지난번이 없으면 첫 기록으로 시작하고 오늘 요약이 붙는다', () => {
-    const t = renderTemplate(buildCoachFacts(sum({}), null));
+    const t = renderTemplate(buildCoachFacts(summary(EXS[0]!), null));
     expect(t.startsWith('첫 기록입니다.')).toBe(true);
-    expect(t).toContain('오늘은 바벨 스쿼트');
+    expect(t).toContain('오늘은 바벨 스쿼트 2세트 10·10회를 했습니다.');
+  });
+  test('버티기 첫 기록은 버틴 시간으로 말한다', () => {
+    const t = renderTemplate(buildCoachFacts(summary(EXS[3]!), null));
+    expect(t).toContain('오늘 플랭크 기록은 버틴 시간 42초입니다.');
   });
 });

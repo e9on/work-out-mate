@@ -1,6 +1,5 @@
-import type { ExerciseId, ExerciseSummary, SetLog, SquatRepMetrics, WorkoutSession } from '@wom/core';
-import { normalizeWeightKg, SQUAT_RULES } from '@wom/core';
-import { EXERCISE_NAMES } from '../domain/validate';
+import type { ExerciseId, ExerciseSummary, SetLog, SummaryCheck, WorkoutSession } from '@wom/core';
+import { coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -16,8 +15,6 @@ function median(xs: number[]): number | null {
   const m = s.length >> 1;
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
-
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 /** 최빈값. 같은 횟수면 나중에 나온 값 */
 function mode<T>(xs: T[]): T | null {
@@ -35,10 +32,15 @@ function mode<T>(xs: T[]): T | null {
   return best;
 }
 
-/** 판정된 반복: skipped가 없고 uncertain에도 없는 반복 */
-function judgedReps(a: SetAnalysis): SquatRepMetrics[] {
-  const unc = new Set(a.uncertain);
-  return a.metrics.filter((m) => m.skipped === null && !unc.has(m.index));
+/** 한 항목의 세트별 요약을 운동 전체로 합친다. perRep은 hit·judged 합, set은 값 중앙값·세트 다수결(동수면 hit 아님) */
+function mergeChecks(parts: SummaryCheck[]): SummaryCheck {
+  const first = parts[0]!;
+  if (first.kind === 'perRep') {
+    return { ...first, hit: parts.reduce((a, p) => a + p.hit, 0), judged: parts.reduce((a, p) => a + p.judged, 0), value: null };
+  }
+  const withValue = parts.filter((p) => p.value !== null);
+  const hits = withValue.filter((p) => p.hit > 0).length;
+  return { ...first, hit: hits * 2 > withValue.length ? 1 : 0, judged: withValue.length, value: median(withValue.map((p) => p.value!)) };
 }
 
 /** 세션 기록과 자세 분석을 코치용 운동 요약으로 바꾼다 */
@@ -52,77 +54,70 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   });
   const weightKg = mode(weights);
 
-  const label = exercise === 'squat' ? (weightKg !== null ? '바벨 스쿼트' : '맨몸 스쿼트') : EXERCISE_NAMES[exercise];
+  const label = coachExerciseLabel(exercise, weightKg);
+
+  // 한쪽 운동: 하위 세트 setIndex 2n-2(왼)·2n-1(오)를 루틴 세트 하나로 묶는다. repsPerSet은 왼+오 합
+  let repsPerSet = sets.map((s) => s.count);
+  let sides: { left: number[]; right: number[] } | undefined;
+  if (sets.some((s) => s.side !== undefined)) {
+    const groups = new Map<number, { left: number; right: number }>();
+    for (const s of sets) {
+      const g = groups.get(Math.floor(s.setIndex / 2)) ?? { left: 0, right: 0 };
+      if (s.side === 'right') g.right += s.count;
+      else g.left += s.count;
+      groups.set(Math.floor(s.setIndex / 2), g);
+    }
+    const ordered = [...groups.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    sides = { left: ordered.map((g) => g.left), right: ordered.map((g) => g.right) };
+    repsPerSet = ordered.map((g) => g.left + g.right);
+  }
+
+  const heldMs = sets.reduce((a, s) => a + (s.heldMs > 0 ? s.heldMs : 0), 0);
+  const heldSec = heldMs > 0 ? heldMs / 1000 : null;
 
   const base: ExerciseSummary = {
     exercise,
     label,
     date: dateOf(session.startedAt),
     weightKg,
-    repsPerSet: sets.map((s) => s.count),
-    shallow: null,
-    avgDescentSec: null,
-    heel: null,
-    lateCollapseDeg: null,
+    repsPerSet,
+    ...(sides ? { sides } : {}),
+    heldSec,
+    checks: [],
     unjudged: null,
-    bias: null,
   };
 
-  // 세트별 분석(done만). 분석이 없거나 모두 failed면 자세 필드는 모두 null
-  const perSet = sets.flatMap((s) => {
+  // 세트별 분석(done만) 중 공통 판정 결과가 있는 것. 옛 분석(judgement 없음)은 항목을 만들지 않는다
+  const judgements = sets.flatMap((s) => {
     const a = analyses.find((x) => x.key === `${session.id}/${exerciseIndex}/${s.setIndex}`);
-    return a && a.status === 'done' ? [{ set: s, a }] : [];
+    return a && a.status === 'done' && a.judgement ? [a.judgement] : [];
   });
-  if (perSet.length === 0) return base;
+  if (judgements.length === 0) return base;
 
-  let shallowCount = 0;
-  let shallowTotal = 0;
-  let heelCount = 0;
-  let judgedTotal = 0;
-  let allTotal = 0;
-  let unjudgedCount = 0;
-  const descents: number[] = [];
-  const biases: ('hip' | 'neutral' | 'knee')[] = [];
-
-  for (const { a } of perSet) {
-    const judged = judgedReps(a);
-    const judgedIdx = new Set(judged.map((m) => m.index));
-    judgedTotal += judged.length;
-    allTotal += a.metrics.length;
-    unjudgedCount += a.metrics.length - judged.length;
-
-    // 덜 앉은 반복: 노트 대신 metrics로 직접 센다(squatRules 노트와 같은 문턱·비교). 깊이를 못 잰 옛 반복은 total에서 뺀다
-    for (const m of a.metrics) {
-      if (m.depth3d == null) continue;
-      shallowTotal += 1;
-      if (m.depth3d > SQUAT_RULES.shallowKneeDeg3d) shallowCount += 1;
+  registerBuiltinSpecs(); // 멱등
+  const spec = specFor(exercise);
+  const checks: SummaryCheck[] = [];
+  if (spec) {
+    for (const c of spec.checks) {
+      const parts = judgements.flatMap((j) => {
+        const r = j.checks.find((x) => x.id === c.id);
+        return r ? [toSummaryCheck(c, r)] : [];
+      });
+      if (parts.length > 0) checks.push(mergeChecks(parts));
     }
-
-    heelCount += new Set(a.findings.filter((f) => f.kind === 'heel' && judgedIdx.has(f.index)).map((f) => f.index)).size;
-    for (const m of judged) if (m.descentMs !== null) descents.push(m.descentMs);
-    for (const n of a.notes) if (n.kind === 'squatBias') biases.push(n.bias);
   }
 
-  const med = median(descents);
-
-  // 마지막 세트의 처음·마지막 3회 깊이 차
-  let lateCollapseDeg: number | null = null;
-  const lastSet = sets[sets.length - 1]!;
-  const last = perSet.find((p) => p.set === lastSet);
-  if (last) {
-    const ks = judgedReps(last.a).flatMap((m) => (m.kneeDeg !== null ? [m.kneeDeg] : []));
-    if (ks.length >= 3) lateCollapseDeg = mean(ks.slice(-3)) - mean(ks.slice(0, 3));
+  // 판정 못 한 반복: 세트마다 (전체 반복 - 어느 항목이든 판정된 최대 반복 수)
+  let total = 0;
+  let count = 0;
+  for (const j of judgements) {
+    const t = Math.max(0, ...j.checks.map((c) => c.total));
+    const ok = Math.max(0, ...j.checks.map((c) => c.judged));
+    total += t;
+    count += Math.max(0, t - ok);
   }
 
-  return {
-    ...base,
-    shallow: shallowTotal > 0 ? { count: shallowCount, total: shallowTotal } : null,
-    avgDescentSec: med === null ? null : Math.round(med / 100) / 10,
-    heel: { count: heelCount, total: judgedTotal },
-    lateCollapseDeg,
-    unjudged: { count: unjudgedCount, total: allTotal },
-    bias: mode(biases),
-  };
+  return { ...base, checks, unjudged: { count, total } };
 }
 
 /** 같은 운동의 가장 최근 이전 세션 요약. 현재 세션과 그 이후 세션은 고르지 않는다 */

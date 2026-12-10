@@ -1,0 +1,695 @@
+import type { ExerciseId } from '../exercises/definitions';
+import type { CheckResult } from '../form/engine';
+import type { CheckSpec, ExerciseSpec, Op, View } from '../form/spec';
+import { buildCoachFacts, toSummaryCheck } from './buildFacts';
+import { coachExerciseLabel } from './names';
+import { coachUserMessage } from './prompt';
+import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
+
+/**
+ * 코치 LLM 학습·평가 입력 만들기(순수 함수, 난수는 주입한다).
+ * 앱과 같은 길(ExerciseSummary → buildCoachFacts → coachUserMessage)로 입력을 만들어 앱 입력과 글자 단위로 같게 한다.
+ * 항목 값은 데이터셋 검토 결과(review-*.json)의 분포에서 뽑고, 분포가 없는 운동·항목은 설정 문턱 근처에서 합성한다.
+ */
+
+export const KINDS: ConclusionKind[] = [
+  'camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter',
+  'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing',
+];
+const WEIGHT_KINDS = new Set<ConclusionKind>(['weightUpWorse', 'weightUpOk', 'weightDownBetter']);
+
+export type Rng = () => number;
+
+/** 시드 난수(mulberry32). */
+export function mulberry32(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const randInt = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1)); // lo~hi 포함
+const pick = <T>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]!;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+// ---- 데이터셋 검토 결과 분포 ----
+
+/** 한 항목의 데이터셋 분포(검토 결과 checks[] 한 줄). values는 항목 값 분위수(엔진 단위: 각도 도, 시간 ms 등). */
+export type CheckDist = {
+  judgedRate: number;
+  hitRate: number | null;
+  values: { p10: number; p50: number; p90: number } | null;
+};
+/** 한 검토 결과 파일(운동 하나). weight는 섞어 뽑을 때의 무게(쓴 클립 수). */
+export type ExerciseDist = { exercise: string; weight: number; checks: Record<string, CheckDist> };
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** review-*.json → 분포. 쓴 클립이 없거나 판정한 항목이 하나도 없으면 null. */
+export function parseReview(raw: unknown): ExerciseDist | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as { exercise?: unknown; nUsed?: unknown; checks?: unknown };
+  const nUsed = num(r.nUsed) ?? 0;
+  if (typeof r.exercise !== 'string' || nUsed <= 0 || !Array.isArray(r.checks)) return null;
+  const checks: Record<string, CheckDist> = {};
+  for (const c of r.checks as { id?: unknown; judgedRate?: unknown; hitRate?: unknown; values?: Record<string, unknown> }[]) {
+    const judgedRate = num(c.judgedRate) ?? 0;
+    if (typeof c.id !== 'string' || judgedRate <= 0) continue;
+    const p10 = num(c.values?.p10);
+    const p50 = num(c.values?.p50);
+    const p90 = num(c.values?.p90);
+    checks[c.id] = {
+      judgedRate,
+      hitRate: num(c.hitRate),
+      values: p10 !== null && p50 !== null && p90 !== null ? { p10, p50, p90 } : null,
+    };
+  }
+  if (Object.keys(checks).length === 0) return null;
+  return { exercise: r.exercise, weight: nUsed, checks };
+}
+
+/** 분위수 사이를 직선으로 이어 값 하나를 뽑는다(양 끝은 p10·p90 밖으로 조금 넓힌다). */
+function sampleQuantile(v: { p10: number; p50: number; p90: number }, rng: Rng): number {
+  const lo = v.p10 - (v.p50 - v.p10) * 0.6;
+  const hi = v.p90 + (v.p90 - v.p50) * 0.6;
+  const pts: [number, number][] = [[0, lo], [0.1, v.p10], [0.5, v.p50], [0.9, v.p90], [1, hi]];
+  const u = rng();
+  for (let i = 1; i < pts.length; i++) {
+    const [u0, x0] = pts[i - 1]!;
+    const [u1, x1] = pts[i]!;
+    if (u <= u1) {
+      const x = x0 + ((u - u0) / (u1 - u0)) * (x1 - x0);
+      return v.p10 >= 0 ? Math.max(0, x) : x;
+    }
+  }
+  return hi;
+}
+
+// ---- 운동별 무게·세트 ----
+
+type WeightRange = { min: number; max: number; step: number; optional?: number };
+/** 무게 범위(kg). 없는 운동(푸시업·턱걸이·네거티브·매달리기·플랭크)은 늘 무게 없음. optional = 무게를 드는 확률. */
+export const WEIGHT_RANGES: Partial<Record<ExerciseId, WeightRange>> = {
+  squat: { min: 20, max: 140, step: 2.5, optional: 0.6 },
+  lunge: { min: 4, max: 24, step: 2, optional: 0.4 },
+  dumbbellBench: { min: 6, max: 40, step: 2 },
+  dumbbellFly: { min: 4, max: 20, step: 2 },
+  lateralRaise: { min: 2, max: 14, step: 1 },
+  dumbbellCurl: { min: 4, max: 22, step: 2 },
+  hammerCurl: { min: 4, max: 22, step: 2 },
+  ropePushdown: { min: 10, max: 45, step: 2.5 },
+  latPulldown: { min: 20, max: 90, step: 5 },
+  tbarRow: { min: 10, max: 80, step: 5 },
+  romanianDeadlift: { min: 30, max: 140, step: 5 },
+  deadlift: { min: 40, max: 200, step: 5 },
+};
+
+/** info 항목 합성 값 범위(엔진 단위). 분포가 없을 때만 쓴다. */
+const INFO_RANGE: Record<string, [number, number]> = {
+  trunkTibia: [-5, 25],
+  knees: [150, 178],
+  torsoLean: [0, 20],
+};
+
+/** 세트 첫 반복 수 범위와 최소 반복 수. 없으면 [6, 15, 5](한쪽 운동은 한쪽 [6, 12, 5]). */
+const REPS: Partial<Record<ExerciseId, [number, number, number]>> = {
+  pullup: [3, 10, 3],
+  negative: [3, 6, 2],
+};
+
+type Shape = { repsPerSet: number[]; sides?: { left: number[]; right: number[] }; heldSec: number | null; reps: number };
+
+/** 세트 모양. 버티기는 세트마다 가짜 반복 1개, 한쪽 운동은 왼·오 반복을 따로 둔다. */
+function makeShape(spec: ExerciseSpec, rng: Rng): Shape {
+  if (spec.kind === 'hold') {
+    const sets = randInt(rng, 1, 3);
+    let held = 0;
+    for (let i = 0; i < sets; i++) held += randInt(rng, 15, 120);
+    return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
+  }
+  const sets = randInt(rng, 2, spec.unilateral ? 4 : 5);
+  if (spec.unilateral) {
+    const left: number[] = [];
+    const right: number[] = [];
+    let n = randInt(rng, 6, 12);
+    for (let i = 0; i < sets; i++) {
+      left.push(n);
+      right.push(Math.max(5, n - randInt(rng, 0, 1)));
+      n = Math.max(5, n - randInt(rng, 0, 2));
+    }
+    const repsPerSet = left.map((l, i) => l + right[i]!);
+    return { repsPerSet, sides: { left, right }, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
+  }
+  const [lo, hi, floor] = REPS[spec.id as ExerciseId] ?? [6, 15, 5];
+  const repsPerSet: number[] = [];
+  let n = randInt(rng, lo, hi);
+  for (let i = 0; i < sets; i++) {
+    repsPerSet.push(n);
+    n = Math.max(floor, n - randInt(rng, 0, 2));
+  }
+  return { repsPerSet, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
+}
+
+/**
+ * 지난번 세트 모양: 오늘을 조금 흔든다(세트 수 ±1, 세트별 반복 ±2).
+ * 버틴 시간은 hold 바꿈에 맞춘다(Ruling 9: 10% 이상 늘면 좋아짐). same은 ±7% 안, better는 오늘이 15~60% 길게, worse는 15~50% 짧게.
+ */
+function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, hold: Change = 'same', noDrop = false): Shape {
+  const sets = clamp(t.repsPerSet.length + randInt(rng, -1, 1), 1, spec.kind === 'hold' ? 3 : spec.unilateral ? 4 : 5);
+  const at = <T>(xs: T[], i: number) => xs[Math.min(i, xs.length - 1)]!;
+  if (spec.kind === 'hold') {
+    const th = t.heldSec ?? 30;
+    // noDrop(allBetter·fatigue)이면 same이어도 오늘이 지난번보다 짧지 않게(지난번 = 오늘의 94~100%).
+    const ratio = hold === 'same' ? (noDrop ? 0.94 + 0.06 * rng() : 0.94 + 0.12 * rng())
+      : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
+    let held = Math.max(10, Math.round(th * ratio));
+    if (noDrop && held > th) held = Math.floor(th);
+    return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
+  }
+  const floor = spec.unilateral ? 5 : (REPS[spec.id as ExerciseId]?.[2] ?? 5);
+  const jig = (n: number) => Math.max(floor, n + randInt(rng, -2, 2));
+  if (t.sides) {
+    const left = Array.from({ length: sets }, (_, i) => jig(at(t.sides!.left, i)));
+    const right = Array.from({ length: sets }, (_, i) => jig(at(t.sides!.right, i)));
+    const repsPerSet = left.map((l, i) => l + right[i]!);
+    return { repsPerSet, sides: { left, right }, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
+  }
+  const repsPerSet = Array.from({ length: sets }, (_, i) => jig(at(t.repsPerSet, i)));
+  return { repsPerSet, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
+}
+
+/** keepGoing·allBetter·fatigue는 반복 수가 크게 바뀌면 "비슷하게 했다"는 말이 어긋나므로 오늘 총 반복을 지난번의 ±15% 안에 둔다. */
+const REPS_CLOSE_KINDS = new Set<ConclusionKind>(['keepGoing', 'allBetter', 'fatigue']);
+const REPS_CLOSE = 0.15;
+const repsClose = (t: Shape, l: Shape) => Math.abs(t.reps - l.reps) <= REPS_CLOSE * l.reps + 1e-9;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// ---- 결론 가능 여부 ----
+
+const graded = (c: CheckSpec) => c.tier !== 'info';
+function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
+  const ids = spec.views.find((v) => v.view === view)?.checks ?? [];
+  return spec.checks.filter((c) => ids.includes(c.id));
+}
+function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind): boolean {
+  const cs = viewChecks(spec, view);
+  const hasGraded = cs.some(graded);
+  if (WEIGHT_KINDS.has(kind)) return WEIGHT_RANGES[spec.id as ExerciseId] !== undefined && hasGraded;
+  switch (kind) {
+    case 'judgeWorse':
+      return cs.some((c) => c.tier === 'judge');
+    case 'guideWorse':
+      return cs.some((c) => c.tier === 'guide');
+    case 'fatigue':
+      return cs.some((c) => c.kind === 'fatigue');
+    case 'allBetter':
+      return hasGraded;
+    default:
+      return true;
+  }
+}
+
+/** 이 운동에서 나올 수 있는 결론(촬영 각도 중 하나라도 가능하면). */
+export function feasibleKinds(spec: ExerciseSpec): ConclusionKind[] {
+  return KINDS.filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k)));
+}
+
+// ---- 항목 값 ----
+
+type Change = 'better' | 'worse' | 'same';
+
+function passes(value: number, op: Op, threshold: number): boolean {
+  switch (op) {
+    case 'lt':
+      return value < threshold;
+    case 'lte':
+      return value <= threshold;
+    case 'gt':
+      return value > threshold;
+    case 'gte':
+      return value >= threshold;
+  }
+}
+
+function opThreshold(c: CheckSpec): { op: Op; threshold: number } | null {
+  if (c.kind === 'tempo') return { op: c.op, threshold: c.thresholdMs };
+  if (c.kind === 'custom') return c.op !== null && c.threshold !== null ? { op: c.op, threshold: c.threshold } : null;
+  return { op: c.op, threshold: c.threshold };
+}
+
+/** 걸림 여부(wantHit)에 맞는 세트 값. 분포에서 먼저 뽑아 보고, 안 맞으면 문턱 근처에서 만든다. */
+function setValue(c: CheckSpec, cd: CheckDist | undefined, wantHit: boolean, rng: Rng): number {
+  const ot = opThreshold(c)!;
+  if (cd?.values) {
+    for (let i = 0; i < 12; i++) {
+      const v = sampleQuantile(cd.values, rng);
+      if (passes(v, ot.op, ot.threshold) === wantHit) return v;
+    }
+  }
+  const span = Math.max(Math.abs(ot.threshold) * 0.4, 0.2);
+  const d = span * (0.05 + 0.9 * rng());
+  const up = ot.op === 'gt' || ot.op === 'gte';
+  return (up === wantHit) ? ot.threshold + d : ot.threshold - d;
+}
+
+/** 반복별 항목의 기본 걸림 비율. 분포의 hitRate를 흔들어 쓰고, 없으면 0.05~0.5. */
+function baseRate(cd: CheckDist | undefined, rng: Rng): number {
+  if (cd?.hitRate !== null && cd?.hitRate !== undefined) return clamp(cd.hitRate * (0.4 + 1.2 * rng()), 0, 0.9);
+  return 0.05 + 0.45 * rng();
+}
+
+const RATE_GAP = 0.1 + 1e-6;
+
+/** 반복별 항목 (오늘 걸림, 지난번 걸림). 판정 수 jt·jl. same이면 비율 차이 10%p 미만, worse면 10%p 이상 늘어남. */
+function perRepHits(change: Change, jt: number, jl: number, p: number, rng: Rng): { ht: number; hl: number } {
+  if (jt <= 0 || jl <= 0) return { ht: 0, hl: 0 }; // 판정한 반복이 없으면 걸림도 없다(비교도 안 된다)
+  if (change === 'same') {
+    const ht = Math.round(p * jt);
+    const hl = Math.round((ht / jt) * jl);
+    if (Math.abs(ht / jt - hl / jl) < RATE_GAP - 2e-6) return { ht, hl };
+    // 판정 수가 작아 비율을 맞추지 못하면 양쪽 모두 0회로 둔다(지난번 판정 수는 그대로 = 지난번 반복 수 안).
+    return { ht: 0, hl: 0 };
+  }
+  const low = clamp(p * 0.6, 0, 0.7);
+  const high = Math.min(1, low + 0.15 + 0.45 * rng());
+  const [jHi, jLo] = change === 'worse' ? [jt, jl] : [jl, jt];
+  let hHi = Math.ceil(high * jHi);
+  let hLo = Math.floor(low * jLo);
+  if (hHi / jHi - hLo / jLo < RATE_GAP) { hHi = jHi; hLo = 0; }
+  return change === 'worse' ? { ht: hHi, hl: hLo } : { ht: hLo, hl: hHi };
+}
+
+const hitIdx = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+function result(c: CheckSpec, value: number | null, hit: boolean, hits: number, judged: number, total: number): CheckResult {
+  return { id: c.id, tier: c.tier, value, hit, hitIndexes: hitIdx(hits), judged, total, skipped: null };
+}
+
+const isPerRep = (c: CheckSpec) =>
+  c.kind === 'angle' || c.kind === 'contact' || ((c.kind === 'tempo' || c.kind === 'custom') && c.aggregate === 'perRep');
+
+// ---- 쌍 만들기 ----
+
+type Plan = {
+  changes: Map<string, Change>; // judge·guide 항목별 바꿈
+  hold: Change; // 버틴 시간 바꿈(버티기 운동만 쓴다, Ruling 9)
+  weight: 'up' | 'down' | 'same';
+  fatigueHit: boolean;
+  camera: boolean;
+  hasLast: boolean;
+};
+
+const randChange = (rng: Rng): Change => pick(rng, ['better', 'worse', 'same'] as const);
+const okChange = (rng: Rng): Change => (rng() < 0.5 ? 'same' : 'better');
+
+/** kind가 나오도록 항목별 바꿈·무게·피로를 정한다(결론 우선순위는 buildFacts.ts). */
+function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng: Rng): Plan {
+  const g = checks.filter(graded);
+  const judges = g.filter((c) => c.tier === 'judge');
+  const guides = g.filter((c) => c.tier === 'guide');
+  const target = judges.length > 0 ? judges : guides; // 무게 결론의 비교 대상(buildFacts와 같다)
+  const changes = new Map<string, Change>();
+  const set = (cs: CheckSpec[], f: () => Change) => cs.forEach((c) => changes.set(c.id, f()));
+  const one = (cs: CheckSpec[], ch: Change) => changes.set(pick(rng, cs).id, ch);
+  const others = (cs: CheckSpec[]) => g.filter((c) => !cs.includes(c));
+  let weight: Plan['weight'] = 'same';
+  let fatigueHit = rng() < 0.25;
+  let hold: Change = randChange(rng);
+  switch (kind) {
+    case 'camera':
+    case 'first':
+      set(g, () => randChange(rng));
+      weight = pick(rng, ['same', 'up', 'down'] as const);
+      break;
+    case 'weightUpWorse':
+      set(g, () => randChange(rng));
+      one(target, 'worse');
+      weight = 'up';
+      break;
+    case 'weightUpOk':
+      set(g, () => okChange(rng));
+      weight = 'up';
+      break;
+    case 'weightDownBetter':
+      set(others(target), () => randChange(rng));
+      set(target, () => okChange(rng));
+      one(target, 'better');
+      weight = 'down';
+      break;
+    case 'judgeWorse':
+      set(g, () => randChange(rng));
+      one(judges, 'worse');
+      weight = rng() < 0.3 ? 'down' : 'same';
+      break;
+    case 'guideWorse':
+      set(judges, () => okChange(rng));
+      set(guides, () => randChange(rng));
+      // 버티기는 절반은 버틴 시간만 줄어든 사례로 만든다(버틴 시간도 guide 단계 항목이다).
+      // 이때 자세 guide는 나빠지지 않게 두어 결론이 버틴 시간으로 나오게 한다.
+      if (isHold && rng() < 0.5) { hold = 'worse'; set(guides, () => okChange(rng)); }
+      else one(guides, 'worse');
+      break;
+    case 'fatigue':
+      set(g, () => okChange(rng));
+      hold = okChange(rng);
+      fatigueHit = true;
+      break;
+    case 'allBetter':
+      set(g, () => okChange(rng));
+      hold = okChange(rng);
+      if (isHold && rng() < 0.35) hold = 'better';
+      else one(g, 'better');
+      fatigueHit = false;
+      break;
+    case 'keepGoing':
+      set(g, () => 'same');
+      hold = 'same';
+      weight = rng() < 0.3 ? 'down' : 'same';
+      fatigueHit = false;
+      break;
+  }
+  return {
+    changes,
+    hold,
+    weight,
+    fatigueHit,
+    camera: kind === 'camera',
+    hasLast: kind === 'first' ? false : kind === 'camera' ? rng() < 0.7 : true,
+  };
+}
+
+function weights(ex: ExerciseId, kind: ConclusionKind, rel: Plan['weight'], rng: Rng): { t: number | null; l: number | null } {
+  const w = WEIGHT_RANGES[ex];
+  if (!w) return { t: null, l: null };
+  const weighted = WEIGHT_KINDS.has(kind) || w.optional === undefined || rng() < w.optional;
+  if (!weighted) return { t: null, l: null };
+  const n = Math.round((w.max - w.min) / w.step);
+  const l = w.min + w.step * randInt(rng, 2, n - 2);
+  const d = w.step * randInt(rng, 1, 2);
+  const t = rel === 'up' ? l + d : rel === 'down' ? l - d : l;
+  return { l, t: clamp(t, w.min, w.max) }; // 범위(최솟값~최댓값)를 넘지 않는다
+}
+
+function summarize(
+  spec: ExerciseSpec, checks: CheckSpec[], shape: Shape, weightKg: number | null, date: string,
+  results: CheckResult[], unjudged: number,
+): ExerciseSummary {
+  const ex = spec.id as ExerciseId;
+  const sc: SummaryCheck[] = checks.map((c, i) => toSummaryCheck(c, results[i]!));
+  return {
+    exercise: ex,
+    label: coachExerciseLabel(ex, weightKg),
+    date,
+    weightKg,
+    repsPerSet: shape.repsPerSet,
+    ...(shape.sides ? { sides: shape.sides } : {}),
+    heldSec: shape.heldSec,
+    checks: sc,
+    unjudged: { count: unjudged, total: shape.reps },
+  };
+}
+
+function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind) {
+  const views = spec.views.filter((v) => viewAllows(spec, v.view, kind));
+  if (views.length === 0) return null;
+  const view = pick(rng, views).view;
+  const checks = viewChecks(spec, view);
+  const dist = base && base.length > 0 ? pickWeighted(base, rng) : null;
+  const plan = planFor(kind, checks, spec.kind === 'hold', rng);
+  const ex = spec.id as ExerciseId;
+  const w = weights(ex, kind, plan.weight, rng);
+
+  const ts = makeShape(spec, rng);
+  const noDrop = kind === 'allBetter' || kind === 'fatigue'; // 버틴 시간이 줄지 않아야 하는 결론
+  let ls = nearShape(spec, ts, rng, plan.hold, noDrop);
+  if (REPS_CLOSE_KINDS.has(kind)) {
+    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, plan.hold, noDrop);
+    if (!repsClose(ts, ls)) return null;
+  }
+  const uT = plan.camera
+    ? (ts.reps >= 2 ? Math.min(ts.reps, Math.ceil(ts.reps * (0.55 + 0.4 * rng()))) : ts.reps)
+    : (rng() < 0.5 ? 0 : Math.floor(ts.reps * 0.15 * rng()));
+  const uL = rng() < 0.5 ? 0 : Math.floor(ls.reps * 0.15 * rng());
+
+  const tRes: CheckResult[] = [];
+  const lRes: CheckResult[] = [];
+  for (const c of checks) {
+    const cd = dist?.checks[c.id];
+    const jr = cd ? clamp(cd.judgedRate, 0.5, 1) : 0.85 + 0.15 * rng();
+    // 판정할 수 있는 반복 = 세트 반복 합 − 판정 못 한 반복. 0이면 판정 0·값 없음.
+    const remT = ts.reps - uT;
+    const remL = ls.reps - uL;
+    const judgedOf = (rem: number) => (rem <= 0 ? 0 : Math.max(1, Math.round(rem * jr)));
+    const jt = judgedOf(remT);
+    const jl = judgedOf(remL);
+    if (c.kind === 'fatigue') {
+      const jT = remT > 0 && Math.max(...ts.repsPerSet) >= c.minReps ? remT : 0;
+      const jL = remL > 0 && Math.max(...ls.repsPerSet) >= c.minReps ? remL : 0;
+      const vt = setValue(c, cd, plan.fatigueHit, rng);
+      const vl = setValue(c, cd, rng() < 0.25, rng);
+      tRes.push(result(c, jT > 0 ? vt : null, false, 0, jT, ts.reps));
+      lRes.push(result(c, jL > 0 ? vl : null, false, 0, jL, ls.reps));
+      continue;
+    }
+    if (c.tier === 'info') {
+      // 버틴 시간은 세트 중앙값(초)이다. 나머지 info는 분포나 합성 범위에서 뽑는다.
+      const info = (s: Shape) => {
+        if (c.id === 'holdTime') return Math.round((s.heldSec ?? 0) / s.reps);
+        if (cd?.values) return sampleQuantile(cd.values, rng);
+        const [lo, hi] = INFO_RANGE[c.id] ?? [0, 1];
+        return lo + (hi - lo) * rng();
+      };
+      tRes.push(result(c, remT > 0 ? info(ts) : null, false, 0, Math.max(0, remT), ts.reps));
+      lRes.push(result(c, remL > 0 ? info(ls) : null, false, 0, Math.max(0, remL), ls.reps));
+      continue;
+    }
+    const change = plan.changes.get(c.id) ?? 'same';
+    if (isPerRep(c)) {
+      const h = perRepHits(change, jt, jl, baseRate(cd, rng), rng);
+      tRes.push(result(c, null, h.ht > 0, h.ht, jt, ts.reps));
+      lRes.push(result(c, null, h.hl > 0, h.hl, jl, ls.reps));
+    } else {
+      const both = rng() < (cd?.hitRate ?? 0.3);
+      const [ht, hl] = change === 'worse' ? [true, false] : change === 'better' ? [false, true] : [both, both];
+      tRes.push(jt > 0 ? result(c, setValue(c, cd, ht, rng), ht, 0, jt, ts.reps) : result(c, null, false, 0, 0, ts.reps));
+      lRes.push(jl > 0 ? result(c, setValue(c, cd, hl, rng), hl, 0, jl, ls.reps) : result(c, null, false, 0, 0, ls.reps));
+    }
+  }
+
+  const month = randInt(rng, 1, 12);
+  const day = randInt(rng, 8, 28);
+  const today = summarize(spec, checks, ts, w.t, `${pad2(month)}/${pad2(day)}`, tRes, uT);
+  const last = plan.hasLast
+    ? summarize(spec, checks, ls, w.l, `${pad2(month)}/${pad2(day - randInt(rng, 2, 7))}`, lRes, uL)
+    : null;
+  return { today, last };
+}
+
+function pickWeighted(ds: ExerciseDist[], rng: Rng): ExerciseDist {
+  const total = ds.reduce((a, d) => a + d.weight, 0);
+  let u = rng() * total;
+  for (const d of ds) {
+    u -= d.weight;
+    if (u < 0) return d;
+  }
+  return ds[ds.length - 1]!;
+}
+
+export type SummaryPair = { today: ExerciseSummary; last: ExerciseSummary | null };
+
+/** kind가 나오는 오늘·지난번 요약 한 쌍. 여러 번 시도해도 안 되면 null. */
+export function synthPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind): SummaryPair | null {
+  for (let i = 0; i < 30; i++) {
+    const p = tryPair(spec, base, rng, kind);
+    if (p && buildCoachFacts(p.today, p.last).kind === kind) return p;
+  }
+  return null;
+}
+
+/**
+ * 운동 하나의 요약 쌍들: 나올 수 있는 결론마다 하나씩.
+ * base = 그 운동의 데이터셋 항목 분포(검토 결과 파일들, 없으면 null). 지시서의 SummaryCheck[] 대신 분포를 받는다.
+ */
+export function synthSummaries(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng): SummaryPair[] {
+  const out: SummaryPair[] = [];
+  for (const k of feasibleKinds(spec)) {
+    const p = synthPair(spec, base, rng, k);
+    if (p) out.push(p);
+  }
+  return out;
+}
+
+// ---- 입력 줄 ----
+
+export type InputRow = {
+  id: string;
+  exercise: string;
+  kind: ConclusionKind;
+  user: string;
+  facts: CoachFacts;
+  mustTerms: string[];
+  forbidden: string[];
+  source: 'dataset' | 'synthetic';
+};
+
+export type MakeInputsOptions = {
+  specs: ExerciseSpec[];
+  dists: Record<string, ExerciseDist[]>;
+  seed: number;
+  split: 'train' | 'eval';
+  /** 전체 개수(운동마다 고르게 나눈다). perExercise가 있으면 그것을 쓴다. */
+  total?: number;
+  perExercise?: number;
+  /** factsKey가 이 안에 있는 입력은 만들지 않는다(학습과 평가가 겹치지 않게). */
+  exclude?: Set<string>;
+};
+
+/** 운동마다 개수를 나누고, 운동별로 그 운동에서 가능한 결론 중 지금까지 가장 적게 나온 것을 고른다. */
+function planSlots(specs: ExerciseSpec[], counts: number[]): { spec: ExerciseSpec; kind: ConclusionKind }[] {
+  const kindN = new Map<ConclusionKind, number>(KINDS.map((k) => [k, 0]));
+  const feas = specs.map(feasibleKinds);
+  const exKind = specs.map(() => new Map<ConclusionKind, number>());
+  const left = [...counts];
+  const slots: { spec: ExerciseSpec; kind: ConclusionKind }[] = [];
+  while (left.some((n) => n > 0)) {
+    specs.forEach((spec, i) => {
+      if (left[i]! <= 0 || feas[i]!.length === 0) return;
+      // 운동 안에서 한 결론이 그 운동 평균의 2배를 넘지 않게 한다(넘으면 남은 결론 중에서 고른다).
+      const cap = Math.ceil((2 * counts[i]!) / feas[i]!.length);
+      const open = feas[i]!.filter((k) => (exKind[i]!.get(k) ?? 0) < cap);
+      const cands = open.length > 0 ? open : feas[i]!;
+      let best = cands[0]!;
+      for (const k of cands) {
+        const a = [kindN.get(k)!, exKind[i]!.get(k) ?? 0];
+        const b = [kindN.get(best)!, exKind[i]!.get(best) ?? 0];
+        if (a[0]! < b[0]! || (a[0] === b[0] && a[1]! < b[1]!)) best = k;
+      }
+      kindN.set(best, kindN.get(best)! + 1);
+      exKind[i]!.set(best, (exKind[i]!.get(best) ?? 0) + 1);
+      left[i]!--;
+      slots.push({ spec, kind: best });
+    });
+  }
+  return slots;
+}
+
+/** 겹침 판단 열쇠: 날짜를 뺀 오늘·지난번 기록. 같으면 같은 입력으로 본다(날짜만 다른 입력은 겹친다). */
+export function factsKey(f: CoachFacts): string {
+  const noDate = (r: Record<string, string> | null) => {
+    if (!r) return null;
+    const { 날짜: _d, ...rest } = r;
+    return rest;
+  };
+  return JSON.stringify([f.운동, noDate(f.오늘), noDate(f.지난번)]);
+}
+
+/** 학습·평가 입력 줄. 같은 시드면 같은 결과이고, 같은 factsKey는 두 번 나오지 않는다. */
+export function makeInputs(o: MakeInputsOptions): InputRow[] {
+  return makeInputRows(o).map(({ pair: _p, ...r }) => r);
+}
+
+/** makeInputs와 같고, 줄마다 만든 요약 쌍(pair)을 함께 돌려준다(검사·테스트용). */
+export function makeInputRows(o: MakeInputsOptions): (InputRow & { pair: SummaryPair })[] {
+  const rng = mulberry32(o.seed);
+  const counts = o.specs.map((_, i) => {
+    if (o.perExercise !== undefined) return o.perExercise;
+    const total = o.total ?? 0;
+    return Math.floor(total / o.specs.length) + (i < total % o.specs.length ? 1 : 0);
+  });
+  const seen = new Set<string>(o.exclude ?? []);
+  const rows: (Omit<InputRow, 'id'> & { pair: SummaryPair })[] = [];
+  for (const { spec, kind } of planSlots(o.specs, counts)) {
+    const base = o.dists[spec.id] ?? null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const p = synthPair(spec, base, rng, kind);
+      if (!p) break;
+      const facts = buildCoachFacts(p.today, p.last);
+      const key = factsKey(facts);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({
+        exercise: spec.id, kind, user: coachUserMessage(facts), facts, mustTerms: facts.mustTerms, forbidden: facts.forbidden,
+        source: base && base.length > 0 ? 'dataset' : 'synthetic', pair: p,
+      });
+      break;
+    }
+  }
+  // 운동·결론 순서가 몰리지 않게 섞고 번호를 붙인다.
+  for (let i = rows.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [rows[i], rows[j]] = [rows[j]!, rows[i]!];
+  }
+  return rows.map((r, i) => ({ id: `${o.split}-${String(i + 1).padStart(4, '0')}`, ...r }));
+}
+
+// ---- 평가 세트(ml/llm_coach/eval_cases.jsonl) ----
+
+/** run_eval.py·checks.py가 읽는 형식(id, input, must, forbidden)에 운동·결론·출처를 더한다. */
+export type EvalCaseRow = {
+  id: string;
+  exercise: string;
+  kind: ConclusionKind;
+  source: InputRow['source'];
+  input: {
+    운동: string;
+    오늘: Record<string, string>;
+    지난번: Record<string, string> | null;
+    '좋아진 점': string[];
+    '나빠진 점': string[];
+    결론: string;
+    근거: string[];
+  };
+  must: string[];
+  forbidden: string[];
+};
+
+/** 평가 입력에서 n개를 고른다: 결론을 돌아가며, 아직 안 쓴 운동을 먼저. */
+export function pickEvalCases(rows: InputRow[], n: number): InputRow[] {
+  const used = new Map<string, number>();
+  const taken = new Set<string>();
+  const out: InputRow[] = [];
+  for (let i = 0; out.length < n && i < n * 4; i++) {
+    const kind = KINDS[i % KINDS.length]!;
+    const cands = rows.filter((r) => r.kind === kind && !taken.has(r.id));
+    if (cands.length === 0) continue;
+    let best = cands[0]!;
+    for (const r of cands) if ((used.get(r.exercise) ?? 0) < (used.get(best.exercise) ?? 0)) best = r;
+    taken.add(best.id);
+    used.set(best.exercise, (used.get(best.exercise) ?? 0) + 1);
+    out.push(best);
+  }
+  return out;
+}
+
+/** 평가 세트 B용: 세트 A(a)와 id(toEvalCase 기준)·factsKey가 겹치는 입력을 빼고 n개를 고른다. 같은 입력이면 같은 결과다. */
+export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; input: Pick<CoachFacts, '운동' | '오늘' | '지난번'> }[]): InputRow[] {
+  const ids = new Set(a.map((c) => c.id));
+  const keys = new Set(a.map((c) => factsKey(c.input as CoachFacts)));
+  return pickEvalCases(rows.filter((r) => !ids.has(toEvalCase(r).id) && !keys.has(factsKey(r.facts))), n);
+}
+
+export function toEvalCase(r: InputRow): EvalCaseRow {
+  const f = r.facts;
+  return {
+    id: `${r.exercise}_${r.kind}_${r.id.split('-').pop()}`,
+    exercise: r.exercise,
+    kind: r.kind,
+    source: r.source,
+    input: {
+      운동: f.운동,
+      오늘: f.오늘,
+      지난번: f.지난번,
+      '좋아진 점': f['좋아진 점'],
+      '나빠진 점': f['나빠진 점'],
+      결론: f.결론,
+      근거: f.근거,
+    },
+    must: f.mustTerms,
+    forbidden: f.forbidden,
+  };
+}

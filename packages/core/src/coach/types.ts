@@ -1,6 +1,20 @@
 import type { ExerciseId } from '../exercises/definitions';
 
-export type MetricKey = 'shallow' | 'descent' | 'heel' | 'lateCollapse' | 'reps' | 'unjudged' | 'bias';
+/**
+ * 한 판정 항목의 운동 하나 요약(운동 설정 CheckSpec + 판정 결과 CheckResult에서 만든다).
+ * - perRep: hit/judged = 걸린 반복 수 / 판정한 반복 수. value는 null.
+ * - set(세트 평균·중앙값·피로): value가 값이고 hit는 0 또는 1(걸림 여부).
+ */
+export type SummaryCheck = {
+  id: string;
+  label: string;
+  tier: 'judge' | 'guide' | 'info';
+  kind: 'perRep' | 'set';
+  hit: number;
+  judged: number;
+  value: number | null;
+  unit: '도' | '초' | '배' | '';
+};
 
 export type ExerciseSummary = {
   exercise: ExerciseId;
@@ -8,12 +22,12 @@ export type ExerciseSummary = {
   date: string; // 'MM/DD'
   weightKg: number | null; // 세트 무게의 최빈값, 없으면 null
   repsPerSet: number[];
-  shallow: { count: number; total: number } | null; // null = 자세 지표 없음(영상 끔 등)
-  avgDescentSec: number | null;
-  heel: { count: number; total: number } | null;
-  lateCollapseDeg: number | null; // 마지막 세트 마지막 3회 깊이 - 처음 3회 깊이(도, +면 얕아짐)
+  /** 한쪽 운동(런지·컬): 루틴 세트별 왼쪽·오른쪽 반복 수 */
+  sides?: { left: number[]; right: number[] };
+  /** 버티기 운동(플랭크·매달리기): 버틴 시간 합(초). 아니면 null */
+  heldSec: number | null;
+  checks: SummaryCheck[];
   unjudged: { count: number; total: number } | null;
-  bias: 'hip' | 'neutral' | 'knee' | null;
 };
 
 export type ConclusionKind =
@@ -22,12 +36,10 @@ export type ConclusionKind =
   | 'weightUpWorse'
   | 'weightUpOk'
   | 'weightDownBetter'
+  | 'judgeWorse'
+  | 'guideWorse'
   | 'fatigue'
-  | 'condition'
-  | 'tempo'
-  | 'heel'
   | 'allBetter'
-  | 'biasInfo'
   | 'keepGoing';
 
 export type CoachFacts = {

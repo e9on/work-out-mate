@@ -1,0 +1,63 @@
+"""checks.py의 다른 운동 말 검사(other_exercise). TS core checkAnswer의 otherExercise와 같은 규칙이다."""
+import json
+from pathlib import Path
+
+import checks
+
+VOCAB_JSON = Path(__file__).resolve().parent.parent / "vocab.json"
+
+PUSHUP = {
+    "input": {
+        "운동": "푸시업",
+        "오늘": {"날짜": "12/10", "세트": "3세트 12·12·10회", "덜 내려감": "34회 중 6회"},
+        "지난번": {"날짜": "12/03", "세트": "3세트 12·12·10회", "덜 내려감": "34회 중 1회"},
+        "좋아진 점": [],
+        "나빠진 점": ["덜 내려감 반복이 1회에서 6회로 늘었습니다"],
+        "결론": "다음 운동은 덜 내려감 반복을 줄이는 데 집중하십시오",
+        "근거": ["효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다"],
+    },
+    "forbidden": [],
+    "must": ["덜 내려감"],
+}
+OK = ("덜 내려감 반복이 1회에서 6회로 늘었습니다. 효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다. "
+      "가슴이 바닥 가까이 가도록 팔꿈치를 충분히 굽히는 것이 중요합니다. 다음 운동은 덜 내려감 반복을 줄이는 데 집중하십시오.")
+
+
+def test_vocab_is_read_from_core_export():
+    data = json.loads(VOCAB_JSON.read_text(encoding="utf-8"))
+    assert checks.VOCAB == data["vocab"]
+    assert checks.NAMES == [tuple(x) for x in data["names"]]
+    assert len(checks.VOCAB) == 17
+
+
+def test_pushup_answer_with_squat_word_is_caught():
+    bad = OK.replace("다음 운동은", "힘들면 무릎을 굽혀 앉으십시오. 다음 운동은")
+    assert checks.check(PUSHUP, bad)["other_exercise"] == ["앉"]
+    assert checks.check(PUSHUP, OK)["other_exercise"] == []
+
+
+def test_squat_answer_with_sit_word_passes():
+    case = json.loads(json.dumps(PUSHUP))
+    case["input"]["운동"] = "맨몸 스쿼트"
+    assert checks.check(case, "앉을 때 천천히 내려가십시오.")["other_exercise"] == []
+
+
+def test_shared_word_in_current_vocab_is_not_checked():
+    case = json.loads(json.dumps(PUSHUP))
+    case["input"]["운동"] = "매달리기"
+    assert checks.check(case, "조금 더 오래 버티십시오.")["other_exercise"] == []
+    case["input"]["운동"] = "플랭크"
+    assert checks.check(case, "철봉에 매달리십시오.")["other_exercise"] == ["매달", "철봉"]
+
+
+def test_word_in_input_is_not_checked():
+    case = json.loads(json.dumps(PUSHUP))
+    case["input"]["근거"].append("앉는 동작과 달리 팔로 밉니다")
+    assert checks.check(case, "앉는 동작이 아닙니다.")["other_exercise"] == []
+
+
+def test_exercise_from_name():
+    assert checks.exercise_from_name("바벨 루마니안 데드리프트") == "romanianDeadlift"
+    assert checks.exercise_from_name("바벨 데드리프트") == "deadlift"
+    assert checks.exercise_from_name("해머 컬") == "hammerCurl"
+    assert checks.exercise_from_name("모르는 운동") is None

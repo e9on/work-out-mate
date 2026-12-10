@@ -1,7 +1,7 @@
 import type { ExerciseId } from '../exercises/definitions';
 import type { ConclusionKind } from './types';
 
-// 원본: ml/llm_coach/cases.py 의 EV (글자 그대로). 출처는 EVIDENCE_SOURCES에 따로 둔다. 키는 ExerciseId에 없는 운동(curl, rdl, plank, lateral)도 평가·학습 데이터용으로 둔다.
+// 원본은 이 파일이다(옛 원본 ml/llm_coach/cases.py의 EV를 글자 그대로 옮겼고, cases.py는 평가 세트를 core coach-inputs가 만들게 되면서 지웠다). 출처는 EVIDENCE_SOURCES에 따로 둔다. 키는 ExerciseId에 없는 운동(curl, rdl, plank, lateral)도 평가·학습 데이터용으로 둔다.
 export const EVIDENCE: Record<
   | 'squat_depth' | 'squat_parallel' | 'tempo' | 'failure' | 'heel' | 'bias' | 'pushup_depth' | 'pushup_line'
   | 'curl_rom' | 'rdl_knee' | 'pullup_bottom' | 'negative' | 'plank' | 'lateral' | 'shrug',
@@ -43,37 +43,175 @@ export const EVIDENCE_SOURCES: Record<keyof typeof EVIDENCE, string> = {
   shrug: "Coratella 2020",
 };
 
-type EvidenceKey = keyof typeof EVIDENCE;
-
-const SQUAT_BY_KIND: Record<ConclusionKind, EvidenceKey> = {
-  weightUpWorse: 'squat_depth',
-  weightUpOk: 'squat_depth',
-  weightDownBetter: 'squat_depth',
-  keepGoing: 'squat_depth',
-  first: 'squat_parallel',
-  camera: 'squat_parallel',
-  tempo: 'tempo',
-  fatigue: 'failure',
-  condition: 'failure',
-  allBetter: 'failure',
-  heel: 'heel',
-  biasInfo: 'bias',
+/**
+ * 운동별 판정 항목 근거(항목 id → 한 문장). 종합 보고서(docs/reports/운동별 근성장 수행 방법 종합.md) 3-1~3-17절의 ①·②에서 뽑았다.
+ * - 쉬운 말로 쓰고 저자·연도는 쓰지 않는다(출처는 EVIDENCE_BY_CHECK_SOURCES에 같은 키로 둔다).
+ * - 숫자를 넣지 않는다(대체 문단은 입력에 없는 숫자가 든 근거를 빼므로).
+ * - 다른 운동 이름이나 그 운동의 말(vocab.ts)을 쓰지 않는다(테스트가 확인한다).
+ * - 근거가 없는 항목은 비워 둔다. 키는 운동 설정(form/specs)의 실제 항목 id다.
+ * - 운동 안의 첫 항목이 그 운동의 1순위 근거다(관련 항목이 없을 때 쓴다).
+ */
+export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
+  squat: {
+    depth: EVIDENCE.squat_depth,
+    heel: EVIDENCE.heel,
+    trunkTibia: '상체와 정강이 기울기 차이는 엉덩이와 무릎 중 어디를 더 쓰는지 보여 줄 뿐 오류가 아닙니다',
+  },
+  pushup: {
+    depth: '효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다',
+    chestFloor: '가슴을 바닥 가까이까지 내린 푸시업을 실패 가까이 하면 가슴 근육이 무게 운동만큼 컸습니다',
+    lockout: '연구들은 위 자세에서 팔꿈치를 완전히 펴는 것을 기준으로 했습니다',
+    bodyLine: EVIDENCE.pushup_line,
+    knees: '부하는 능력에 맞추면 되며, 무릎을 대면 가벼워집니다',
+  },
+  dumbbellBench: {
+    depth: '근육 크기를 잰 연구는 모두 무게를 가슴 깊이까지 내려 가슴 근육이 늘어난 자세를 지났습니다',
+    bounce: '내림을 통제하고 아래에서 튕기지 않는 방식이 권장됩니다',
+    descent: '내림을 통제하고 아래에서 튕기지 않는 방식이 권장됩니다',
+  },
+  pullup: {
+    hangExtension: EVIDENCE.pullup_bottom,
+    topReach: '연구들은 턱이나 코가 봉 위로 올라간 자세를 꼭대기로 보았습니다',
+    topElbow: '꼭대기에서는 팔꿈치를 충분히 굽혀 몸을 끝까지 끌어올리는 것이 기준입니다',
+  },
+  negative: {
+    descent: '꼭대기에서 팔이 다 펴질 때까지 천천히 내려오는 훈련으로 턱걸이 근력이 늘었습니다',
+    endExtension: '내려오는 끝은 팔이 다 펴져 매달린 자세가 기준입니다',
+    startHeight: '시작은 턱이 손보다 위에 있고 팔꿈치를 다 굽힌 자세가 기준입니다',
+    endDrop: '느리게 내려오는 것이 근육 성장에 유리하다는 정리가 있습니다',
+  },
+  deadHang: {
+    bentElbow: '매달린 동안 팔꿈치를 완전히 편 채 유지하고, 팔꿈치가 굽으면 멈추는 것이 기준입니다',
+  },
+  plank: {
+    // hipShift(엉덩이 처짐·들림)는 왜 중요한지 말하는 근거가 ①·②에 없어 비워 둔다(허용 범위 숫자도 없음).
+    elbowUnder: '팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다',
+  },
+  lunge: {
+    shortStep: '보폭을 다리 길이 정도로 하면 짧은 보폭보다 엉덩이 근육과 허벅지 뒤 근육이 더 많이 쓰였습니다',
+    backKnee: '뒷무릎은 바닥 가까이까지 내리는 것이 기준입니다',
+    depth: '보폭이 긴 런지에서는 앞무릎을 거의 직각까지 굽혔습니다',
+    torsoLean: '몸통을 앞으로 조금 더 숙이면 엉덩이 근육이 더 많이 쓰였습니다',
+  },
+  dumbbellFly: {
+    elbowKeep: '팔꿈치를 살짝 굽힌 각도로 고정하고 동작 내내 일정하게 두는 것이 기준입니다',
+    depth: '위팔이 바닥과 평행해질 때까지 내려 아래 구간을 통제하는 것이 기준입니다',
+    bounce: '부하는 아래 구간에 몰리므로 아래에서 튕기지 않고 통제하는 것이 중요합니다',
+  },
+  lateralRaise: {
+    height: '팔을 옆으로 수평까지 올리는 방법으로 어깨 옆 근육 두께가 늘었습니다',
+    elbowBent: '팔꿈치를 편 채 드는 것이 기준이며, 많이 굽히면 어깨 옆 근육이 덜 쓰였습니다',
+    shrug: '반동 없이 드는 것이 기준입니다',
+  },
+  dumbbellCurl: {
+    bottomExtension: EVIDENCE.curl_rom,
+    upperArmDrift: '위팔 각도는 이두 두께 성장에 차이를 만들지 않았습니다',
+    torsoSwing: '반동은 이두 두께 성장에 차이를 만들지 않았습니다',
+  },
+  hammerCurl: {
+    bottomExtension: '이 운동만 따로 잰 연구는 없어, 아래에서 팔꿈치를 끝까지 펴는 구간이 이두 성장에 유리했던 근거를 옮겨 씁니다',
+  },
+  ropePushdown: {
+    stretch: '팔꿈치를 굽힌 쪽, 곧 삼두가 늘어난 쪽에서 하는 반복이 전체 범위 반복과 같은 근성장을 냈습니다',
+    upperArmForward: '연구의 기준 자세는 위팔을 몸통 옆에 붙인 자세입니다',
+    torsoSwing: '몸을 숙이거나 무릎을 굽히는 반동은 근육 두께에 차이를 만들지 않았습니다',
+  },
+  latPulldown: {
+    topExtension: '위에서 팔꿈치를 다 펴 근육이 늘어난 자세를 지나는 것이 중요합니다',
+    behindNeck: '바를 목 뒤로 당기면 들 수 있는 무게가 줄고 등 근육도 덜 쓰였으므로 가슴 쪽으로 당깁니다',
+  },
+  tbarRow: {
+    bottomExtension: '다른 상체 운동에서 근육이 늘어난 자세를 지나는 것이 근성장에 중요했고, 같은 원리로 아래에서 팔을 다 폅니다',
+    torsoChange: '허리를 곧게 두라고 해도 허리가 굽기 쉬워, 이 운동은 허리 부담이 큰 편입니다',
+  },
+  romanianDeadlift: {
+    kneeBend: '이 운동은 무릎을 살짝 굽힌 채 고정하고 엉덩이로 접는 운동입니다',
+    depth: '최소 무릎 아래까지 내리는 방식으로 허벅지 뒤 근육이 커졌습니다',
+    barDistance: '바를 다리에 붙여 내리는 것이 기준입니다',
+    descent: '연구에서는 바를 천천히 통제하며 내리는 방식으로 훈련했습니다',
+  },
+  deadlift: {
+    // hipsFirst(엉덩이 먼저 솟음)는 ①·②에 직접 근거가 없어 비워 둔다.
+    barDistance: '바를 발 중앙 위로 수직에 가깝게 움직이는 것이 기준입니다',
+  },
 };
 
-/** 결론에 맞는 근거 문장 1~2개. */
-export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId): string[] {
-  switch (exercise) {
-    case 'squat':
-      return [EVIDENCE[SQUAT_BY_KIND[kind]]];
-    case 'pushup':
-      return kind === 'fatigue' || kind === 'condition'
-        ? [EVIDENCE.pushup_depth, EVIDENCE.failure]
-        : [EVIDENCE.pushup_depth];
-    case 'pullup':
-      return [EVIDENCE.pullup_bottom];
-    case 'negative':
-      return [EVIDENCE.negative];
-    default:
-      return [EVIDENCE.failure];
+/** 코치 말에는 쓰지 않는다. EVIDENCE_BY_CHECK와 같은 키의 출처. */
+export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string>> = {
+  squat: { depth: 'Schoenfeld & Grgic 2020, Krause Neto 2025', heel: 'Myer 2014', trunkTibia: 'Straub & Powers 2024' },
+  pushup: {
+    depth: '종합 보고서 3-2 ①(근육 크기 연구 공통 방식)',
+    chestFloor: 'Kikuchi 2017',
+    lockout: '종합 보고서 3-2 ②(여러 연구)',
+    bodyLine: 'Intziegianni 2026',
+    knees: 'van den Tillaar 2019',
+  },
+  dumbbellBench: {
+    depth: 'Ogasawara 2012, Chaves 2020',
+    bounce: 'Androulakis Korakakis 2023',
+    descent: 'Androulakis Korakakis 2023',
+  },
+  pullup: { hangExtension: 'Wolf 2025, Havers 2025', topReach: 'Snarr 2017, Hayashi 2026', topElbow: 'dos Santos 2026' },
+  negative: { descent: 'Vigouroux 2024', endExtension: 'Vigouroux 2024', startHeight: 'Vigouroux 2024', endDrop: 'Wilk 2021' },
+  deadHang: { bentElbow: 'Exel 2026' },
+  plank: { elbowUnder: 'Park 2016' },
+  lunge: {
+    shortStep: 'Escamilla 2025, Song 2023',
+    backKnee: '종합 보고서 3-8 ①',
+    depth: 'Escamilla 2025, Song 2023',
+    torsoLean: 'Aygun-Polat 2025',
+  },
+  dumbbellFly: { elbowKeep: 'Solstad 2020', depth: 'Bergquist 2018', bounce: 'Solstad 2020, Bergquist 2018' },
+  lateralRaise: { height: 'Larsen 2025', elbowBent: 'Larsen 2025, Coratella 2020', shrug: 'Larsen 2025' },
+  dumbbellCurl: {
+    bottomExtension: 'Sato 2021, Pedrosa 2023',
+    upperArmDrift: 'Attarieh 2025, Larsen 2026',
+    torsoSwing: 'Augustin 2025',
+  },
+  hammerCurl: { bottomExtension: 'Sato 2021, Pedrosa 2023(덤벨 컬 근거를 옮겨 씀)' },
+  ropePushdown: { stretch: 'Wolf 2025', upperArmForward: 'Augustin 2025', torsoSwing: 'Augustin 2025' },
+  latPulldown: { topExtension: 'Wolf 2025', behindNeck: 'Padovan 2024' },
+  tbarRow: { bottomExtension: 'Wolf 2025', torsoChange: 'Fenwick 2009' },
+  romanianDeadlift: { kneeBend: 'Lee 2018', depth: 'Crawford 2025', barDistance: 'Crawford 2025', descent: 'Crawford 2025' },
+  deadlift: { barDistance: 'Shoji 2025' },
+};
+
+/**
+ * 운동 표에 없는 공통 항목의 근거(종합 보고서 1절 "모든 운동에 공통인 결론"). 숫자 없는 문장.
+ * 출처: descent·lowering = Wilk 2021, Lacerda 2021 / torsoSwing = Augustin 2025.
+ */
+const COMMON_BY_CHECK: Record<string, string> = {
+  descent: '연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다',
+  lowering: '연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다',
+  torsoSwing: '반동은 근육 성장을 크게 해치지 않았지만, 엄격하게 드는 것을 기본으로 합니다',
+};
+
+/** kind 공통 근거: 피로·모두 좋아짐은 "실패 가까이"(다음 할 일과 이어진다). */
+const KIND_COMMON: Partial<Record<ConclusionKind, string[]>> = {
+  fatigue: [EVIDENCE.failure],
+  allBetter: [EVIDENCE.failure],
+};
+
+const MAX_CHECK_EVIDENCE = 2;
+
+/**
+ * 결론 근거: 결론에 관련된 항목(checkIds 순서)의 근거 최대 2문장 + kind 공통 근거.
+ * - 관련 항목이 있는데 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다(없으면 빈 목록).
+ * - 관련 항목이 없는 결론(camera·keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
+ */
+export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds: string[]): string[] {
+  const table = EVIDENCE_BY_CHECK[exercise] ?? {};
+  const byCheck: string[] = [];
+  for (const id of checkIds) {
+    const s = table[id] ?? COMMON_BY_CHECK[id];
+    if (s && !byCheck.includes(s)) byCheck.push(s);
+    if (byCheck.length >= MAX_CHECK_EVIDENCE) break;
   }
+  if (checkIds.length === 0) {
+    const primary = Object.values(table)[0];
+    if (primary) byCheck.push(primary);
+  }
+  const out = [...byCheck];
+  for (const s of KIND_COMMON[kind] ?? []) if (!out.includes(s)) out.push(s);
+  return out;
 }
