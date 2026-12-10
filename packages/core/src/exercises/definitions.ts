@@ -57,8 +57,8 @@ const COMMON = { minRepMs: 500, pauseAfterMs: 1500 } as const;
 const REP_CFG = {
   pullup: { restSide: 'high', enter: 140, turn: 80, exit: 155, ...COMMON },
   negative: { restSide: 'low', enter: 100, turn: 140, exit: 95, countAt: 'turn', ...COMMON, minRepMs: 250 },
-  // 임시, 촬영으로 맞춤: 로프 푸시다운(위에서 굽힌 자세 ~60~90° → 아래 편 ~165°)
-  ropePushdown: { restSide: 'low', enter: 100, turn: 150, exit: 90, ...COMMON },
+  // 임시, 촬영으로 맞춤: 로프 푸시다운(위에서 굽힌 자세 ~60~100° → 아래 편 ~165°, 윗자세가 90~100°여도 복귀를 잡도록 exit 105)
+  ropePushdown: { restSide: 'low', enter: 115, turn: 150, exit: 105, ...COMMON },
   // 임시, 촬영으로 맞춤: 랫풀다운(위에서 편 ~165° → 가슴까지 당김 ~70~90°). 턱걸이와 같은 방식
   latPulldown: { restSide: 'high', enter: 140, turn: 95, exit: 155, ...COMMON },
   // 임시, 촬영으로 맞춤: 티바로우(아래 편 ~165° → 당김 ~80~100°)

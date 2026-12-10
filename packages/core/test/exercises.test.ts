@@ -156,10 +156,12 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 기존 6종을 모두 가진다(11종 추가는 아래 별도 시험)', () => {
-    expect(Object.keys(EXERCISES)).toEqual(
-      expect.arrayContaining(['deadHang', 'dumbbellBench', 'negative', 'pullup', 'pushup', 'squat']),
-    );
+  it('EXERCISES는 17종을 모두 가진다', () => {
+    expect(Object.keys(EXERCISES).sort()).toEqual([
+      'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly', 'hammerCurl', 'latPulldown',
+      'lateralRaise', 'lunge', 'negative', 'plank', 'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown',
+      'squat', 'tbarRow',
+    ]);
   });
 });
 
@@ -549,6 +551,10 @@ describe('운동 11종 추가', () => {
     ['tbarRow', T.elbow, 170, 80],
   ] as const)('%s: 3회(고정 임계값)', (id, tri, rest, bottom) => {
     expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri)).count).toBe(3);
+  });
+  it('ropePushdown: 윗자세 팔꿈치 100°에서 시작해도 3회', () => {
+    const v = [...oneRep(100, 165), ...oneRep(100, 165), ...oneRep(100, 165)];
+    expect(replay('ropePushdown', seriesOf(v, T.elbow)).count).toBe(3);
   });
   it('plank: 몸통 수평 5초 버티면 heldMs ≈ 5000', () => {
     const frames = Array.from({ length: 160 }, (_, i) => buildPose({ t: i * 33, torso: 'flat' }));
