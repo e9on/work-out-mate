@@ -72,6 +72,9 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       return `다음은 ${EXERCISE_NAMES[e.exercise]} ${e.setIndex + 1}세트, ${targetText(e.target)}`;
     case 'restEnd':
       return null;
+    case 'switchSide':
+      // 쪽 전환 음성 문구는 화면 작업(Task 5)에서 정한다. 한쪽 운동은 아직 선택 목록에 없다.
+      return null;
     case 'routineEnd':
       return e.session.completed ? '루틴 완료, 수고했습니다' : '운동을 마쳤습니다';
     default: {

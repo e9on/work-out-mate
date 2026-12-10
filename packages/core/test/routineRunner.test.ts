@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoutineRunner, type RoutineEvent } from '../src/session/routineRunner';
+import { RoutineRunner, type RoutineEvent, type RoutineRunnerOptions } from '../src/session/routineRunner';
 import type { Routine, RoutineExercise, WorkoutSession } from '../src/session/model';
 import type { SetConfig, SetEvent } from '../src/session/setRunner';
 import { LM, type PoseFrame } from '../src/types';
@@ -25,6 +25,7 @@ type Timed = { t: number; ev: RoutineEvent };
 const MOVES = {
   squat: { key: 'knee', rest: 175, bottom: 90, extra: {} },
   pushup: { key: 'elbow', rest: 170, bottom: 85, extra: { torso: 'flat' } },
+  curl: { key: 'elbow', rest: 170, bottom: 50, extra: {} },
 } as const;
 type Ex = keyof typeof MOVES;
 
@@ -99,13 +100,21 @@ const pu = (sets: number, reps: number, restSec: number): RoutineExercise => ({
   restSec,
 });
 
+const curl = (sets: number, reps: number, restSec: number): RoutineExercise => ({
+  exercise: 'dumbbellCurl',
+  sets,
+  target: { kind: 'reps', reps },
+  restSec,
+});
+
 function runner(
   exercises: RoutineExercise[],
   toEpoch?: (t: number) => number,
   set: Partial<Omit<SetConfig, 'exercise' | 'target'>> = {},
+  extra: Partial<RoutineRunnerOptions> = {},
 ): Driver {
   return new Driver(
-    new RoutineRunner(routine(exercises), { startT: 0, sessionId: 's1', toEpoch, set: { countdownMs: 0, ...set } }),
+    new RoutineRunner(routine(exercises), { startT: 0, sessionId: 's1', toEpoch, set: { countdownMs: 0, ...set }, ...extra }),
   );
 }
 
@@ -1211,5 +1220,187 @@ describe('RoutineRunner.endSet (세트 끝 버튼)', () => {
     expect(d.rr.phase).toBe('rest');
     expect(d.rr.endSet(d.t + 100)).toEqual([]);
     expect(d.rr.phase).toBe('rest');
+  });
+});
+
+describe('RoutineRunner: 한쪽 운동 하위 세트(왼쪽 → 오른쪽)', () => {
+  /** 준비 자세에서 세트 시작(start)까지만 */
+  const untilStart = (d: Driver, ex: Ex) => d.frames(ex, hold(MOVES[ex].rest, 3000), isSet('start'));
+
+  it('컬 2세트: 기록 setIndex 0,1,2,3 · side left,right,left,right, 쉬는 시간은 1→2 사이에만, 0→1·2→3은 switchSide', () => {
+    const d = runner([curl(2, 2, 3)]);
+    d.doSet('curl', 2);
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    d.doSet('curl', 2);
+    d.tickUntilRestEnd();
+    d.doSet('curl', 2);
+    d.tickUntilRestEnd();
+    d.doSet('curl', 2);
+
+    expect(flow(d.log)).toEqual([
+      'exerciseStart', 'set', 'switchSide', 'restEnd',
+      'set', 'restStart', 'restEnd',
+      'set', 'switchSide', 'restEnd',
+      'set', 'routineEnd',
+    ]);
+    expect(ofType(d.log, 'switchSide').map((x) => x.ev)).toEqual([
+      { type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 },
+      { type: 'switchSide', exerciseIndex: 0, setIndex: 3, side: 'right', seconds: 5 },
+    ]);
+    const rs = ofType(d.log, 'restStart');
+    expect(rs).toHaveLength(1);
+    expect(rs[0]!.ev.seconds).toBe(3);
+    expect(rs[0]!.ev.next).toEqual({ exerciseIndex: 0, setIndex: 2, side: 'left', exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 2 } });
+    // 쪽 전환 안내 중에는 restTick·nextUp을 내지 않는다(쉬는 시간 3초는 3 미만 값만 낸다)
+    expect(ofType(d.log, 'nextUp').every((x) => x.ev.setIndex === 2)).toBe(true);
+
+    const s = sessionOf(d.log);
+    expect(s.completed).toBe(true);
+    expect(s.sets.map((x) => [x.exerciseIndex, x.setIndex, x.side, x.count, x.endReason])).toEqual([
+      [0, 0, 'left', 2, 'target'],
+      [0, 1, 'right', 2, 'target'],
+      [0, 2, 'left', 2, 'target'],
+      [0, 3, 'right', 2, 'target'],
+    ]);
+    // 오른쪽 하위 세트 앞의 쉰 시간은 전환 안내 5초 이상
+    expect(s.sets[1]!.restTakenMs!).toBeGreaterThanOrEqual(5000);
+    // set 이벤트의 setIndex도 하위 세트 번호
+    expect([...new Set(ofType(d.log, 'set').map((x) => x.ev.setIndex))]).toEqual([0, 1, 2, 3]);
+  });
+
+  it('왼쪽 하위 세트가 반복 0으로 끝나도(endSet) 기록 없이 오른쪽으로 넘어간다', () => {
+    const d = runner([curl(1, 3, 30)], undefined, { idleEndMs: Infinity });
+    untilStart(d, 'curl');
+    expect(d.rr.snapshot(d.t).set?.setPhase).toBe('active');
+    const evs = d.rr.endSet(d.t);
+    expect(evs.map((e) => e.type)).toEqual(['set', 'switchSide']);
+    expect(d.rr.sessionSoFar(d.t).sets).toEqual([]);
+    expect(d.rr.phase).toBe('rest');
+    d.log.push(...evs.map((ev) => ({ t: d.t, ev })));
+    d.tickUntilRestEnd();
+    expect(d.rr.phase).toBe('set');
+    expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
+    expect(d.rr.snapshot(d.t).side).toBe('right');
+    d.doSet('curl', 3);
+    const s = sessionOf(d.log);
+    expect(s.sets.map((x) => [x.setIndex, x.side, x.count])).toEqual([[1, 'right', 3]]);
+    // 왼쪽 기록이 없으니 완료는 아니다(기존 규칙: 기록 수 = 전체 하위 세트 수일 때만 완료)
+    expect(s.completed).toBe(false);
+    expect(ofType(d.log, 'restStart')).toHaveLength(0);
+  });
+
+  it('쪽 전환 중 skipRest는 restEnd를 내고 바로 오른쪽 하위 세트(waitingReady)로 간다', () => {
+    const d = runner([curl(1, 2, 30)]);
+    d.doSet('curl', 2);
+    expect(d.rr.phase).toBe('rest');
+    expect(d.rr.skipRest(d.t + 500)).toEqual([{ type: 'restEnd' }]);
+    expect(d.rr.phase).toBe('set');
+    const snap = d.rr.snapshot(d.t + 500);
+    expect(snap.setIndex).toBe(1);
+    expect(snap.side).toBe('right');
+    expect(snap.set?.setPhase).toBe('waitingReady');
+  });
+
+  it('쪽 전환 중 snapshot: rest.switchSide true, next는 오른쪽, 남은 시간은 전환 시간 기준', () => {
+    const d = runner([curl(1, 2, 30)]);
+    d.doSet('curl', 2);
+    const fin = d.t;
+    const snap = d.rr.snapshot(fin + 1000);
+    expect(snap.phase).toBe('rest');
+    expect(snap.side).toBe('left');
+    expect(snap.rest!.switchSide).toBe(true);
+    expect(snap.rest!.totalMs).toBe(5000);
+    expect(snap.rest!.remainingMs).toBeLessThanOrEqual(4000);
+    expect(snap.rest!.next).toEqual({ exerciseIndex: 0, setIndex: 1, side: 'right', exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 2 } });
+    // 중간 저장에도 side가 남는다
+    expect(d.rr.sessionSoFar(fin).sets.map((x) => x.side)).toEqual(['left']);
+  });
+
+  it('switchSideSec 옵션: 2초면 2초 뒤 오른쪽으로, 0이면 switchSide만 내고 바로 오른쪽 세트', () => {
+    const d2 = runner([curl(1, 2, 30)], undefined, {}, { switchSideSec: 2 });
+    d2.doSet('curl', 2);
+    const sw = ofType(d2.log, 'switchSide')[0]!;
+    expect(sw.ev.seconds).toBe(2);
+    d2.tickUntilRestEnd();
+    const endT = ofType(d2.log, 'restEnd')[0]!.t;
+    expect(endT - sw.t).toBeGreaterThanOrEqual(2000);
+    expect(endT - sw.t).toBeLessThan(2200);
+
+    const d0 = runner([curl(1, 2, 30)], undefined, {}, { switchSideSec: 0 });
+    d0.doSet('curl', 2);
+    const last = d0.calls.at(-1)!.evs;
+    expect(last.at(-1)).toEqual({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 0 });
+    expect(d0.rr.phase).toBe('set');
+    expect(d0.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
+  });
+
+  it('쪽 전환 중 extendRest·pause도 쉬는 시간처럼 동작하고 restTick·nextUp은 내지 않는다', () => {
+    const d = runner([curl(1, 2, 30)]);
+    d.doSet('curl', 2);
+    const sw = ofType(d.log, 'switchSide')[0]!.t;
+    d.rr.extendRest(d.t, 30000);
+    d.rr.pause(d.t + 1000);
+    d.rr.resume(d.t + 3000);
+    d.tickUntilRestEnd();
+    const endT = ofType(d.log, 'restEnd')[0]!.t;
+    expect(endT - sw).toBeGreaterThanOrEqual(37000);
+    expect(ofType(d.log, 'restTick')).toHaveLength(0);
+    expect(ofType(d.log, 'nextUp')).toHaveLength(0);
+    expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
+  });
+
+  it('쪽 전환 중 skipExercise는 오른쪽을 건너뛰고 다음 운동으로 간다(completed false)', () => {
+    const d = runner([curl(1, 2, 30), sq(1, 2, 3)]);
+    d.doSet('curl', 2);
+    const evs = d.skip();
+    expect(evs).toEqual([{ type: 'restEnd' }, { type: 'exerciseStart', exerciseIndex: 1, exercise: 'squat' }]);
+    d.doSet('squat', 2);
+    const s = sessionOf(d.log);
+    expect(s.completed).toBe(false);
+    expect(s.sets.map((x) => [x.exercise, x.setIndex, x.side])).toEqual([
+      ['dumbbellCurl', 0, 'left'],
+      ['squat', 0, undefined],
+    ]);
+  });
+
+  it('한쪽 운동 다음 운동으로 갈 때 쉬는 시간은 오른쪽 뒤에만, next에 side가 없다', () => {
+    const d = runner([curl(1, 2, 30), sq(1, 2, 4)]);
+    d.doSet('curl', 2);
+    d.tickUntilRestEnd();
+    d.doSet('curl', 2);
+    const rs = ofType(d.log, 'restStart');
+    expect(rs).toHaveLength(1);
+    expect(rs[0]!.ev.seconds).toBe(4);
+    expect(rs[0]!.ev.next).toEqual({ exerciseIndex: 1, setIndex: 0, exercise: 'squat', target: { kind: 'reps', reps: 2 } });
+    expect('side' in rs[0]!.ev.next).toBe(false);
+    d.tickUntilRestEnd();
+    d.doSet('squat', 2);
+    expect(sessionOf(d.log).completed).toBe(true);
+  });
+
+  it('기존 운동 루틴(스쿼트·푸시업)은 switchSide가 없고 기록·스냅숏·next에 side 키가 생기지 않는다', () => {
+    const d = runner([sq(2, 2, 3), pu(1, 2, 4)]);
+    expect('side' in d.rr.snapshot(0)).toBe(false);
+    d.doSet('squat', 2);
+    const snap = d.rr.snapshot(d.t);
+    expect('side' in snap).toBe(false);
+    expect('side' in snap.rest!.next).toBe(false);
+    expect('switchSide' in snap.rest!).toBe(false);
+    d.tickUntilRestEnd();
+    d.doSet('squat', 2);
+    d.tickUntilRestEnd();
+    d.doSet('pushup', 2);
+    expect(ofType(d.log, 'switchSide')).toHaveLength(0);
+    expect(flow(d.log)).toEqual([
+      'exerciseStart', 'set', 'restStart', 'restEnd',
+      'set', 'restStart', 'restEnd', 'exerciseStart',
+      'set', 'routineEnd',
+    ]);
+    const s = sessionOf(d.log);
+    expect(s.completed).toBe(true);
+    expect(s.sets.map((x) => [x.exerciseIndex, x.setIndex])).toEqual([[0, 0], [0, 1], [1, 0]]);
+    expect(s.sets.every((x) => !('side' in x))).toBe(true);
+    expect(ofType(d.log, 'restStart').every((x) => !('side' in x.ev.next))).toBe(true);
   });
 });

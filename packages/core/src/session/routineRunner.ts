@@ -1,10 +1,10 @@
 import type { PoseFrame } from '../types';
-import type { ExerciseId, TrackerState } from '../exercises/runner';
+import { UNILATERAL_EXERCISES, type ExerciseId, type TrackerState } from '../exercises/runner';
 import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
-import type { Routine, SetLog, SetResult, Target, WorkoutSession } from './model';
+import type { Routine, SetLog, SetResult, SetSide, Target, WorkoutSession } from './model';
 
-/** 쉬는 시간 뒤에 할 세트 */
-export type NextSet = { exerciseIndex: number; setIndex: number; exercise: ExerciseId; target: Target };
+/** 쉬는 시간(또는 쪽 전환) 뒤에 할 세트. side는 한쪽 운동일 때만 있다 */
+export type NextSet = { exerciseIndex: number; setIndex: number; side?: SetSide; exercise: ExerciseId; target: Target };
 
 /**
  * 루틴 진행 이벤트.
@@ -12,11 +12,16 @@ export type NextSet = { exerciseIndex: number; setIndex: number; exercise: Exerc
  *   끝내면 set(finished)는 나오지만 세션에 기록되지 않는다. 그래서 앱은 finished의 result.count·heldMs를 보고
  *   "세트 완료" 안내를 할지 정해야 한다.
  * - restStart.next: 쉬는 시간 뒤 세트(다음이 없으면 restStart 자체가 없으므로 항상 있다).
+ * - switchSide: 한쪽 운동의 왼쪽 하위 세트가 끝나 오른쪽으로 바꿀 때(쉬는 시간 대신). setIndex는 곧 할
+ *   오른쪽 하위 세트 번호, seconds는 전환 안내 시간. 전환 대기는 phase 'rest'로 보이고, 끝나거나 skipRest로
+ *   건너뛰면 restEnd를 낸다. 전환 중에는 restTick·nextUp을 내지 않는다. seconds가 0이면 같은 호출에서 바로
+ *   오른쪽 하위 세트로 간다(restEnd 없음).
  */
 export type RoutineEvent =
   | { type: 'exerciseStart'; exerciseIndex: number; exercise: ExerciseId }
   | { type: 'set'; exerciseIndex: number; setIndex: number; event: SetEvent }
   | { type: 'restStart'; seconds: number; next: NextSet }
+  | { type: 'switchSide'; exerciseIndex: number; setIndex: number; side: 'right'; seconds: number }
   | { type: 'restTick'; remaining: number }
   | { type: 'nextUp'; exerciseIndex: number; exercise: ExerciseId; setIndex: number; target: Target }
   | { type: 'restEnd' }
@@ -30,6 +35,8 @@ export type RoutineRunnerOptions = {
   toEpoch?: (t: number) => number;
   /** 모든 세트에 쓸 SetRunner 설정(운동·목표는 루틴에서) */
   set?: Partial<Omit<SetConfig, 'exercise' | 'target'>>;
+  /** 한쪽 운동에서 왼쪽 → 오른쪽 하위 세트 사이 쪽 전환 안내 시간(초). 기본 5 */
+  switchSideSec?: number;
 };
 
 export type RoutinePhase = 'set' | 'rest' | 'done';
@@ -40,6 +47,8 @@ export type RoutineSnapshot = {
   paused: boolean;
   exerciseIndex: number;
   setIndex: number;
+  /** 한쪽 운동일 때만: 지금(쉬는 시간·쪽 전환 중에는 방금 끝난) 하위 세트의 쪽 */
+  side?: SetSide;
   /** 세트 중일 때만. count는 start 이후 센 반복 수(waitingReady·countdown에서는 0) */
   set: {
     setPhase: SetPhase;
@@ -50,8 +59,11 @@ export type RoutineSnapshot = {
     /** countdown일 때 시작까지 남은 ms, 아니면 null */
     countdownRemainingMs: number | null;
   } | null;
-  /** 쉬는 시간일 때만. remainingMs는 화면에서 올림 정수 초로 보여야 restTick과 맞는다 */
-  rest: { remainingMs: number; totalMs: number; next: NextSet } | null;
+  /**
+   * 쉬는 시간(쪽 전환 포함)일 때만. remainingMs는 화면에서 올림 정수 초로 보여야 restTick과 맞는다.
+   * switchSide는 쪽 전환 대기일 때만 true로 있다(보통 쉬는 시간에는 키가 없다).
+   */
+  rest: { remainingMs: number; totalMs: number; next: NextSet; switchSide?: true } | null;
 };
 
 type Pos = { exerciseIndex: number; setIndex: number };
@@ -67,7 +79,12 @@ type Rest = {
   lastTick: number | null;
   nextUpSent: boolean;
   next: Pos;
+  /** 한쪽 운동의 쪽 전환 대기(restTick·nextUp을 내지 않는다) */
+  switchSide: boolean;
 };
+
+/** 쪽 전환 안내 기본 시간(초) */
+const SWITCH_SIDE_SEC = 5;
 
 /** 남은 시간이 이 값 이하가 되면 nextUp을 낸다 */
 const NEXT_UP_MS = 20000;
@@ -82,6 +99,9 @@ const NEXT_UP_MS = 20000;
  *   마지막 세트면 set(finished) → routineEnd.
  * - restEnd가 나온 호출 안에서 다음 SetRunner를 만들고, 운동이 바뀌면 exerciseStart를 낸다.
  *   그 호출의 프레임은 새 세트에 넣지 않는다(새 세트의 준비 자세 판정은 다음 push부터).
+ * - 한쪽 운동(UNILATERAL_EXERCISES)은 루틴 세트 n(1부터)을 하위 세트 2개로 펼친다: setIndex 2n−2(left) →
+ *   switchSide 대기 → 2n−1(right) → (restSec) 쉬는 시간. 쉬는 시간은 오른쪽 뒤에만 있다. 왼쪽이 반복 0으로
+ *   끝나도(기록 없음) 오른쪽으로 넘어간다. 다른 운동은 전과 같다.
  * - 쉬는 시간 중 current는 방금 끝난 세트를 가리킨다. 그래서 쉬는 시간 중 skipExercise는
  *   "방금 끝난 운동의 남은 세트"를 건너뛰고 그다음 운동으로 간다(다음 운동을 건너뛰지 않는다).
  */
@@ -199,7 +219,7 @@ export class RoutineRunner {
   }
 
   /**
-   * 쉬는 시간을 바로 끝내고 다음 세트(waitingReady)로 간다. 쉬는 시간이 끝났을 때와 같은 경로라
+   * 쉬는 시간(쪽 전환 대기 포함)을 바로 끝내고 다음 세트(waitingReady)로 간다. 쉬는 시간이 끝났을 때와 같은 경로라
    * restEnd 뒤 운동이 바뀌면 exerciseStart를 낸다. completed에는 영향이 없다. 쉬는 시간이 아니면 [].
    * 일시정지 중이면 일시정지를 풀고 진행한다.
    */
@@ -229,7 +249,7 @@ export class RoutineRunner {
     const remaining = this.restRemainingMs(this.nowFor(t));
     r.startSec = Math.ceil(remaining / 1000);
     r.lastTick = null;
-    if (remaining > NEXT_UP_MS) r.nextUpSent = false;
+    if (remaining > NEXT_UP_MS && !r.switchSide) r.nextUpSent = false;
     return out;
   }
 
@@ -271,7 +291,8 @@ export class RoutineRunner {
    * 일시정지 중이면 일시정지한 순간 기준으로 남은 쉬는 시간을 계산한다.
    */
   snapshot(t: number): RoutineSnapshot {
-    const base = { phase: this.ph, paused: this.paused, ...this.current };
+    const side = this.sideOf(this.pos);
+    const base = { phase: this.ph, paused: this.paused, ...this.current, ...(side ? { side } : {}) };
     if (this.ph === 'set') {
       const r = this.runner;
       return {
@@ -290,7 +311,8 @@ export class RoutineRunner {
     if (this.ph === 'rest' && this.rest) {
       const r = this.rest;
       const remainingMs = Math.min(r.ms, this.restRemainingMs(this.nowFor(t)));
-      return { ...base, set: null, rest: { remainingMs, totalMs: r.ms, next: this.nextSet(r.next) } };
+      const rest = { remainingMs, totalMs: r.ms, next: this.nextSet(r.next), ...(r.switchSide ? { switchSide: true as const } : {}) };
+      return { ...base, set: null, rest };
     }
     return { ...base, set: null, rest: null };
   }
@@ -350,6 +372,22 @@ export class RoutineRunner {
     return Number.isFinite(n) && n > 0 ? n : 0;
   }
 
+  /** i번 운동이 한쪽 운동인지(하위 세트로 펼친다) */
+  private unilateral(i: number): boolean {
+    return UNILATERAL_EXERCISES.has(this.routine.exercises[i]!.exercise);
+  }
+
+  /** i번 운동의 실제 진행 세트 수(한쪽 운동은 루틴 세트 × 2개의 하위 세트) */
+  private unitsOf(i: number): number {
+    return this.setsOf(i) * (this.unilateral(i) ? 2 : 1);
+  }
+
+  /** p 세트의 쪽(한쪽 운동만: 짝수 번호 left, 홀수 번호 right) */
+  private sideOf(p: Pos): SetSide | undefined {
+    if (!this.unilateral(p.exerciseIndex)) return undefined;
+    return p.setIndex % 2 === 0 ? 'left' : 'right';
+  }
+
   /** i 뒤로 세트가 1개 이상인 첫 운동 번호 */
   private nextExercise(i: number): number | null {
     const xs = this.routine.exercises;
@@ -359,7 +397,7 @@ export class RoutineRunner {
 
   /** p 다음 세트(같은 운동의 다음 세트, 없으면 다음 운동의 첫 세트) */
   private nextPos(p: Pos): Pos | null {
-    if (p.setIndex + 1 < this.setsOf(p.exerciseIndex)) {
+    if (p.setIndex + 1 < this.unitsOf(p.exerciseIndex)) {
       return { exerciseIndex: p.exerciseIndex, setIndex: p.setIndex + 1 };
     }
     const j = this.nextExercise(p.exerciseIndex);
@@ -391,6 +429,7 @@ export class RoutineRunner {
   }
 
   private record(r: SetResult): void {
+    const side = this.sideOf(this.pos);
     this.logs.push({
       ...r,
       target: { ...r.target },
@@ -401,6 +440,7 @@ export class RoutineRunner {
       ...(r.reps
         ? { reps: r.reps.map((x) => ({ ...x, startT: this.toEpoch(x.startT), bottomT: this.toEpoch(x.bottomT), endT: this.toEpoch(x.endT) })) }
         : {}),
+      ...(side ? { side } : {}),
       exerciseIndex: this.pos.exerciseIndex,
       setIndex: this.pos.setIndex,
       restTakenMs: this.prevEndT === null ? null : r.startT - this.prevEndT,
@@ -408,11 +448,18 @@ export class RoutineRunner {
     this.prevEndT = r.endT;
   }
 
-  /** 세트가 시각 t에 끝났다. 다음 세트가 있으면 그 세트 운동의 restSec만큼 쉰다(0이면 바로 다음 세트) */
+  /**
+   * 세트가 시각 t에 끝났다. 다음 세트가 있으면 그 세트 운동의 restSec만큼 쉰다(0이면 바로 다음 세트).
+   * 한쪽 운동의 왼쪽 하위 세트 뒤에는 쉬는 시간 대신 쪽 전환 대기(switchSide)를 둔다.
+   */
   private afterSet(t: number, out: RoutineEvent[]): void {
     const next = this.nextPos(this.pos);
     if (next === null) {
       this.end(t, out);
+      return;
+    }
+    if (this.sideOf(this.pos) === 'left') {
+      this.switchSide(t, next, out);
       return;
     }
     // 같은 운동이면 그 운동의, 다음 운동이면 다음 운동의 restSec(둘 다 next 운동의 restSec)
@@ -423,9 +470,23 @@ export class RoutineRunner {
     }
     const ms = restSec * 1000;
     this.ph = 'rest';
-    this.rest = { t0: t, ms, startSec: Math.ceil(ms / 1000), pausedMs: 0, lastTick: null, nextUpSent: false, next };
+    this.rest = { t0: t, ms, startSec: Math.ceil(ms / 1000), pausedMs: 0, lastTick: null, nextUpSent: false, next, switchSide: false };
     out.push({ type: 'restStart', seconds: restSec, next: this.nextSet(next) });
     if (ms <= NEXT_UP_MS) this.nextUp(out);
+  }
+
+  /** 왼쪽 하위 세트 뒤 쪽 전환 대기. 시간이 0 이하이면 switchSide만 내고 바로 오른쪽 하위 세트 */
+  private switchSide(t: number, next: Pos, out: RoutineEvent[]): void {
+    const raw = this.opts.switchSideSec ?? SWITCH_SIDE_SEC;
+    const sec = Number.isFinite(raw) && raw > 0 ? raw : 0;
+    out.push({ type: 'switchSide', exerciseIndex: next.exerciseIndex, setIndex: next.setIndex, side: 'right', seconds: sec });
+    if (sec === 0) {
+      this.startSet(next, out);
+      return;
+    }
+    const ms = sec * 1000;
+    this.ph = 'rest';
+    this.rest = { t0: t, ms, startSec: Math.ceil(ms / 1000), pausedMs: 0, lastTick: null, nextUpSent: true, next, switchSide: true };
   }
 
   private advanceRest(t: number, out: RoutineEvent[]): void {
@@ -439,6 +500,8 @@ export class RoutineRunner {
       this.startSet(r.next, out);
       return;
     }
+    // 쪽 전환 대기는 restTick·nextUp을 내지 않는다(전환 안내는 switchSide 하나).
+    if (r.switchSide) return;
     // 정수 초(올림)마다 최대 한 번, 10의 배수와 5·4·3·2·1만. 건너뛴 값은 몰아서 내지 않는다.
     const sec = Math.ceil(remaining / 1000);
     if (sec < r.startSec && sec !== r.lastTick && (sec % 10 === 0 || sec <= 5)) {
@@ -457,7 +520,8 @@ export class RoutineRunner {
 
   private nextSet(p: Pos): NextSet {
     const ex = this.routine.exercises[p.exerciseIndex]!;
-    return { exerciseIndex: p.exerciseIndex, setIndex: p.setIndex, exercise: ex.exercise, target: { ...ex.target } };
+    const side = this.sideOf(p);
+    return { exerciseIndex: p.exerciseIndex, setIndex: p.setIndex, ...(side ? { side } : {}), exercise: ex.exercise, target: { ...ex.target } };
   }
 
   /** 다음 세트를 waitingReady로 시작한다. 운동이 바뀌면 exerciseStart */
@@ -473,7 +537,7 @@ export class RoutineRunner {
     this.ph = 'done';
     this.rest = null;
     let total = 0;
-    for (let i = 0; i < this.routine.exercises.length; i++) total += this.setsOf(i);
+    for (let i = 0; i < this.routine.exercises.length; i++) total += this.unitsOf(i);
     const completed =
       !this.interrupted && this.logs.length === total && this.logs.every((s) => s.endReason !== 'manual');
     const session = this.makeSession(t, completed);

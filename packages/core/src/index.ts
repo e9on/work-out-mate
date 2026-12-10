@@ -37,6 +37,7 @@ export type {
   Routine,
   SetLog,
   WorkoutSession,
+  SetSide,
 } from './session/model';
 export { normalizeWeightKg } from './session/model';
 export { RoutineRunner } from './session/routineRunner';
