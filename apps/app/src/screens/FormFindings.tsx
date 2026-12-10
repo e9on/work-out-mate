@@ -4,6 +4,7 @@ import type { AnalysisQueue } from '../form/analysisQueue';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
 import { EXERCISE_NAMES } from '../domain/validate';
+import { setName } from '../domain/format';
 import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, isAdviceNote, notePhrase, unjudgedText } from '../domain/formPhrases';
 import { setKey as makeSetKey } from '../form/types';
 import { SHALLOW_LABEL, summarizeFindings, summaryHint } from '../domain/findingSummary';
@@ -188,7 +189,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
     const [exerciseIndex, setIndex] = parseKey(key);
     const log = session.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex);
     const setTitle = log
-      ? `${EXERCISE_NAMES[log.exercise]} ${setIndex + 1}세트  ${log.count}회${log.endReason === 'target' ? '  ✓ 목표 달성' : ''}`
+      ? `${EXERCISE_NAMES[log.exercise]} ${setName(log.exercise, setIndex)}  ${log.count}회${log.endReason === 'target' ? '  ✓ 목표 달성' : ''}`
       : `${setIndex + 1}세트`;
     let body;
     if (!a) {

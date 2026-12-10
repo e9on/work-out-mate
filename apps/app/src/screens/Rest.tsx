@@ -1,6 +1,6 @@
 import type { EngineView } from '../workout/engine';
 import { EXERCISE_NAMES } from '../domain/validate';
-import { targetText } from '../domain/format';
+import { setName, targetText } from '../domain/format';
 
 export type RestProps = {
   view: EngineView;
@@ -44,7 +44,7 @@ export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: Rest
       {next && (
         <div className="list-item rest-next">
           <span className="label rest-next-label">다음</span>
-          <span className="rest-next-text">{`${EXERCISE_NAMES[next.exercise]} ${next.setIndex + 1}세트 · ${targetText(next.target)}`}</span>
+          <span className="rest-next-text">{`${EXERCISE_NAMES[next.exercise]} ${setName(next.exercise, next.setIndex)} · ${targetText(next.target)}`}</span>
         </div>
       )}
       <div className="rest-actions">
