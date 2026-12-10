@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Routine } from '@wom/core';
 import type { Storage } from './ports/storage';
 import type { MediaStore } from './ports/mediaStore';
 import { createAnalysisQueue, type AnalysisQueue } from './form/analysisQueue';
 import type { FormPoseModel } from './ports/formPose';
 import { createVideoFrameReader } from './platform/videoFrameReader';
-import { screenMediaStore } from './form/screenMediaStore';
 import { createIdbMediaStore } from './storage/idbMediaStore';
 import { createIdbStorage } from './storage/idbStorage';
 import { Home } from './screens/Home';
@@ -54,7 +53,6 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   const [storage] = useState<Storage>(() => injected ?? createIdbStorage());
   const [mediaStore] = useState<MediaStore>(() => injectedMedia ?? createIdbMediaStore());
   // 기록 화면용: 스쿼트 외 운동의 분석을 가린다(화면이 아직 스쿼트만 그릴 줄 안다). 녹화·분석·내보내기·정리는 mediaStore를 그대로 쓴다
-  const screenStore = useMemo(() => screenMediaStore(mediaStore, storage), [mediaStore, storage]);
   const [analysisQueue] = useState<AnalysisQueue>(
     () => injectedQueue ?? createAnalysisQueue({ store: mediaStore, storage, model: loadFormModel, reader: createVideoFrameReader(), now: () => Date.now() }),
   );
@@ -188,7 +186,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
         <SessionDetail
           storage={storage}
           sessionId={screen.sessionId}
-          mediaStore={screenStore}
+          mediaStore={mediaStore}
           analysisQueue={analysisQueue}
           onPlay={(setKey, index) => setScreen({ kind: 'player', sessionId: screen.sessionId, setKey, index })}
           onBack={() => setScreen({ kind: 'history' })}
@@ -198,7 +196,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
       return (
         <RepPlayer
           key={`${screen.setKey}#${screen.index}`}
-          store={screenStore}
+          store={mediaStore}
           storage={storage}
           sessionId={screen.sessionId}
           setKey={screen.setKey}
