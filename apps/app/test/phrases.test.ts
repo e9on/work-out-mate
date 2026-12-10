@@ -98,6 +98,20 @@ describe('phraseFor', () => {
       phraseFor({ type: 'nextUp', exerciseIndex: 1, exercise: 'deadHang', setIndex: 0, target: { kind: 'seconds', seconds: 30 } }, ctx),
     ).toBe('다음은 매달리기 1세트, 30초');
   });
+  it('notReady는 운동 설정의 기본 보기에 맞춰 찍는 방향을 말한다', () => {
+    const r: Routine = {
+      ...routine,
+      exercises: [
+        { exercise: 'pullup', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60 },
+        { exercise: 'dumbbellFly', sets: 1, target: { kind: 'reps', reps: 10 }, restSec: 60 },
+        { exercise: 'pushup', sets: 1, target: { kind: 'reps', reps: 10 }, restSec: 60 },
+      ],
+    };
+    const hint = (i: number) => phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }, i), { routine: r });
+    expect(hint(0)).toBe('정면에서 찍으십시오');
+    expect(hint(1)).toBe('발 쪽에서 찍으십시오');
+    expect(hint(2)).toBe('옆에서 찍으십시오');
+  });
   it('hint, backToReady', () => {
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }), ctx)).toBe('옆에서 찍으십시오');
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notVisible' }), ctx)).toBe('몸이 화면에 다 보이게 하십시오');
@@ -130,10 +144,27 @@ describe('phraseFor', () => {
         '반대쪽으로 바꾸십시오. 오른쪽 다리가 카메라를 향하게 서십시오',
       );
     });
-    it('nextUp: 하위 세트 번호 대신 루틴 세트 번호와 왼쪽·오른쪽을 말한다', () => {
+    it('nextUp: 하위 세트 번호 대신 루틴 세트 번호와 왼쪽·오른쪽을 말하고, 왼쪽이면 카메라 방향을 안내한다', () => {
       const t = { kind: 'reps' as const, reps: 10 };
-      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 2, target: t }, uctx)).toBe('다음은 덤벨 컬 2세트 왼쪽, 10회');
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 0, target: t }, uctx)).toBe(
+        '다음은 덤벨 컬 1세트 왼쪽, 10회. 왼쪽 팔이 카메라를 향하게 서십시오',
+      );
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: t }, uctx)).toBe('다음은 덤벨 컬 1세트 오른쪽, 10회');
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 2, target: t }, uctx)).toBe(
+        '다음은 덤벨 컬 2세트 왼쪽, 10회. 왼쪽 팔이 카메라를 향하게 서십시오',
+      );
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 3, target: t }, uctx)).toBe('다음은 덤벨 컬 2세트 오른쪽, 10회');
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 1, exercise: 'lunge', setIndex: 2, target: { kind: 'reps', reps: 8 } }, uctx)).toBe(
+        '다음은 런지 2세트 왼쪽, 8회. 왼쪽 다리가 카메라를 향하게 서십시오',
+      );
+    });
+    it('exerciseStart: 한쪽 운동은 왼쪽 팔·다리를 카메라 쪽으로 안내한다', () => {
+      expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'dumbbellCurl' }, uctx)).toBe(
+        '덤벨 컬, 2세트. 왼쪽 팔이 카메라를 향하게 서십시오',
+      );
+      expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 1, exercise: 'lunge' }, uctx)).toBe(
+        '런지, 2세트. 왼쪽 다리가 카메라를 향하게 서십시오',
+      );
     });
     it('양쪽 운동의 nextUp은 그대로다', () => {
       expect(
