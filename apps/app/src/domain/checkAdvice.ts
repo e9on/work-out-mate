@@ -1,0 +1,45 @@
+/**
+ * 운동별 판정 항목 조언(다나까체 한 문장). 기록 상세의 지적·안내 줄 아래 보조 글자로 보인다.
+ * 키는 운동 id → 항목 id(@wom/core specFor(운동).checks[].id). 문장이 없는 항목은 이름만 보인다.
+ * 스쿼트는 전용 문구(formPhrases)를 쓰므로 여기 없다. 논문 이름·연도는 쓰지 않는다.
+ */
+const FATIGUE = '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하십시오.';
+
+export const CHECK_ADVICE: Record<string, Record<string, string>> = {
+  pushup: {
+    depth: '팔꿈치가 직각보다 더 굽을 때까지 가슴을 내리십시오.',
+    chestFloor: '가슴을 바닥 가까이까지 내리십시오.',
+    lockout: '올라올 때 팔을 끝까지 펴십시오.',
+    bodyLine: '엉덩이가 처지거나 솟지 않게 머리부터 발끝까지 일직선을 유지하십시오.',
+    descent: '1초 이상 걸려 천천히 내려가십시오.',
+    fatigue: FATIGUE,
+  },
+  dumbbellBench: {
+    depth: '팔꿈치가 직각보다 더 굽을 때까지 덤벨을 내리십시오.',
+    bounce: '내린 자리에서 반동 없이 밀어 올리십시오.',
+    descent: '1초 이상 걸려 덤벨을 천천히 내리십시오.',
+    lockout: '밀어 올릴 때 팔을 끝까지 펴십시오.',
+    symmetry: '양팔 높이를 맞춰 같은 속도로 움직이십시오.',
+    fatigue: FATIGUE,
+  },
+  pullup: {
+    hangExtension: '내려올 때 팔을 끝까지 펴고 다음 반복을 시작하십시오.',
+    topReach: '턱이 봉 위로 올라갈 때까지 당기십시오.',
+    topElbow: '꼭대기에서 팔꿈치를 더 굽혀 몸을 봉 가까이 당기십시오.',
+    lowering: '떨어지듯 내려오지 말고 버티며 천천히 내려오십시오.',
+    symmetry: '양팔로 고르게 당겨 몸이 한쪽으로 기울지 않게 하십시오.',
+    fatigue: FATIGUE,
+  },
+  negative: {
+    descent: '내려오는 데 4~5초가 걸리도록 천천히 버티십시오.',
+    endExtension: '팔이 끝까지 펴질 때까지 내려오십시오.',
+    startHeight: '턱이 봉 위에 있는 높이에서 시작하십시오.',
+    endDrop: '마지막 구간에서도 힘을 풀지 말고 끝까지 천천히 내려오십시오.',
+  },
+  deadHang: {
+    bentElbow: '팔꿈치를 펴고 매달리십시오.',
+    sway: '배에 힘을 주어 몸이 흔들리지 않게 하십시오.',
+  },
+};
+
+export const adviceFor = (exercise: string, checkId: string): string | undefined => CHECK_ADVICE[exercise]?.[checkId];
