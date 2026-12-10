@@ -1,0 +1,155 @@
+{
+ "vocab": {
+  "squat": [
+   "스쿼트",
+   "앉"
+  ],
+  "pushup": [
+   "푸시업",
+   "팔굽혀펴기"
+  ],
+  "dumbbellBench": [
+   "벤치프레스"
+  ],
+  "pullup": [
+   "턱걸이",
+   "풀업",
+   "철봉",
+   "매달"
+  ],
+  "negative": [
+   "네거티브",
+   "턱걸이",
+   "철봉",
+   "매달",
+   "버티"
+  ],
+  "deadHang": [
+   "매달",
+   "철봉",
+   "버티"
+  ],
+  "plank": [
+   "플랭크",
+   "버티"
+  ],
+  "lunge": [
+   "런지",
+   "보폭",
+   "뒷무릎",
+   "앞무릎"
+  ],
+  "dumbbellFly": [
+   "플라이",
+   "위팔"
+  ],
+  "lateralRaise": [
+   "레터럴",
+   "레이즈",
+   "위팔"
+  ],
+  "dumbbellCurl": [
+   "덤벨 컬",
+   "위팔"
+  ],
+  "hammerCurl": [
+   "해머 컬",
+   "위팔"
+  ],
+  "ropePushdown": [
+   "푸시다운",
+   "로프",
+   "위팔"
+  ],
+  "latPulldown": [
+   "랫풀다운"
+  ],
+  "tbarRow": [
+   "티바로우",
+   "티바"
+  ],
+  "romanianDeadlift": [
+   "루마니안",
+   "데드리프트",
+   "엉덩이로 접"
+  ],
+  "deadlift": [
+   "데드리프트",
+   "발 중앙"
+  ]
+ },
+ "names": [
+  [
+   "romanianDeadlift",
+   "루마니안"
+  ],
+  [
+   "deadlift",
+   "데드리프트"
+  ],
+  [
+   "dumbbellBench",
+   "벤치프레스"
+  ],
+  [
+   "dumbbellFly",
+   "플라이"
+  ],
+  [
+   "dumbbellCurl",
+   "덤벨 컬"
+  ],
+  [
+   "hammerCurl",
+   "해머 컬"
+  ],
+  [
+   "lateralRaise",
+   "레터럴"
+  ],
+  [
+   "ropePushdown",
+   "푸시다운"
+  ],
+  [
+   "latPulldown",
+   "랫풀다운"
+  ],
+  [
+   "tbarRow",
+   "티바로우"
+  ],
+  [
+   "deadHang",
+   "매달리기"
+  ],
+  [
+   "plank",
+   "플랭크"
+  ],
+  [
+   "lunge",
+   "런지"
+  ],
+  [
+   "negative",
+   "네거티브"
+  ],
+  [
+   "pullup",
+   "턱걸이"
+  ],
+  [
+   "pullup",
+   "풀업"
+  ],
+  [
+   "pushup",
+   "푸시업"
+  ],
+  [
+   "squat",
+   "스쿼트"
+  ]
+ ]
+}

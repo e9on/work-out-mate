@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "replay": "tsx scripts/replay.ts",
     "calibrate": "tsx scripts/calibrate.ts",
-    "review": "tsx scripts/review-datasets.ts"
+    "review": "tsx scripts/review-datasets.ts",
+    "export-vocab": "tsx scripts/export-vocab.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

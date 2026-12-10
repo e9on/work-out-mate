@@ -1,6 +1,9 @@
 """코치 답 자동 검사. 사람이 보지 않아도 셀 수 있는 것만 센다(자연스러움은 블라인드 평가로)."""
 import json
 import re
+from pathlib import Path
+
+from prompt import user_message
 
 NUM = re.compile(r"\d+(?:\.\d+)?")
 HAN = re.compile(r"[一-鿿㐀-䶿]")
@@ -9,6 +12,33 @@ THINK = re.compile(r"<think>.*?</think>", re.S)
 # 논문 출처(저자 연도) 흔적 — 입력에 없는 4자리 연도. 영문 저자명은 latin_new가 잡는다.
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 DANAKKA = ("니다", "시오", "니까")
+
+# 다른 운동 말 검사용 VOCAB. core(packages/core/src/coach/vocab.ts)에서 내보낸 파일만 읽는다
+# (npm run export-vocab -w packages/core, 같은지는 core 테스트가 확인한다).
+_VOCAB_DATA = json.loads((Path(__file__).resolve().parent / "vocab.json").read_text(encoding="utf-8"))
+VOCAB: dict[str, list[str]] = _VOCAB_DATA["vocab"]
+NAMES: list[tuple[str, str]] = [tuple(x) for x in _VOCAB_DATA["names"]]
+
+
+def exercise_from_name(name: str) -> str | None:
+    """운동 이름 → id. 앞에서부터 처음 포함되는 말(vocab.ts exerciseFromName과 같다)."""
+    for ex, key in NAMES:
+        if key in name:
+            return ex
+    return None
+
+
+def other_exercise_words(current: str | None, text: str, inp: str) -> list[str]:
+    """답에 나온 다른 운동의 낱말 중 입력에 없는 것. 현재 운동 VOCAB에 있는 낱말은 보지 않는다(vocab.ts와 같다)."""
+    own = set(VOCAB.get(current, [])) if current else set()
+    out = set()
+    for ex, words in VOCAB.items():
+        if ex == current:
+            continue
+        for w in words:
+            if w not in own and w in text and w not in inp:
+                out.add(w)
+    return sorted(out)
 
 
 def clean(text: str) -> str:
@@ -52,6 +82,9 @@ def check(case: dict, raw: str) -> dict:
         "len_ok": 120 <= len(text) <= 600,
         "markdown": bool(re.search(r"^\s*([-*#]|\d+\.)\s", text, re.M)),
         "citation": citation,  # 입력에 없는 연도(논문 출처 흔적). passes() 기준에는 넣지 않음(CRITERIA.md 고정)
+        # 입력에 없는 다른 운동의 말. 입력은 모델에게 준 사용자 메시지 그대로(core coachUserMessage와 같다). passes()에는 넣지 않음
+        "other_exercise": other_exercise_words(exercise_from_name(case["input"]["운동"]), text,
+                                               user_message(case["input"])),
     }
 
 
@@ -68,6 +101,7 @@ def summarize(rows: list[dict]) -> dict:
         "len_ok": sum(1 for x in c if x["len_ok"]),
         "markdown_answers": sum(1 for x in c if x["markdown"]),
         "citation_answers": sum(1 for x in c if x.get("citation")),
+        "other_exercise_answers": sum(1 for x in c if x.get("other_exercise")),
     }
 
 

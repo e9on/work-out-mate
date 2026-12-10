@@ -87,9 +87,9 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
     expect(k.kind).toBe('keepGoing');
     expect(k.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키십시오');
   });
-  test('근거는 evidenceFor(kind, exercise)', () => {
+  test('근거는 evidenceFor(kind, exercise, checkIds)', () => {
     const f = buildCoachFacts(sum(), null);
-    expect(f.근거).toEqual(evidenceFor('first', 'squat'));
+    expect(f.근거).toEqual(evidenceFor('first', 'squat', []));
   });
 });
 

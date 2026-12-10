@@ -1,8 +1,7 @@
 import type { ExerciseId } from '../exercises/definitions';
-import { EVIDENCE, evidenceFor } from './evidence';
-import type { CoachFacts, ConclusionKind } from './types';
-
-const ALL_KINDS: ConclusionKind[] = ['first', 'camera', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
+import { EVIDENCE, EVIDENCE_BY_CHECK, evidenceFor } from './evidence';
+import type { CoachFacts } from './types';
+import { exerciseFromName } from './vocab';
 
 /**
  * 결론별 근거만으로 120자가 안 되는 운동(근거 문장이 1~2개뿐인 푸시업·턱걸이 등)을 위한 채움 문장.
@@ -38,17 +37,6 @@ function sentence(s: string): string {
   return period(t);
 }
 
-/**
- * 근거 문장을 고르기 위한 운동 id 추정(평가 세트는 운동 이름만 있다).
- * 모르는 운동은 null이고, 그때는 운동과 상관없는 일반 근거만 쓴다(다른 운동의 자세 말이 섞이지 않게).
- */
-function exerciseId(name: string): ExerciseId | null {
-  if (name.includes('스쿼트')) return 'squat';
-  if (name.includes('푸시업')) return 'pushup';
-  if (name.includes('네거티브')) return 'negative';
-  if (name.includes('턱걸이') || name.includes('풀업')) return 'pullup';
-  return null;
-}
 
 const NUM = /\p{Nd}+(?:\.\p{Nd}+)?/gu;
 /** 입력 JSON에 없는 숫자가 든 근거는 길이 채우기에 쓰지 않는다(지어낸 숫자 검사에 걸리므로). */
@@ -76,9 +64,10 @@ export function renderTemplate(f: CoachFacts): string {
   const concl = conclusion ? [sentence(conclusion)] : [];
 
   const given = f.근거.map(sentence);
-  const ex = exerciseId(f.운동);
-  // 결론에 맞는 근거를 먼저, 그다음 다른 결론의 근거를 길이 채우기용으로 쓴다.
-  const pool = ex ? [f.kind, ...ALL_KINDS].flatMap((k) => evidenceFor(k, ex)) : [EVIDENCE.failure];
+  // 운동 id는 이름으로 정한다(평가 세트는 운동 이름만 있다). 모르는 운동은 운동과 상관없는 일반 근거만 쓴다.
+  const ex = exerciseFromName(f.운동);
+  // 결론에 맞는 근거를 먼저, 그다음 그 운동의 다른 항목 근거를 길이 채우기용으로 쓴다(다른 운동 말은 섞지 않는다).
+  const pool = ex ? [...evidenceFor(f.kind, ex, []), ...Object.values(EVIDENCE_BY_CHECK[ex]), EVIDENCE.failure] : [EVIDENCE.failure];
   const extra = [...((ex && EXTRA_EVIDENCE[ex]) || []), f.지난번 === null ? FILLER_FIRST : FILLER, FILLER_MORE];
   const nums = numbersIn(f);
   const usable = [...pool, ...extra].filter((s) => (s.match(NUM) ?? []).every((n) => nums.has(n)));

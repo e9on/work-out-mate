@@ -362,6 +362,9 @@ describe('검토 반영 — 조사와 핵심어', () => {
     l.checks.push(set('ratio', '흔들림 비율', 'guide', 0.5, 0, ''));
     expect(buildCoachFacts(t, l)['나빠진 점']).toEqual(['흔들림 비율이 0.5에서 0.3으로 바뀌어 기준에 걸렸습니다']);
   });
+  test("keyTerms: '·'로 붙은 label은 낱말마다 활용형을 만든다", () => {
+    expect(keyTerms('엉덩이 처짐·들림')).toEqual(['엉덩이 처짐·들림', '엉덩이', '처지', '처짐', '처진', '들리', '들림', '들린']);
+  });
   test('keyTerms: 2글자 미만 어간이 없다', () => {
     expect(keyTerms('덜 앉음')).toEqual(['덜 앉음', '앉으', '앉는', '앉은']);
     expect(keyTerms('빠른 내림')).toEqual(['빠른 내림', '빠른', '내리', '내림', '내린']);

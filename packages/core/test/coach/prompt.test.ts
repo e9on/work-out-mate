@@ -16,6 +16,10 @@ describe('coach prompt', () => {
     expect(COACH_SYSTEM).toContain('7. 논문 이름, 저자, 연도를 말하지 마십시오.');
   });
 
+  test('system prompt rule 8 forbids other exercises', () => {
+    expect(COACH_SYSTEM.endsWith('\n8. 다른 운동 이름이나 그 운동의 자세를 말하지 마십시오.')).toBe(true);
+  });
+
   test('coachUserMessage is byte-identical to python user_message', () => {
     const py = readFileSync('test/fixtures/coach_user_msg_0.txt', 'utf-8');
     expect(coachUserMessage(facts)).toBe(py);

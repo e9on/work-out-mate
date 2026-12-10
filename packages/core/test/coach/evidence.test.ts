@@ -29,24 +29,7 @@ describe('coach evidence', () => {
 
   test('every conclusion kind has evidence for squat', () => {
     for (const k of ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'] as const) {
-      expect(evidenceFor(k, 'squat').length).toBeGreaterThan(0);
+      expect(evidenceFor(k, 'squat', []).length).toBeGreaterThan(0);
     }
-  });
-
-  test('squat table', () => {
-    expect(evidenceFor('weightUpWorse', 'squat')).toEqual([EVIDENCE.squat_depth]);
-    expect(evidenceFor('first', 'squat')).toEqual([EVIDENCE.squat_parallel]);
-    expect(evidenceFor('allBetter', 'squat')).toEqual([EVIDENCE.failure]);
-    expect(evidenceFor('judgeWorse', 'squat')).toEqual([EVIDENCE.squat_depth]);
-    expect(evidenceFor('guideWorse', 'squat')).toEqual([EVIDENCE.tempo]);
-  });
-
-  test('other exercises', () => {
-    expect(evidenceFor('keepGoing', 'pushup')).toEqual([EVIDENCE.pushup_depth]);
-    expect(evidenceFor('fatigue', 'pushup')).toEqual([EVIDENCE.pushup_depth, EVIDENCE.failure]);
-    expect(evidenceFor('keepGoing', 'pullup')).toEqual([EVIDENCE.pullup_bottom]);
-    expect(evidenceFor('keepGoing', 'negative')).toEqual([EVIDENCE.negative]);
-    expect(evidenceFor('keepGoing', 'dumbbellBench')).toEqual([EVIDENCE.failure]);
-    expect(evidenceFor('keepGoing', 'deadHang')).toEqual([EVIDENCE.failure]);
   });
 });

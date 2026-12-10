@@ -1,0 +1,111 @@
+import { describe, expect, test } from 'vitest';
+import { buildCoachFacts } from '../../src/coach/buildFacts';
+import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from '../../src/coach/evidence';
+import type { ConclusionKind, ExerciseSummary } from '../../src/coach/types';
+import { otherExerciseWords } from '../../src/coach/vocab';
+import type { ExerciseId } from '../../src/exercises/definitions';
+import type { ExerciseSpec } from '../../src/form/spec';
+import {
+  DEAD_HANG_SPEC, DEADLIFT_SPEC, DUMBBELL_BENCH_SPEC, DUMBBELL_CURL_SPEC, DUMBBELL_FLY_SPEC, HAMMER_CURL_SPEC,
+  LAT_PULLDOWN_SPEC, LATERAL_RAISE_SPEC, LUNGE_SPEC, NEGATIVE_SPEC, PLANK_SPEC, PULLUP_SPEC, PUSHUP_SPEC,
+  ROMANIAN_DEADLIFT_SPEC, ROPE_PUSHDOWN_SPEC, SQUAT_SPEC, TBAR_ROW_SPEC,
+} from '../../src/form/specs';
+
+const SPECS: ExerciseSpec[] = [
+  SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC, PLANK_SPEC, LUNGE_SPEC,
+  DUMBBELL_FLY_SPEC, LATERAL_RAISE_SPEC, DUMBBELL_CURL_SPEC, HAMMER_CURL_SPEC, ROPE_PUSHDOWN_SPEC, LAT_PULLDOWN_SPEC,
+  TBAR_ROW_SPEC, ROMANIAN_DEADLIFT_SPEC, DEADLIFT_SPEC,
+];
+const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
+const exOf = (s: ExerciseSpec) => s.id as ExerciseId;
+
+describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
+  test('17개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
+    expect(Object.keys(EVIDENCE_BY_CHECK).sort()).toEqual(SPECS.map(exOf).sort());
+    for (const s of SPECS) {
+      const ids = new Set(s.checks.map((c) => c.id));
+      for (const k of Object.keys(EVIDENCE_BY_CHECK[exOf(s)])) expect(ids.has(k), `${s.id}.${k}`).toBe(true);
+    }
+  });
+
+  test('운동마다 judge 항목(judge가 없으면 guide 항목) 하나 이상에 근거가 있다', () => {
+    for (const s of SPECS) {
+      const judge = s.checks.filter((c) => c.tier === 'judge');
+      const pool = judge.length > 0 ? judge : s.checks.filter((c) => c.tier === 'guide');
+      const table = EVIDENCE_BY_CHECK[exOf(s)];
+      expect(pool.some((c) => table[c.id]), s.id).toBe(true);
+    }
+  });
+
+  test('근거 문장에 연도·영어 낱말·숫자가 없다(출처 없이 쉬운 말)', () => {
+    for (const [ex, table] of Object.entries(EVIDENCE_BY_CHECK)) {
+      for (const [id, v] of Object.entries(table)) {
+        expect(v, `${ex}.${id}`).not.toMatch(/\d{4}/);
+        expect(v, `${ex}.${id}`).not.toMatch(/[A-Za-z]{2,}/);
+        expect(v, `${ex}.${id}`).not.toMatch(/\p{Nd}/u);
+        expect(v.length, `${ex}.${id}`).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  test('출처는 같은 키로 따로 있다', () => {
+    for (const [ex, table] of Object.entries(EVIDENCE_BY_CHECK)) {
+      const src = EVIDENCE_BY_CHECK_SOURCES[ex as ExerciseId];
+      expect(Object.keys(src).sort(), ex).toEqual(Object.keys(table).sort());
+      for (const v of Object.values(src)) expect(v.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('근거 문장에 다른 운동의 말이 없다', () => {
+    for (const [ex, table] of Object.entries(EVIDENCE_BY_CHECK)) {
+      for (const [id, v] of Object.entries(table)) {
+        expect(otherExerciseWords(ex as ExerciseId, v, ''), `${ex}.${id}`).toEqual([]);
+      }
+    }
+  });
+});
+
+describe('evidenceFor(kind, exercise, checkIds)', () => {
+  test('17개 운동 × kind 10개 모두 근거가 하나 이상', () => {
+    for (const s of SPECS) for (const k of KINDS) expect(evidenceFor(k, exOf(s), []).length, `${s.id} ${k}`).toBeGreaterThan(0);
+  });
+
+  test('관련 항목 근거는 최대 2문장, 순서대로', () => {
+    const t = EVIDENCE_BY_CHECK.squat;
+    expect(evidenceFor('judgeWorse', 'squat', ['heel', 'depth', 'descent'])).toEqual([t.heel, t.depth]);
+    expect(evidenceFor('judgeWorse', 'squat', ['heel'])).toEqual([t.heel]);
+  });
+
+  test('없는 항목 id나 근거 없는 항목은 건너뛰고, 아무것도 없으면 운동 1순위 근거', () => {
+    const t = EVIDENCE_BY_CHECK.pullup;
+    expect(evidenceFor('judgeWorse', 'pullup', ['nope', 'hangExtension'])).toEqual([t.hangExtension]);
+    expect(evidenceFor('keepGoing', 'pullup', [])).toEqual([t.hangExtension]);
+    expect(evidenceFor('camera', 'squat', [])).toEqual([EVIDENCE_BY_CHECK.squat.depth]);
+  });
+
+  test('kind 공통 근거: fatigue·allBetter는 실패 가까이 근거를 붙인다', () => {
+    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([EVIDENCE_BY_CHECK.pushup.depth, EVIDENCE.failure]);
+    expect(evidenceFor('allBetter', 'squat', ['depth'])).toEqual([EVIDENCE_BY_CHECK.squat.depth, EVIDENCE.failure]);
+  });
+
+  test('운동 표에 없는 공통 항목(빠른 내림 등)은 공통 근거를 쓴다', () => {
+    const r = evidenceFor('guideWorse', 'pullup', ['lowering']);
+    expect(r.length).toBe(1);
+    expect(r[0]).not.toMatch(/\p{Nd}/u);
+  });
+});
+
+describe('buildCoachFacts가 결론 항목의 근거를 쓴다', () => {
+  const sum = (heelHit: number, date: string): ExerciseSummary => ({
+    exercise: 'squat', label: '맨몸 스쿼트', date, weightKg: null, repsPerSet: [10, 10, 10], heldSec: null, unjudged: null,
+    checks: [
+      { id: 'depth', label: '덜 앉음', tier: 'judge', kind: 'perRep', hit: 0, judged: 30, value: null, unit: '도' },
+      { id: 'heel', label: '뒤꿈치 들림', tier: 'judge', kind: 'perRep', hit: heelHit, judged: 30, value: null, unit: '' },
+    ],
+  });
+  test('뒤꿈치가 나빠지면 뒤꿈치 근거', () => {
+    const f = buildCoachFacts(sum(9, '12/10'), sum(1, '12/03'));
+    expect(f.kind).toBe('judgeWorse');
+    expect(f.근거).toEqual([EVIDENCE_BY_CHECK.squat.heel]);
+  });
+});
