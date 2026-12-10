@@ -1,9 +1,24 @@
-import type { Routine, RoutineEvent, SetEvent } from '@wom/core';
+import { UNILATERAL_EXERCISES, registerBuiltinSpecs, specFor, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type View } from '@wom/core';
 import { koCount } from './koNumbers';
 import { EXERCISE_NAMES } from './validate';
 import { targetText } from './format';
 
 type Ctx = { routine: Routine };
+
+const isUnilateral = (id: ExerciseId): boolean => UNILATERAL_EXERCISES.has(id);
+/** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지는 다리가, 그 밖의 한쪽 운동은 팔이) */
+const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
+/** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
+const leftFacing = (id: ExerciseId): string => `왼쪽 ${limbOf(id)} 카메라를 향하게 서십시오`;
+
+/** 준비 자세가 아닐 때 찍는 방향 안내. 운동 설정의 기본 보기를 따르고, 설정이 없으면 옆 */
+const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };
+function shootFrom(id: ExerciseId | undefined): string {
+  if (!id) return VIEW_PHRASE.side!;
+  registerBuiltinSpecs(); // 멱등. 기본 보기를 알려면 운동 설정이 등록돼 있어야 한다
+  const view = specFor(id)?.defaultView;
+  return (view && VIEW_PHRASE[view]) ?? VIEW_PHRASE.side!;
+}
 
 function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null {
   switch (e.type) {
@@ -33,7 +48,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
     case 'hint':
       switch (e.diagnosis) {
         case 'notReady':
-          return '옆에서 찍으십시오';
+          return `${shootFrom(ctx.routine.exercises[exerciseIndex]?.exercise)} 찍으십시오`;
         case 'notVisible':
           return '몸이 화면에 다 보이게 하십시오';
         case 'calibratedByDefault':
@@ -60,7 +75,8 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
     case 'exerciseStart': {
       const ex = ctx.routine.exercises[e.exerciseIndex];
       if (!ex) return null;
-      return `${EXERCISE_NAMES[e.exercise]}, ${ex.sets}세트`;
+      const head = `${EXERCISE_NAMES[e.exercise]}, ${ex.sets}세트`;
+      return isUnilateral(e.exercise) ? `${head}. ${leftFacing(e.exercise)}` : head;
     }
     case 'restStart':
       return `쉬는 시간 ${e.seconds}초`;
@@ -69,9 +85,18 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (e.remaining >= 1 && e.remaining <= 5) return koCount(e.remaining);
       return null;
     case 'nextUp':
+      // 한쪽 운동은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 풀어서 말한다
+      // 왼쪽 하위 세트면 카메라를 향할 쪽도 안내한다(오른쪽은 switchSide가 안내함)
+      if (isUnilateral(e.exercise)) {
+        const left = e.setIndex % 2 === 0;
+        const head = `다음은 ${EXERCISE_NAMES[e.exercise]} ${Math.floor(e.setIndex / 2) + 1}세트 ${left ? '왼쪽' : '오른쪽'}, ${targetText(e.target)}`;
+        return left ? `${head}. ${leftFacing(e.exercise)}` : head;
+      }
       return `다음은 ${EXERCISE_NAMES[e.exercise]} ${e.setIndex + 1}세트, ${targetText(e.target)}`;
     case 'restEnd':
       return null;
+    case 'switchSide':
+      return `반대쪽으로 바꾸십시오. 오른쪽 ${limbOf(ctx.routine.exercises[e.exerciseIndex]?.exercise)} 카메라를 향하게 서십시오`;
     case 'routineEnd':
       return e.session.completed ? '루틴 완료, 수고했습니다' : '운동을 마쳤습니다';
     default: {

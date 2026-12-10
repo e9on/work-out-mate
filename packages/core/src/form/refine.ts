@@ -1,8 +1,7 @@
 import type { RepTiming } from '../session/model';
-import { nearSide } from './geometry';
 import type { KpFrame } from './halpe';
 import type { ExerciseSpec } from './spec';
-import { angleTrace } from './specs/common';
+import { signalTrace } from './specs/common';
 
 /**
  * 시작 시각을 찾을 때 원래 startT에서 거슬러 보는 최대 길이(ms).
@@ -25,7 +24,7 @@ const inRange = (pts: Pt[], lo: number, hi: number): Pt[] => pts.filter((p) => p
 /**
  * 카운터·오프라인 나누기가 낸 반복 시각을 엔진의 의미(쉬는 자세 출발 → 반대쪽 끝 → 쉬는 자세 복귀)에 맞게 다시 잡는다.
  * 카운터의 startT는 이미 출발한 시각(문턱·EMA 지연)이고, 네거티브는 반환선(140°)에서 끝나 바닥이 아니다.
- * 신호는 설정의 signal 관절(가까운 쪽) 각도이고, 쉬는 쪽이 큰 값이 되게 부호를 맞춘다.
+ * 신호는 설정의 signal 관절(가까운 쪽) 각도(signal.trace가 있으면 그 값)이고, 쉬는 쪽이 큰 값이 되게 부호를 맞춘다.
  * - startT: [max(직전 반복의 새 endT, startT − START_LOOKBACK_MS), startT]에서 쉬는 쪽 극값의 마지막 시각
  * - bottomT: [새 startT, 다음 반복의 원래 startT(없으면 마지막 표본, 최대 새 startT + 10초)]에서 반대쪽 극값의 첫 시각
  * - endT: [bottomT, 다음 반복의 원래 startT(없으면 마지막 표본, 최대 bottomT + 3초)]에서
@@ -35,9 +34,8 @@ const inRange = (pts: Pt[], lo: number, hi: number): Pt[] => pts.filter((p) => p
  */
 export function refineRepTimings(spec: ExerciseSpec, frames: KpFrame[], reps: RepTiming[]): RepTiming[] {
   if (!spec.signal || spec.kind === 'hold') return reps;
-  const { joints, restSide } = spec.signal;
-  const sign = restSide === 'high' ? 1 : -1;
-  const pts: Pt[] = angleTrace(frames, joints, nearSide(frames, joints)).map((p) => ({ t: p.t, v: sign * p.deg }));
+  const sign = spec.signal.restSide === 'high' ? 1 : -1;
+  const pts: Pt[] = signalTrace(spec.signal, frames).map((p) => ({ t: p.t, v: sign * p.deg }));
   const lastT = pts.length > 0 ? pts[pts.length - 1]!.t : 0;
 
   const out: RepTiming[] = [];

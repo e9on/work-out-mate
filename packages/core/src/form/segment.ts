@@ -1,9 +1,8 @@
 import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
-import { nearSide } from './geometry';
 import { refineRepTimings } from './refine';
 import type { ExerciseSpec, View } from './spec';
-import { angleTrace, holdPseudoRep } from './specs/common';
+import { holdPseudoRep, signalTrace } from './specs/common';
 
 /** 다듬기 창(±ms)과 반복 인정 기준 */
 const SMOOTH_MS = 150;
@@ -107,7 +106,7 @@ function mergeShallow(ex: Extreme[], v: number[]): Extreme[] {
 }
 
 /**
- * 오프라인 반복 나누기. 설정의 신호 관절 각도(가까운 쪽)를 150ms 중앙값으로 다듬고,
+ * 오프라인 반복 나누기. 설정의 신호 관절 각도(가까운 쪽, signal.trace가 있으면 그 값)를 150ms 중앙값으로 다듬고,
  * 국소 극값(쉬는 쪽 봉우리, 반대쪽 골)을 찾아 (봉우리 → 골 → 다음 봉우리)를 반복 후보로 삼는다.
  * 쉬는 값은 영상 전체 하나가 아니라 반복마다 양옆 봉우리 값이라, 반복 사이에 쉬는 값이 흘러도 나뉜다.
  * 깊이(골과 양옆 봉우리 중 쉬는 쪽에서 덜 먼 봉우리의 차) 30° 이상, 길이 400ms 이상만 인정한다.
@@ -125,8 +124,9 @@ export function segmentReps(frames: KpFrame[], spec: ExerciseSpec, view: View): 
     return [holdPseudoRep(seen[0]!.t, seen[seen.length - 1]!.t)];
   }
   if (!spec.signal) return [];
-  const { joints, restSide } = spec.signal;
-  const trace = smooth(angleTrace(frames, joints, nearSide(frames, joints)));
+  const { restSide } = spec.signal;
+  // signal.trace가 있으면 그 값, 없으면 joints 세 점(가까운 쪽) 각도
+  const trace = smooth(signalTrace(spec.signal, frames));
   if (trace.length < 2) return [];
 
   // 틈에서 끊은 덩어리들

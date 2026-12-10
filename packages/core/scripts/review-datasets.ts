@@ -14,7 +14,9 @@ import {
 /**
  * 데이터셋 검토 CLI. 관절 파일을 읽어 운동별로 반복을 나누고 판정 분포를 낸다.
  * 사용법: npm run review -w packages/core -- [--mendeley <폴더>] [--kaggle <폴더>]
+ *         [--mendeley-map 폴더=운동id,...] [--mydeadlift <폴더> [--mydeadlift-as <운동id>]]
  *         [--penn <pred.jsonl> --penn-index <index.json>] [--out <폴더>]
+ * --mendeley-map 예: bicep_curl=dumbbellCurl,shoulder=lateralRaise (없으면 push_up=pushup)
  * penn-index는 `python -I ml/scripts/penn_index.py <labels 폴더> <index.json>`으로 미리 만든다.
  * 결과는 입력 내용을 복사하지 않고 집계만 쓴다.
  */
@@ -39,14 +41,17 @@ const mendeleyDir = opt('--mendeley');
 const kaggleDir = opt('--kaggle');
 const pennPred = opt('--penn');
 const pennIndex = opt('--penn-index');
+const mendeleyMapArg = opt('--mendeley-map');
+const mydeadliftDir = opt('--mydeadlift');
+const mydeadliftAs = opt('--mydeadlift-as') ?? 'deadlift';
 const outDir = opt('--out') ?? DEFAULT_OUT;
-if (!mendeleyDir && !kaggleDir && !pennPred) {
-  fail('사용법: npm run review -w packages/core -- [--mendeley <폴더>] [--kaggle <폴더>] [--penn <pred.jsonl> --penn-index <index.json>] [--out <폴더>]');
+if (!mendeleyDir && !kaggleDir && !pennPred && !mydeadliftDir) {
+  fail('사용법: npm run review -w packages/core -- [--mendeley <폴더> [--mendeley-map 폴더=운동id,...]] [--kaggle <폴더>] [--mydeadlift <폴더> [--mydeadlift-as <운동id>]] [--penn <pred.jsonl> --penn-index <index.json>] [--out <폴더>]');
 }
 if (pennPred && !existsSync(pennPred)) fail(`파일을 찾을 수 없습니다: ${pennPred}`);
 if (pennPred && !pennIndex) fail('--penn에는 --penn-index <json>이 함께 필요합니다');
 if (pennIndex && !existsSync(pennIndex)) fail(`파일을 찾을 수 없습니다: ${pennIndex}`);
-for (const d of [mendeleyDir, kaggleDir]) {
+for (const d of [mendeleyDir, kaggleDir, mydeadliftDir]) {
   if (d && !existsSync(d)) fail(`폴더를 찾을 수 없습니다: ${d}`);
 }
 
@@ -75,16 +80,30 @@ function add(exercise: string, clip: ReviewClip): void {
   byExercise.set(exercise, [...(byExercise.get(exercise) ?? []), clip]);
 }
 
+/** `폴더=운동id,폴더=운동id` 해석. 없으면 기존 동작(push_up=pushup) */
+function parseMendeleyMap(arg: string | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  if (arg === undefined) return map.set('push_up', 'pushup');
+  for (const part of arg.split(',')) {
+    const m = /^([A-Za-z0-9_]+)=([A-Za-z0-9_]+)$/.exec(part.trim());
+    if (!m) fail(`--mendeley-map 형식이 틀렸습니다(폴더=운동id,...): ${part}`);
+    map.set(m[1]!, m[2]!);
+  }
+  return map;
+}
+const mendeleyMap = parseMendeleyMap(mendeleyMapArg);
+
 const MENDELEY_VIEW: Record<string, View> = { side: 'side', front: 'front', diagonal: 'diag45' };
 if (mendeleyDir) {
   for (const f of readdirSync(mendeleyDir).sort()) {
-    const m = /^push_up__(good|bad)__(side|front|diagonal)__.*\.json$/.exec(f);
-    if (!m) continue;
-    add('pushup', {
+    const m = /^([A-Za-z0-9_]+?)__(good|bad)__(side|front|diagonal)__.*\.json$/.exec(f);
+    const exercise = m ? mendeleyMap.get(m[1]!) : undefined;
+    if (!m || !exercise) continue;
+    add(exercise, {
       source: 'mendeley',
       id: f,
-      view: MENDELEY_VIEW[m[2]!]!,
-      label: m[1] as 'good' | 'bad',
+      view: MENDELEY_VIEW[m[3]!]!,
+      label: m[2] as 'good' | 'bad',
       frames: readPoseFile(join(mendeleyDir, f)),
     });
   }
@@ -94,6 +113,23 @@ if (kaggleDir) {
     const label = f.startsWith('Correct sequence__') ? 'good' : f.startsWith('Wrong sequence__') ? 'bad' : null;
     if (!label || !f.endsWith('.json')) continue;
     add('pushup', { source: 'kaggle', id: f, view: 'side', label, frames: readPoseFile(join(kaggleDir, f)) });
+  }
+}
+
+/** mydeadlift 파일 이름 접두어 -> 좋음/나쁨과 오류 종류 이름 */
+const MYDEADLIFT_PREFIX: { prefix: string; label: 'good' | 'bad'; kind: string }[] = [
+  { prefix: 'Gerakan Benar__', label: 'good', kind: '정상' },
+  { prefix: 'Lutut Lebih Jari Kaki__', label: 'bad', kind: '무릎 발끝 넘음' },
+  { prefix: 'Punggung Bungkuk__', label: 'bad', kind: '등 굽음' },
+];
+/** 영상 id -> 오류 종류(mydeadlift만) */
+const mydeadliftKind = new Map<string, string>();
+if (mydeadliftDir) {
+  for (const f of readdirSync(mydeadliftDir).sort()) {
+    const p = MYDEADLIFT_PREFIX.find((x) => f.startsWith(x.prefix));
+    if (!p || !f.endsWith('.json')) continue;
+    mydeadliftKind.set(f, p.kind);
+    add(mydeadliftAs, { source: 'mydeadlift', id: f, view: 'side', label: p.label, frames: readPoseFile(join(mydeadliftDir, f)) });
   }
 }
 
@@ -146,8 +182,8 @@ async function loadPenn(pred: string, indexPath: string): Promise<void> {
 const pct = (n: number | null) => (n === null ? '-' : `${(n * 100).toFixed(0)}%`);
 const num = (n: number | null) => (n === null ? '-' : n.toFixed(2));
 
-const SOURCE_NAME: Record<string, string> = { penn: 'Penn', mendeley: 'Mendeley', kaggle: 'Kaggle' };
-const SOURCE_ORDER = ['penn', 'mendeley', 'kaggle'];
+const SOURCE_NAME: Record<string, string> = { penn: 'Penn', mendeley: 'Mendeley', kaggle: 'Kaggle', mydeadlift: 'mydeadlift' };
+const SOURCE_ORDER = ['penn', 'mendeley', 'kaggle', 'mydeadlift'];
 
 /** 출처별 줄: 영상·사용·반복 수와 항목별 걸린 영상 비율 */
 function sourceTable(bySource: Record<string, ReviewReport>, ids: string[]): string[] {
@@ -166,6 +202,26 @@ function sourceTable(bySource: Record<string, ReviewReport>, ids: string[]): str
   return lines;
 }
 
+/** 오류 종류별 줄: mydeadlift 영상을 파일 이름 접두어 종류로 나눠 같은 계산을 한다 */
+function kindTable(spec: Parameters<typeof reviewClips>[0], clips: ReviewClip[], ids: string[]): string[] {
+  const mine = clips.filter((c) => c.source === 'mydeadlift');
+  if (mine.length === 0) return [];
+  const lines = [
+    '## 오류 종류별 (mydeadlift)',
+    '',
+    `| 종류 | 영상 | 사용 | 반복 | ${ids.map((id) => `${id} 걸림`).join(' | ')} |`,
+    `|---|---|---|---|${ids.map(() => '---|').join('')}`,
+  ];
+  for (const p of MYDEADLIFT_PREFIX) {
+    const sub = mine.filter((c) => mydeadliftKind.get(c.id) === p.kind);
+    if (sub.length === 0) continue;
+    const r = reviewClips(spec, sub);
+    const hit = ids.map((id) => pct(r.checks.find((c) => c.id === id)?.hitRate ?? null));
+    lines.push(`| ${p.kind} | ${r.nClips} | ${r.nUsed} | ${r.nReps} | ${hit.join(' | ')} |`);
+  }
+  return [...lines, ''];
+}
+
 /** 판정이 기대는 근사. 해당 운동·출처에 맞는 것만 적는다 */
 function approximations(exercise: string, sources: string[]): string[] {
   const notes: string[] = [];
@@ -177,7 +233,7 @@ function approximations(exercise: string, sources: string[]): string[] {
   return ['## 근사', '', ...notes];
 }
 
-function toMarkdown(r: ReviewReport, label: string, bySource: Record<string, ReviewReport>): string {
+function toMarkdown(r: ReviewReport, label: string, bySource: Record<string, ReviewReport>, kinds: string[]): string {
   const s = r.nSkipped;
   const lines = [
     `# 데이터셋 검토: ${label}`,
@@ -197,7 +253,7 @@ function toMarkdown(r: ReviewReport, label: string, bySource: Record<string, Rev
     );
   }
   const ids = r.checks.map((c) => c.id);
-  lines.push('', ...sourceTable(bySource, ids), '', ...approximations(r.exercise, Object.keys(bySource)));
+  lines.push('', ...sourceTable(bySource, ids), '', ...kinds, ...approximations(r.exercise, Object.keys(bySource)));
   return lines.join('\n') + '\n';
 }
 
@@ -205,6 +261,9 @@ async function main(): Promise<void> {
   if (pennPred && pennIndex) await loadPenn(pennPred, pennIndex);
   registerBuiltinSpecs();
   mkdirSync(outDir, { recursive: true });
+  for (const id of new Set([...mendeleyMap.values(), ...(mydeadliftDir ? [mydeadliftAs] : [])])) {
+    if (!specFor(id)) console.error(`경고: 등록되지 않은 운동이라 건너뜁니다: ${id}`);
+  }
   for (const [exercise, clips] of byExercise) {
     const spec = specFor(exercise);
     if (!spec) continue;
@@ -215,7 +274,7 @@ async function main(): Promise<void> {
       bySource[src] = reviewClips(spec, clips.filter((c) => c.source === src));
     }
     writeFileSync(join(outDir, `review-${exercise}.json`), JSON.stringify({ ...report, bySource }, null, 2));
-    writeFileSync(join(outDir, `review-${exercise}.md`), toMarkdown(report, spec.label, bySource));
+    writeFileSync(join(outDir, `review-${exercise}.md`), toMarkdown(report, spec.label, bySource, kindTable(spec, clips, report.checks.map((c) => c.id))));
     console.log(`${exercise}: 영상 ${report.nClips}개, 사용 ${report.nUsed}개, 반복 ${report.nReps}회`);
   }
 }

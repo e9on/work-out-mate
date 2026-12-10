@@ -8,7 +8,7 @@ export { AdaptiveRepCounter } from './counter/adaptiveRepCounter';
 export type { AdaptiveConfig, AdaptivePhase } from './counter/adaptiveRepCounter';
 export { HoldTimer } from './counter/holdTimer';
 export type { HoldConfig } from './counter/holdTimer';
-export { EXERCISES, createTracker, replay } from './exercises/runner';
+export { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay } from './exercises/runner';
 export type {
   ExerciseId,
   StartMode,
@@ -37,6 +37,7 @@ export type {
   Routine,
   SetLog,
   WorkoutSession,
+  SetSide,
 } from './session/model';
 export { normalizeWeightKg } from './session/model';
 export { RoutineRunner } from './session/routineRunner';
@@ -72,7 +73,26 @@ export {
 export type { Side, Line } from './form/geometry';
 export { computeRepItems, judgeSet } from './form/engine';
 export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
-export { registerBuiltinSpecs, SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC } from './form/specs';
+export {
+  registerBuiltinSpecs,
+  SQUAT_SPEC,
+  PUSHUP_SPEC,
+  DUMBBELL_BENCH_SPEC,
+  PULLUP_SPEC,
+  NEGATIVE_SPEC,
+  DEAD_HANG_SPEC,
+  PLANK_SPEC,
+  LUNGE_SPEC,
+  DUMBBELL_FLY_SPEC,
+  LATERAL_RAISE_SPEC,
+  DUMBBELL_CURL_SPEC,
+  HAMMER_CURL_SPEC,
+  ROPE_PUSHDOWN_SPEC,
+  LAT_PULLDOWN_SPEC,
+  TBAR_ROW_SPEC,
+  ROMANIAN_DEADLIFT_SPEC,
+  DEADLIFT_SPEC,
+} from './form/specs';
 export {
   angleTrace,
   bothSidesAngleAt,
@@ -80,6 +100,23 @@ export {
   bodyLineDeviation,
   thirdsTimeRatio,
   holdPseudoRep,
+  windowMedianAt,
+  bothSidesValueAt,
+  armSpreadDiffAt,
+  torsoAngle,
+  torsoAngleTrace,
+  upperArmTorsoTrace,
+  traceRange,
+  earShoulderDistance,
+  shrugRatio,
+  traceMax,
+  angleAt,
+  faceDirection,
+  footCenter,
+  wristAheadOfEar,
+  elbowBehindTorsoLine,
+  wristBelowKnee,
+  wristFootDistance,
 } from './form/specs/common';
 export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';

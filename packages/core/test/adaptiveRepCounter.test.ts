@@ -425,3 +425,44 @@ describe('보정 출처(calibrationSource)와 타임아웃 관측 최고점', ()
     expect(c.calibrationSource).toBeNull();
   });
 });
+
+describe('pauseClockOutsideLimit: 보정 상한 밖 프레임에서는 보정 시계를 멈춘다(데드리프트)', () => {
+  // 데드리프트처럼 바닥(작은 각)이 쉬는 자세. 상한 130, 기본값 80
+  const LOW: AdaptiveConfig = { ...CFG, restSide: 'low', depth: 45, defaultBaseline: 80, minBaseline: 130 };
+
+  it('켜면: 4초 서 있어도(175) 보정하지 않고, 바닥에 1초 머물면 그 값으로 measured', () => {
+    const c = new AdaptiveRepCounter({ ...LOW, pauseClockOutsideLimit: true });
+    run(c, new Seq().hold(175, 4000).frames);
+    expect(c.calibrated).toBe(false);
+    run(c, new Seq(4000).ramp(175, 115, 1000).hold(115, 1000).frames);
+    expect(c.calibrated).toBe(true);
+    expect(c.calibrationSource).toBe('measured');
+    // 내려오는 끝부분이 구간에 조금 섞일 수 있다(허용 범위 8° 안)
+    expect(Math.abs(c.baseline! - 115)).toBeLessThan(2);
+  });
+
+  it('켜면: 상한 밖에서 보낸 시간은 타임아웃에 넣지 않는다(상한 안 2초 + 밖 4초 + 안 0.5초 → 아직 보정 전)', () => {
+    const c = new AdaptiveRepCounter({ ...LOW, pauseClockOutsideLimit: true });
+    const s = new Seq();
+    while (s.t < 2000) s.ramp(90, 120, 300).ramp(120, 90, 300);
+    s.hold(175, 4000);
+    const t1 = s.t;
+    while (s.t < t1 + 500) s.ramp(90, 120, 250).ramp(120, 90, 250);
+    run(c, s.frames);
+    expect(c.calibrated).toBe(false);
+    // 상한 안에서 1초 더 움직이면 합계 3초가 넘어 타임아웃: 관측 최솟값 90을 쓴다
+    const s2 = new Seq(s.t);
+    while (s2.t < s.t + 1000) s2.ramp(90, 120, 250).ramp(120, 90, 250);
+    run(c, s2.frames);
+    expect(c.calibrationSource).toBe('observed');
+    expect(c.baseline).toBeCloseTo(90, 0);
+  });
+
+  it('끄면(기본): 지금처럼 서 있는 4초 동안 타임아웃되어 기본값 80, default', () => {
+    const c = new AdaptiveRepCounter(LOW);
+    run(c, new Seq().hold(175, 4000).frames);
+    expect(c.calibrated).toBe(true);
+    expect(c.baseline).toBe(80);
+    expect(c.calibrationSource).toBe('default');
+  });
+});
