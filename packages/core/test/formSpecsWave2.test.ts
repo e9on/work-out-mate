@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { computeRepItems, judgeSet } from '../src/form/engine';
 import type { KpFrame } from '../src/form/halpe';
 import { validateSpec, type ExerciseSpec, type View } from '../src/form/spec';
+import { HALPE } from '../src/form/halpe';
+import { jointIndex } from '../src/form/geometry';
 import { holdPseudoRep } from '../src/form/specs/common';
 import { HAMMER_CURL_SPEC, DUMBBELL_CURL_SPEC } from '../src/form/specs/curl';
 import { DUMBBELL_FLY_SPEC } from '../src/form/specs/dumbbellFly';
@@ -30,6 +32,13 @@ const times = (step = 10, end = 2000) => Array.from({ length: end / step + 1 }, 
 function merge(a: KpFrame, b: KpFrame): KpFrame {
   return { t: a.t, kps: a.kps!.map((k, i) => (b.kps![i]!.score > k.score ? b.kps![i]! : k)) };
 }
+
+describe('oppShoulder', () => {
+  it('왼쪽이면 오른쪽 어깨, 오른쪽이면 왼쪽 어깨 번호다', () => {
+    expect(jointIndex('oppShoulder', 0)).toBe(HALPE.R_SHOULDER);
+    expect(jointIndex('oppShoulder', 1)).toBe(HALPE.L_SHOULDER);
+  });
+});
 
 describe('설정 검증과 구성', () => {
   it('여섯 설정 모두 validateSpec 문제가 없다', () => {
@@ -169,6 +178,12 @@ describe('LUNGE_SPEC (측면, 한쪽: 가까운 쪽 = 앞다리)', () => {
     expect(a.items[0]!.values.shortStep).toBeCloseTo(30, 0);
     expect(by(a.j, 'shortStep').hitIndexes).toEqual([0]);
     expect(by(run({ shinDeg: 10 }).j, 'shortStep').hitIndexes).toEqual([]);
+  });
+
+  it('shortStep: 정강이가 뒤로 30도 기울면 0이라 걸리지 않는다', () => {
+    const r = run({ shinDeg: -30 });
+    expect(r.items[0]!.values.shortStep).toBeCloseTo(0, 5);
+    expect(by(r.j, 'shortStep').hitIndexes).toEqual([]);
   });
 
   it('backKnee: 뒷무릎이 정강이 길이의 0.8배 높이면 걸리고 0.3배면 걸리지 않는다', () => {

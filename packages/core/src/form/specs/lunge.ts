@@ -1,18 +1,24 @@
-import { estimateReference, jointIndex, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
+import { estimateReference, FOOT_MIN_SCORE, jointIndex, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
 import type { Kp2, KpFrame } from '../halpe';
 import type { ExerciseSpec, Joint } from '../spec';
 import { torsoAngle, windowMedianAt } from './common';
 
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
 
-/** 앞 정강이(발목→무릎)가 화면 수직에서 기운 각도(도, 0~90). 점수가 낮으면 null */
+/**
+ * 앞 정강이(발목→무릎)가 화면 수직에서 앞으로 기운 각도(도, 0~90). 앞쪽은 같은 쪽 발끝–뒤꿈치(bigToe.x − heel.x) 부호로 정하고,
+ * 뒤로 기운 경우는 0이다. 발 점이 안 보이면 방향을 알 수 없어 기운 크기(절댓값)를 쓴다. 점수가 낮으면 null.
+ */
 function shinTilt(kps: Kp2[], side: Side): number | null {
   const k = kps[jointIndex('knee', side)];
   const a = kps[jointIndex('ankle', side)];
   if (!k || !a || k.score < MIN_SCORE || a.score < MIN_SCORE) return null;
-  const dx = Math.abs(k.x - a.x);
   const dy = a.y - k.y;
-  if (dx === 0 && dy === 0) return null;
+  if (k.x === a.x && dy === 0) return null;
+  const toe = kps[jointIndex('bigToe', side)];
+  const heel = kps[jointIndex('heel', side)];
+  const facing = toe && heel && toe.score >= FOOT_MIN_SCORE && heel.score >= FOOT_MIN_SCORE ? Math.sign(toe.x - heel.x) : 0;
+  const dx = facing === 0 ? Math.abs(k.x - a.x) : Math.max(0, facing * (k.x - a.x));
   return (Math.atan2(dx, Math.max(dy, 0)) * 180) / Math.PI;
 }
 
