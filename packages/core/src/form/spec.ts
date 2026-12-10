@@ -1,8 +1,22 @@
 import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
 
-/** 쪽 없는 관절 이름. 엔진이 카메라에 가까운 쪽 번호로 바꾼다. */
-export type Joint = 'nose' | 'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'ankle' | 'bigToe' | 'heel';
+/**
+ * 쪽 없는 관절 이름. 엔진이 카메라에 가까운 쪽 번호로 바꾼다.
+ * oppShoulder는 그 쪽의 반대편 어깨다(덤벨 플라이 팔 벌림 = 반대쪽 어깨–어깨–팔꿈치).
+ */
+export type Joint =
+  | 'nose'
+  | 'ear'
+  | 'shoulder'
+  | 'oppShoulder'
+  | 'elbow'
+  | 'wrist'
+  | 'hip'
+  | 'knee'
+  | 'ankle'
+  | 'bigToe'
+  | 'heel';
 export type View = 'side' | 'front' | 'back' | 'head' | 'feet' | 'diag45';
 export type Equipment = 'bodyweight' | 'dumbbell' | 'barbell' | 'cable';
 export type Tier = 'judge' | 'guide' | 'info';

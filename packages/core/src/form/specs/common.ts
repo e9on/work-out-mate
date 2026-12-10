@@ -160,3 +160,126 @@ export function thirdsTimeRatio(trace: Trace, startT: number, endT: number): num
 export function holdPseudoRep(startT: number, endT: number): RepTiming {
   return { index: 0, startT, bottomT: (startT + endT) / 2, endT };
 }
+
+/** 시각 t ±windowMs 창에서 프레임마다 valueOf가 낸 값의 중앙값. 쓸 값이 없으면 null */
+export function windowMedianAt(
+  frames: KpFrame[],
+  t: number,
+  valueOf: (kps: Kp2[]) => number | null,
+  windowMs: number = WINDOW_MS,
+): number | null {
+  const vals: number[] = [];
+  for (const f of frames) {
+    if (!f.kps || Math.abs(f.t - t) > windowMs) continue;
+    const v = valueOf(f.kps);
+    if (v !== null && Number.isFinite(v)) vals.push(v);
+  }
+  return median(vals);
+}
+
+/** 창 중앙값을 왼쪽·오른쪽 따로 낸다. 값이 없는 쪽은 null */
+export function bothSidesValueAt(
+  frames: KpFrame[],
+  t: number,
+  valueOf: (kps: Kp2[], side: Side) => number | null,
+  windowMs: number = WINDOW_MS,
+): { left: number | null; right: number | null } {
+  return {
+    left: windowMedianAt(frames, t, (k) => valueOf(k, 0), windowMs),
+    right: windowMedianAt(frames, t, (k) => valueOf(k, 1), windowMs),
+  };
+}
+
+/**
+ * 팔 벌림 각도의 좌우 차이(도, 절댓값). 팔 벌림은 joints 세 점의 2D 각도다
+ * (레터럴: 엉덩이–어깨–팔꿈치, 플라이: 반대쪽 어깨–어깨–팔꿈치). 한쪽이라도 안 보이면 null.
+ */
+export function armSpreadDiffAt(frames: KpFrame[], joints: [Joint, Joint, Joint], t: number): number | null {
+  const b = bothSidesAngleAt(frames, joints, t);
+  return b.left === null || b.right === null ? null : Math.abs(b.left - b.right);
+}
+
+/** 어깨·엉덩이 점수가 충분한 쪽들의 중점(한쪽만 보이면 그쪽). 둘 중 하나라도 없으면 null */
+function torsoEnds(kps: Kp2[]): { hip: { x: number; y: number }; shoulder: { x: number; y: number } } | null {
+  const mid = (j: Joint) => {
+    const pts = ([0, 1] as Side[]).flatMap((s) => {
+      const k = kps[jointIndex(j, s)];
+      return k && k.score >= MIN_SCORE ? [k] : [];
+    });
+    return pts.length === 0
+      ? null
+      : { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+  };
+  const hip = mid('hip');
+  const shoulder = mid('shoulder');
+  return hip && shoulder ? { hip, shoulder } : null;
+}
+
+/**
+ * 몸통(엉덩이 중점→어깨 중점)이 화면 수직과 이루는 부호 있는 각도(도, 오른쪽으로 기울면 +).
+ * 어깨와 엉덩이가 같은 높이거나 길이가 0이어도 값은 나오며, 길이 0이면 null.
+ */
+export function torsoAngle(kps: Kp2[]): number | null {
+  const e = torsoEnds(kps);
+  if (!e) return null;
+  const dx = e.shoulder.x - e.hip.x;
+  const dy = e.hip.y - e.shoulder.y;
+  if (Math.hypot(dx, dy) < 1e-9) return null;
+  return (Math.atan2(dx, dy) * 180) / Math.PI;
+}
+
+/** 시간순 몸통 각도 흐름 */
+export function torsoAngleTrace(frames: KpFrame[]): Trace {
+  const out: Trace = [];
+  for (const f of frames) {
+    if (!f.kps) continue;
+    const deg = torsoAngle(f.kps);
+    if (deg !== null) out.push({ t: f.t, deg });
+  }
+  return out;
+}
+
+/** 위팔(어깨→팔꿈치)과 몸통선(어깨→엉덩이)이 이루는 각도 흐름. 가까운 쪽 */
+export function upperArmTorsoTrace(frames: KpFrame[], side: Side): Trace {
+  return angleTrace(frames, ['elbow', 'shoulder', 'hip'], side);
+}
+
+/** startT~endT 구간 흐름의 최대 − 최소. 표본이 2개 미만이면 null */
+export function traceRange(trace: Trace, startT: number, endT: number): number | null {
+  const seg = trace.filter((p) => p.t >= startT && p.t <= endT);
+  if (seg.length < 2) return null;
+  const vals = seg.map((p) => p.deg);
+  return Math.max(...vals) - Math.min(...vals);
+}
+
+/** 귀–어깨 거리(화면 픽셀). 둘 중 하나라도 점수가 낮으면 null */
+export function earShoulderDistance(kps: Kp2[], side: Side): number | null {
+  const e = kps[jointIndex('ear', side)];
+  const s = kps[jointIndex('shoulder', side)];
+  if (!e || !s || e.score < MIN_SCORE || s.score < MIN_SCORE) return null;
+  return Math.hypot(e.x - s.x, e.y - s.y);
+}
+
+/** 두 어깨 사이 거리. 한쪽이라도 안 보이면 null */
+function shoulderWidth(kps: Kp2[]): number | null {
+  const l = kps[jointIndex('shoulder', 0)];
+  const r = kps[jointIndex('shoulder', 1)];
+  if (!l || !r || l.score < MIN_SCORE || r.score < MIN_SCORE) return null;
+  return Math.hypot(l.x - r.x, l.y - r.y);
+}
+
+/**
+ * 어깨 으쓱 정도: (topT 창 귀–어깨 거리 − bottomT 창 귀–어깨 거리) ÷ 어깨 너비, 좌우 평균.
+ * 한쪽이라도 안 보이거나 어깨 너비를 못 구하면 null.
+ */
+export function shrugRatio(frames: KpFrame[], topT: number, bottomT: number): number | null {
+  const width = windowMedianAt(frames, topT, shoulderWidth) ?? windowMedianAt(frames, bottomT, shoulderWidth);
+  if (width === null || width < 1e-9) return null;
+  const drops = ([0, 1] as Side[]).map((s) => {
+    const top = windowMedianAt(frames, topT, (k) => earShoulderDistance(k, s));
+    const bottom = windowMedianAt(frames, bottomT, (k) => earShoulderDistance(k, s));
+    return top === null || bottom === null ? null : (top - bottom) / width;
+  });
+  const [l, r] = drops;
+  return l === null || l === undefined || r === null || r === undefined ? null : (l + r) / 2;
+}

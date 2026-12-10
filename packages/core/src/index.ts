@@ -73,7 +73,21 @@ export {
 export type { Side, Line } from './form/geometry';
 export { computeRepItems, judgeSet } from './form/engine';
 export type { SkipReason, RepItem, CheckResult, SetJudgement } from './form/engine';
-export { registerBuiltinSpecs, SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC } from './form/specs';
+export {
+  registerBuiltinSpecs,
+  SQUAT_SPEC,
+  PUSHUP_SPEC,
+  DUMBBELL_BENCH_SPEC,
+  PULLUP_SPEC,
+  NEGATIVE_SPEC,
+  DEAD_HANG_SPEC,
+  PLANK_SPEC,
+  LUNGE_SPEC,
+  DUMBBELL_FLY_SPEC,
+  LATERAL_RAISE_SPEC,
+  DUMBBELL_CURL_SPEC,
+  HAMMER_CURL_SPEC,
+} from './form/specs';
 export {
   angleTrace,
   bothSidesAngleAt,
@@ -81,6 +95,15 @@ export {
   bodyLineDeviation,
   thirdsTimeRatio,
   holdPseudoRep,
+  windowMedianAt,
+  bothSidesValueAt,
+  armSpreadDiffAt,
+  torsoAngle,
+  torsoAngleTrace,
+  upperArmTorsoTrace,
+  traceRange,
+  earShoulderDistance,
+  shrugRatio,
 } from './form/specs/common';
 export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';

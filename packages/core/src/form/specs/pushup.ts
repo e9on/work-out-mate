@@ -1,9 +1,10 @@
 import { nearSide } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
-import { bodyLineDeviation, bothSidesAngleAt } from './common';
+import { bothSidesAngleAt } from './common';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
+const BODY: [Joint, Joint, Joint] = ['shoulder', 'hip', 'ankle'];
 
 /**
  * 푸시업 설정(맨몸, 측면 하나). 쉬는 자세는 팔을 편 위쪽이라 top = 위, bottom = 가장 내려간 곳이다.
@@ -35,7 +36,8 @@ export const PUSHUP_SPEC: ExerciseSpec = {
     },
     // 데이터셋 검토(2026-12-04): 160은 좋은 자세 영상의 30%를 걸어 150으로 완화
     { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 150 },
-    { id: 'bodyLine', label: '몸 일직선', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.15, aggregate: 'perRep' },
+    // 각도 기준(2026-12-04 전환): |180 − 어깨–엉덩이–발목 각도|(도). 15는 기존 몸통 15% 기준을 대략 옮긴 출발점이며 데이터셋으로 다시 맞춘다
+    { id: 'bodyLine', label: '몸 일직선', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
     {
       id: 'descent',
       label: '빠른 내림',
@@ -58,10 +60,11 @@ export const PUSHUP_SPEC: ExerciseSpec = {
     const side = nearSide(frames, ['shoulder', 'elbow', 'wrist', 'hip', 'ankle']);
     const kneeSide = nearSide(frames, KNEE);
     return {
-      // 바닥 창에서 엉덩이가 어깨–발목 선을 벗어난 정도(처짐 +, 들림 −)의 절댓값
+      // 바닥 창 어깨–엉덩이–발목 각도(가까운 쪽)가 180도에서 벗어난 정도(도). 처짐·솟음 모두 양수
       bodyLine: reps.map((r) => {
-        const d = bodyLineDeviation(frames, side, r.bottomT);
-        return d === null ? null : Math.abs(d);
+        const b = bothSidesAngleAt(frames, BODY, r.bottomT);
+        const a = side === 0 ? b.left : b.right;
+        return a === null ? null : Math.abs(180 - a);
       }),
       // 바닥 창 무릎 각도(가까운 쪽 엉덩이–무릎–발목)
       knees: reps.map((r) => {

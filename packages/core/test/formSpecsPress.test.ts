@@ -73,12 +73,17 @@ describe('PUSHUP_SPEC', () => {
     expect(d.judged).toBe(5);
   });
 
-  it('엉덩이가 처진 반복만 bodyLine에 걸린다', () => {
-    // 어깨(0,0)-발목(200,0) 선에서 엉덩이(100,hipY)까지 비율 0.25 → hipY = 100*0.25/sqrt(1-0.0625)
-    const hipY = (100 * 0.25) / Math.sqrt(1 - 0.0625);
-    const { frames, reps } = makeSet([{ bottomDeg: 90 }, { bottomDeg: 90, hipY }, { bottomDeg: 90 }]);
+  // bodyLine은 각도 기준(2026-12-04 전환): |180 − 어깨–엉덩이–발목 각도| > 15. 어깨(0,0)-발목(200,0), 엉덩이(100,hipY)
+  it('엉덩이가 20도 처진 반복만 bodyLine에 걸리고 5도는 걸리지 않는다', () => {
+    const hipFor = (devDeg: number) => 100 / Math.tan(rad((180 - devDeg) / 2));
+    const { frames, reps } = makeSet([{ bottomDeg: 90 }, { bottomDeg: 90, hipY: hipFor(20) }, { bottomDeg: 90, hipY: hipFor(5) }]);
     const b = by(judge(PUSHUP_SPEC, 'side', frames, reps), 'bodyLine');
     expect(b.hitIndexes).toEqual([1]);
+  });
+
+  it('bodyLine 문턱은 각도 15도(임시값)다', () => {
+    const c = PUSHUP_SPEC.checks.find((x) => x.id === 'bodyLine')!;
+    expect(c).toMatchObject({ op: 'gt', threshold: 15, source: 'provisional', tier: 'guide' });
   });
 
   it('엉덩이가 솟아도 절댓값이라 bodyLine에 걸린다', () => {
