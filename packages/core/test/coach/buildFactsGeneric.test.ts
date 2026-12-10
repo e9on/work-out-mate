@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { buildCoachFacts, toSummaryCheck } from '../../src/coach/buildFacts';
+import { buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
+import { checkAnswer } from '../../src/coach/checkAnswer';
 import type { CheckResult } from '../../src/form/engine';
 import { DUMBBELL_CURL_SPEC, LUNGE_SPEC, PLANK_SPEC, PUSHUP_SPEC, SQUAT_SPEC } from '../../src/form/specs';
 import type { CheckSpec } from '../../src/form/spec';
@@ -237,7 +238,8 @@ describe('buildCoachFacts(판정 항목) — 오늘·지난번 기록', () => {
   test('버티기: "버틴 시간 35초"와 info 값', () => {
     const f = buildCoachFacts(plank(), null);
     expect(f.오늘['세트']).toBe('버틴 시간 35초');
-    expect(f.오늘['버틴 시간']).toBe('12초');
+    // 버티기는 세트 문구에 버틴 시간이 있으므로 info '버틴 시간' 항목은 뺀다(R5)
+    expect(f.오늘['버틴 시간']).toBeUndefined();
     expect(f.오늘['엉덩이 처짐·들림']).toBe('3회 중 0회');
   });
   test('스쿼트: set 항목 값과 각도', () => {
@@ -289,5 +291,92 @@ describe('toSummaryCheck', () => {
   });
   test('custom perRep(컬 위팔 움직임)은 perRep', () => {
     expect(toSummaryCheck(specOf(DUMBBELL_CURL_SPEC.checks, 'upperArmDrift'), res({ id: 'upperArmDrift', judged: 4 })).kind).toBe('perRep');
+  });
+});
+
+// ---- 검토 반영(R3·R4·R5, 조사, 핵심어) ----
+
+/** 데드리프트: 실제 설정처럼 judge 항목이 없고 guide·info만 있다. */
+function deadlift(o: Partial<ExerciseSummary> & { bar?: number; hips?: number } = {}): ExerciseSummary {
+  const { bar = 1, hips = 0, ...rest } = o;
+  return {
+    exercise: 'deadlift', label: '바벨 데드리프트', date: '12/10', weightKg: 100, repsPerSet: [5, 5, 5], heldSec: null,
+    checks: [
+      per('hipsFirst', '엉덩이 먼저 솟음', 'guide', hips, 15),
+      per('barDistance', '바가 몸에서 멂', 'guide', bar, 15),
+      set('fatigue', '반복 속도 저하', 'info', 1.1, 0, '배', 15),
+    ],
+    unjudged: null,
+    ...rest,
+  };
+}
+
+describe('검토 반영 — judge 없는 운동은 무게 결론에 guide를 쓴다(R3)', () => {
+  test('데드리프트 무게 올림 + guide 나빠짐 → weightUpWorse', () => {
+    const f = buildCoachFacts(deadlift({ weightKg: 110, bar: 8 }), last(deadlift({ weightKg: 100, bar: 1 })));
+    expect(f.kind).toBe('weightUpWorse');
+    expect(f.결론).toContain('100kg');
+    expect(f.결론).toContain('바가 몸에서 멂');
+  });
+  test('데드리프트 무게 내림 + guide 좋아짐(나빠짐 없음) → weightDownBetter', () => {
+    const f = buildCoachFacts(deadlift({ weightKg: 90, bar: 0 }), last(deadlift({ weightKg: 100, bar: 8 })));
+    expect(f.kind).toBe('weightDownBetter');
+  });
+  test('데드리프트 무게 내림 + 하나 좋아지고 하나 나빠짐 → guideWorse', () => {
+    const f = buildCoachFacts(deadlift({ weightKg: 90, bar: 0, hips: 8 }), last(deadlift({ weightKg: 100, bar: 8, hips: 0 })));
+    expect(f.kind).toBe('guideWorse');
+  });
+  test('judge가 있는 운동은 guide 좋아짐만으로 weightDownBetter가 아니다', () => {
+    expect(buildCoachFacts(squat({ weightKg: 50, descent: [2.3, 0] }), last(squat({ weightKg: 60, descent: [1.8, 1] }))).kind).toBe('keepGoing');
+  });
+});
+
+describe('검토 반영 — weightDownBetter·weightUpOk 조건', () => {
+  test('스쿼트 무게 내림, 덜 앉음 좋아짐, 뒤꿈치 나빠짐 → judgeWorse', () => {
+    const f = buildCoachFacts(squat({ weightKg: 50, depth: 0, heel: 9 }), last(squat({ weightKg: 60, depth: 8, heel: 0 })));
+    expect(f.kind).toBe('judgeWorse');
+    expect(f.결론).toContain('뒤꿈치 들림');
+  });
+  test('R4: 무게 올림, judge 그대로, guide 나빠짐 → guideWorse', () => {
+    const f = buildCoachFacts(squat({ weightKg: 65, descent: [1.8, 1] }), last(squat({ weightKg: 60, descent: [2.3, 0] })));
+    expect(f.kind).toBe('guideWorse');
+  });
+  test('R4: 무게 내림 + (judge 있는 운동) guide만 좋아짐 → allBetter가 아니라 keepGoing', () => {
+    const f = buildCoachFacts(pushup({ weightKg: 10, line: 0 }), last(pushup({ weightKg: 20, line: 8 })));
+    expect(f.kind).toBe('keepGoing');
+    expect(f.결론).not.toContain('무게를 더하');
+  });
+});
+
+describe('검토 반영 — 조사와 핵심어', () => {
+  test('ro: 숫자 끝자리 받침(0·3·6은 으로, 1·7·8과 그 밖은 로)', () => {
+    expect(['0', '3', '6', '1.3', '10'].map(ro)).toEqual(['으로', '으로', '으로', '으로', '으로']);
+    expect(['1', '2', '4', '5', '7', '8', '9', '0.5'].map(ro)).toEqual(['로', '로', '로', '로', '로', '로', '로', '로']);
+    expect(ro('초')).toBe('로');
+    expect(ro('도')).toBe('로');
+  });
+  test('단위 없는 set 항목 문장의 조사', () => {
+    const t = pushup();
+    t.checks.push(set('ratio', '흔들림 비율', 'guide', 0.3, 1, ''));
+    const l = last(pushup());
+    l.checks.push(set('ratio', '흔들림 비율', 'guide', 0.5, 0, ''));
+    expect(buildCoachFacts(t, l)['나빠진 점']).toEqual(['흔들림 비율이 0.5에서 0.3으로 바뀌어 기준에 걸렸습니다']);
+  });
+  test('keyTerms: 2글자 미만 어간이 없다', () => {
+    expect(keyTerms('덜 앉음')).toEqual(['덜 앉음', '앉으', '앉는', '앉은']);
+    expect(keyTerms('빠른 내림')).toEqual(['빠른 내림', '빠른', '내리', '내림', '내린']);
+    expect(keyTerms('아래에서 덜 폄')).toEqual(['아래에서 덜 폄', '아래에서']);
+    for (const l of ['덜 앉음', '뒤꿈치 들림', '빠른 내림', '바닥에서 덜 폄', '덜 내려감', '엉덩이 처짐·들림']) {
+      for (const t of keyTerms(l)) expect(t.length, `${l}: ${t}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+  test('상관없는 말("들어오게"·"내려가십시오")만 있는 답은 missingMust', () => {
+    const answer = '뒤에서 보면 몸이 화면에 들어오게 섰습니다. 천천히 내려가십시오. 오늘 운동을 잘 마쳤습니다. 다음에도 같은 위치에서 운동하십시오.';
+    const heel = buildCoachFacts(squat({ heel: 9 }), last(squat({ heel: 0 })));
+    expect(heel.kind).toBe('judgeWorse');
+    expect(checkAnswer(heel, answer).reasons).toContain('missingMust');
+    const fast = buildCoachFacts(squat({ descent: [1.8, 1] }), last(squat({ descent: [2.3, 0] })));
+    expect(fast.kind).toBe('guideWorse');
+    expect(checkAnswer(fast, answer).reasons).toContain('missingMust');
   });
 });

@@ -31,8 +31,10 @@ function hasFinal(word: string): boolean {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   return code >= 0 && code <= 11171 && code % 28 !== 0;
 }
-/** 받침이 없거나 ㄹ이면 '로', 아니면 '으로'. 숫자·단위는 '로'. */
-function ro(word: string): string {
+/** 받침이 없거나 ㄹ이면 '로', 아니면 '으로'. 숫자로 끝나면 읽는 소리(영·삼·육은 '으로')를 따른다. 그 밖은 '로'. */
+export function ro(word: string): string {
+  const ch = word[word.length - 1] ?? '';
+  if (/[036]/.test(ch)) return '으로';
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   if (code < 0 || code > 11171) return '로';
   const jong = code % 28;
@@ -40,22 +42,42 @@ function ro(word: string): string {
 }
 const iga = (word: string) => (hasFinal(word) ? '이' : '가');
 
+const JONG_N = 4; // 받침 ㄴ
+const JONG_M = 16; // 받침 ㅁ
+/** 한글 음절의 받침을 바꾼다(jong 0 = 받침 없음). */
+const withJong = (syl: string, jong: number) => {
+  const c = syl.charCodeAt(0) - 0xac00;
+  return String.fromCharCode(0xac00 + c - (c % 28) + jong);
+};
+
 /**
- * label의 핵심어(mustTerms용). label 자체, 2글자 이상 낱말, 명사형(-ㅁ/-음)으로 끝나는 낱말은 그 앞부분.
- * 예: '뒤꿈치 들림' → ['뒤꿈치 들림', '뒤꿈치', '들'], '덜 앉음' → ['덜 앉음', '앉'].
+ * label의 핵심어(mustTerms용). 2글자 미만 말은 넣지 않는다(상관없는 말에 걸리지 않게).
+ * - label 전체
+ * - 2글자 이상 낱말(명사형이 아닌 것)
+ * - 명사형(-음/-ㅁ) 낱말의 활용형: '앉음' → '앉으'·'앉는'·'앉은', '들림' → '들리'·'들림'·'들린'
+ * 예: '뒤꿈치 들림' → ['뒤꿈치 들림', '뒤꿈치', '들리', '들림', '들린'].
  */
-function keyTerms(label: string): string[] {
+export function keyTerms(label: string): string[] {
   const out = [label];
   for (const w of label.split(/\s+/)) {
-    const last = w.charCodeAt(w.length - 1) - 0xac00;
-    const nominal = last >= 0 && last <= 11171 && last % 28 === 16; // 받침 ㅁ
-    if (nominal) {
-      const stem = w.slice(0, -1);
-      if (stem.length >= 1) out.push(stem);
-    } else if (w.length >= 2) out.push(w);
+    const lastSyl = w[w.length - 1] ?? '';
+    const code = lastSyl.charCodeAt(0) - 0xac00;
+    const nominal = code >= 0 && code <= 11171 && code % 28 === JONG_M;
+    if (!nominal) {
+      if (w.length >= 2) out.push(w);
+      continue;
+    }
+    const stem = w.slice(0, -1);
+    const forms = lastSyl === '음'
+      ? [`${stem}으`, `${stem}는`, `${stem}은`]
+      : [stem + withJong(lastSyl, 0), w, stem + withJong(lastSyl, JONG_N)];
+    for (const f of forms) if (f.length >= 2) out.push(f);
   }
   return [...new Set(out)];
 }
+
+/** 버틴 시간 info 항목 id(플랭크·매달리기). */
+const HOLD_TIME_IDS = new Set(['holdTime']);
 
 /** 날짜, 무게, 세트, 판정 항목, 판정 못 한 반복. */
 function record(s: ExerciseSummary): Record<string, string> {
@@ -67,6 +89,8 @@ function record(s: ExerciseSummary): Record<string, string> {
     r['세트'] = `${n}세트 왼 ${s.sides.left.join('·')}회, 오 ${s.sides.right.join('·')}회`;
   } else if (s.repsPerSet.length > 0) r['세트'] = `${s.repsPerSet.length}세트 ${s.repsPerSet.join('·')}회`;
   for (const c of s.checks) {
+    // 버티기 운동은 세트 문구에 버틴 시간이 있으므로 같은 뜻의 info 항목은 뺀다.
+    if (s.heldSec !== null && HOLD_TIME_IDS.has(c.id)) continue;
     if (c.tier === 'info') {
       if (c.value !== null) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
     } else if (c.judged > 0) {
@@ -193,14 +217,18 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
   const better = c.items.filter((i) => i.change === 'better').map((i) => i.sentence);
   const worse = c.items.filter((i) => i.change === 'worse').map((i) => i.sentence);
   const judgeWorse = c.items.filter((i) => i.check.tier === 'judge' && i.change === 'worse');
-  const judgeBetter = c.items.filter((i) => i.check.tier === 'judge' && i.change === 'better');
   const guideWorse = c.items.filter((i) => i.check.tier === 'guide' && i.change === 'worse');
+  // 무게 결론의 비교 대상: 공통 judge 항목. 공통 judge 항목이 없는 운동은 guide 항목을 대신 쓴다(R3).
+  const judgeItems = c.items.filter((i) => i.check.tier === 'judge');
+  const target = judgeItems.length > 0 ? judgeItems : c.items.filter((i) => i.check.tier === 'guide');
+  const targetWorse = target.filter((i) => i.change === 'worse');
+  const targetBetter = target.filter((i) => i.change === 'better');
 
   // 3 무게 비교(올림이면 오늘·지난번 무게 모두 있음)
   if (c.weight === 'up') {
     const lk = `${fmtKg(last.weightKg!)}kg`;
     const tk = `${fmtKg(today.weightKg!)}kg`;
-    const first = judgeWorse[0];
+    const first = targetWorse[0];
     if (first) {
       const cc = first.check;
       const what = cc.kind === 'perRep' ? `${cc.label} 반복이 늘었습니다` : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
@@ -214,8 +242,8 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
         [`${tk}을 유지`, '무게를 더 올리'],
       );
     }
-    // 비교할 자세 항목이 하나도 없으면 "적응했다"고 말할 근거가 없다(keepGoing으로 간다).
-    if (c.items.length > 0) {
+    // 비교할 자세 항목이 있고 나빠진 항목이 없을 때만 "적응했다"고 말한다(R4). guide만 나빠졌으면 guideWorse로 간다.
+    if (c.items.length > 0 && worse.length === 0) {
       return finish(
         'weightUpOk',
         `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키십시오`,
@@ -225,7 +253,8 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
       );
     }
   }
-  if (c.weight === 'down' && judgeBetter.length > 0) {
+  // 무게 내림: 비교 대상 항목이 좋아졌고 그중 나빠진 것이 없을 때만
+  if (c.weight === 'down' && targetBetter.length > 0 && targetWorse.length === 0) {
     return finish('weightDownBetter', '이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오', better, worse);
   }
 
@@ -251,8 +280,8 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
     );
   }
 
-  // 7 allBetter(여기까지 왔으면 judge·guide 나빠짐은 없다)
-  if (better.length > 0 && worse.length === 0) {
+  // 7 allBetter(여기까지 왔으면 judge·guide 나빠짐은 없다). 무게를 내렸으면 "무게를 더하라"가 맞지 않아 keepGoing으로 간다(R4).
+  if (better.length > 0 && worse.length === 0 && c.weight !== 'down') {
     const next = today.heldSec !== null
       ? '다음 운동은 같은 자세로 조금 더 오래 버티십시오'
       : '다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오';

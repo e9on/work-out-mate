@@ -66,7 +66,7 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
     const f = buildCoachFacts(sum({ heel: [8, 30] }), prev({ heel: [1, 30] }));
     expect(f.kind).toBe('judgeWorse');
     expect(f.결론).toBe('다음 운동은 뒤꿈치 들림 반복을 줄이는 데 집중하십시오');
-    expect(f.mustTerms).toEqual(['뒤꿈치 들림', '뒤꿈치', '들']);
+    expect(f.mustTerms).toEqual(['뒤꿈치 들림', '뒤꿈치', '들리', '들림', '들린']);
     expect(f['나빠진 점']).toEqual(['뒤꿈치 들림 반복이 1회에서 8회로 늘었습니다']);
   });
   test('반복 수가 달라 횟수와 비율 방향이 어긋나면 비율로 쓴다', () => {

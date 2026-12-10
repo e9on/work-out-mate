@@ -23,6 +23,27 @@ const EXS: Ex[] = [
   { exercise: 'pullup', label: '턱걸이', judge: '바닥에서 덜 폄', guide: '꼭대기 팔꿈치', weighted: false },
 ];
 
+/** 실제 설정처럼 judge 항목이 없는 운동(바벨 데드리프트: guide 2개 + info 피로). 무게 결론은 guide로 정한다(R3). */
+function deadliftSum(k: { a?: number; b?: number; f?: [number, 0 | 1]; w?: number; u?: number; date?: string } = {}): ExerciseSummary {
+  const { a = 1, b = 1, f = [1.1, 0], w = 100, u = 0, date = '12/10' } = k;
+  return {
+    exercise: 'deadlift', label: '바벨 데드리프트', date, weightKg: w, repsPerSet: [5, 5, 5], heldSec: null,
+    checks: [per('hipsFirst', '엉덩이 먼저 솟음', 'guide', a, 15), per('barDistance', '바가 몸에서 멂', 'guide', b, 15), fat(...f)],
+    unjudged: { count: u, total: 15 },
+  };
+}
+const DEADLIFT_CASES: [ConclusionKind, ExerciseSummary, ExerciseSummary | null][] = [
+  ['camera', deadliftSum({ u: 9 }), deadliftSum({ date: '12/03' })],
+  ['first', deadliftSum(), null],
+  ['weightUpWorse', deadliftSum({ w: 110, b: 8 }), deadliftSum({ date: '12/03' })],
+  ['weightUpOk', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
+  ['weightDownBetter', deadliftSum({ w: 90, b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
+  ['guideWorse', deadliftSum({ a: 8 }), deadliftSum({ date: '12/03' })],
+  ['fatigue', deadliftSum({ f: [1.6, 1] }), deadliftSum({ date: '12/03' })],
+  ['allBetter', deadliftSum({ b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
+  ['keepGoing', deadliftSum(), deadliftSum({ date: '12/03' })],
+];
+
 type Knobs = { j?: number; g?: number; f?: [number, 0 | 1]; w?: number | null; u?: number; date?: string };
 function summary(e: Ex, k: Knobs = {}): ExerciseSummary {
   const { j = 2, g = 2, f = [1.1, 0], w = e.weighted ? 20 : null, u = 0, date = '12/10' } = k;
@@ -91,6 +112,16 @@ describe('renderTemplate — kind 10개 × 운동 5개', () => {
       }
     }
   });
+});
+
+describe('renderTemplate — judge 없는 운동(바벨 데드리프트, 실제 설정 label)', () => {
+  for (const [kind, today, last] of DEADLIFT_CASES) {
+    test(kind, () => {
+      const f = buildCoachFacts(today, last);
+      expect(f.kind).toBe(kind);
+      expectPasses(f);
+    });
+  }
 });
 
 describe('renderTemplate — 기타', () => {
