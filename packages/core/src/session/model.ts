@@ -17,6 +17,9 @@ export type EndReason = 'target' | 'idle' | 'manual' | 'button' | 'released';
  */
 export type RepTiming = { index: number; startT: number; bottomT: number; endT: number; bottomSignal?: number };
 
+/** 한쪽 운동의 하위 세트 쪽 */
+export type SetSide = 'left' | 'right';
+
 /** 세트 기록. 시각(startT·endT)은 프레임 시계(PoseFrame.t)와 같은 ms 단위다. */
 export type SetResult = {
   exercise: ExerciseId;
@@ -39,6 +42,8 @@ export type SetResult = {
    * 옛 기록과 맨몸 운동에는 없다. 입력 UI는 나중 계획에서 만든다.
    */
   weightKg?: number;
+  /** 한쪽 운동(UNILATERAL_EXERCISES)의 하위 세트 쪽. 다른 운동과 옛 기록에는 없다 */
+  side?: SetSide;
 };
 
 /** 무게 입력을 저장할 값으로 바꾼다. 0 이하·NaN·무한대·null·undefined는 undefined(저장 안 함). */
@@ -66,6 +71,7 @@ export type Routine = {
  * 세션에 담기는 세트 기록.
  * startT·endT는 RoutineRunner의 toEpoch로 바꾼 절대 시각이다(SetResult의 프레임 시계가 아니다).
  * exerciseIndex는 루틴 안 운동 위치(같은 운동이 두 번 나와도 구분), setIndex는 그 운동 안 세트 번호.
+ * 한쪽 운동은 루틴 세트 n(1부터)을 하위 세트 2개로 펼쳐 setIndex 2n−2(left)·2n−1(right)로 센다(side도 남긴다).
  * restTakenMs = 이전 기록 세트의 endT부터 이 세트 startT까지(차이값이라 시계와 상관없음, 첫 기록 세트는 null).
  */
 export type SetLog = SetResult & { exerciseIndex: number; setIndex: number; restTakenMs: number | null };

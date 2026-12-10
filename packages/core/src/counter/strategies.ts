@@ -50,6 +50,8 @@ class AdaptiveJudge implements AdaptiveStrategy {
   private calibrateFromT: number | null = null;
   /** 보정 구간이 마지막으로 비워진 뒤 받은 유효 신호의 rest 쪽 최고값(내부 부호). 타임아웃 때 기준으로 쓴다 */
   private obsBest: number | null = null;
+  /** pauseClockOutsideLimit일 때 상한 밖 프레임이 시작된 시각(시계가 멈춘 시각). 상한 안이면 null */
+  private pausedAt: number | null = null;
   private source: CalibrationSource | null = null;
 
   constructor(private readonly cfg: AdaptiveConfig) {
@@ -108,6 +110,20 @@ class AdaptiveJudge implements AdaptiveStrategy {
       return;
     }
     const { calibrateMs, calibrateTol, calibrateTimeoutMs, defaultBaseline, minBaseline } = this.cfg;
+    if (this.cfg.pauseClockOutsideLimit) {
+      if (s < this.k * minBaseline) {
+        // 상한 밖(예: 데드리프트 선 자세): 준비 자세가 될 수 없으니 구간을 비우고 시계를 멈춘다.
+        // 관측값·타임아웃 기준점은 남겨 두어, 상한 안에서 보낸 시간만 타임아웃에 센다.
+        this.win = [];
+        if (this.pausedAt === null) this.pausedAt = t;
+        return;
+      }
+      if (this.pausedAt !== null) {
+        // 멈춘 동안의 시간만큼 기준점을 뒤로 미룬다
+        if (this.calibrateFromT !== null) this.calibrateFromT += t - this.pausedAt;
+        this.pausedAt = null;
+      }
+    }
     if (this.calibrateFromT === null) this.calibrateFromT = t;
     this.obsBest = this.obsBest === null ? s : Math.max(this.obsBest, s);
     this.win.push([t, s]);
@@ -150,5 +166,6 @@ class AdaptiveJudge implements AdaptiveStrategy {
     this.win = [];
     this.calibrateFromT = null;
     this.obsBest = null;
+    this.pausedAt = null;
   }
 }

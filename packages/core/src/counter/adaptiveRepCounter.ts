@@ -18,6 +18,12 @@ export type AdaptiveConfig = {
   defaultBaseline: number;
   /** 이보다 굽힌 자세는 준비 자세로 인정하지 않음(바닥에서 가만히 있는 경우 등) */
   minBaseline: number;
+  /**
+   * 켜면 minBaseline 밖(준비 자세로 인정하지 않는 쪽) 프레임 동안 보정 타임아웃 시계를 멈추고 보정 구간을 비운다.
+   * 데드리프트처럼 쉬는 자세(바닥)와 처음 기다리는 자세(선 자세)가 다른 운동에서, 서서 오래 기다리다
+   * 타임아웃으로 기본값이 잡히는 것을 막는다. 생략하면 꺼짐(지금까지와 같음).
+   */
+  pauseClockOutsideLimit?: boolean;
   /** 반복 전체(startT→endT) 최소 시간(ms) */
   minRepMs: number;
   /** 신호 null이 이만큼 이어지면 진행 중 반복을 버림(ms) */

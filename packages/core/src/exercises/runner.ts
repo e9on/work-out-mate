@@ -3,9 +3,9 @@ import { Ema } from '../pose/signal';
 import { RepCounter, type RepEvent } from '../counter/repCounter';
 import { AdaptiveRepCounter } from '../counter/adaptiveRepCounter';
 import { HoldTimer } from '../counter/holdTimer';
-import { EMA_ALPHA, EXERCISES, type ExerciseDef, type ExerciseId } from './definitions';
+import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, type ExerciseDef, type ExerciseId } from './definitions';
 
-export { EXERCISES };
+export { EXERCISES, UNILATERAL_EXERCISES };
 export type { ExerciseId, StartMode, ExerciseDef, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef } from './definitions';
 
 /** 지금 프레임이 왜 안 세어지는지 / 어떻게 보정됐는지. 우선순위는 notVisible > notReady > calibratedByDefault. */

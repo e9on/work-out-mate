@@ -11,6 +11,7 @@ import type { Speech } from '../src/ports/speech';
 import type { Storage } from '../src/ports/storage';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import type { SetCapture } from '../src/form/setCapture';
+import { setKey } from '../src/form/types';
 
 const DT = 33;
 const EPOCH = 1_700_000_000_000;
@@ -922,5 +923,61 @@ describe('WorkoutEngine: 쉬는 시간 상한', () => {
     expect(before + REST_EXTEND_MS).toBeGreaterThan(REST_MAX_MS);
     e.extendRest(REST_EXTEND_MS);
     expect(r.last.rest!.remainingMs).toBeLessThanOrEqual(before);
+  });
+});
+
+describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
+  const curl = (sets: number, n: number, restSec: number): RoutineExercise => ({
+    exercise: 'dumbbellCurl',
+    sets,
+    target: { kind: 'reps', reps: n },
+    restSec,
+  });
+  const curlReps = (k: number): number[] => Array.from({ length: k }, () => oneRep(170, 50)).flat();
+
+  it('왼쪽·오른쪽 하위 세트가 따로 녹화·기록되고, 쪽 전환 문구를 말하며, setKey가 겹치지 않는다', async () => {
+    const r = makeRig([curl(1, 2, 0)]);
+    const log: string[] = [];
+    const cap: SetCapture = {
+      beginSession: vi.fn(async () => undefined),
+      beginSet: vi.fn((ex: number, set: number) => {
+        log.push(`begin:${ex}:${set}`);
+      }),
+      addFrame: vi.fn(),
+      endSet: vi.fn(async (keep?: boolean) => {
+        log.push(`end:${keep ?? true}`);
+        return null;
+      }),
+    };
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    r.attach(e);
+    await e.start(video());
+    const elbow = (values: number[], stopOn?: (ev: RoutineEvent) => boolean): boolean => {
+      const mark = r.events.length;
+      for (const v of values) {
+        r.advance(DT);
+        r.pose.emit(buildPose({ t: r.t, elbow: v }));
+        if (stopOn && r.events.slice(mark).some(stopOn)) return true;
+      }
+      return false;
+    };
+    const side = (name: 'left' | 'right') => elbow([...hold(170, 1000), ...hold(170, 3500), ...curlReps(2), ...hold(170, 7000)], isSetFinished) && name;
+    expect(side('left')).toBe('left');
+    await flush();
+    const sw = r.events.filter((ev) => ev.type === 'switchSide');
+    expect(sw).toHaveLength(1);
+    expect(r.spoken.some((s) => s.includes('반대쪽으로 바꾸십시오. 오른쪽 팔이 카메라를 향하게 서십시오'))).toBe(true);
+    // 쪽 전환 대기가 끝나고 오른쪽 하위 세트를 한다
+    r.advance(6000);
+    expect(side('right')).toBe('right');
+    await flush();
+    expect(log.filter((l) => l.startsWith('begin'))).toEqual(['begin:0:0', 'begin:0:1']);
+    expect(log.filter((l) => l.startsWith('end'))).toEqual(['end:true', 'end:true']);
+    const ended = r.last.ended!;
+    expect(ended.sets.map((x) => [x.setIndex, x.side, x.count])).toEqual([[0, 'left', 2], [1, 'right', 2]]);
+    const keys = ended.sets.map((x) => setKey(ended.id, x.exerciseIndex, x.setIndex));
+    expect(new Set(keys).size).toBe(2);
+    expect((await r.storage.listSessions()).length).toBe(1);
+    e.dispose();
   });
 });
