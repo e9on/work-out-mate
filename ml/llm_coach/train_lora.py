@@ -3,7 +3,7 @@
 가상환경(C:/llmtrain/venv, setup_venv.ps1로 만든다) 파이썬으로 실행한다.
 
     C:/llmtrain/venv/Scripts/python.exe ml/llm_coach/train_lora.py \
-        --base C:/llmtrain/base/kanana-1.5-2.1b-instruct-2505 \
+        --base C:/llmtrain/base \
         --train C:/llmtrain/data/sft_train.jsonl --val C:/llmtrain/data/sft_val.jsonl \
         --out C:/llmtrain/runs/<이름> [--qlora] [--max-steps N]
 

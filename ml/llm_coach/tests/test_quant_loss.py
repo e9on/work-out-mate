@@ -86,6 +86,8 @@ def test_run_all_with_fake_runner(tmp_path):
 
     def runner(cmd):
         calls.append(cmd)
+        if "--kl-divergence" not in cmd:
+            Path(cmd[cmd.index("--kl-divergence-base") + 1]).write_bytes(b"x")
         return 0, (KL_OUTPUT if "--kl-divergence" in cmd else BASE_OUTPUT)
 
     out = tmp_path / "quant_loss.json"
@@ -101,8 +103,13 @@ def test_run_all_marks_unparsable(tmp_path):
     f16 = tmp_path / "a.gguf"; f16.write_bytes(b"x")
     q = tmp_path / "b.gguf"; q.write_bytes(b"x")
     text = tmp_path / "t.txt"; text.write_text("가", encoding="utf-8")
-    res = quant_loss.run_all("pp.exe", f16, {"Q8_0": q}, text, tmp_path / "o.json",
-                             runner=lambda cmd: (0, "깨진 출력"))
+    def runner(cmd):
+        if "--kl-divergence" not in cmd:
+            Path(cmd[cmd.index("--kl-divergence-base") + 1]).write_bytes(b"x")
+            return 0, BASE_OUTPUT
+        return 0, "깨진 출력"
+
+    res = quant_loss.run_all("pp.exe", f16, {"Q8_0": q}, text, tmp_path / "o.json", runner=runner)
     assert "error" in res["quants"]["Q8_0"]
 
 
@@ -130,3 +137,31 @@ def test_export_runs_steps_in_order(tmp_path, monkeypatch):
     kinds = [c[0] for c in calls]
     assert kinds[0] == "merge" and kinds.count("run") == 5  # 변환 1 + 양자화 4
     assert set(res["quants"]) == set(export_gguf.QUANTS)
+
+
+def test_base_failure_with_exit_code_0_raises(tmp_path):
+    f16 = tmp_path / "a.gguf"; f16.write_bytes(b"x")
+    text = tmp_path / "t.txt"; text.write_text("가", encoding="utf-8")
+    out = tmp_path / "o.json"
+    msg = "perplexity: you need at least 1024 tokens to evaluate perplexity with a context of 512\n"
+    with pytest.raises(RuntimeError, match="you need at least"):
+        quant_loss.run_all("pp.exe", f16, {}, text, out, runner=lambda cmd: (0, msg))
+    assert "you need at least" in (tmp_path / "o.log").read_text(encoding="utf-8")
+
+
+def test_base_without_kld_file_raises(tmp_path):
+    f16 = tmp_path / "a.gguf"; f16.write_bytes(b"x")
+    text = tmp_path / "t.txt"; text.write_text("가", encoding="utf-8")
+    with pytest.raises(RuntimeError):  # PPL은 나왔지만 기준 파일이 없다
+        quant_loss.run_all("pp.exe", f16, {}, text, tmp_path / "o.json", runner=lambda cmd: (0, BASE_OUTPUT))
+
+
+def test_convert_worker_sets_argv(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(export_gguf, "allow_explicit_head_dim", lambda d: seen.setdefault("dir", d))
+    monkeypatch.setattr(export_gguf.runpy, "run_path",
+                        lambda path, run_name: seen.update(path=path, run_name=run_name, argv=list(export_gguf.sys.argv)))
+    monkeypatch.setattr(export_gguf.sys, "argv", ["x"])
+    export_gguf.main(["--convert-worker", "conv.py", "merged", "o.gguf"])
+    assert seen["run_name"] == "__main__" and seen["dir"] == "merged"
+    assert seen["argv"] == ["conv.py", "merged", "--outfile", "o.gguf", "--outtype", "f16"]

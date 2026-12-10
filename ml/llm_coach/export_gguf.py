@@ -3,12 +3,12 @@
 가상환경(C:/llmtrain/venv) 파이썬으로 실행한다. 합치기는 CPU에서 한다(GPU를 쓰지 않는다).
 
     C:/llmtrain/venv/Scripts/python.exe ml/llm_coach/export_gguf.py \
-        --base C:/llmtrain/base/kanana-1.5-2.1b-instruct-2505 \
+        --base C:/llmtrain/base \
         --adapter C:/llmtrain/runs/<이름>/best \
         --out D:/work-out-mate-data/llm/gguf_coach/<이름>
 
 산출(--out 아래)
-- _merged_hf/: 합친 F16 HF 모델(토크나이저 포함)
+- _merged_hf/: 합친 F16 HF 모델(토크나이저 포함). 끝나면 기본으로 지운다(--keep-merged로 남김, 예외로 멈추면 남는다)
 - <이름>-F16.gguf, <이름>-Q8_0.gguf, -Q5_K_M.gguf, -Q4_K_M.gguf, -Q4_0.gguf
 - export.json: 만든 파일 목록
 
@@ -42,7 +42,7 @@ def merge_lora(base, adapter, out):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     allow_explicit_head_dim(base)
-    model = AutoModelForCausalLM.from_pretrained(str(base), torch_dtype=torch.float32, device_map={"": "cpu"})
+    model = AutoModelForCausalLM.from_pretrained(str(base), dtype=torch.float32, device_map={"": "cpu"})
     model = PeftModel.from_pretrained(model, str(adapter))
     model = model.merge_and_unload()
     model = model.to(torch.float16)

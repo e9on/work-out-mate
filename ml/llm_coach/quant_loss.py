@@ -70,29 +70,54 @@ def _run(cmd):
     return p.returncode, p.stdout.decode("utf-8", errors="replace")
 
 
+ERR_PAT = re.compile(r"error|you need|failed|unable|cannot|invalid", re.I)
+
+
+def error_lines(log, limit=600):
+    """로그에서 오류로 보이는 줄만 모은다(없으면 마지막 줄들)."""
+    lines = [l.strip() for l in log.splitlines() if ERR_PAT.search(l)]
+    msg = " | ".join(lines) if lines else " | ".join(l.strip() for l in log.splitlines()[-3:])
+    return msg[-limit:]
+
+
 def run_all(exe, f16, quants, text, out, ctx=512, kld_file=None, runner=_run):
-    """F16 기준을 한 번 만들고 형식마다 잰다. 결과를 out(JSON)에 쓴다."""
+    """F16 기준을 한 번 만들고 형식마다 잰다. 결과를 out(JSON)에 쓰고 전체 로그는 out 옆 .log에 쓴다.
+
+    llama-perplexity는 실패해도 종료 코드 0이므로 값과 기준 파일로 성공을 판단한다.
+    기준 실행이 실패하면 RuntimeError를 낸다.
+    """
+    out = Path(out)
+    log_path = out.with_suffix(".log")
+    log_path.write_text("", encoding="utf-8")
+
+    def logged(title, cmd):
+        rc, log = runner(cmd)
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(f"===== {title} (종료 코드 {rc}) =====\n{log}\n")
+        return rc, log
+
     own_tmp = None
     if kld_file is None:
         own_tmp = tempfile.TemporaryDirectory()
         kld_file = Path(own_tmp.name) / "f16_base.kld"
+    kld_file = Path(kld_file)
     try:
-        rc, log = runner(base_command(exe, f16, text, kld_file, ctx))
-        result = {"f16": str(f16), "text": str(text), "ctx": ctx,
-                  "ppl_f16": parse_base_ppl(log), "quants": {}}
-        if rc != 0:
-            result["error"] = f"F16 기준 실행 실패(종료 코드 {rc}): {log[-300:]}"
-        else:
-            for name, path in quants.items():
-                if not Path(path).exists():
-                    result["quants"][name] = {"error": f"파일이 없습니다: {path}"}
-                    continue
-                rc, log = runner(quant_command(exe, path, text, kld_file, ctx))
-                parsed = parse_kl_output(log) if rc == 0 else None
-                result["quants"][name] = parsed or {"error": f"출력을 읽지 못했습니다(종료 코드 {rc}): {log[-300:]}"}
-                if parsed:
-                    result["quants"][name]["size_bytes"] = Path(path).stat().st_size
-        Path(out).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        rc, log = logged("F16 기준", base_command(exe, f16, text, kld_file, ctx))
+        ppl_f16 = parse_base_ppl(log)
+        if rc != 0 or ppl_f16 is None or not kld_file.exists() or kld_file.stat().st_size == 0:
+            raise RuntimeError(f"F16 기준 실행 실패(종료 코드 {rc}): {error_lines(log)} (전체 로그: {log_path})")
+        result = {"f16": str(f16), "text": str(text), "ctx": ctx, "ppl_f16": ppl_f16,
+                  "kld_file": str(kld_file), "quants": {}}
+        for name, path in quants.items():
+            if not Path(path).exists():
+                result["quants"][name] = {"error": f"파일이 없습니다: {path}"}
+                continue
+            rc, log = logged(name, quant_command(exe, path, text, kld_file, ctx))
+            parsed = parse_kl_output(log) if rc == 0 else None
+            if parsed:
+                parsed["size_bytes"] = Path(path).stat().st_size
+            result["quants"][name] = parsed or {"error": f"실패(종료 코드 {rc}): {error_lines(log)}"}
+        out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         return result
     finally:
         if own_tmp:
@@ -118,11 +143,14 @@ def main(argv=None):
     ap.add_argument("--text", required=True, help="평가 정답 문장 모음(텍스트 파일)")
     ap.add_argument("--out", default="quant_loss.json")
     ap.add_argument("--ctx", type=int, default=512)
+    ap.add_argument("--kld-file", default=None,
+                    help="F16 기준 분포 파일 경로(없으면 임시 폴더). 크기는 입력 토큰 수 x 약 128KB이다"
+                         "(예: 2만 토큰이면 약 2.5GB). 디스크 여유를 확인할 것")
     ap.add_argument("--perplexity", default=str(PERPLEXITY))
     a = ap.parse_args(argv)
-    res = run_all(a.perplexity, a.f16, _parse_quants(a.quants), a.text, a.out, ctx=a.ctx)
+    res = run_all(a.perplexity, a.f16, _parse_quants(a.quants), a.text, a.out, ctx=a.ctx, kld_file=a.kld_file)
     print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 1 if res.get("error") or any("error" in v for v in res["quants"].values()) else 0
+    return 1 if any("error" in v for v in res["quants"].values()) else 0
 
 
 if __name__ == "__main__":
