@@ -63,3 +63,16 @@
 .rest-actions-row .btn {
   flex: 1;
 }
+/* 한쪽 운동 쪽 전환 대기 */
+.rest-switch {
+  text-align: center;
+}
+.rest-switch-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.rest-switch-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+}

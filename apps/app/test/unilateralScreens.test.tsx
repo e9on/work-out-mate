@@ -1,0 +1,100 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Routine, SetLog } from '@wom/core';
+import type { EngineView } from '../src/workout/engine';
+import { setName } from '../src/domain/format';
+import { Workout } from '../src/screens/Workout';
+import { Rest } from '../src/screens/Rest';
+import { SetTable } from '../src/screens/SetTable';
+import { FakePose } from './fakeWorkout';
+
+afterEach(cleanup);
+
+const ROUTINE: Routine = {
+  id: 'r1', name: '팔', order: 0, createdAt: 0, updatedAt: 0,
+  exercises: [{ exercise: 'dumbbellCurl', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60 }],
+};
+const view = (p: Partial<EngineView> = {}): EngineView => ({
+  phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0,
+  set: { setPhase: 'active', tracker: {} as never, count: 3, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
+  rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
+});
+const log = (setIndex: number, side?: 'left' | 'right'): SetLog => ({
+  exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 10 }, count: 10, heldMs: 0, negativeDescentMs: [], startT: 0, endT: 1,
+  endReason: 'target', exerciseIndex: 0, setIndex, restTakenMs: null, ...(side ? { side } : {}),
+});
+
+describe('한쪽 운동 세트 이름', () => {
+  it('setName: 한쪽 운동은 루틴 세트 번호와 쪽, 다른 운동은 세트 번호만', () => {
+    expect(setName('dumbbellCurl', 0)).toBe('1세트 왼쪽');
+    expect(setName('dumbbellCurl', 3)).toBe('2세트 오른쪽');
+    expect(setName('lunge', 4)).toBe('3세트 왼쪽');
+    expect(setName('squat', 3)).toBe('4세트');
+  });
+
+  it('운동 중 화면: "덤벨 컬 2/3세트 오른쪽", 진행 막대는 루틴 세트 기준', () => {
+    const { container } = render(<Workout view={view({ setIndex: 3, side: 'right' })} routine={ROUTINE} pose={new FakePose()} onPause={vi.fn()} onResume={vi.fn()} onSkip={vi.fn()} onStop={vi.fn()} onEndSet={vi.fn()} />);
+    expect(screen.getByText('덤벨 컬 2/3세트 오른쪽')).toBeInTheDocument();
+    const segs = [...container.querySelectorAll('.seg')].map((e) => e.className.replace('seg ', ''));
+    expect(segs).toEqual(['seg-done', 'seg-current', 'seg-todo']);
+  });
+
+  it('쉬는 시간의 다음 세트도 쪽으로 쓴다', () => {
+    const v = view({ phase: 'rest', set: null, rest: { remainingMs: 30000, totalMs: 60000, next: { exerciseIndex: 0, setIndex: 2, side: 'left', exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 10 } } } });
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByText('덤벨 컬 2세트 왼쪽 · 10회')).toBeInTheDocument();
+  });
+
+  it('세트 표도 쪽으로 쓴다', () => {
+    render(<SetTable sets={[log(0, 'left'), log(1, 'right')]} />);
+    expect(screen.getByText('덤벨 컬 1세트 왼쪽')).toBeInTheDocument();
+    expect(screen.getByText('덤벨 컬 1세트 오른쪽')).toBeInTheDocument();
+  });
+});
+
+describe('쪽 전환 대기 화면', () => {
+  const sw = (exercise: 'dumbbellCurl' | 'lunge') =>
+    view({ phase: 'rest', set: null, setIndex: 0, side: 'left', rest: { remainingMs: 4200, totalMs: 5000, switchSide: true, next: { exerciseIndex: 0, setIndex: 1, side: 'right', exercise, target: { kind: 'reps', reps: 10 } } } });
+
+  it('쉬는 시간 대신 "반대쪽으로 바꾸십시오"와 오른쪽 팔 안내, 남은 초, 바로 시작(+10초 없음)', () => {
+    const { container } = render(<Rest view={sw('dumbbellCurl')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByRole('region', { name: '반대쪽으로 바꾸기' })).toBeInTheDocument();
+    expect(screen.getByText('반대쪽으로 바꾸십시오')).toBeInTheDocument();
+    expect(screen.getByText('오른쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+    expect(container.querySelector('.rest-count')?.textContent).toBe('5');
+    expect(screen.queryByText('쉬는 시간')).toBeNull();
+    expect(screen.queryByRole('button', { name: '10초 더 쉬기' })).toBeNull();
+    expect(screen.getByRole('button', { name: '바로 시작' })).toBeInTheDocument();
+  });
+
+  it('런지는 다리', () => {
+    render(<Rest view={sw('lunge')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByText('오른쪽 다리가 카메라를 향하게 서십시오')).toBeInTheDocument();
+  });
+});
+
+describe('운동별 카메라 배치 안내와 대기 문구', () => {
+  const routineOf = (exercise: Routine['exercises'][number]['exercise']): Routine => ({ ...ROUTINE, exercises: [{ exercise, sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60 }] });
+  const waiting = view({ set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null } });
+
+  it('기본 시점이 정면인 운동(레터럴 레이즈)은 "정면에서", 발 쪽(덤벨 플라이)은 "발 쪽에서"', async () => {
+    const { Placement } = await import('../src/screens/Placement');
+    const r = render(<Placement view={waiting} routine={routineOf('lateralRaise')} />);
+    expect(screen.getByText('정면에서 허리 높이에 두십시오')).toBeInTheDocument();
+    r.unmount();
+    render(<Placement view={waiting} routine={routineOf('dumbbellFly')} />);
+    expect(screen.getByText('발 쪽에서 벤치 높이에 두십시오')).toBeInTheDocument();
+  });
+
+  it('한쪽 운동은 왼쪽 팔이 카메라를 향하게 서라고 더한다', async () => {
+    const { Placement } = await import('../src/screens/Placement');
+    render(<Placement view={waiting} routine={routineOf('dumbbellCurl')} />);
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+  });
+
+  it('데드리프트 준비 대기 중이면 "바를 잡고 바닥 자세를 잡으십시오"', () => {
+    const { container } = render(<Workout view={waiting} routine={routineOf('deadlift')} pose={new FakePose()} onPause={vi.fn()} onResume={vi.fn()} onSkip={vi.fn()} onStop={vi.fn()} onEndSet={vi.fn()} />);
+    expect(container.querySelector('.hud-status')?.textContent).toBe('바를 잡고 바닥 자세를 잡으십시오');
+  });
+});

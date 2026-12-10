@@ -7,13 +7,13 @@ type Ctx = { routine: Routine };
 
 const isUnilateral = (id: ExerciseId): boolean => UNILATERAL_EXERCISES.has(id);
 /** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지는 다리가, 그 밖의 한쪽 운동은 팔이) */
-const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
+export const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
-const leftFacing = (id: ExerciseId): string => `왼쪽 ${limbOf(id)} 카메라를 향하게 서십시오`;
+export const leftFacing = (id: ExerciseId): string => `왼쪽 ${limbOf(id)} 카메라를 향하게 서십시오`;
 
 /** 준비 자세가 아닐 때 찍는 방향 안내. 운동 설정의 기본 보기를 따르고, 설정이 없으면 옆 */
 const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };
-function shootFrom(id: ExerciseId | undefined): string {
+export function shootFrom(id: ExerciseId | undefined): string {
   if (!id) return VIEW_PHRASE.side!;
   registerBuiltinSpecs(); // 멱등. 기본 보기를 알려면 운동 설정이 등록돼 있어야 한다
   const view = specFor(id)?.defaultView;

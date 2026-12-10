@@ -1,7 +1,7 @@
 import { BackHandlerOn, useBackHandler } from '../platform/backButton';
 import { Sheet } from './Sheet';
 import { useEffect, useRef, useState } from 'react';
-import { LM, type PoseFrame, type Routine } from '@wom/core';
+import { LM, UNILATERAL_EXERCISES, type PoseFrame, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { PoseSource } from '../ports/pose';
 import type { MediaStore } from '../ports/mediaStore';
@@ -67,23 +67,28 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   const ex = routine.exercises[view.exerciseIndex];
   const set = view.set;
   const seconds = ex?.target.kind === 'seconds';
+  // 한쪽 운동은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 푼다
+  const unilateral = !!ex && UNILATERAL_EXERCISES.has(ex.exercise);
+  const routineSet = unilateral ? Math.floor(view.setIndex / 2) : view.setIndex;
+  const sideText = unilateral ? (view.setIndex % 2 === 0 ? ' 왼쪽' : ' 오른쪽') : '';
 
   let status = '';
   if (view.paused) status = '일시정지';
   else if (set?.setPhase === 'countdown' && set.countdownRemainingMs !== null) status = String(Math.ceil(set.countdownRemainingMs / 1000));
   else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡으십시오';
   else if (hint) status = hint;
-  else if (set?.setPhase === 'waitingReady') status = '준비 자세를 잡으십시오';
+  // 데드리프트는 바닥 자세에서 보정이 시작된다(선 자세로 기다리면 시작되지 않는다)
+  else if (set?.setPhase === 'waitingReady') status = ex?.exercise === 'deadlift' ? '바를 잡고 바닥 자세를 잡으십시오' : '준비 자세를 잡으십시오';
 
   return (
     <section className="workout" aria-label="운동">
       {showPose && <PoseOverlay pose={pose} getVideo={getVideo} />}
       <div className="hud-top">
         <div className="hud-set">
-          <p className="hud-set-title">{ex ? `${EXERCISE_NAMES[ex.exercise]} ${view.setIndex + 1}/${ex.sets}세트` : ''}</p>
+          <p className="hud-set-title">{ex ? `${EXERCISE_NAMES[ex.exercise]} ${routineSet + 1}/${ex.sets}세트${sideText}` : ''}</p>
           <div className="seg-bar" aria-hidden="true">
             {Array.from({ length: ex?.sets ?? 0 }, (_, i) => (
-              <span key={i} className={`seg ${i < view.setIndex ? 'seg-done' : i === view.setIndex ? 'seg-current' : 'seg-todo'}`} />
+              <span key={i} className={`seg ${i < routineSet ? 'seg-done' : i === routineSet ? 'seg-current' : 'seg-todo'}`} />
             ))}
           </div>
           <button type="button" className="hud-pose-toggle" aria-pressed={showPose} onClick={togglePose}>

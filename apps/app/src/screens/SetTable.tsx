@@ -1,5 +1,6 @@
 import type { EndReason, SetLog } from '@wom/core';
 import { EXERCISE_NAMES } from '../domain/validate';
+import { setName } from '../domain/format';
 
 const END_REASON: Record<EndReason, string> = {
   target: '목표 달성',
@@ -45,7 +46,7 @@ export function SetTable({ sets }: { sets: SetLog[] }) {
         return (
           <li key={i} className="list-item set-row">
             <span className="set-row-name">
-              {`${EXERCISE_NAMES[l.exercise]} ${l.setIndex + 1}세트`}
+              {`${EXERCISE_NAMES[l.exercise]} ${setName(l.exercise, l.setIndex)}`}
               <span className="label set-row-sub">{sub}</span>
             </span>
             <span className="set-row-actual">
