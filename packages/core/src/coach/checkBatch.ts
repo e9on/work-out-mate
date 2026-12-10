@@ -2,7 +2,7 @@ import { checkAnswer } from './checkAnswer';
 import type { CoachFacts } from './types';
 
 /** 교사 답 jsonl 한 묶음을 학습 입력과 맞춰 checkAnswer로 검사한다(scripts/coach-check.ts가 쓴다). */
-export type CheckedRow = { id: string; ok: boolean; reasons: string[]; text: string };
+export type CheckedRow = { id: string; key: string; ok: boolean; reasons: string[]; text: string };
 export type SkipCounts = { blank: number; badJson: number; badShape: number };
 export type BatchResult = {
   rows: CheckedRow[];
@@ -13,16 +13,20 @@ export type BatchResult = {
 const zero = (): SkipCounts => ({ blank: 0, badJson: 0, badShape: 0 });
 
 function parse(line: string, counts: SkipCounts): Record<string, unknown> | null {
+  line = line.replace(/^\uFEFF/, ''); // UTF-8 BOM
   if (line.trim() === '') { counts.blank++; return null; }
   try {
     const v: unknown = JSON.parse(line);
     if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;
+    counts.badShape++; // JSON이지만 객체가 아님
+    return null;
   } catch { /* 아래에서 깨진 줄로 센다 */ }
   counts.badJson++;
   return null;
 }
 
-export function checkBatch(inputLines: string[], answerLines: string[]): BatchResult {
+/** keyOf = 답 내용의 열쇠 함수(scripts/answerKey.ts; src는 node 타입을 쓰지 않으므로 밖에서 받는다). */
+export function checkBatch(inputLines: string[], answerLines: string[], keyOf: (text: string) => string): BatchResult {
   const inputSkipped = zero();
   const facts = new Map<string, CoachFacts>();
   for (const line of inputLines) {
@@ -40,7 +44,7 @@ export function checkBatch(inputLines: string[], answerLines: string[]): BatchRe
     const f = facts.get(o.id);
     if (!f) { skipped.unknownId++; continue; }
     const r = checkAnswer(f, o.answer);
-    rows.push({ id: o.id, ok: r.ok, reasons: r.reasons, text: r.text });
+    rows.push({ id: o.id, key: keyOf(r.text), ok: r.ok, reasons: r.reasons, text: r.text });
   }
   return { rows, skipped, inputSkipped };
 }

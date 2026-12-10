@@ -2,10 +2,13 @@
 // 실행: npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/train_inputs.jsonl --answers "C:/llmtrain/data/answers/*.jsonl" --out C:/llmtrain/data/checked.jsonl
 //   --inputs   학습 입력 jsonl(줄마다 id, facts 포함)
 //   --answers  답 jsonl(줄마다 { id, answer }). 파일 여러 개 또는 이름에 * 가 든 패턴.
-//   --out      출력 jsonl(줄마다 { id, ok, reasons, text }). 한 id에 답이 여러 개면 줄도 여러 개다(앞에서 뒤 순서).
+//   --out      출력 jsonl(줄마다 { id, key, ok, reasons, text }). 한 id에 답이 여러 개면 줄도 여러 개다(앞에서 뒤 순서).
+//   key = text의 sha1 앞 12자. 왜곡 판정이 이 key를 되돌려 줘야 build_sft가 그 답에 맞는 판정으로 인정한다.
+// 검사한 답이 0개이면 0이 아닌 종료 코드로 끝난다.
 // 입력에 없는 id, 깨진 줄, 빈 줄은 건너뛰고 사유별 개수를 출력한다.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { answerKey } from './answerKey';
 import { checkBatch, expandAnswerArgs } from '../src/coach/checkBatch';
 
 const argv = process.argv.slice(2);
@@ -31,7 +34,7 @@ const answerLines = files.flatMap((f) => { const l = lines(f); if (l.at(-1) === 
 const inputLines = lines(inputs);
 if (inputLines.at(-1) === '') inputLines.pop();
 
-const r = checkBatch(inputLines, answerLines);
+const r = checkBatch(inputLines, answerLines, answerKey);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, r.rows.map((x) => JSON.stringify(x)).join('\n') + (r.rows.length ? '\n' : ''), 'utf-8');
 
@@ -43,3 +46,7 @@ console.log('실패 사유별:', JSON.stringify(byReason));
 console.log('답 파일에서 건너뜀:', JSON.stringify(r.skipped));
 console.log('입력 파일에서 건너뜀:', JSON.stringify(r.inputSkipped));
 console.log(`결과 ${out}`);
+if (r.rows.length === 0) {
+  console.error('검사한 답이 0개입니다. --inputs, --answers 경로(절대 경로)와 파일 내용을 확인하십시오.');
+  process.exit(2);
+}
