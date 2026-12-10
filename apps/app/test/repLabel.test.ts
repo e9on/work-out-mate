@@ -18,3 +18,16 @@ describe('withVerdict', () => {
     expect(l.updatedAt).toBeGreaterThan(1);
   });
 });
+
+describe('withVerdict: 스쿼트 외 항목 id', () => {
+  it('항목 id 문자열(예: 푸시업 lockout)로 판정을 저장하고, 같은 id만 바꾼다', () => {
+    const at = { sessionId: 's', setKey: 's/1/0', index: 2 };
+    const a = withVerdict(undefined, at, 'lockout', true);
+    const b = withVerdict(a, at, 'bodyLine', false);
+    const c = withVerdict(b, at, 'lockout', false);
+    expect(c.verdicts).toEqual([
+      { kind: 'bodyLine', agree: false },
+      { kind: 'lockout', agree: false },
+    ]);
+  });
+});

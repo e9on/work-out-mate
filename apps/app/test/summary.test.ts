@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SetLog, WorkoutSession } from '@wom/core';
-import { clockText, summaryStats } from '../src/domain/summary';
+import { elapsedClock, summaryStats } from '../src/domain/summary';
 
 const log = (p: Partial<SetLog>): SetLog => ({
   exercise: 'squat', target: { kind: 'reps', reps: 10 }, count: 8, heldMs: 0, negativeDescentMs: [],
@@ -25,12 +25,12 @@ describe('summaryStats', () => {
   });
 });
 
-describe('clockText', () => {
+describe('elapsedClock', () => {
   it('m:ss, 1시간이 넘으면 h:mm:ss', () => {
-    expect(clockText(0)).toBe('0:00');
-    expect(clockText(5 * 60_000 + 3_000)).toBe('5:03');
-    expect(clockText(18 * 60_000 + 42_000)).toBe('18:42');
-    expect(clockText(3_600_000 + 2 * 60_000 + 7_000)).toBe('1:02:07');
-    expect(clockText(-5)).toBe('0:00');
+    expect(elapsedClock(0)).toBe('0:00');
+    expect(elapsedClock(5 * 60_000 + 3_000)).toBe('5:03');
+    expect(elapsedClock(18 * 60_000 + 42_000)).toBe('18:42');
+    expect(elapsedClock(3_600_000 + 2 * 60_000 + 7_000)).toBe('1:02:07');
+    expect(elapsedClock(-5)).toBe('0:00');
   });
 });

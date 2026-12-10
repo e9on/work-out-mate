@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { checkAnswer, cleanAnswer } from '../../src/coach/checkAnswer';
 import type { CoachFacts } from '../../src/coach/types';
-import { loadEvalCases } from './evalCases';
+import { loadEvalCases, SQ_WEIGHT_UP_WORSE } from './evalCases';
 
 type PyCheck = {
   chars: number;
@@ -32,7 +32,7 @@ const fixture: FixtureCase[] = JSON.parse(
 );
 
 const cases = loadEvalCases();
-const base = cases.find((c) => c.id === 'sq_weight_up_worse')!.facts;
+const base: CoachFacts = SQ_WEIGHT_UP_WORSE;
 const factsWith = (o: Partial<CoachFacts>): CoachFacts => ({ ...base, ...o });
 const f = base;
 
@@ -43,12 +43,14 @@ const okText =
   '다음 운동은 55kg으로 평행 깊이를 먼저 지키십시오.';
 
 describe('evalCases helper', () => {
-  test('converts 20 eval cases to CoachFacts', () => {
+  test('converts 20 eval cases to CoachFacts(kind·must·forbidden을 옮긴다)', () => {
     expect(cases).toHaveLength(20);
-    expect(base.mustTerms).toEqual(['55kg']);
-    expect(base.forbidden).toEqual(['60kg을 유지', '무게를 더 올리']);
-    expect(base.kind).toBe('keepGoing');
-    expect(base['나빠진 점'][0]).toBe('덜 앉은 반복이 1회에서 7회로 늘었습니다');
+    const raw = JSON.parse(readFileSync(fileURLToPath(new URL('../../../../ml/llm_coach/eval_cases.jsonl', import.meta.url)), 'utf-8').split('\n')[0]!);
+    const first = cases[0]!.facts;
+    expect(first.kind).toBe(raw.kind);
+    expect(first.mustTerms).toEqual(raw.must);
+    expect(first.forbidden).toEqual(raw.forbidden);
+    expect(first.결론).toBe(raw.input.결론);
   });
 });
 

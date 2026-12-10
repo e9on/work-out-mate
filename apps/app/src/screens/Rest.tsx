@@ -1,4 +1,4 @@
-import type { EngineView } from '../workout/engine';
+import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
 import { EXERCISE_NAMES } from '../domain/validate';
 import { setName, targetText } from '../domain/format';
 import { limbOf } from '../domain/phrases';
@@ -16,7 +16,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
- * 다음 세트, 바로 시작, +10초, 일시정지.
+ * 다음 세트, 바로 시작, +10초(남은 시간 10분까지), 일시정지.
  */
 export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: RestProps) {
   const rest = view.rest;
@@ -62,7 +62,13 @@ export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: Rest
         </button>
         <div className="rest-actions-row">
           {!switching && (
-            <button type="button" className="btn btn-ghost btn-sm" aria-label="10초 더 쉬기" onClick={onExtendRest}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              aria-label="10초 더 쉬기"
+              disabled={!rest || rest.remainingMs + REST_EXTEND_MS > REST_MAX_MS}
+              onClick={onExtendRest}
+            >
               +10초
             </button>
           )}

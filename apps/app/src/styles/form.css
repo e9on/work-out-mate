@@ -241,3 +241,19 @@
   margin-left: auto;
   color: var(--accent);
 }
+/* 스쿼트 외 운동: 줄 아래 조언 한 문장. 아이콘 옆에 문장과 조언을 세로로 쌓는다 */
+.form-judge-main,
+.form-guide {
+  display: flex;
+  align-items: flex-start;
+}
+.form-judge-main .form-finding-text,
+.form-guide-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.form-advice {
+  font-weight: 400;
+}

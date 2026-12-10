@@ -269,3 +269,64 @@ describe('RoutineEdit 무게', () => {
     expect(r!.exercises[0]).not.toHaveProperty('weightKg');
   });
 });
+
+describe('RoutineEdit 끌어서 순서 바꾸기', () => {
+  // jsdom에는 PointerEvent가 없어 clientY가 사라지므로 MouseEvent 기반으로 채운다
+  if (!('PointerEvent' in window)) {
+    class PE extends MouseEvent {
+      pointerId: number;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 1;
+      }
+    }
+    (window as unknown as { PointerEvent: typeof PE }).PointerEvent = PE;
+  }
+  const three: Routine = {
+    ...existing,
+    exercises: [...existing.exercises, { exercise: 'pullup', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
+  };
+  /** 운동 칸 i의 세로 위치를 [i*100, i*100+100)으로 둔다 */
+  const layout = () => {
+    document.querySelectorAll<HTMLElement>('.re-ex').forEach((el, i) => {
+      el.getBoundingClientRect = () => ({ top: i * 100, bottom: i * 100 + 100, height: 100, left: 0, right: 300, width: 300, x: 0, y: i * 100, toJSON: () => ({}) });
+    });
+  };
+  const handles = () => [...document.querySelectorAll<HTMLElement>('.re-drag')];
+  const order = () => screen.getAllByRole('combobox').slice(0, -1).map((s) => (s as HTMLSelectElement).value);
+
+  it('손잡이를 끌어 다른 운동의 가운데를 지나면 그 자리로 옮기고, 놓으면 끝난다', () => {
+    setup({ routine: three });
+    layout();
+    const h = handles()[0]!;
+    fireEvent.pointerDown(h, { clientY: 50, pointerId: 1 });
+    expect(document.querySelectorAll('.re-ex')[0]).toHaveClass('re-ex-dragging');
+    fireEvent.pointerMove(h, { clientY: 160, pointerId: 1 });
+    expect(order()).toEqual(['pushup', 'squat', 'pullup']);
+    layout();
+    fireEvent.pointerMove(h, { clientY: 260, pointerId: 1 });
+    expect(order()).toEqual(['pushup', 'pullup', 'squat']);
+    fireEvent.pointerUp(h, { clientY: 260, pointerId: 1 });
+    expect(document.querySelector('.re-ex-dragging')).toBeNull();
+    layout();
+    fireEvent.pointerMove(h, { clientY: 0, pointerId: 1 });
+    expect(order()).toEqual(['pushup', 'pullup', 'squat']);
+  });
+
+  it('가운데를 넘기 전에는 그대로 둔다', () => {
+    setup({ routine: three });
+    layout();
+    const h = handles()[1]!;
+    fireEvent.pointerDown(h, { clientY: 150, pointerId: 1 });
+    fireEvent.pointerMove(h, { clientY: 240, pointerId: 1 });
+    expect(order()).toEqual(['squat', 'pushup', 'pullup']);
+    fireEvent.pointerMove(h, { clientY: 40, pointerId: 1 });
+    expect(order()).toEqual(['pushup', 'squat', 'pullup']);
+  });
+
+  it('손잡이는 화면 읽기에서 숨기고(위로·아래로 버튼이 같은 일을 한다) 터치 스크롤을 막는 class가 있다', () => {
+    setup({ routine: three });
+    expect(handles()).toHaveLength(3);
+    for (const h of handles()) expect(h).toHaveAttribute('aria-hidden', 'true');
+  });
+});

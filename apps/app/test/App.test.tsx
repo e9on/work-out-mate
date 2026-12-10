@@ -17,6 +17,18 @@ const renderApp = async (props: AppProps = {}) => {
 
 describe('App', () => {
   describe('시작 화면', () => {
+    it('시작 화면에서 읽은 루틴을 홈에 넘겨, 홈이 다시 읽는 동안에도 빈 화면 없이 바로 보인다', async () => {
+      const storage = createMemoryStorage();
+      await storage.saveRoutine({ id: 'r', name: '아침루틴', order: 0, createdAt: 1, updatedAt: 1, exercises: [{ exercise: 'squat', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 0 }] });
+      const real = storage.listRoutines.bind(storage);
+      let calls = 0;
+      storage.listRoutines = () => (++calls === 1 ? real() : new Promise(() => undefined));
+      render(<App storage={storage} mediaStore={createMemoryMediaStore()} splashMinMs={0} />);
+      await screen.findByRole('heading', { name: '오늘도 시작합니다' });
+      expect(screen.getByRole('button', { name: '아침루틴 편집' })).toBeInTheDocument();
+    });
+
+
     it('켜자마자 시작 화면이 보이고, 데이터를 읽고 600ms가 지나면 홈이 보인다', async () => {
       vi.useFakeTimers();
       try {

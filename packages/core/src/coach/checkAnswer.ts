@@ -1,4 +1,6 @@
+import { coachUserMessage } from './prompt';
 import type { CoachFacts } from './types';
+import { exerciseFromName, otherExerciseWords } from './vocab';
 
 /**
  * LLM 코치 답 검사(마지막 안전장치). 하나라도 걸리면 ok=false이고, 앱은 정해진 문장 틀로 바꿔 보여 준다.
@@ -7,6 +9,7 @@ import type { CoachFacts } from './types';
  * - 파이썬 `\d`는 유니코드 숫자라 여기서는 `\p{Nd}`를 쓴다.
  * - 파이썬 len()은 코드 포인트 수라 여기서는 [...text].length를 쓴다.
  * TS에만 있는 검사: reversedDirection(방향어 뒤집힘), citation(입력에 없는 연도 = 논문 출처 흔적).
+ * otherExercise는 checks.py other_exercise와 같은 VOCAB(ml/llm_coach/vocab.json)을 쓴다.
  */
 export type CheckResult = { ok: boolean; text: string; reasons: string[] }; // text = 끝 토큰·<think> 지운 답
 
@@ -21,7 +24,8 @@ export type CheckReason =
   | 'markdown' // 목록·제목 형식
   | 'reversedDirection' // 좋아진 점·나빠진 점의 방향을 반대로 말함
   | 'reversedJudgement' // 나빠진 점을 좋게(또는 반대로) 평가하거나 반대 칸에 넣음
-  | 'citation'; // 입력에 없는 4자리 연도(논문 출처)
+  | 'citation' // 입력에 없는 4자리 연도(논문 출처)
+  | 'otherExercise'; // 입력에 없는 다른 운동의 말(vocab.ts)
 
 const NUM = /\p{Nd}+(?:\.\p{Nd}+)?/gu;
 const HAN = /[一-鿿㐀-䶿]/;
@@ -321,6 +325,9 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
 
   const inYears = new Set(inp.match(YEAR) ?? []);
   if ((text.match(YEAR) ?? []).some((y) => !inYears.has(y))) reasons.push('citation');
+
+  // 현재 운동은 운동 이름으로 정한다(평가 세트에는 id가 없다). 입력은 모델에게 준 사용자 메시지 그대로다.
+  if (otherExerciseWords(exerciseFromName(f.운동), text, coachUserMessage(f)).length > 0) reasons.push('otherExercise');
 
   return { ok: reasons.length === 0, text, reasons };
 }

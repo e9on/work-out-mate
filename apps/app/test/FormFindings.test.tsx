@@ -201,8 +201,9 @@ describe('FormFindings', () => {
     const hang: SetLog = { ...log(3, reps), exercise: 'deadHang', exerciseIndex: 1, setIndex: 0 };
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps), log(1, reps), zero, hang])} />);
     const titles = (await screen.findAllByRole('heading', { level: 3 })).map((h) => h.textContent);
-    expect(titles).toEqual(['스쿼트 1세트  5회', '스쿼트 2세트  5회']);
-    expect(screen.getByText('영상이 없어 분석하지 못했습니다')).toBeInTheDocument();
+    // 판정 설정이 있는 운동(매달리기 포함)은 녹화 대상이라 영상이 없으면 "영상 없음"으로 보인다
+    expect(titles).toEqual(['스쿼트 1세트  5회', '스쿼트 2세트  5회', '매달리기 1세트  5회']);
+    expect(screen.getAllByText('영상이 없어 분석하지 못했습니다')).toHaveLength(2);
     expect(screen.getByText('분석 중…')).toBeInTheDocument();
     expect(screen.getByText('분석 중… (0/1)')).toBeInTheDocument();
   });

@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { COACH_SYSTEM, coachUserMessage } from '../../src/coach/prompt';
 import type { CoachFacts } from '../../src/coach/types';
+import { SQ_WEIGHT_UP_WORSE } from './evalCases';
 
-const firstCase = JSON.parse((readFileSync('../../ml/llm_coach/eval_cases.jsonl', 'utf-8').split('\n')[0]) ?? '{}');
-const facts: CoachFacts = { ...firstCase.input, kind: 'weightUpWorse', mustTerms: firstCase.must, forbidden: firstCase.forbidden };
+// 픽스처 coach_user_msg_0.txt는 옛 평가 세트 첫 사례를 파이썬 user_message로 만든 것이다.
+const facts: CoachFacts = { ...SQ_WEIGHT_UP_WORSE, kind: 'weightUpWorse' };
 
 describe('coach prompt', () => {
   test('COACH_SYSTEM is identical to ml/llm_coach/system_prompt.txt', () => {
@@ -14,6 +15,10 @@ describe('coach prompt', () => {
 
   test('system prompt forbids citing paper names, authors, years', () => {
     expect(COACH_SYSTEM).toContain('7. 논문 이름, 저자, 연도를 말하지 마십시오.');
+  });
+
+  test('system prompt rule 8 forbids other exercises', () => {
+    expect(COACH_SYSTEM.endsWith('\n8. 다른 운동 이름이나 그 운동의 자세를 말하지 마십시오.')).toBe(true);
   });
 
   test('coachUserMessage is byte-identical to python user_message', () => {
