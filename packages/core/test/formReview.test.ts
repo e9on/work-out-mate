@@ -120,6 +120,69 @@ describe('데이터셋 검토 CLI', () => {
     expect(rep.bySource.kaggle.nClips).toBe(2);
   });
 
+  it('--mendeley-map: 폴더=운동id 대응을 따르고, 등록 안 된 운동은 경고 후 건너뜀', () => {
+    const pose = join(dir, 'pose-map');
+    const out = join(dir, 'out-map');
+    mkdirSync(pose, { recursive: true });
+    writeFileSync(join(pose, 'push_up__good__side__s1_a.json'), poseFile(80));
+    writeFileSync(join(pose, 'squat__good__side__s1_b.json'), poseFile(80));
+    writeFileSync(join(pose, 'squat__bad__side__s2_c.json'), poseFile(130));
+    writeFileSync(join(pose, 'shoulder__good__front__s1_d.json'), poseFile(80));
+    const r = spawnSync(
+      process.execPath,
+      [tsxCli, script, '--mendeley', pose, '--mendeley-map', 'squat=pushup,shoulder=noSuchExercise', '--out', out],
+      { cwd: pkgDir, encoding: 'utf8' },
+    );
+    expect(r.status).toBe(0);
+    expect(r.stderr).toContain('noSuchExercise');
+    // 대응을 주면 기본(push_up=pushup)은 대신 쓰이지 않고 지정한 것만 쓴다
+    const rep = JSON.parse(readFileSync(join(out, 'review-pushup.json'), 'utf8'));
+    expect(rep.nClips).toBe(2);
+    expect(existsSync(join(out, 'review-noSuchExercise.md'))).toBe(false);
+  });
+
+  it('--mendeley-map이 없으면 push_up=pushup만 쓴다(기존 동작)', () => {
+    const pose = join(dir, 'pose-default');
+    const out = join(dir, 'out-default');
+    mkdirSync(pose, { recursive: true });
+    writeFileSync(join(pose, 'push_up__good__side__s1_a.json'), poseFile(80));
+    writeFileSync(join(pose, 'squat__good__side__s1_b.json'), poseFile(80));
+    const r = spawnSync(process.execPath, [tsxCli, script, '--mendeley', pose, '--out', out], { cwd: pkgDir, encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(JSON.parse(readFileSync(join(out, 'review-pushup.json'), 'utf8')).nClips).toBe(1);
+    expect(existsSync(join(out, 'review-squat.md'))).toBe(false);
+  });
+
+  it('--mendeley-map 형식이 틀리면 종료 코드 1', () => {
+    const pose = join(dir, 'pose-bad-map');
+    mkdirSync(pose, { recursive: true });
+    const r = spawnSync(process.execPath, [tsxCli, script, '--mendeley', pose, '--mendeley-map', 'squat', '--out', join(dir, 'o')], { cwd: pkgDir, encoding: 'utf8' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('--mendeley-map');
+  });
+
+  it('--mydeadlift: 접두어로 좋음/나쁨을 정하고 --mydeadlift-as로 운동을 바꾸며 오류 종류별 표를 낸다', () => {
+    const pose = join(dir, 'mydl');
+    const out = join(dir, 'out-mydl');
+    mkdirSync(pose, { recursive: true });
+    writeFileSync(join(pose, 'Gerakan Benar__a.json'), poseFile(80));
+    writeFileSync(join(pose, 'Lutut Lebih Jari Kaki__b.json'), poseFile(130));
+    writeFileSync(join(pose, 'Punggung Bungkuk__c.json'), poseFile(130));
+    writeFileSync(join(pose, '_summary.json'), '{}');
+    const r = spawnSync(process.execPath, [tsxCli, script, '--mydeadlift', pose, '--mydeadlift-as', 'pushup', '--out', out], { cwd: pkgDir, encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    const rep = JSON.parse(readFileSync(join(out, 'review-pushup.json'), 'utf8'));
+    expect(rep.nClips).toBe(3);
+    expect(rep.bySource.mydeadlift.nClips).toBe(3);
+    const depth = rep.checks.find((c: { id: string }) => c.id === 'depth');
+    expect(depth.byLabel.good.n).toBe(1);
+    expect(depth.byLabel.bad.n).toBe(2);
+    const md = readFileSync(join(out, 'review-pushup.md'), 'utf8');
+    expect(md).toContain('## 오류 종류별');
+    expect(md).toContain('무릎 발끝 넘음');
+    expect(md).toContain('등 굽음');
+  });
+
   it('옵션이 없으면 종료 코드 1', () => {
     const r = spawnSync(process.execPath, [tsxCli, script], { cwd: pkgDir, encoding: 'utf8' });
     expect(r.status).toBe(1);
