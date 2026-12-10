@@ -29,13 +29,19 @@ function digitsAsNum(text: string) {
   );
 }
 
-/** 세트 기록 줄 목록(기록 상세·완료 화면 공용): "{운동} N세트", 실제/목표(달성이면 ✓), 쉰 시간·종료 사유는 보조 글자 */
+/** 세트 기록 줄 목록(기록 상세·완료 화면 공용): "{운동} N세트", 실제/목표(달성이면 ✓), 무게·쉰 시간·종료 사유는 보조 글자 */
 export function SetTable({ sets }: { sets: SetLog[] }) {
   return (
     <ul className="set-list" aria-label="세트 기록">
       {sets.map((l, i) => {
         const { text, met } = progress(l);
-        const sub = [l.restTakenMs === null ? null : `쉰 시간 ${Math.round(l.restTakenMs / 1000)}초`, END_REASON[l.endReason]].filter(Boolean).join(' · ');
+        const sub = [
+          l.weightKg === undefined ? null : `${l.weightKg}kg`,
+          l.restTakenMs === null ? null : `쉰 시간 ${Math.round(l.restTakenMs / 1000)}초`,
+          END_REASON[l.endReason],
+        ]
+          .filter(Boolean)
+          .join(' · ');
         return (
           <li key={i} className="list-item set-row">
             <span className="set-row-name">

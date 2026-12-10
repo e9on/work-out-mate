@@ -889,3 +889,23 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     e.dispose();
   });
 });
+
+describe('WorkoutEngine: 세트 무게', () => {
+  it('루틴 운동의 무게를 그 운동 세트마다 넣어 저장하고, 무게 없는 운동 세트엔 넣지 않는다', async () => {
+    const r = makeRig([{ ...sq(1, 2, 1), weightKg: 40 }, sq(1, 2, 0)]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    expect((await r.storage.getSession('s1'))!.sets[0]!.weightKg).toBe(40);
+
+    r.advance(1200);
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets.map((x) => x.weightKg)).toEqual([40, undefined]);
+    expect(s.sets[1]).not.toHaveProperty('weightKg');
+    expect(r.last.ended!.sets[0]!.weightKg).toBe(40);
+  });
+});

@@ -9,6 +9,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
 import { SessionStats } from './SessionStats';
+import { isHoldSet, SetWeightEdit } from './SetWeightEdit';
 
 export type SessionDetailProps = {
   storage: Storage;
@@ -25,6 +26,15 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
 
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState('');
+  const [editingWeight, setEditingWeight] = useState(false);
+
+  const saveWeights = async (sets: WorkoutSession['sets']) => {
+    if (!session) return;
+    const next = { ...session, sets };
+    await storage.saveSession(next);
+    setSession(next);
+    setEditingWeight(false);
+  };
 
   /** 이 기록의 영상과 클립만 지운다. 분석·라벨은 남긴다 */
   const deleteVideos = async () => {
@@ -69,7 +79,18 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
           </p>
           <SessionStats session={session} />
           {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
-          <SetTable sets={session.sets} />
+          {editingWeight ? (
+            <SetWeightEdit sets={session.sets} onSave={saveWeights} onCancel={() => setEditingWeight(false)} />
+          ) : (
+            <>
+              <SetTable sets={session.sets} />
+              {session.sets.some((l) => !isHoldSet(l)) && (
+                <button type="button" className="btn btn-ghost btn-sm session-detail-weight" onClick={() => setEditingWeight(true)}>
+                  무게 고치기
+                </button>
+              )}
+            </>
+          )}
         </>
       )}
       {notice && <p role="status">{notice}</p>}

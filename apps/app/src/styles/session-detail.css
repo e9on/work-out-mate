@@ -16,3 +16,36 @@
   display: flex;
   gap: 8px;
 }
+.session-detail-weight {
+  align-self: flex-start;
+}
+.weight-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.weight-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weight-edit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.weight-edit-input {
+  width: 6.5rem;
+  flex: none;
+}
+.weight-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+.weight-edit-actions .btn {
+  flex: 1;
+}

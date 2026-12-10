@@ -46,8 +46,11 @@ export function normalizeWeightKg(v: number | null | undefined): number | undefi
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 }
 
-/** 루틴 안의 운동 하나: 세트 수, 세트 목표, 이 운동 세트 앞의 쉬는 시간(초) */
-export type RoutineExercise = { exercise: ExerciseId; sets: number; target: Target; restSec: number };
+/**
+ * 루틴 안의 운동 하나: 세트 수, 세트 목표, 이 운동 세트 앞의 쉬는 시간(초).
+ * weightKg는 이 운동 세트마다 기록할 기본 무게(kg). 맨몸·옛 루틴은 없다(0 이하는 저장하지 않는다).
+ */
+export type RoutineExercise = { exercise: ExerciseId; sets: number; target: Target; restSec: number; weightKg?: number };
 
 export type Routine = {
   id: string;
