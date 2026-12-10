@@ -1,7 +1,7 @@
 import type { ExerciseId } from '../exercises/definitions';
 import type { ConclusionKind } from './types';
 
-// 원본: ml/llm_coach/cases.py 의 EV (글자 그대로). 출처는 EVIDENCE_SOURCES에 따로 둔다. 키는 ExerciseId에 없는 운동(curl, rdl, plank, lateral)도 평가·학습 데이터용으로 둔다.
+// 원본은 이 파일이다(옛 원본 ml/llm_coach/cases.py의 EV를 글자 그대로 옮겼고, cases.py는 평가 세트를 core coach-inputs가 만들게 되면서 지웠다). 출처는 EVIDENCE_SOURCES에 따로 둔다. 키는 ExerciseId에 없는 운동(curl, rdl, plank, lateral)도 평가·학습 데이터용으로 둔다.
 export const EVIDENCE: Record<
   | 'squat_depth' | 'squat_parallel' | 'tempo' | 'failure' | 'heel' | 'bias' | 'pushup_depth' | 'pushup_line'
   | 'curl_rom' | 'rdl_knee' | 'pullup_bottom' | 'negative' | 'plank' | 'lateral' | 'shrug',
