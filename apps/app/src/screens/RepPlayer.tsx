@@ -1,7 +1,7 @@
 import { useBackHandler } from '../platform/backButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HALPE, type FindingKind, type KpFrame, type WorkoutSession } from '@wom/core';
-import type { ManualErrorKind, RepLabel, SetAnalysis, SetKey } from '../form/types';
+import { HALPE, registerBuiltinSpecs, specFor, type KpFrame, type SetJudgement, type WorkoutSession } from '@wom/core';
+import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import { FINDING_NAMES } from '../domain/formPhrases';
 import { withVerdict } from '../domain/repLabel';
 import type { MediaStore } from '../ports/mediaStore';
@@ -18,7 +18,8 @@ export type RepPlayerProps = {
 
 type Source = { blob: Blob; startedAt: number };
 
-const MANUAL_KINDS: { kind: ManualErrorKind; label: string }[] = [
+/** 스쿼트 직접 오류 칩. 다른 운동은 그 운동의 판정·안내 항목 이름 + 기타 */
+const MANUAL_KINDS: { kind: string; label: string }[] = [
   { kind: 'depth', label: '깊이 부족' },
   // 무릎 모임 판정은 꺼졌지만 직접 고르는 라벨로는 남긴다
   { kind: 'kneeIn', label: '무릎 모임' },
@@ -29,12 +30,27 @@ const MANUAL_KINDS: { kind: ManualErrorKind; label: string }[] = [
   { kind: 'other', label: '기타' },
 ];
 
+const OTHER = { kind: 'other', label: '기타' };
+
+/** 스쿼트 외 운동의 직접 오류 칩: 판정(judge)·안내(guide) 항목 + 기타 */
+function manualKindsFor(exercise: string | undefined): { kind: string; label: string }[] {
+  if (!exercise || exercise === 'squat') return MANUAL_KINDS;
+  registerBuiltinSpecs(); // 멱등
+  const spec = specFor(exercise);
+  if (!spec) return MANUAL_KINDS;
+  return [...spec.checks.filter((c) => c.tier !== 'info').map((c) => ({ kind: c.id, label: c.label })), OTHER];
+}
+
 const LEAD_MS = 1000;
 const FRAME_TOLERANCE_MS = 100;
 const MIN_SCORE = 0.3;
 const S = { L_SHOULDER: 5, R_SHOULDER: 6 };
-/** 엉덩이·무릎·발목·엄지발가락·뒤꿈치·어깨 */
+/** 어깨·팔·엉덩이·무릎·발목·엄지발가락·뒤꿈치 */
 const BONES: [number, number][] = [
+  [S.L_SHOULDER, HALPE.L_ELBOW],
+  [HALPE.L_ELBOW, HALPE.L_WRIST],
+  [S.R_SHOULDER, HALPE.R_ELBOW],
+  [HALPE.R_ELBOW, HALPE.R_WRIST],
   [S.L_SHOULDER, S.R_SHOULDER],
   [S.L_SHOULDER, HALPE.L_HIP],
   [S.R_SHOULDER, HALPE.R_HIP],
@@ -114,6 +130,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   const [overlay, setOverlay] = useState(false);
   const [slow, setSlow] = useState(false);
   const [findings, setFindings] = useState<SetAnalysis['findings']>([]);
+  const [judgement, setJudgement] = useState<SetJudgement | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -140,6 +157,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
       setClips(new Map(cs.map((c) => [c.index, { blob: c.blob, startedAt: c.startedAt }])));
       setFrames(a?.frames ?? []);
       setFindings(a?.findings ?? []);
+      setJudgement(a?.judgement ?? null);
     })().catch((e) => {
       console.warn('재생 자료 읽기 실패', e);
       if (alive) {
@@ -153,7 +171,21 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   }, [store, storage, sessionId, key]);
 
   const [exerciseIndex, setIndex] = parseKey(key);
-  const reps = [...(session?.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex)?.reps ?? [])].sort((a, b) => a.index - b.index);
+  const setLog = session?.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex);
+  const reps = [...(setLog?.reps ?? [])].sort((a, b) => a.index - b.index);
+  const exercise = setLog?.exercise ?? judgement?.exercise;
+  const judged = exercise !== undefined && exercise !== 'squat' && judgement !== null;
+  // 이 반복의 AI 지적(종류별 한 번). 스쿼트는 옛 지적, 다른 운동은 걸린 판정(judge) 항목
+  const aiKinds: { kind: string; label: string }[] = judged
+    ? (() => {
+        registerBuiltinSpecs(); // 멱등
+        const spec = specFor(judgement.exercise);
+        return judgement.checks
+          .filter((c) => c.tier === 'judge' && c.hit && c.hitIndexes.includes(cur))
+          .map((c) => ({ kind: c.id, label: spec?.checks.find((x) => x.id === c.id)?.label ?? c.id }));
+      })()
+    : [...new Set(findings.filter((f) => f.index === cur).map((f) => f.kind))].map((k) => ({ kind: k, label: FINDING_NAMES[k] }));
+  const manualKinds = manualKindsFor(exercise);
   const pos = reps.findIndex((r) => r.index === cur);
   const rep = pos >= 0 ? reps[pos] : undefined;
   const source = video ?? clips.get(cur) ?? null;
@@ -188,7 +220,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
 
   // 관절 선: 재생 시각에 가장 가까운 프레임을 그린다(2D context가 없으면 조용히 건너뜀)
   const base = source?.startedAt ?? 0;
-  const flagged = findings.some((f) => f.index === cur);
+  const flagged = aiKinds.length > 0;
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!overlay || !canvas) return;
@@ -254,12 +286,12 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   };
 
   /** AI 판정에 맞음/틀림. 분석 화면(FormFindings)과 같은 verdicts 규칙으로 저장한다 */
-  const vote = (kind: FindingKind, agree: boolean) => {
+  const vote = (kind: string, agree: boolean) => {
     const old = labelsRef.current.get(labelKey);
     commit(withVerdict(old, { sessionId, setKey: key, index: cur }, kind, agree), old);
   };
 
-  const toggleKind = (kind: ManualErrorKind) => {
+  const toggleKind = (kind: string) => {
     const has = label?.manual.includes(kind) ?? false;
     const manual = has ? (label?.manual ?? []).filter((k) => k !== kind) : [...(label?.manual ?? []), kind];
     save({ manual, normal: false });
@@ -277,8 +309,6 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
     }
   };
 
-  // 이 반복의 AI 지적을 종류별로 한 번씩(없으면 AI 판정 줄이 없다)
-  const kinds = [...new Set(findings.filter((f) => f.index === cur).map((f) => f.kind))];
 
   let stage;
   if (loading) stage = <p className="player-status">불러오는 중…</p>;
@@ -288,11 +318,11 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
       <div className="player-stage">
         {url && <video ref={videoRef} className="player-video" src={url} controls playsInline muted onLoadedMetadata={seek} />}
         {overlay && <canvas ref={canvasRef} className="player-overlay" width={480} height={640} aria-hidden="true" />}
-        {kinds.length > 0 && (
+        {aiKinds.length > 0 && (
           <div className="player-flags">
-            {kinds.map((k) => (
-              <span key={k} className="chip player-flag">
-                ⚠ {FINDING_NAMES[k]}
+            {aiKinds.map((k) => (
+              <span key={k.kind} className="chip player-flag">
+                ⚠ {k.label}
               </span>
             ))}
           </div>
@@ -325,12 +355,12 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
         )}
       </div>
       <section className="player-label" aria-label="판정과 직접 라벨">
-        {kinds.map((k) => {
+        {aiKinds.map(({ kind: k, label: name }) => {
           const verdict = label?.verdicts.find((v) => v.kind === k);
           return (
-            <div key={k} className="player-verdict" role="group" aria-label={`AI 판정: ${FINDING_NAMES[k]}`}>
+            <div key={k} className="player-verdict" role="group" aria-label={`AI 판정: ${name}`}>
               <p className="player-verdict-text">
-                AI 판정: <span className="player-verdict-kind">{FINDING_NAMES[k]}</span>
+                AI 판정: <span className="player-verdict-kind">{name}</span>
               </p>
               <div className="player-verdict-buttons">
                 <button type="button" className="btn btn-sm player-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(k, true)}>
@@ -345,7 +375,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
         })}
         <p className="label player-other-title">다른 문제</p>
         <div className="player-kinds">
-          {MANUAL_KINDS.map((m) => (
+          {manualKinds.map((m) => (
             <button key={m.kind} type="button" className="chip player-kind" aria-pressed={label?.manual.includes(m.kind) === true} onClick={() => toggleKind(m.kind)}>
               {m.label}
             </button>
