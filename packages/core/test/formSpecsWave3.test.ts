@@ -137,6 +137,32 @@ describe('TBAR_ROW_SPEC pullHeight', () => {
     expect(r.items[0]!.values.pullHeight).toBeNull();
     expect(by(r.j, 'pullHeight').hitIndexes).toEqual([]);
   });
+  it('숙인 몸통(어깨 (100,0), 엉덩이 (0,50))에서 당기면 안 걸리고 못 당기면 걸린다', () => {
+    const bent = (elbow: { x: number; y: number }): Pts => ({
+      shoulder: { x: 100, y: 0 },
+      hip: { x: 0, y: 50 },
+      elbow,
+      wrist: { x: elbow.x, y: elbow.y + 50 },
+      ear: { x: 110, y: -20 },
+      nose: { x: 140, y: -10 },
+    });
+    // 선의 법선(앞쪽 = 오른쪽 아래) 성분: 당김 (60,-40) → 뒤로 약 0.95, 못 당김 (100,100) → 앞으로 약 0.89
+    const pulled = judge(TBAR_ROW_SPEC, still(bent({ x: 60, y: -40 })));
+    expect(pulled.items[0]!.values.pullHeight).toBeGreaterThan(0.9);
+    expect(by(pulled.j, 'pullHeight').hitIndexes).toEqual([]);
+    const slack = judge(TBAR_ROW_SPEC, still(bent({ x: 100, y: 100 })));
+    expect(slack.items[0]!.values.pullHeight).toBeCloseTo(-0.894, 2);
+    expect(by(slack.j, 'pullHeight').hitIndexes).toEqual([0]);
+  });
+  it('몸통이 수평에서 11도 이내면 pullHeight는 null이다', () => {
+    // 어깨 (300,0), 엉덩이 (0,30): 수평에서 약 5.7도
+    const r = judge(TBAR_ROW_SPEC, still({
+      shoulder: { x: 300, y: 0 }, hip: { x: 0, y: 30 }, elbow: { x: 280, y: 100 }, wrist: { x: 280, y: 200 },
+      ear: { x: 310, y: -20 }, nose: { x: 340, y: -10 },
+    }));
+    expect(r.items[0]!.values.pullHeight).toBeNull();
+    expect(by(r.j, 'pullHeight').hitIndexes).toEqual([]);
+  });
   it('bottomExtension: 아래에서 팔꿈치 140도는 걸린다', () => {
     expect(by(judge(TBAR_ROW_SPEC, still(elbowPts(140))).j, 'bottomExtension').hitIndexes).toEqual([0]);
   });

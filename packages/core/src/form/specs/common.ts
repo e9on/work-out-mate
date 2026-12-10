@@ -317,7 +317,7 @@ export function footCenter(kps: Kp2[], side: Side): { x: number; y: number } | n
   return { x: (t.x + h.x) / 2, y: (t.y + h.y) / 2 };
 }
 
-/** 두 점이 모두 보이면 위팔 방향 판별용 점을 돌려준다(어깨·손목 등 한 관절) */
+/** 그 쪽 관절 점의 점수가 MIN_SCORE 이상이면 점, 아니면 null */
 function ptOf(kps: Kp2[], j: Joint, side: Side): Kp2 | null {
   const k = kps[jointIndex(j, side)];
   return k && k.score >= MIN_SCORE ? k : null;

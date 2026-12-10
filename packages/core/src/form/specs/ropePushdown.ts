@@ -24,7 +24,7 @@ export const ROPE_PUSHDOWN_SPEC: ExerciseSpec = {
     const arm = upperArmTorsoTrace(frames, side);
     const torso = torsoAngleTrace(frames);
     return {
-      // 반복 구간 위팔이 몸통선과 이루는 각도의 최댓값
+      // 반복 구간 위팔이 몸통선과 이루는 각도의 최댓값. 부호 없는 각이라 뒤로 젖힘도 걸린다(푸시다운은 위팔 고정이 원칙)
       upperArmForward: reps.map((r) => traceMax(arm, r.startT, r.endT)),
       torsoSwing: reps.map((r) => traceRange(torso, r.startT, r.endT)),
     };
