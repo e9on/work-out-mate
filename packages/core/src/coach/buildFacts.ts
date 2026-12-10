@@ -11,6 +11,8 @@ const EPS = 1e-9;
 const HOLD_STEP = 0.1; // 앱 기준: 버틴 시간 10%(Ruling 9)
 /** 버틴 시간 비교 항목 id(요약 checks에는 없고 비교 때만 만든다). */
 const HOLD_ID = 'heldSec';
+/** 버틴 시간 결론의 핵심어. '시간' 단독은 "쉬는 시간" 같은 말에도 걸려 넣지 않는다. */
+const HOLD_TERMS = ['버틴 시간', '버틴', '버티'];
 
 type Change = 'better' | 'worse' | 'same';
 type Ratio = { count: number; total: number };
@@ -251,8 +253,11 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
     const first = targetWorse[0];
     if (first) {
       const cc = first.check;
-      const what = cc.kind === 'perRep' ? `${cc.label} 반복이 늘었습니다` : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
-      const goal = cc.kind === 'perRep' ? `${cc.label} 반복을 먼저 줄이십시오` : `${cc.label} 기준을 먼저 지키십시오`;
+      const hold = cc.id === HOLD_ID;
+      const what = hold ? '버틴 시간이 줄었습니다'
+        : cc.kind === 'perRep' ? `${cc.label} 반복이 늘었습니다` : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
+      const goal = hold ? `지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 먼저 목표로 하십시오`
+        : cc.kind === 'perRep' ? `${cc.label} 반복을 먼저 줄이십시오` : `${cc.label} 기준을 먼저 지키십시오`;
       return finish(
         'weightUpWorse',
         [cc.id],
@@ -290,6 +295,10 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
   // 5 guideWorse
   if (guideWorse[0]) {
     const cc = guideWorse[0].check;
+    // 버틴 시간이 줄었으면 할 일을 분명히: 지난번 버틴 시간(기록과 같은 숫자 형식)을 목표로 한다.
+    if (cc.id === HOLD_ID) {
+      return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 목표로 하십시오`, better, worse, HOLD_TERMS);
+    }
     return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 ${cc.label}에 주의하며 지금 자세를 지키십시오`, better, worse, keyTerms(cc.label));
   }
 

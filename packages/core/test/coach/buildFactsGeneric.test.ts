@@ -393,8 +393,25 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
     expect(f.kind).toBe('guideWorse');
     expect(f['나빠진 점']).toContain('버틴 시간이 79초에서 64초로 줄었습니다');
     expect(f['좋아진 점'].some((x) => x.includes('엉덩이'))).toBe(true);
-    expect(f.결론).toContain('버틴 시간');
-    expect(f.mustTerms).toContain('버틴 시간');
+    expect(f.결론).toBe('다음 운동은 지난번처럼 79초를 버티는 것을 목표로 하십시오');
+    expect(f.mustTerms).toEqual(['버틴 시간', '버틴', '버티']);
+  });
+  test('버틴 시간 mustTerms는 "시간" 단독을 넣지 않는다("쉬는 시간"만 있는 답은 missingMust)', () => {
+    const f = buildCoachFacts(plank({ heldSec: 64 }), last(plank({ heldSec: 79 })));
+    expect(f.mustTerms).not.toContain('시간');
+    const ans = '지난번에는 79초였고 오늘은 64초였습니다. 쉬는 시간을 충분히 가지십시오. 다음 운동도 같은 자세를 유지하십시오. '
+      + '엉덩이가 처지지 않도록 몸을 곧게 펴는 것이 중요합니다. 꾸준히 기록을 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다.';
+    expect(checkAnswer(f, ans).reasons).toContain('missingMust');
+  });
+  test('무게를 올린 뒤 버틴 시간이 줄면 weightUpWorse 문장이 자연스럽다', () => {
+    const f = buildCoachFacts(plank({ heldSec: 50, weightKg: 10 }), last(plank({ heldSec: 70, weightKg: 5 })));
+    expect(f.kind).toBe('weightUpWorse');
+    expect(f.결론).toBe('아직 무게를 올릴 때가 아닙니다. 다음 운동은 5kg으로 지난번처럼 70초를 버티는 것을 먼저 목표로 하십시오');
+    expect(f['나빠진 점']).toContain('무게를 5kg에서 10kg으로 올린 뒤 버틴 시간이 줄었습니다');
+    const text = renderTemplate(f);
+    expect(checkAnswer(f, text).reasons).toEqual([]);
+    expect(text.length).toBeGreaterThanOrEqual(120);
+    expect(text.length).toBeLessThanOrEqual(600);
   });
   test('60초 → 70초면 좋아진 점에 버틴 시간이 있다', () => {
     const f = buildCoachFacts(plank({ heldSec: 70 }), last(plank({ heldSec: 60 })));
@@ -407,10 +424,16 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
     expect(f['나빠진 점']).toEqual([]);
     expect(f.kind).toBe('keepGoing');
   });
-  test('답 검사: 버틴 시간 결론의 대체 문단이 통과한다', () => {
-    for (const [t, l] of [[64, 79], [70, 60]] as const) {
-      const f = buildCoachFacts(plank({ heldSec: t }), last(plank({ heldSec: l })));
-      expect(checkAnswer(f, renderTemplate(f)).reasons).toEqual([]);
+  test('답 검사: 버틴 시간 결론의 대체 문단이 통과하고 120~600자다(플랭크·매달리기, 소수 초)', () => {
+    for (const [t, l] of [[64, 79], [70, 60], [42.5, 55.5], [20, 120]] as const) {
+      for (const ex of ['plank', 'deadHang'] as const) {
+        const mk = (h: number) => ({ ...plank({ heldSec: h }), exercise: ex, label: ex === 'plank' ? '플랭크' : '매달리기' });
+        const f = buildCoachFacts(mk(t), last(mk(l)));
+        const text = renderTemplate(f);
+        expect(checkAnswer(f, text).reasons, `${ex} ${t} ${l}: ${text}`).toEqual([]);
+        expect(text.length).toBeGreaterThanOrEqual(120);
+        expect(text.length).toBeLessThanOrEqual(600);
+      }
     }
   });
 });

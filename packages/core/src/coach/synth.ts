@@ -158,13 +158,16 @@ function makeShape(spec: ExerciseSpec, rng: Rng): Shape {
  * 지난번 세트 모양: 오늘을 조금 흔든다(세트 수 ±1, 세트별 반복 ±2).
  * 버틴 시간은 hold 바꿈에 맞춘다(Ruling 9: 10% 이상 늘면 좋아짐). same은 ±7% 안, better는 오늘이 15~60% 길게, worse는 15~50% 짧게.
  */
-function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, hold: Change = 'same'): Shape {
+function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, hold: Change = 'same', noDrop = false): Shape {
   const sets = clamp(t.repsPerSet.length + randInt(rng, -1, 1), 1, spec.kind === 'hold' ? 3 : spec.unilateral ? 4 : 5);
   const at = <T>(xs: T[], i: number) => xs[Math.min(i, xs.length - 1)]!;
   if (spec.kind === 'hold') {
     const th = t.heldSec ?? 30;
-    const ratio = hold === 'same' ? 0.94 + 0.12 * rng() : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
-    const held = Math.max(10, Math.round(th * ratio));
+    // noDrop(allBetter·fatigue)이면 same이어도 오늘이 지난번보다 짧지 않게(지난번 = 오늘의 94~100%).
+    const ratio = hold === 'same' ? (noDrop ? 0.94 + 0.06 * rng() : 0.94 + 0.12 * rng())
+      : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
+    let held = Math.max(10, Math.round(th * ratio));
+    if (noDrop && held > th) held = Math.floor(th);
     return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
   }
   const floor = spec.unilateral ? 5 : (REPS[spec.id as ExerciseId]?.[2] ?? 5);
@@ -346,8 +349,9 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng
     case 'guideWorse':
       set(judges, () => okChange(rng));
       set(guides, () => randChange(rng));
-      // 버티기는 버틴 시간만 줄어든 사례도 만든다(버틴 시간도 guide 단계 항목이다).
-      if (isHold && rng() < 0.35) hold = 'worse';
+      // 버티기는 절반은 버틴 시간만 줄어든 사례로 만든다(버틴 시간도 guide 단계 항목이다).
+      // 이때 자세 guide는 나빠지지 않게 두어 결론이 버틴 시간으로 나오게 한다.
+      if (isHold && rng() < 0.5) { hold = 'worse'; set(guides, () => okChange(rng)); }
       else one(guides, 'worse');
       break;
     case 'fatigue':
@@ -421,9 +425,10 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
   const w = weights(ex, kind, plan.weight, rng);
 
   const ts = makeShape(spec, rng);
-  let ls = nearShape(spec, ts, rng, plan.hold);
+  const noDrop = kind === 'allBetter' || kind === 'fatigue'; // 버틴 시간이 줄지 않아야 하는 결론
+  let ls = nearShape(spec, ts, rng, plan.hold, noDrop);
   if (REPS_CLOSE_KINDS.has(kind)) {
-    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, plan.hold);
+    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, plan.hold, noDrop);
     if (!repsClose(ts, ls)) return null;
   }
   const uT = plan.camera

@@ -243,12 +243,16 @@ describe('불변식: 생성한 모든 줄', () => {
     }
   });
 
-  test('버티기: allBetter는 버틴 시간이 줄지 않았고, 버틴 시간이 줄어든 사례도 만든다', () => {
+  test('버티기: allBetter·fatigue는 오늘 버틴 시간 ≥ 지난번이고, 버틴 시간이 줄어든 사례도 만든다', () => {
     const holds = rows.filter((r) => r.pair.today.heldSec !== null && r.pair.last);
-    for (const r of holds.filter((x) => x.kind === 'allBetter')) {
-      expect(r.pair.today.heldSec!, r.id).toBeGreaterThanOrEqual(r.pair.last!.heldSec! * 0.9);
+    const noDrop = holds.filter((x) => x.kind === 'allBetter' || x.kind === 'fatigue');
+    expect(noDrop.length).toBeGreaterThan(0);
+    for (const r of noDrop) {
+      expect(r.pair.today.heldSec!, r.id).toBeGreaterThanOrEqual(r.pair.last!.heldSec!);
     }
     expect(holds.some((r) => r.facts['나빠진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
+    // 버틴 시간이 결론인 사례(지난번 버틴 시간을 목표로)가 학습에 충분히 있다
+    expect(rows.filter((r) => r.facts.결론.includes('초를 버티는 것을')).length).toBeGreaterThanOrEqual(5);
     expect(holds.some((r) => r.facts['좋아진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
   });
 });
