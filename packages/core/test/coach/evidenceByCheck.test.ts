@@ -66,7 +66,7 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
 });
 
 describe('evidenceFor(kind, exercise, checkIds)', () => {
-  test('17개 운동 × kind 10개 모두 근거가 하나 이상', () => {
+  test('관련 항목이 없는 결론: 17개 운동 × kind 10개 모두 근거가 하나 이상', () => {
     for (const s of SPECS) for (const k of KINDS) expect(evidenceFor(k, exOf(s), []).length, `${s.id} ${k}`).toBeGreaterThan(0);
   });
 
@@ -83,8 +83,16 @@ describe('evidenceFor(kind, exercise, checkIds)', () => {
     expect(evidenceFor('camera', 'squat', [])).toEqual([EVIDENCE_BY_CHECK.squat.depth]);
   });
 
+  test('결론 항목 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다', () => {
+    expect(EVIDENCE_BY_CHECK.deadlift.hipsFirst).toBeUndefined();
+    expect(evidenceFor('guideWorse', 'deadlift', ['hipsFirst'])).toEqual([]);
+    expect(evidenceFor('weightUpWorse', 'deadlift', ['hipsFirst'])).toEqual([]);
+    expect(evidenceFor('allBetter', 'deadlift', ['hipsFirst'])).toEqual([EVIDENCE.failure]);
+    expect(evidenceFor('guideWorse', 'plank', ['hipShift'])).toEqual([]);
+  });
+
   test('kind 공통 근거: fatigue·allBetter는 실패 가까이 근거를 붙인다', () => {
-    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([EVIDENCE_BY_CHECK.pushup.depth, EVIDENCE.failure]);
+    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([EVIDENCE.failure]);
     expect(evidenceFor('allBetter', 'squat', ['depth'])).toEqual([EVIDENCE_BY_CHECK.squat.depth, EVIDENCE.failure]);
   });
 

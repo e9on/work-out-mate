@@ -68,8 +68,33 @@ describe('otherExercise — 다른 운동 말 검사', () => {
 
   test('일상어(팔·다리·무릎)는 VOCAB에 없다', () => {
     for (const words of Object.values(EXERCISE_VOCAB)) {
-      for (const w of ['팔', '다리', '무릎', '허리', '어깨', '바닥']) expect(words).not.toContain(w);
+      for (const w of ['팔', '다리', '무릎', '허리', '어깨', '바닥', '위팔', '발 중앙']) expect(words).not.toContain(w);
       for (const w of words) expect([...w].length >= 2 || w === '앉', w).toBe(true);
+    }
+  });
+
+  test('운동마다 정상 답 예문은 걸리지 않는다(입력에 없어도)', () => {
+    const normal: Record<ExerciseId, string[]> = {
+      squat: ['체중을 발 중앙에 두십시오', '평행보다 깊게 앉으십시오'],
+      pushup: ['가슴을 바닥 가까이까지 내리고 몸을 일직선으로 유지하십시오'],
+      dumbbellBench: ['위팔을 몸통에서 너무 벌리지 마십시오', '벤치에 앉은 뒤 누우십시오'],
+      pullup: ['꼭대기에서 잠깐 버티십시오', '철봉에 매달린 자세에서 팔을 다 펴십시오'],
+      negative: ['철봉에 매달린 자세까지 천천히 버티며 내려오십시오'],
+      deadHang: ['팔꿈치를 편 채 철봉에 매달려 버티십시오'],
+      plank: ['엉덩이가 처지지 않게 끝까지 버티십시오'],
+      lunge: ['뒤로 앉듯이 내려가십시오', '보폭을 넓히고 뒷무릎을 바닥 가까이 내리십시오'],
+      dumbbellFly: ['위팔이 바닥과 평행해질 때까지 내리십시오'],
+      lateralRaise: ['위팔을 어깨 높이까지 들고, 앉아서 해도 됩니다'],
+      dumbbellCurl: ['위팔을 몸통 옆에 고정하십시오'],
+      hammerCurl: ['앉아서 위팔을 고정하고 드십시오'],
+      ropePushdown: ['위팔을 몸통 옆에 붙이십시오'],
+      latPulldown: ['앉아서 허벅지를 패드에 고정하십시오'],
+      tbarRow: ['아래에서 팔을 다 펴고 몸통 각도를 유지하십시오'],
+      romanianDeadlift: ['바를 발 중앙 위로 붙여 내리십시오', '뒤로 앉듯이 엉덩이를 빼십시오'],
+      deadlift: ['바를 발 중앙 위에 두고 앉듯이 바를 잡으십시오'],
+    };
+    for (const [ex, sents] of Object.entries(normal)) {
+      for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);
     }
   });
 

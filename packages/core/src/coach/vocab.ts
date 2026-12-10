@@ -2,28 +2,30 @@ import type { ExerciseId } from '../exercises/definitions';
 
 /**
  * 운동마다 그 운동에만 쓰는 말(다른 운동 말 검사용). 답에 다른 운동의 낱말이 나오고 입력에 없으면 걸린다.
- * - 오탐이 적은 말만 둔다. 여러 운동에서 쓰는 일상어(팔·다리·무릎·허리·어깨·바닥)는 넣지 않는다.
+ * - 오탐이 적은 말만 둔다. 여러 운동에서 쓰는 일상어(팔·다리·무릎·허리·어깨·바닥·위팔·발 중앙)는 넣지 않는다.
+ * - '앉'은 스쿼트 말이지만 앉아서 하거나(랫풀다운·컬·레이즈·벤치·플라이) "앉듯이"로 설명하는 운동(런지·RDL·데드리프트)도
+ *   자기 낱말로 둔다. 그래서 '앉'은 푸시업·턱걸이·네거티브·매달리기·플랭크·푸시다운·티바로우 답에서만 걸린다.
  * - 같은 낱말이 여러 운동에 있으면, 현재 운동에 있는 낱말은 검사하지 않는다(예: '버티'는 플랭크·매달리기·네거티브).
  * - 바꾸면 `npm run export-vocab -w packages/core`로 ml/llm_coach/vocab.json을 다시 만든다(테스트가 같은지 확인한다).
  */
 export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
   squat: ['스쿼트', '앉'],
   pushup: ['푸시업', '팔굽혀펴기'],
-  dumbbellBench: ['벤치프레스'],
-  pullup: ['턱걸이', '풀업', '철봉', '매달'],
+  dumbbellBench: ['벤치프레스', '앉'],
+  pullup: ['턱걸이', '풀업', '철봉', '매달', '버티'],
   negative: ['네거티브', '턱걸이', '철봉', '매달', '버티'],
   deadHang: ['매달', '철봉', '버티'],
   plank: ['플랭크', '버티'],
-  lunge: ['런지', '보폭', '뒷무릎', '앞무릎'],
-  dumbbellFly: ['플라이', '위팔'],
-  lateralRaise: ['레터럴', '레이즈', '위팔'],
-  dumbbellCurl: ['덤벨 컬', '위팔'],
-  hammerCurl: ['해머 컬', '위팔'],
-  ropePushdown: ['푸시다운', '로프', '위팔'],
-  latPulldown: ['랫풀다운'],
+  lunge: ['런지', '보폭', '뒷무릎', '앞무릎', '앉'],
+  dumbbellFly: ['플라이', '앉'],
+  lateralRaise: ['레터럴', '레이즈', '앉'],
+  dumbbellCurl: ['덤벨 컬', '앉'],
+  hammerCurl: ['해머 컬', '앉'],
+  ropePushdown: ['푸시다운', '로프'],
+  latPulldown: ['랫풀다운', '앉'],
   tbarRow: ['티바로우', '티바'],
-  romanianDeadlift: ['루마니안', '데드리프트', '엉덩이로 접'],
-  deadlift: ['데드리프트', '발 중앙'],
+  romanianDeadlift: ['루마니안', '데드리프트', '엉덩이로 접', '앉'],
+  deadlift: ['데드리프트', '앉'],
 };
 
 /**

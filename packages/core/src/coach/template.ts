@@ -1,5 +1,5 @@
 import type { ExerciseId } from '../exercises/definitions';
-import { EVIDENCE, EVIDENCE_BY_CHECK, evidenceFor } from './evidence';
+import { EVIDENCE } from './evidence';
 import type { CoachFacts } from './types';
 import { exerciseFromName } from './vocab';
 
@@ -66,8 +66,8 @@ export function renderTemplate(f: CoachFacts): string {
   const given = f.근거.map(sentence);
   // 운동 id는 이름으로 정한다(평가 세트는 운동 이름만 있다). 모르는 운동은 운동과 상관없는 일반 근거만 쓴다.
   const ex = exerciseFromName(f.운동);
-  // 결론에 맞는 근거를 먼저, 그다음 그 운동의 다른 항목 근거를 길이 채우기용으로 쓴다(다른 운동 말은 섞지 않는다).
-  const pool = ex ? [...evidenceFor(f.kind, ex, []), ...Object.values(EVIDENCE_BY_CHECK[ex]), EVIDENCE.failure] : [EVIDENCE.failure];
+  // 길이 채우기에는 결론과 상관없는 다른 항목 근거를 쓰지 않는다. 일반 근거(실패 가까이)와 운동별 일반 채움 문장만 쓴다.
+  const pool = [EVIDENCE.failure];
   const extra = [...((ex && EXTRA_EVIDENCE[ex]) || []), f.지난번 === null ? FILLER_FIRST : FILLER, FILLER_MORE];
   const nums = numbersIn(f);
   const usable = [...pool, ...extra].filter((s) => (s.match(NUM) ?? []).every((n) => nums.has(n)));

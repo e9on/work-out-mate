@@ -65,7 +65,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     knees: '부하는 능력에 맞추면 되며, 무릎을 대면 가벼워집니다',
   },
   dumbbellBench: {
-    depth: '근육 크기를 잰 연구는 모두 덤벨을 가슴 깊이까지 내려 가슴 근육이 늘어난 자세를 지났습니다',
+    depth: '근육 크기를 잰 연구는 모두 무게를 가슴 깊이까지 내려 가슴 근육이 늘어난 자세를 지났습니다',
     bounce: '내림을 통제하고 아래에서 튕기지 않는 방식이 권장됩니다',
     descent: '내림을 통제하고 아래에서 튕기지 않는 방식이 권장됩니다',
   },
@@ -84,7 +84,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     bentElbow: '매달린 동안 팔꿈치를 완전히 편 채 유지하고, 팔꿈치가 굽으면 멈추는 것이 기준입니다',
   },
   plank: {
-    hipShift: '정상인도 버티다 보면 몸통이 조금씩 벗어나므로 시작 자세와 비교해 봅니다',
+    // hipShift(엉덩이 처짐·들림)는 왜 중요한지 말하는 근거가 ①·②에 없어 비워 둔다(허용 범위 숫자도 없음).
     elbowUnder: '팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다',
   },
   lunge: {
@@ -101,7 +101,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
   lateralRaise: {
     height: '팔을 옆으로 수평까지 올리는 방법으로 어깨 옆 근육 두께가 늘었습니다',
     elbowBent: '팔꿈치를 편 채 드는 것이 기준이며, 많이 굽히면 어깨 옆 근육이 덜 쓰였습니다',
-    shrug: '반동 없이 드는 것이 기준이며, 엄지를 아래로 돌리면 어깨 옆 근육보다 승모근이 더 쓰였습니다',
+    shrug: '반동 없이 드는 것이 기준입니다',
   },
   dumbbellCurl: {
     bottomExtension: EVIDENCE.curl_rom,
@@ -109,7 +109,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     torsoSwing: '반동은 이두 두께 성장에 차이를 만들지 않았습니다',
   },
   hammerCurl: {
-    bottomExtension: '아래에서 팔꿈치를 끝까지 펴 근육이 늘어난 자세를 지나는 것이 팔 앞 근육 성장에 중요합니다',
+    bottomExtension: '이 운동만 따로 잰 연구는 없어, 아래에서 팔꿈치를 끝까지 펴는 구간이 이두 성장에 유리했던 근거를 옮겨 씁니다',
   },
   ropePushdown: {
     stretch: '팔꿈치를 굽힌 쪽, 곧 삼두가 늘어난 쪽에서 하는 반복이 전체 범위 반복과 같은 근성장을 냈습니다',
@@ -121,7 +121,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     behindNeck: '바를 목 뒤로 당기면 들 수 있는 무게가 줄고 등 근육도 덜 쓰였으므로 가슴 쪽으로 당깁니다',
   },
   tbarRow: {
-    bottomExtension: '아래에서 팔을 다 펴 근육이 늘어난 자세를 지나는 것이 등 운동 근성장의 근거입니다',
+    bottomExtension: '다른 상체 운동에서 근육이 늘어난 자세를 지나는 것이 근성장에 중요했고, 같은 원리로 아래에서 팔을 다 폅니다',
     torsoChange: '허리를 곧게 두라고 해도 허리가 굽기 쉬워, 이 운동은 허리 부담이 큰 편입니다',
   },
   romanianDeadlift: {
@@ -154,7 +154,7 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
   pullup: { hangExtension: 'Wolf 2025, Havers 2025', topReach: 'Snarr 2017, Hayashi 2026', topElbow: 'dos Santos 2026' },
   negative: { descent: 'Vigouroux 2024', endExtension: 'Vigouroux 2024', startHeight: 'Vigouroux 2024', endDrop: 'Wilk 2021' },
   deadHang: { bentElbow: 'Exel 2026' },
-  plank: { hipShift: 'Turner 2026', elbowUnder: 'Park 2016' },
+  plank: { elbowUnder: 'Park 2016' },
   lunge: {
     shortStep: 'Escamilla 2025, Song 2023',
     backKnee: '종합 보고서 3-8 ①',
@@ -162,7 +162,7 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
     torsoLean: 'Aygun-Polat 2025',
   },
   dumbbellFly: { elbowKeep: 'Solstad 2020', depth: 'Bergquist 2018', bounce: 'Solstad 2020, Bergquist 2018' },
-  lateralRaise: { height: 'Larsen 2025', elbowBent: 'Larsen 2025, Coratella 2020', shrug: 'Larsen 2025, Coratella 2020' },
+  lateralRaise: { height: 'Larsen 2025', elbowBent: 'Larsen 2025, Coratella 2020', shrug: 'Larsen 2025' },
   dumbbellCurl: {
     bottomExtension: 'Sato 2021, Pedrosa 2023',
     upperArmDrift: 'Attarieh 2025, Larsen 2026',
@@ -196,7 +196,8 @@ const MAX_CHECK_EVIDENCE = 2;
 
 /**
  * 결론 근거: 결론에 관련된 항목(checkIds 순서)의 근거 최대 2문장 + kind 공통 근거.
- * 관련 항목 근거가 하나도 없으면 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
+ * - 관련 항목이 있는데 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다(없으면 빈 목록).
+ * - 관련 항목이 없는 결론(camera·keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
  */
 export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds: string[]): string[] {
   const table = EVIDENCE_BY_CHECK[exercise] ?? {};
@@ -206,11 +207,11 @@ export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds
     if (s && !byCheck.includes(s)) byCheck.push(s);
     if (byCheck.length >= MAX_CHECK_EVIDENCE) break;
   }
-  if (byCheck.length === 0) {
+  if (checkIds.length === 0) {
     const primary = Object.values(table)[0];
     if (primary) byCheck.push(primary);
   }
   const out = [...byCheck];
   for (const s of KIND_COMMON[kind] ?? []) if (!out.includes(s)) out.push(s);
-  return out.length > 0 ? out : [EVIDENCE.failure];
+  return out;
 }
