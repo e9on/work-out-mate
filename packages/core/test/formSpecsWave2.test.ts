@@ -59,7 +59,8 @@ describe('설정 검증과 구성', () => {
     expect(DUMBBELL_FLY_SPEC.defaultView).toBe('feet');
     expect(DUMBBELL_FLY_SPEC.views.map((v) => v.view)).toEqual(['feet', 'head']);
     expect(DUMBBELL_FLY_SPEC.views[0]!.checks).toEqual(DUMBBELL_FLY_SPEC.views[1]!.checks);
-    expect(DUMBBELL_FLY_SPEC.signal).toEqual({ joints: ['oppShoulder', 'shoulder', 'elbow'], restSide: 'low' });
+    // 판정 신호는 수평을 지나도 한 방향으로 변하는 엉덩이–어깨–팔꿈치(위 180 → 수평 90 → 아래 90 미만)
+    expect(DUMBBELL_FLY_SPEC.signal).toEqual({ joints: ['hip', 'shoulder', 'elbow'], restSide: 'high' });
   });
 });
 
@@ -240,6 +241,12 @@ describe('DUMBBELL_FLY_SPEC (feet, 양팔)', () => {
     expect(by(deep.j, 'depth').hitIndexes).toEqual([]);
   });
 
+  it('depth 문턱 −0.1: 어깨보다 조금 위(−0.05)는 봐 주고 −0.15는 걸린다', () => {
+    const phiFor = (v: number) => (Math.asin(v) * 180) / Math.PI;
+    expect(by(run((t) => frame(t, phiFor(-0.05), phiFor(-0.05))).j, 'depth').hitIndexes).toEqual([]);
+    expect(by(run((t) => frame(t, phiFor(-0.15), phiFor(-0.15))).j, 'depth').hitIndexes).toEqual([0]);
+  });
+
   it('elbowKeep: 팔꿈치 각도가 30도 변하면 걸리고 10도면 걸리지 않는다', () => {
     const phi = 30;
     const wide = run((t) => frame(t, phi, phi, 150 + (30 * t) / 2000));
@@ -248,12 +255,25 @@ describe('DUMBBELL_FLY_SPEC (feet, 양팔)', () => {
     expect(by(narrow.j, 'elbowKeep').hitIndexes).toEqual([]);
   });
 
-  /** 바닥(가장 벌어진 값)에 holdMs 동안 머물고 1ms당 1도씩 벗어나는 팔 벌림 */
-  const spreadAt = (t: number, holdMs: number) => Math.max(20, 160 - Math.max(0, Math.abs(t - 1000) - holdMs / 2));
+  /**
+   * 팔 내림(엉덩이–어깨–팔꿈치)이 lowerDeg인 양팔. 엉덩이는 어깨 바로 아래(+y 300),
+   * 팔꿈치는 엉덩이 방향에서 바깥으로 lowerDeg 돌린 곳(위팔 길이 100)
+   */
+  function lowerFrame(t: number, lowerDeg: number): KpFrame {
+    const one = (side: 0 | 1): KpFrame => {
+      const out = side === 0 ? -1 : 1;
+      const s: P = { x: out * 100, y: 0 };
+      const e: P = { x: s.x + out * 100 * Math.sin(rad(lowerDeg)), y: 100 * Math.cos(rad(lowerDeg)) };
+      return kpFrame(t, side, { shoulder: s, elbow: e, wrist: { x: e.x, y: e.y - 100 }, hip: { x: s.x, y: 300 } });
+    };
+    return merge(one(0), one(1));
+  }
+  /** 바닥(가장 내린 값 80°)에 holdMs 동안 머물고 1ms당 1도씩 벗어나는 팔 내림 */
+  const lowerAt = (t: number, holdMs: number) => Math.min(180, 80 + Math.max(0, Math.abs(t - 1000) - holdMs / 2));
 
-  it('bounce: 바닥 머묾 40ms는 걸리고 300ms는 걸리지 않는다', () => {
-    const quick = run((t) => frame(t, spreadAt(t, 40), spreadAt(t, 40)));
-    const slow = run((t) => frame(t, spreadAt(t, 300), spreadAt(t, 300)));
+  it('bounce: 바닥 머묾 40ms는 걸리고 300ms는 걸리지 않는다(팔 내림 신호)', () => {
+    const quick = run((t) => lowerFrame(t, lowerAt(t, 40)));
+    const slow = run((t) => lowerFrame(t, lowerAt(t, 300)));
     expect(by(quick.j, 'bounce').hitIndexes).toEqual([0]);
     expect(by(slow.j, 'bounce').hitIndexes).toEqual([]);
   });

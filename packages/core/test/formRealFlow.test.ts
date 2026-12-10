@@ -6,6 +6,7 @@ import { refineRepTimings } from '../src/form/refine';
 import { segmentReps } from '../src/form/segment';
 import type { ExerciseSpec, View } from '../src/form/spec';
 import { DEADLIFT_SPEC } from '../src/form/specs/deadlifts';
+import { DUMBBELL_FLY_SPEC } from '../src/form/specs/dumbbellFly';
 import type { RepTiming } from '../src/session/model';
 import type { PoseFrame } from '../src/types';
 import { bothFrames, sideBody, type Body } from './helpers/sideBody';
@@ -109,5 +110,84 @@ describe('데드리프트: 바닥이 쉬는 자세', () => {
   it('오프라인 segmentReps도 5회다', () => {
     const { kfs } = framesOf(prof, body);
     expect(segmentReps(kfs, DEADLIFT_SPEC, 'side')).toHaveLength(5);
+  });
+});
+
+describe('덤벨 플라이: 수평을 지나도 한 방향으로 변하는 신호', () => {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  /**
+   * 발 쪽에서 본 누운 몸. b는 위팔이 천장(화면 위) 방향에서 바깥으로 벌어진 각: 0 = 위로 모음, 90 = 수평, 100 = 수평 아래 10°.
+   * world는 누운 몸(몸통이 z 방향 수평)이라 lyingReady가 참이다. 화면에서 엉덩이는 어깨 아래에 보인다.
+   */
+  function flyFrames(t: number, b: number, hipScore = 0.9): { pf: PoseFrame; kf: KpFrame } {
+    const blank = () => ({ x: 0, y: 0, z: 0, visibility: 0 });
+    const image = Array.from({ length: 33 }, blank);
+    const world = Array.from({ length: 33 }, blank);
+    const kps = Array.from({ length: 26 }, () => ({ x: 0, y: 0, score: 0 }));
+    const MPI: Record<string, [number, number]> = { shoulder: [11, 12], elbow: [13, 14], wrist: [15, 16], hip: [23, 24], knee: [25, 26], ankle: [27, 28] };
+    const HPI: Record<string, [number, number]> = { shoulder: [5, 6], elbow: [7, 8], wrist: [9, 10], hip: [11, 12], knee: [13, 14], ankle: [15, 16] };
+    for (const s of [0, 1] as const) {
+      const sg = s === 0 ? 1 : -1;
+      const sh: [number, number] = [0.2 * sg, 0];
+      const el: [number, number] = [sh[0] + 0.3 * Math.sin(rad(b)) * sg, -0.3 * Math.cos(rad(b))];
+      const wr: [number, number] = [el[0] + 0.27 * Math.sin(rad(b - 15)) * sg, el[1] - 0.27 * Math.cos(rad(b - 15))];
+      // [화면 평면 좌표, 발 쪽으로의 깊이(m)]
+      const pts: Record<string, [[number, number], number]> = {
+        shoulder: [sh, 0], elbow: [el, 0], wrist: [wr, 0], hip: [[0.12 * sg, 0], 0.5], knee: [[0.12 * sg, 0], 0.95], ankle: [[0.12 * sg, 0], 1.4],
+      };
+      for (const [k, [p, depth]] of Object.entries(pts)) {
+        const iy = 0.4 + p[1] * 0.6 + depth * 0.25;
+        const sc = k === 'hip' ? hipScore : 0.9;
+        image[MPI[k]![s]] = { x: 0.5 + p[0] * 0.6, y: iy, z: 0, visibility: 0.9 };
+        world[MPI[k]![s]] = { x: p[0], y: p[1], z: depth, visibility: 0.9 };
+        kps[HPI[k]![s]] = { x: 500 + p[0] * 600, y: iy * 1000, score: sc };
+      }
+    }
+    return { pf: { t, image, world }, kf: { t, kps } };
+  }
+
+  /** 위 b = −5에서 bottom까지 1.5초 내림, 0.3초 머묾, 1.2초 올림 × 5 */
+  function run(bottom: number, view: View = 'feet', hipScore = 0.9) {
+    const prof: Prof = { lead: 2500, rest: 800, out: 1500, hold: 300, back: 1200, reps: 5 };
+    const total = prof.lead + prof.reps * (prof.rest + prof.out + prof.hold + prof.back) + 2000;
+    const pfs: PoseFrame[] = [];
+    const kfs: KpFrame[] = [];
+    for (let t = 0; t <= total; t += 33) {
+      const { pf, kf } = flyFrames(t, lerp(-5, bottom, profile(t, prof)), hipScore);
+      pfs.push(pf);
+      if (t % 66 === 0) kfs.push(kf);
+    }
+    const reps = countedReps('dumbbellFly', pfs);
+    return { reps, ...judgeRefined(DUMBBELL_FLY_SPEC, view, kfs, reps) };
+  }
+
+  it('위팔을 수평 아래 10°까지 내린 정상 반복 5회는 depth·bounce가 걸리지 않는다', () => {
+    const r = run(100);
+    expect(r.reps).toHaveLength(5);
+    for (const it of r.items) {
+      expect(it.values.depth).toBeGreaterThan(0);
+      expect(it.values.bounce).not.toBeNull();
+    }
+    expect(r.hits.depth).toEqual([]);
+    expect(r.hits.bounce).toEqual([]);
+  });
+
+  it('수평 위 15°에서 멈춘 반복은 depth가 걸린다', () => {
+    const r = run(75);
+    expect(r.reps).toHaveLength(5);
+    expect(r.hits.depth).toHaveLength(5);
+  });
+
+  it('머리 쪽 보기에서도 엉덩이가 보이면 같은 신호로 판정한다', () => {
+    const r = run(100, 'head');
+    expect(r.hits.depth).toEqual([]);
+    expect(r.hits.bounce).toEqual([]);
+    for (const it of r.items) expect(it.values.bounce).not.toBeNull();
+  });
+
+  it('엉덩이가 안 보이면 bounce는 null이다', () => {
+    const r = run(100, 'head', 0);
+    for (const it of r.items) expect(it.values.bounce).toBeNull();
+    expect(r.hits.bounce).toEqual([]);
   });
 });
