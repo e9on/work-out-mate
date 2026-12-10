@@ -10,6 +10,21 @@ export type BatchResult = {
   inputSkipped: SkipCounts; // 입력 파일에서 건너뛴 줄
 };
 
+/**
+ * 입력 한 줄 → CoachFacts. 두 줄 모양을 받는다.
+ * - train_inputs·eval_inputs 모양: { id, facts, ... }
+ * - 공식 평가 세트(eval_cases.jsonl, eval_cases_b.jsonl) 모양: { id, input, must, forbidden, kind? } (test/coach/evalCases.ts evalCaseToFacts와 같다;
+ *   kind가 없는 옛 사례는 'keepGoing'. 검사는 kind를 쓰지 않는다)
+ */
+export function inputToFacts(o: Record<string, unknown>): CoachFacts | null {
+  if (o.facts && typeof o.facts === 'object') return o.facts as CoachFacts;
+  if (o.input && typeof o.input === 'object' && !Array.isArray(o.input)) {
+    const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+    return { ...(o.input as object), mustTerms: strs(o.must), forbidden: strs(o.forbidden), kind: (o.kind as CoachFacts['kind']) ?? 'keepGoing' } as CoachFacts;
+  }
+  return null;
+}
+
 const zero = (): SkipCounts => ({ blank: 0, badJson: 0, badShape: 0 });
 
 function parse(line: string, counts: SkipCounts): Record<string, unknown> | null {
@@ -32,8 +47,9 @@ export function checkBatch(inputLines: string[], answerLines: string[], keyOf: (
   for (const line of inputLines) {
     const o = parse(line, inputSkipped);
     if (!o) continue;
-    if (typeof o.id !== 'string' || !o.facts || typeof o.facts !== 'object') { inputSkipped.badShape++; continue; }
-    facts.set(o.id, o.facts as CoachFacts);
+    const f = typeof o.id === 'string' ? inputToFacts(o) : null;
+    if (!f) { inputSkipped.badShape++; continue; }
+    facts.set(o.id as string, f);
   }
   const skipped = { ...zero(), unknownId: 0 };
   const rows: CheckedRow[] = [];

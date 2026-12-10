@@ -4,13 +4,17 @@
 //   --out     출력 폴더(기본 C:/llmtrain/data, 없으면 만든다): train_inputs.jsonl, eval_inputs.jsonl, counts.json
 //   --seed    학습 시드(기본 7). 평가 시드는 seed + 1000.
 //   --train   학습 개수(기본 1400), --eval-per 평가 운동당 개수(기본 10)
-//   --eval-cases <파일>  평가 세트 20개(ml/llm_coach/eval_cases.jsonl 형식)도 쓴다.
+//   --eval-cases <파일>  평가 세트 A 20개(ml/llm_coach/eval_cases.jsonl 형식)도 쓴다.
+//   --eval-cases-b <파일>  평가 세트 B 20개(ml/llm_coach/eval_cases_b.jsonl): 평가 입력에서 A와 id·factsKey가 겹치지 않게 고른다.
+//   --eval-cases-a <파일>  B가 피할 세트 A(기본 ml/llm_coach/eval_cases.jsonl).
+// 두 세트의 줄 모양 {id, input, must, forbidden, ...}은 coach-check --inputs에 그대로 쓸 수 있다.
 // 데이터 파일은 git에 넣지 않는다(eval_cases.jsonl만 커밋한다).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
-import { KINDS, factsKey, makeInputs, parseReview, pickEvalCases, toEvalCase, type ExerciseDist, type InputRow } from '../src/coach/synth';
+import { KINDS, factsKey, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, toEvalCase, type ExerciseDist, type InputRow } from '../src/coach/synth';
 
 function arg(name: string, def?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -88,6 +92,15 @@ if (evalCasesPath) {
   // 파이썬 json.dumps(ensure_ascii=False)와 같은 한 줄 모양(키 뒤 공백)으로 쓴다.
   writeFileSync(evalCasesPath, cases.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
   console.log(`평가 세트 ${cases.length}개 → ${evalCasesPath}`);
+}
+
+const evalCasesBPath = arg('eval-cases-b');
+if (evalCasesBPath) {
+  const aPath = arg('eval-cases-a', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases.jsonl', import.meta.url)))!;
+  const a = readFileSync(aPath, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const b = pickEvalCasesB(evalRows, 20, a).map(toEvalCase);
+  writeFileSync(evalCasesBPath, b.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
+  console.log(`평가 세트 B ${b.length}개(A ${a.length}개와 겹치지 않음) → ${evalCasesBPath}`);
 }
 
 /** 파이썬 json.dumps(obj, ensure_ascii=False) 기본 모양(", "·": " 구분자). 값은 문자열·배열·객체·null뿐이다. */

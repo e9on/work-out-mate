@@ -154,3 +154,38 @@ def test_run_eval_helpers(tmp_path):
     assert run_eval.user_text(c) == c["user"]
     old = {"input": {"운동": "푸시업"}}
     assert run_eval.user_text(old).startswith("다음 운동 기록으로")
+
+
+def test_official_by_file_name(tmp_path):
+    """공식 합격은 파일 이름이 eval_cases.jsonl 또는 eval_cases_b.jsonl인 n=20일 때만. --cases 없으면 summary.json의 경로 이름을 본다."""
+    cp = twenty(tmp_path, {"f16": GOOD})
+    other = tmp_path / "mine.jsonl"
+    other.write_text(cp.read_text(encoding="utf-8"), encoding="utf-8")
+    assert rescore.rescore_dir(tmp_path, other)["formats"]["f16"]["criteria_pass"] is None
+    b = tmp_path / "eval_cases_b.jsonl"
+    b.write_text(cp.read_text(encoding="utf-8"), encoding="utf-8")
+    f = rescore.rescore_dir(tmp_path, b)["formats"]["f16"]
+    assert f["criteria_pass"] is not None and f["set"] == "B"
+    # --cases 없이: 기록이 없으면 공식 아님, 공식 세트 경로가 기록돼 있으면 공식
+    assert rescore.rescore_dir(tmp_path)["formats"]["f16"]["criteria_pass"] is None
+    (tmp_path / "summary.json").write_text(json.dumps({"f16": {"cases": str(cp)}}), encoding="utf-8")
+    assert rescore.rescore_dir(tmp_path)["formats"]["f16"]["set"] == "A"
+    (tmp_path / "summary.json").write_text(json.dumps({"f16": {"cases": str(other)}}), encoding="utf-8")
+    assert rescore.rescore_dir(tmp_path)["formats"]["f16"]["criteria_pass"] is None
+
+
+def test_combine_both_sets_must_pass():
+    def res(**p):
+        return {"formats": {k: {"criteria_pass": v} for k, v in p.items()}}
+    comb = rescore.combine_sets({"A": res(f16=True, q4=True, q5=False, q8=None), "B": res(f16=True, q4=False, q5=True, q8=True)})
+    assert {k: v["pass"] for k, v in comb.items()} == {"f16": True, "q4": False, "q5": False, "q8": None}
+    assert "최종" in rescore.combined_table(comb)
+    assert rescore.combine_sets({"A": res(f16=True), "B": res()})["f16"]["pass"] is None
+
+
+def test_limit_run_does_not_overwrite_and_is_not_a_format(tmp_path):
+    import run_eval
+    assert run_eval.result_stem("f16", 0) == "f16" and run_eval.result_stem("f16", 3) == "f16.limit"
+    cp = twenty(tmp_path, {"f16": GOOD})
+    (tmp_path / "f16.limit.jsonl").write_text(json.dumps({"id": "c0", "raw": GOOD, "text": GOOD}) + "\n", encoding="utf-8")
+    assert set(rescore.rescore_dir(tmp_path, cp)["formats"]) == {"f16"}

@@ -1,6 +1,5 @@
 import type { ExerciseId, ExerciseSummary, SetLog, SummaryCheck, WorkoutSession } from '@wom/core';
-import { normalizeWeightKg, registerBuiltinSpecs, specFor, toSummaryCheck } from '@wom/core';
-import { EXERCISE_NAMES } from '../domain/validate';
+import { coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -55,7 +54,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   });
   const weightKg = mode(weights);
 
-  const label = exercise === 'squat' ? (weightKg !== null ? '바벨 스쿼트' : '맨몸 스쿼트') : EXERCISE_NAMES[exercise];
+  const label = coachExerciseLabel(exercise, weightKg);
 
   // 한쪽 운동: 하위 세트 setIndex 2n-2(왼)·2n-1(오)를 루틴 세트 하나로 묶는다. repsPerSet은 왼+오 합
   let repsPerSet = sets.map((s) => s.count);

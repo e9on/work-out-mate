@@ -9,6 +9,7 @@ import { EXERCISE_VOCAB } from '../../src/coach/vocab';
 import { answerKey } from '../../scripts/answerKey';
 import { checkBatch, expandAnswerArgs } from '../../src/coach/checkBatch';
 import { coachUserMessage } from '../../src/coach/prompt';
+import { factsKey } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts } from '../../src/coach/types';
 
@@ -94,5 +95,41 @@ describe('교사 지시서의 다른 운동 말 목록', () => {
       expect(m, `${id} 줄 없음`).not.toBeNull();
       expect(m![1]!.trim()).toBe(words.join(', '));
     }
+  });
+});
+
+describe('공식 평가 세트 두 개(A, B)', () => {
+  const dir = resolve(pkgDir, '..', '..', 'ml', 'llm_coach');
+  const read = (name: string) => readFileSync(resolve(dir, name), 'utf-8').split('\n').filter((l) => l.trim());
+  const A = read('eval_cases.jsonl'), B = read('eval_cases_b.jsonl');
+
+  test('input·must·forbidden 모양 줄도 coach-check 입력으로 받는다(badShape 0, 20줄 전부 검사)', () => {
+    for (const lines of [A, B]) {
+      expect(lines).toHaveLength(20);
+      const answers = lines.map((l) => {
+        const c = JSON.parse(l);
+        return JSON.stringify({ id: c.id, answer: renderTemplate({ ...c.input, mustTerms: c.must, forbidden: c.forbidden, kind: c.kind ?? 'keepGoing' }) });
+      });
+      const r = checkBatch(lines, answers, answerKey);
+      expect(r.inputSkipped).toEqual({ blank: 0, badJson: 0, badShape: 0 });
+      expect(r.skipped).toEqual({ blank: 0, badJson: 0, unknownId: 0, badShape: 0 });
+      expect(r.rows).toHaveLength(20);
+    }
+  });
+
+  test('facts도 input도 없는 입력 줄은 badShape', () => {
+    const r = checkBatch([JSON.stringify({ id: 'x' })], [], answerKey);
+    expect(r.inputSkipped.badShape).toBe(1);
+  });
+
+  test('A와 B는 서로 다르고 id·factsKey가 겹치지 않는다', () => {
+    const a = A.map((l) => JSON.parse(l)), b = B.map((l) => JSON.parse(l));
+    const ids = new Set(a.map((c) => c.id));
+    expect(b.filter((c) => ids.has(c.id))).toEqual([]);
+    const keys = new Set(a.map((c) => factsKey(c.input)));
+    expect(new Set(b.map((c) => factsKey(c.input))).size).toBe(20);
+    expect(b.filter((c) => keys.has(factsKey(c.input)))).toEqual([]);
+    expect(new Set(b.map((c) => c.exercise)).size).toBeGreaterThanOrEqual(15);
+    expect(new Set(b.map((c) => c.kind)).size).toBe(10);
   });
 });

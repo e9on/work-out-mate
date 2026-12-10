@@ -65,6 +65,11 @@ def should_skip(prev, cases_key: str, n_cases: int, limit: int) -> bool:
     return bool(prev) and not limit and prev.get("cases") == cases_key and prev.get("n") == n_cases
 
 
+def result_stem(name: str, limit: int) -> str:
+    """결과 파일 이름 줄기. 전체 실행은 형식 이름 그대로, --limit 시험은 <형식>.limit."""
+    return f"{name}.limit" if limit else name
+
+
 def user_text(c: dict) -> str:
     """모델에 보낼 사용자 메시지. 새 형식은 user 그대로, 옛 형식은 입력으로 만든다."""
     return c.get("user") or user_message(c["input"])
@@ -124,16 +129,16 @@ def main():
             log.close()
         if not rows:
             continue
-        with open(out / f"{name}.jsonl", "w", encoding="utf-8") as f:
+        # --limit 시험은 <형식>.limit.jsonl 등 다른 이름으로 써서 전체 결과를 덮어쓰지 않는다
+        stem = result_stem(name, a.limit)
+        with open(out / f"{stem}.jsonl", "w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        with open(out / f"{name}.answers.jsonl", "w", encoding="utf-8") as f:
+        with open(out / f"{stem}.answers.jsonl", "w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps({"id": r["id"], "answer": r["text"]}, ensure_ascii=False) + "\n")
-        if a.limit:  # 일부만 돌린 시험은 완료로 기록하지 않는다(옛 완료 기록도 지워 다시 돌리게)
-            summary.pop(name, None)
-            summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-            print("LIMIT run, not recorded:", name, flush=True)
+        if a.limit:  # 일부만 돌린 시험은 완료 기록·전체 결과를 건드리지 않는다
+            print("LIMIT run, not recorded:", stem, flush=True)
             continue
         s = summarize(rows)
         s["cases"] = cases_key
@@ -143,6 +148,9 @@ def main():
         summary[name] = s
         summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
         print("SUMMARY", name, s, flush=True)
+    if a.limit:  # 시험 실행은 다시 채점하지 않는다(전체 결과의 요약을 바꾸지 않는다)
+        print("ALL DONE (limit)", flush=True)
+        return
     res = rescore_dir(out, a.cases, a.ref)
     print(table(res), flush=True)
     print("ALL DONE", flush=True)

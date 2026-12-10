@@ -666,6 +666,13 @@ export function pickEvalCases(rows: InputRow[], n: number): InputRow[] {
   return out;
 }
 
+/** 평가 세트 B용: 세트 A(a)와 id(toEvalCase 기준)·factsKey가 겹치는 입력을 빼고 n개를 고른다. 같은 입력이면 같은 결과다. */
+export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; input: Pick<CoachFacts, '운동' | '오늘' | '지난번'> }[]): InputRow[] {
+  const ids = new Set(a.map((c) => c.id));
+  const keys = new Set(a.map((c) => factsKey(c.input as CoachFacts)));
+  return pickEvalCases(rows.filter((r) => !ids.has(toEvalCase(r).id) && !keys.has(factsKey(r.facts))), n);
+}
+
 export function toEvalCase(r: InputRow): EvalCaseRow {
   const f = r.facts;
   return {
