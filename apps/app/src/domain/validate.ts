@@ -51,7 +51,8 @@ export function validateRoutine(r: Routine): string[] {
   r.exercises.forEach((e, i) => {
     const label = `${i + 1}번 ${EXERCISE_NAMES[e.exercise]}`;
     if (!inIntRange(e.sets, 1, 10)) errors.push(`${label}: 세트는 1~10 사이 정수로 입력하십시오.`);
-    if (EXERCISES[e.exercise].kind === 'hold') {
+    // 저장된 루틴에 지금은 없는 운동 id가 있어도 예외가 나지 않게 안전하게 접근한다
+    if (EXERCISES[e.exercise]?.kind === 'hold') {
       if (e.target.kind !== 'seconds') errors.push(`${label}: 목표는 초로 정해야 합니다.`);
       else if (!inRange(e.target.seconds, 5, 600)) errors.push(`${label}: 초는 5~600 사이로 입력하십시오.`);
     } else if (e.target.kind !== 'reps') {

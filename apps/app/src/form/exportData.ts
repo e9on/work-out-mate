@@ -22,6 +22,8 @@ export type ExportRow = {
   recordedAt: number;
   exerciseIndex: number;
   setIndex: number;
+  /** 한쪽 운동 하위 세트의 쪽(SetLog.side). 양쪽 운동은 없다 */
+  side?: 'left' | 'right';
   index: number;
   rep: RepTiming;
   cameraAngle: CameraAngle;
@@ -103,6 +105,7 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           recordedAt: session.startedAt,
           exerciseIndex: set.exerciseIndex,
           setIndex: set.setIndex,
+          ...(set.side ? { side: set.side } : {}),
           index: rep.index,
           rep,
           cameraAngle: cameraAngleAt(session.startedAt),

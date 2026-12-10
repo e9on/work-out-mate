@@ -251,6 +251,23 @@ describe('buildExportRows: 운동 설정 기준 일반화', () => {
     expect(rows[0]).toMatchObject({ exercise: NOT_AN_EXERCISE, view: 'side', metrics: null, findings: [], items: { index: 0 } });
   });
 
+  it('한쪽 운동 하위 세트의 쪽(side)을 행에 담고, 쪽이 없는 세트는 side 키가 없다', async () => {
+    const { storage, store } = await seed();
+    const rows = await buildExportRows({ storage, store, appVersion: 'x' });
+    expect(rows[0]).not.toHaveProperty('side');
+
+    const storage2 = createMemoryStorage();
+    const store2 = createMemoryMediaStore();
+    const s = mkSession('u1', 1_000_000);
+    s.sets[0] = { ...s.sets[0]!, side: 'right' };
+    await storage2.saveSession(s);
+    await store2.putAnalysis(analysis('u1'));
+    await store2.putCaptureMeta({ sessionId: 'u1', videoEnabled: true, consentAgreed: true, consentVersion: 'v1' });
+    const rows2 = await buildExportRows({ storage: storage2, store: store2, appVersion: 'x' });
+    expect(rows2).toHaveLength(2);
+    for (const r of rows2) expect(r.side).toBe('right');
+  });
+
   it('매달리기(버티기) 세트는 가짜 반복으로 행 하나를 낸다', async () => {
     const storage = createMemoryStorage();
     const store = createMemoryMediaStore();

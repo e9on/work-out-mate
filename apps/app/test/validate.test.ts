@@ -45,6 +45,11 @@ describe('validateRoutine', () => {
   it.each([[-1, false], [0, true], [600, true], [601, false], [1.5, false], [NaN, false]])('쉬는 시간 %s -> 통과 %s', (restSec, ok) => {
     expect(validateRoutine(routine({ exercises: [ex({ restSec })] })).length === 0).toBe(ok);
   });
+  it('저장된 루틴에 모르는 운동 id가 있어도 예외 없이 검사한다', () => {
+    const r = routine({ exercises: [ex({ exercise: 'gone' as ExerciseId })] });
+    expect(() => validateRoutine(r)).not.toThrow();
+    expect(validateRoutine(r)).toEqual([]);
+  });
   it('deadHang에 reps 목표면 오류, 다른 운동에 seconds 목표도 오류', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'deadHang' })] })).length).toBeGreaterThan(0);
     expect(

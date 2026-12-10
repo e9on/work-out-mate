@@ -564,6 +564,9 @@ describe('운동 11종 추가', () => {
     expect(r.heldMs).toBeGreaterThan(4500);
     expect(r.heldMs).toBeLessThanOrEqual(5300);
   });
+  it('plank: 버티기는 holding만 보므로 쓰이지 않는 startPose가 없다', () => {
+    expect('startPose' in EXERCISES.plank).toBe(false);
+  });
   it('plank: 서 있으면(몸통 수직) 버티기가 아니다', () => {
     const frames = Array.from({ length: 160 }, (_, i) => buildPose({ t: i * 33 }));
     expect(replay('plank', frames).heldMs).toBe(0);

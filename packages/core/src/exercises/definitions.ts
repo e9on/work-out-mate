@@ -260,10 +260,10 @@ export const EXERCISES = {
     id: 'deadHang', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
     holding: deadHangHolding, hold: HOLD_CFG,
   },
-  // 플랭크: 버티기(임시, 촬영으로 맞춤). 매달리기와 같은 방식
+  // 플랭크: 버티기(임시, 촬영으로 맞춤). 매달리기와 같은 방식(버티기는 holding만 보므로 startPose를 두지 않는다)
   plank: {
     id: 'plank', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
-    startPose: plankHolding, holding: plankHolding, hold: HOLD_CFG,
+    holding: plankHolding, hold: HOLD_CFG,
   },
   // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
   lunge: {
