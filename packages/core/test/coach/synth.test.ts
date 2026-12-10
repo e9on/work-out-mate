@@ -4,10 +4,12 @@ import { checkAnswer } from '../../src/coach/checkAnswer';
 import { COACH_EXERCISE_NAMES, coachExerciseLabel } from '../../src/coach/names';
 import { coachUserMessage } from '../../src/coach/prompt';
 import {
-  KINDS, feasibleKinds, makeInputs, mulberry32, parseReview, pickEvalCases, synthPair, synthSummaries, toEvalCase,
-  type ExerciseDist,
+  KINDS, WEIGHT_RANGES, factsKey, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
+  synthPair, synthSummaries, toEvalCase, type ExerciseDist,
 } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
+import type { ExerciseSummary } from '../../src/coach/types';
+import type { ExerciseId } from '../../src/exercises/definitions';
 import type { ExerciseSpec } from '../../src/form/spec';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
@@ -100,7 +102,7 @@ describe('synthPair / synthSummaries', () => {
 describe('makeInputs', () => {
   const train = makeInputs({ specs: SPECS, dists: DISTS, seed: 7, total: 700, split: 'train' });
   const evalRows = makeInputs({
-    specs: SPECS, dists: DISTS, seed: 8, perExercise: 10, split: 'eval', exclude: new Set(train.map((r) => r.user)),
+    specs: SPECS, dists: DISTS, seed: 8, perExercise: 10, split: 'eval', exclude: new Set(train.map((r) => factsKey(r.facts))),
   });
 
   test('같은 시드면 같은 결과', () => {
@@ -151,12 +153,18 @@ describe('makeInputs', () => {
     expect(train.some((r) => r.facts.오늘['세트']?.startsWith('버틴 시간'))).toBe(true);
   });
 
-  test('평가는 운동당 10개이고 학습과 겹치는 facts가 없다', () => {
+  test('평가는 운동당 10개이고, 날짜를 뺀 오늘·지난번이 학습과 같은 평가 입력이 없다(학습 안에서도 중복 없음)', () => {
     expect(evalRows).toHaveLength(170);
-    const tr = new Set(train.map((r) => r.user));
-    for (const r of evalRows) expect(tr.has(r.user)).toBe(false);
+    const tr = new Set(train.map((r) => factsKey(r.facts)));
+    for (const r of evalRows) expect(tr.has(factsKey(r.facts))).toBe(false);
     expect(new Set(evalRows.map((r) => r.id)).size).toBe(170);
-    expect(new Set(train.map((r) => r.user)).size).toBe(train.length);
+    expect(tr.size).toBe(train.length);
+  });
+
+  test('factsKey는 날짜만 다른 입력을 같다고 본다', () => {
+    const f = train[0]!.facts;
+    const moved = { ...f, 오늘: { ...f.오늘, 날짜: '01/01' }, 지난번: f.지난번 ? { ...f.지난번, 날짜: '01/01' } : null };
+    expect(factsKey(moved)).toBe(factsKey(f));
   });
 
   test('모든 출력의 renderTemplate이 checkAnswer를 통과한다', () => {
@@ -176,5 +184,71 @@ describe('makeInputs', () => {
       expect(Object.keys(c.input)).toEqual(['운동', '오늘', '지난번', '좋아진 점', '나빠진 점', '결론', '근거']);
       expect(Array.isArray(c.must) && Array.isArray(c.forbidden)).toBe(true);
     }
+  });
+});
+
+// ---- 불변식(검토 반영): 생성한 모든 줄의 요약이 앞뒤가 맞는다 ----
+const sumReps = (s: ExerciseSummary) => s.repsPerSet.reduce((a, b) => a + b, 0);
+
+function checkSummary(s: ExerciseSummary, where: string) {
+  const total = sumReps(s);
+  const un = s.unjudged?.count ?? 0;
+  expect(s.unjudged?.total, where).toBe(total);
+  for (const c of s.checks) {
+    expect(c.judged, `${where} ${c.id} judged ≤ 남은 반복`).toBeLessThanOrEqual(total - un);
+    expect(c.judged, `${where} ${c.id}`).toBeGreaterThanOrEqual(0);
+    if (c.kind === 'perRep') expect(c.hit, `${where} ${c.id} hit ≤ judged`).toBeLessThanOrEqual(c.judged);
+    if (c.judged === 0) expect(c.value, `${where} ${c.id} 판정 0이면 값 없음`).toBeNull();
+  }
+  if (un === total) {
+    for (const c of s.checks) {
+      expect(c.judged, `${where} ${c.id} 다 못 판정`).toBe(0);
+      expect(c.value, `${where} ${c.id} 다 못 판정`).toBeNull();
+    }
+  }
+  const w = WEIGHT_RANGES[s.exercise as ExerciseId];
+  if (s.weightKg !== null) expect(s.weightKg, `${where} 무게 상한`).toBeLessThanOrEqual(w!.max);
+  if (s.weightKg !== null) expect(s.weightKg, `${where} 무게 하한`).toBeGreaterThanOrEqual(w!.min);
+}
+
+describe('불변식: 생성한 모든 줄', () => {
+  const opts = { specs: SPECS, dists: DISTS };
+  const rows = [
+    ...makeInputRows({ ...opts, seed: 7, total: 700, split: 'train' }),
+    ...makeInputRows({ ...opts, seed: 21, perExercise: 10, split: 'eval' }),
+  ];
+
+  test('판정 수 ≤ 세트 반복 합 − 판정 못 함, hit ≤ judged, 다 못 판정하면 항목 값 없음', () => {
+    for (const r of rows) {
+      checkSummary(r.pair.today, `${r.id} 오늘`);
+      if (r.pair.last) checkSummary(r.pair.last, `${r.id} 지난번`);
+    }
+  });
+
+  test('다 못 판정한 세트는 기록에 판정 항목·세트 값이 없다(0회 중 0회 없음)', () => {
+    for (const r of rows) {
+      for (const rec of [r.facts.오늘, r.facts.지난번]) {
+        if (!rec) continue;
+        for (const v of Object.values(rec)) expect(v, r.id).not.toMatch(/^0회 중/);
+      }
+    }
+  });
+
+  test('keepGoing·allBetter·fatigue는 오늘 총 반복이 지난번의 ±15% 안', () => {
+    for (const r of rows) {
+      if (!['keepGoing', 'allBetter', 'fatigue'].includes(r.kind)) continue;
+      const t = sumReps(r.pair.today);
+      const l = sumReps(r.pair.last!);
+      expect(Math.abs(t - l), `${r.id} ${t} vs ${l}`).toBeLessThanOrEqual(0.15 * l + 1e-9);
+    }
+  });
+
+  test('버티기: allBetter는 버틴 시간이 줄지 않았고, 버틴 시간이 줄어든 사례도 만든다', () => {
+    const holds = rows.filter((r) => r.pair.today.heldSec !== null && r.pair.last);
+    for (const r of holds.filter((x) => x.kind === 'allBetter')) {
+      expect(r.pair.today.heldSec!, r.id).toBeGreaterThanOrEqual(r.pair.last!.heldSec! * 0.9);
+    }
+    expect(holds.some((r) => r.facts['나빠진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
+    expect(holds.some((r) => r.facts['좋아진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
+import { renderTemplate } from '../../src/coach/template';
 import type { CheckResult } from '../../src/form/engine';
 import { DUMBBELL_CURL_SPEC, LUNGE_SPEC, PLANK_SPEC, PUSHUP_SPEC, SQUAT_SPEC } from '../../src/form/specs';
 import type { CheckSpec } from '../../src/form/spec';
@@ -246,7 +247,8 @@ describe('buildCoachFacts(판정 항목) — 오늘·지난번 기록', () => {
     const f = buildCoachFacts(squat({ weightKg: 62.5 }), null);
     expect(f.오늘['무게']).toBe('62.5kg');
     expect(f.오늘['빠른 내림']).toBe('2.3초');
-    expect(f.오늘['스쿼트 유형']).toBe('8도');
+    // Ruling 10: info 항목은 단위가 '초'·'배'인 것만 기록에 넣는다(스쿼트 유형은 각도라 뺀다)
+    expect(f.오늘['스쿼트 유형']).toBeUndefined();
     expect(f.오늘['판정 못 한 반복']).toBeUndefined();
   });
 });
@@ -381,5 +383,45 @@ describe('검토 반영 — 조사와 핵심어', () => {
     const fast = buildCoachFacts(squat({ descent: [1.8, 1] }), last(squat({ descent: [2.3, 0] })));
     expect(fast.kind).toBe('guideWorse');
     expect(checkAnswer(fast, answer).reasons).toContain('missingMust');
+  });
+});
+
+describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋아짐·나빠짐, guide 단계)', () => {
+  test('79초 → 64초면 allBetter가 아니고 나빠진 점에 버틴 시간이 있다(guideWorse)', () => {
+    const f = buildCoachFacts(plank({ heldSec: 64, hip: 0 }), last(plank({ heldSec: 79, hip: 2 })));
+    expect(f.kind).not.toBe('allBetter');
+    expect(f.kind).toBe('guideWorse');
+    expect(f['나빠진 점']).toContain('버틴 시간이 79초에서 64초로 줄었습니다');
+    expect(f['좋아진 점'].some((x) => x.includes('엉덩이'))).toBe(true);
+    expect(f.결론).toContain('버틴 시간');
+    expect(f.mustTerms).toContain('버틴 시간');
+  });
+  test('60초 → 70초면 좋아진 점에 버틴 시간이 있다', () => {
+    const f = buildCoachFacts(plank({ heldSec: 70 }), last(plank({ heldSec: 60 })));
+    expect(f['좋아진 점']).toContain('버틴 시간이 60초에서 70초로 늘었습니다');
+    expect(f.kind).toBe('allBetter');
+  });
+  test('10% 미만 차이는 같음', () => {
+    const f = buildCoachFacts(plank({ heldSec: 65 }), last(plank({ heldSec: 60 })));
+    expect(f['좋아진 점']).toEqual([]);
+    expect(f['나빠진 점']).toEqual([]);
+    expect(f.kind).toBe('keepGoing');
+  });
+  test('답 검사: 버틴 시간 결론의 대체 문단이 통과한다', () => {
+    for (const [t, l] of [[64, 79], [70, 60]] as const) {
+      const f = buildCoachFacts(plank({ heldSec: t }), last(plank({ heldSec: l })));
+      expect(checkAnswer(f, renderTemplate(f)).reasons).toEqual([]);
+    }
+  });
+});
+
+describe('Ruling 10: 기록에는 info 중 초·배 단위만', () => {
+  test('각도·단위 없는 info는 빠지고 배(피로)는 남는다', () => {
+    const t = pushup({ fatigue: [1.2, 0] });
+    t.checks.push(set('knees', '무릎 대고 함', 'info', 166.2, 0, '', 20), set('torsoLean', '몸통 기울기', 'info', 12, 0, '도', 20));
+    const f = buildCoachFacts(t, last(t));
+    expect(f.오늘['무릎 대고 함']).toBeUndefined();
+    expect(f.오늘['몸통 기울기']).toBeUndefined();
+    expect(f.오늘['반복 속도 저하']).toBe('1.2배');
   });
 });

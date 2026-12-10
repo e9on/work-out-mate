@@ -8,6 +8,9 @@ const RATE_STEP = 0.1; // 앱 기준: 반복별 항목 걸림 비율 10%p
 const WEIGHT_STEP = 0.5; // 앱 기준: 무게 0.5kg
 const UNJUDGED_MAX = 0.5; // 앱 기준: 판정 못 한 반복 50% 초과면 camera
 const EPS = 1e-9;
+const HOLD_STEP = 0.1; // 앱 기준: 버틴 시간 10%(Ruling 9)
+/** 버틴 시간 비교 항목 id(요약 checks에는 없고 비교 때만 만든다). */
+const HOLD_ID = 'heldSec';
 
 type Change = 'better' | 'worse' | 'same';
 type Ratio = { count: number; total: number };
@@ -78,6 +81,9 @@ export function keyTerms(label: string): string[] {
   return [...new Set(out)];
 }
 
+/** 기록에 넣는 info 항목 단위(Ruling 10). */
+const INFO_UNITS_IN_RECORD = new Set<SummaryCheck['unit']>(['초', '배']);
+
 /** 버틴 시간 info 항목 id(플랭크·매달리기). */
 const HOLD_TIME_IDS = new Set(['holdTime']);
 
@@ -94,7 +100,8 @@ function record(s: ExerciseSummary): Record<string, string> {
     // 버티기 운동은 세트 문구에 버틴 시간이 있으므로 같은 뜻의 info 항목은 뺀다.
     if (s.heldSec !== null && HOLD_TIME_IDS.has(c.id)) continue;
     if (c.tier === 'info') {
-      if (c.value !== null) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
+      // Ruling 10: info는 단위가 '초'·'배'인 것만 넣는다. 각도·단위 없는 info(스쿼트 유형·무릎 대고 함 등)는 LLM이 오해할 수 있어 뺀다.
+      if (c.value !== null && INFO_UNITS_IN_RECORD.has(c.unit)) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
     } else if (c.judged > 0) {
       if (c.kind === 'perRep') r[c.label] = fmtRatio({ count: c.hit, total: c.judged });
       else if (c.value !== null) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
@@ -165,6 +172,14 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
     const change = tc.kind === 'perRep' ? rateChange(tc, lc) : setChange(tc, lc);
     const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(tc.label, tc, lc, change) : setSentence(tc.label, tc, lc, change);
     items.push({ check: tc, change, sentence });
+  }
+  // Ruling 9: 버티기 운동은 버틴 시간을 guide 단계 항목처럼 비교한다(10% 이상 늘면 좋아짐, 줄면 나빠짐).
+  if (t.heldSec !== null && l.heldSec !== null && l.heldSec > 0) {
+    const r = t.heldSec / l.heldSec - 1;
+    const change: Change = r >= HOLD_STEP - EPS ? 'better' : r <= -HOLD_STEP + EPS ? 'worse' : 'same';
+    const check: SummaryCheck = { id: HOLD_ID, label: '버틴 시간', tier: 'guide', kind: 'set', hit: 0, judged: 1, value: t.heldSec, unit: '초' };
+    const sentence = change === 'same' ? '' : `버틴 시간이 ${fmt1(l.heldSec)}초에서 ${fmt1(t.heldSec)}초로 ${change === 'better' ? '늘었습니다' : '줄었습니다'}`;
+    items.push({ check, change, sentence });
   }
   return { weight, items };
 }
@@ -249,7 +264,8 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
       );
     }
     // 비교할 자세 항목이 있고 나빠진 항목이 없을 때만 "적응했다"고 말한다(R4). guide만 나빠졌으면 guideWorse로 간다.
-    if (c.items.length > 0 && worse.length === 0) {
+    // 버틴 시간(Ruling 9)은 자세 항목이 아니므로 "적응했다"의 근거로 세지 않는다.
+    if (c.items.some((i) => i.check.id !== HOLD_ID) && worse.length === 0) {
       return finish(
         'weightUpOk',
         target.map((i) => i.check.id),

@@ -93,7 +93,7 @@ function sampleQuantile(v: { p10: number; p50: number; p90: number }, rng: Rng):
 
 type WeightRange = { min: number; max: number; step: number; optional?: number };
 /** 무게 범위(kg). 없는 운동(푸시업·턱걸이·네거티브·매달리기·플랭크)은 늘 무게 없음. optional = 무게를 드는 확률. */
-const WEIGHT: Partial<Record<ExerciseId, WeightRange>> = {
+export const WEIGHT_RANGES: Partial<Record<ExerciseId, WeightRange>> = {
   squat: { min: 20, max: 140, step: 2.5, optional: 0.6 },
   lunge: { min: 4, max: 24, step: 2, optional: 0.4 },
   dumbbellBench: { min: 6, max: 40, step: 2 },
@@ -154,12 +154,17 @@ function makeShape(spec: ExerciseSpec, rng: Rng): Shape {
   return { repsPerSet, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
 }
 
-/** 지난번 세트 모양: 오늘을 조금 흔든다(세트 수 ±1, 세트별 반복 ±2, 버틴 시간 ±30%). */
-function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng): Shape {
+/**
+ * 지난번 세트 모양: 오늘을 조금 흔든다(세트 수 ±1, 세트별 반복 ±2).
+ * 버틴 시간은 hold 바꿈에 맞춘다(Ruling 9: 10% 이상 늘면 좋아짐). same은 ±7% 안, better는 오늘이 15~60% 길게, worse는 15~50% 짧게.
+ */
+function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, hold: Change = 'same'): Shape {
   const sets = clamp(t.repsPerSet.length + randInt(rng, -1, 1), 1, spec.kind === 'hold' ? 3 : spec.unilateral ? 4 : 5);
   const at = <T>(xs: T[], i: number) => xs[Math.min(i, xs.length - 1)]!;
   if (spec.kind === 'hold') {
-    const held = Math.max(10, Math.round((t.heldSec ?? 30) * (0.7 + 0.6 * rng())));
+    const th = t.heldSec ?? 30;
+    const ratio = hold === 'same' ? 0.94 + 0.12 * rng() : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
+    const held = Math.max(10, Math.round(th * ratio));
     return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
   }
   const floor = spec.unilateral ? 5 : (REPS[spec.id as ExerciseId]?.[2] ?? 5);
@@ -174,6 +179,11 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng): Shape {
   return { repsPerSet, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
 }
 
+/** keepGoing·allBetter·fatigue는 반복 수가 크게 바뀌면 "비슷하게 했다"는 말이 어긋나므로 오늘 총 반복을 지난번의 ±15% 안에 둔다. */
+const REPS_CLOSE_KINDS = new Set<ConclusionKind>(['keepGoing', 'allBetter', 'fatigue']);
+const REPS_CLOSE = 0.15;
+const repsClose = (t: Shape, l: Shape) => Math.abs(t.reps - l.reps) <= REPS_CLOSE * l.reps + 1e-9;
+
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 // ---- 결론 가능 여부 ----
@@ -186,7 +196,7 @@ function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
 function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind): boolean {
   const cs = viewChecks(spec, view);
   const hasGraded = cs.some(graded);
-  if (WEIGHT_KINDS.has(kind)) return WEIGHT[spec.id as ExerciseId] !== undefined && hasGraded;
+  if (WEIGHT_KINDS.has(kind)) return WEIGHT_RANGES[spec.id as ExerciseId] !== undefined && hasGraded;
   switch (kind) {
     case 'judgeWorse':
       return cs.some((c) => c.tier === 'judge');
@@ -253,12 +263,14 @@ function baseRate(cd: CheckDist | undefined, rng: Rng): number {
 const RATE_GAP = 0.1 + 1e-6;
 
 /** 반복별 항목 (오늘 걸림, 지난번 걸림). 판정 수 jt·jl. same이면 비율 차이 10%p 미만, worse면 10%p 이상 늘어남. */
-function perRepHits(change: Change, jt: number, jl: number, p: number, rng: Rng): { ht: number; hl: number; jl: number } {
+function perRepHits(change: Change, jt: number, jl: number, p: number, rng: Rng): { ht: number; hl: number } {
+  if (jt <= 0 || jl <= 0) return { ht: 0, hl: 0 }; // 판정한 반복이 없으면 걸림도 없다(비교도 안 된다)
   if (change === 'same') {
     const ht = Math.round(p * jt);
     const hl = Math.round((ht / jt) * jl);
-    if (Math.abs(ht / jt - hl / jl) < RATE_GAP - 2e-6) return { ht, hl, jl };
-    return { ht, hl: ht, jl: jt };
+    if (Math.abs(ht / jt - hl / jl) < RATE_GAP - 2e-6) return { ht, hl };
+    // 판정 수가 작아 비율을 맞추지 못하면 양쪽 모두 0회로 둔다(지난번 판정 수는 그대로 = 지난번 반복 수 안).
+    return { ht: 0, hl: 0 };
   }
   const low = clamp(p * 0.6, 0, 0.7);
   const high = Math.min(1, low + 0.15 + 0.45 * rng());
@@ -266,7 +278,7 @@ function perRepHits(change: Change, jt: number, jl: number, p: number, rng: Rng)
   let hHi = Math.ceil(high * jHi);
   let hLo = Math.floor(low * jLo);
   if (hHi / jHi - hLo / jLo < RATE_GAP) { hHi = jHi; hLo = 0; }
-  return change === 'worse' ? { ht: hHi, hl: hLo, jl } : { ht: hLo, hl: hHi, jl };
+  return change === 'worse' ? { ht: hHi, hl: hLo } : { ht: hLo, hl: hHi };
 }
 
 const hitIdx = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -282,6 +294,7 @@ const isPerRep = (c: CheckSpec) =>
 
 type Plan = {
   changes: Map<string, Change>; // judge·guide 항목별 바꿈
+  hold: Change; // 버틴 시간 바꿈(버티기 운동만 쓴다, Ruling 9)
   weight: 'up' | 'down' | 'same';
   fatigueHit: boolean;
   camera: boolean;
@@ -292,7 +305,7 @@ const randChange = (rng: Rng): Change => pick(rng, ['better', 'worse', 'same'] a
 const okChange = (rng: Rng): Change => (rng() < 0.5 ? 'same' : 'better');
 
 /** kind가 나오도록 항목별 바꿈·무게·피로를 정한다(결론 우선순위는 buildFacts.ts). */
-function planFor(kind: ConclusionKind, checks: CheckSpec[], rng: Rng): Plan {
+function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng: Rng): Plan {
   const g = checks.filter(graded);
   const judges = g.filter((c) => c.tier === 'judge');
   const guides = g.filter((c) => c.tier === 'guide');
@@ -303,6 +316,7 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], rng: Rng): Plan {
   const others = (cs: CheckSpec[]) => g.filter((c) => !cs.includes(c));
   let weight: Plan['weight'] = 'same';
   let fatigueHit = rng() < 0.25;
+  let hold: Change = randChange(rng);
   switch (kind) {
     case 'camera':
     case 'first':
@@ -332,25 +346,32 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], rng: Rng): Plan {
     case 'guideWorse':
       set(judges, () => okChange(rng));
       set(guides, () => randChange(rng));
-      one(guides, 'worse');
+      // 버티기는 버틴 시간만 줄어든 사례도 만든다(버틴 시간도 guide 단계 항목이다).
+      if (isHold && rng() < 0.35) hold = 'worse';
+      else one(guides, 'worse');
       break;
     case 'fatigue':
       set(g, () => okChange(rng));
+      hold = okChange(rng);
       fatigueHit = true;
       break;
     case 'allBetter':
       set(g, () => okChange(rng));
-      one(g, 'better');
+      hold = okChange(rng);
+      if (isHold && rng() < 0.35) hold = 'better';
+      else one(g, 'better');
       fatigueHit = false;
       break;
     case 'keepGoing':
       set(g, () => 'same');
+      hold = 'same';
       weight = rng() < 0.3 ? 'down' : 'same';
       fatigueHit = false;
       break;
   }
   return {
     changes,
+    hold,
     weight,
     fatigueHit,
     camera: kind === 'camera',
@@ -359,14 +380,15 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], rng: Rng): Plan {
 }
 
 function weights(ex: ExerciseId, kind: ConclusionKind, rel: Plan['weight'], rng: Rng): { t: number | null; l: number | null } {
-  const w = WEIGHT[ex];
+  const w = WEIGHT_RANGES[ex];
   if (!w) return { t: null, l: null };
   const weighted = WEIGHT_KINDS.has(kind) || w.optional === undefined || rng() < w.optional;
   if (!weighted) return { t: null, l: null };
   const n = Math.round((w.max - w.min) / w.step);
-  const l = w.min + w.step * randInt(rng, 2, n);
+  const l = w.min + w.step * randInt(rng, 2, n - 2);
   const d = w.step * randInt(rng, 1, 2);
-  return { l, t: rel === 'up' ? l + d : rel === 'down' ? l - d : l };
+  const t = rel === 'up' ? l + d : rel === 'down' ? l - d : l;
+  return { l, t: clamp(t, w.min, w.max) }; // 범위(최솟값~최댓값)를 넘지 않는다
 }
 
 function summarize(
@@ -394,12 +416,16 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
   const view = pick(rng, views).view;
   const checks = viewChecks(spec, view);
   const dist = base && base.length > 0 ? pickWeighted(base, rng) : null;
-  const plan = planFor(kind, checks, rng);
+  const plan = planFor(kind, checks, spec.kind === 'hold', rng);
   const ex = spec.id as ExerciseId;
   const w = weights(ex, kind, plan.weight, rng);
 
   const ts = makeShape(spec, rng);
-  const ls = nearShape(spec, ts, rng);
+  let ls = nearShape(spec, ts, rng, plan.hold);
+  if (REPS_CLOSE_KINDS.has(kind)) {
+    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, plan.hold);
+    if (!repsClose(ts, ls)) return null;
+  }
   const uT = plan.camera
     ? (ts.reps >= 2 ? Math.min(ts.reps, Math.ceil(ts.reps * (0.55 + 0.4 * rng()))) : ts.reps)
     : (rng() < 0.5 ? 0 : Math.floor(ts.reps * 0.15 * rng()));
@@ -410,11 +436,15 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
   for (const c of checks) {
     const cd = dist?.checks[c.id];
     const jr = cd ? clamp(cd.judgedRate, 0.5, 1) : 0.85 + 0.15 * rng();
-    const jt = Math.max(1, Math.round((ts.reps - uT) * jr));
-    let jl = Math.max(1, Math.round((ls.reps - uL) * jr));
+    // 판정할 수 있는 반복 = 세트 반복 합 − 판정 못 한 반복. 0이면 판정 0·값 없음.
+    const remT = ts.reps - uT;
+    const remL = ls.reps - uL;
+    const judgedOf = (rem: number) => (rem <= 0 ? 0 : Math.max(1, Math.round(rem * jr)));
+    const jt = judgedOf(remT);
+    const jl = judgedOf(remL);
     if (c.kind === 'fatigue') {
-      const jT = Math.max(...ts.repsPerSet) >= c.minReps ? ts.reps : 0;
-      const jL = Math.max(...ls.repsPerSet) >= c.minReps ? ls.reps : 0;
+      const jT = remT > 0 && Math.max(...ts.repsPerSet) >= c.minReps ? remT : 0;
+      const jL = remL > 0 && Math.max(...ls.repsPerSet) >= c.minReps ? remL : 0;
       const vt = setValue(c, cd, plan.fatigueHit, rng);
       const vl = setValue(c, cd, rng() < 0.25, rng);
       tRes.push(result(c, jT > 0 ? vt : null, false, 0, jT, ts.reps));
@@ -429,21 +459,20 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
         const [lo, hi] = INFO_RANGE[c.id] ?? [0, 1];
         return lo + (hi - lo) * rng();
       };
-      tRes.push(result(c, info(ts), false, 0, ts.reps, ts.reps));
-      lRes.push(result(c, info(ls), false, 0, ls.reps, ls.reps));
+      tRes.push(result(c, remT > 0 ? info(ts) : null, false, 0, Math.max(0, remT), ts.reps));
+      lRes.push(result(c, remL > 0 ? info(ls) : null, false, 0, Math.max(0, remL), ls.reps));
       continue;
     }
     const change = plan.changes.get(c.id) ?? 'same';
     if (isPerRep(c)) {
       const h = perRepHits(change, jt, jl, baseRate(cd, rng), rng);
-      jl = h.jl;
       tRes.push(result(c, null, h.ht > 0, h.ht, jt, ts.reps));
       lRes.push(result(c, null, h.hl > 0, h.hl, jl, ls.reps));
     } else {
       const both = rng() < (cd?.hitRate ?? 0.3);
       const [ht, hl] = change === 'worse' ? [true, false] : change === 'better' ? [false, true] : [both, both];
-      tRes.push(result(c, setValue(c, cd, ht, rng), ht, 0, jt, ts.reps));
-      lRes.push(result(c, setValue(c, cd, hl, rng), hl, 0, jl, ls.reps));
+      tRes.push(jt > 0 ? result(c, setValue(c, cd, ht, rng), ht, 0, jt, ts.reps) : result(c, null, false, 0, 0, ts.reps));
+      lRes.push(jl > 0 ? result(c, setValue(c, cd, hl, rng), hl, 0, jl, ls.reps) : result(c, null, false, 0, 0, ls.reps));
     }
   }
 
@@ -511,7 +540,7 @@ export type MakeInputsOptions = {
   /** 전체 개수(운동마다 고르게 나눈다). perExercise가 있으면 그것을 쓴다. */
   total?: number;
   perExercise?: number;
-  /** 이 user 문자열과 같은 입력은 만들지 않는다(학습과 평가가 겹치지 않게). */
+  /** factsKey가 이 안에 있는 입력은 만들지 않는다(학습과 평가가 겹치지 않게). */
   exclude?: Set<string>;
 };
 
@@ -544,8 +573,23 @@ function planSlots(specs: ExerciseSpec[], counts: number[]): { spec: ExerciseSpe
   return slots;
 }
 
-/** 학습·평가 입력 줄. 같은 시드면 같은 결과이고, 같은 user 문자열은 두 번 나오지 않는다. */
+/** 겹침 판단 열쇠: 날짜를 뺀 오늘·지난번 기록. 같으면 같은 입력으로 본다(날짜만 다른 입력은 겹친다). */
+export function factsKey(f: CoachFacts): string {
+  const noDate = (r: Record<string, string> | null) => {
+    if (!r) return null;
+    const { 날짜: _d, ...rest } = r;
+    return rest;
+  };
+  return JSON.stringify([f.운동, noDate(f.오늘), noDate(f.지난번)]);
+}
+
+/** 학습·평가 입력 줄. 같은 시드면 같은 결과이고, 같은 factsKey는 두 번 나오지 않는다. */
 export function makeInputs(o: MakeInputsOptions): InputRow[] {
+  return makeInputRows(o).map(({ pair: _p, ...r }) => r);
+}
+
+/** makeInputs와 같고, 줄마다 만든 요약 쌍(pair)을 함께 돌려준다(검사·테스트용). */
+export function makeInputRows(o: MakeInputsOptions): (InputRow & { pair: SummaryPair })[] {
   const rng = mulberry32(o.seed);
   const counts = o.specs.map((_, i) => {
     if (o.perExercise !== undefined) return o.perExercise;
@@ -553,19 +597,19 @@ export function makeInputs(o: MakeInputsOptions): InputRow[] {
     return Math.floor(total / o.specs.length) + (i < total % o.specs.length ? 1 : 0);
   });
   const seen = new Set<string>(o.exclude ?? []);
-  const rows: Omit<InputRow, 'id'>[] = [];
+  const rows: (Omit<InputRow, 'id'> & { pair: SummaryPair })[] = [];
   for (const { spec, kind } of planSlots(o.specs, counts)) {
     const base = o.dists[spec.id] ?? null;
     for (let attempt = 0; attempt < 10; attempt++) {
       const p = synthPair(spec, base, rng, kind);
       if (!p) break;
       const facts = buildCoachFacts(p.today, p.last);
-      const user = coachUserMessage(facts);
-      if (seen.has(user)) continue;
-      seen.add(user);
+      const key = factsKey(facts);
+      if (seen.has(key)) continue;
+      seen.add(key);
       rows.push({
-        exercise: spec.id, kind, user, facts, mustTerms: facts.mustTerms, forbidden: facts.forbidden,
-        source: base && base.length > 0 ? 'dataset' : 'synthetic',
+        exercise: spec.id, kind, user: coachUserMessage(facts), facts, mustTerms: facts.mustTerms, forbidden: facts.forbidden,
+        source: base && base.length > 0 ? 'dataset' : 'synthetic', pair: p,
       });
       break;
     }

@@ -10,11 +10,22 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
-import { KINDS, makeInputs, parseReview, pickEvalCases, toEvalCase, type ExerciseDist, type InputRow } from '../src/coach/synth';
+import { KINDS, factsKey, makeInputs, parseReview, pickEvalCases, toEvalCase, type ExerciseDist, type InputRow } from '../src/coach/synth';
 
 function arg(name: string, def?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : def;
+}
+
+/** 숫자 인자. 숫자가 아니면 오류로 끝낸다. */
+function numArg(name: string, def: string, min: number): number {
+  const raw = arg(name, def) ?? '';
+  const n = Number(raw);
+  if (raw.trim() === '' || !Number.isInteger(n) || n < min) {
+    console.error(`--${name} 값이 ${min} 이상의 정수가 아닙니다: ${raw}`);
+    process.exit(1);
+  }
+  return n;
 }
 
 function loadDists(dir: string | undefined): Record<string, ExerciseDist[]> {
@@ -47,18 +58,22 @@ registerBuiltinSpecs();
 const specs = listSpecs();
 const dists = loadDists(arg('review'));
 const outDir = arg('out', 'C:/llmtrain/data')!;
-const seed = Number(arg('seed', '7'));
-const trainN = Number(arg('train', '1400'));
-const evalPer = Number(arg('eval-per', '10'));
+const seed = numArg('seed', '7', 0);
+const trainN = numArg('train', '1400', 1);
+const evalPer = numArg('eval-per', '10', 1);
 mkdirSync(outDir, { recursive: true });
 
 const train = makeInputs({ specs, dists, seed, total: trainN, split: 'train' });
 const evalRows = makeInputs({
-  specs, dists, seed: seed + 1000, perExercise: evalPer, split: 'eval', exclude: new Set(train.map((r) => r.user)),
+  specs, dists, seed: seed + 1000, perExercise: evalPer, split: 'eval', exclude: new Set(train.map((r) => factsKey(r.facts))),
 });
 writeJsonl(join(outDir, 'train_inputs.jsonl'), train);
 writeJsonl(join(outDir, 'eval_inputs.jsonl'), evalRows);
-const counts = { seed, train: { n: train.length, byExerciseKind: table(train) }, eval: { n: evalRows.length, byExerciseKind: table(evalRows) } };
+// 결론 틀 겹침: 평가 입력의 결론 문장이 학습에도 그대로 있는 비율(결론은 정해진 틀이라 겹치는 것이 정상이다).
+const trainConcl = new Set(train.map((r) => r.facts.결론));
+const conclOverlap = evalRows.filter((r) => trainConcl.has(r.facts.결론)).length / Math.max(1, evalRows.length);
+console.log(`결론 틀 겹침: 평가 ${evalRows.length}개 중 ${(conclOverlap * 100).toFixed(1)}%`);
+const counts = { seed, conclusionOverlap: conclOverlap, train: { n: train.length, byExerciseKind: table(train) }, eval: { n: evalRows.length, byExerciseKind: table(evalRows) } };
 writeFileSync(join(outDir, 'counts.json'), JSON.stringify(counts, null, 1) + '\n', 'utf-8');
 console.log(`학습 ${train.length}개, 평가 ${evalRows.length}개 → ${outDir}`);
 for (const [name, rows] of [['학습', train], ['평가', evalRows]] as const) {
