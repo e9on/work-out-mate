@@ -112,4 +112,33 @@ describe('phraseFor', () => {
     expect(phraseFor({ type: 'routineEnd', session: session(true) }, ctx)).toBe('루틴 완료, 수고했습니다');
     expect(phraseFor({ type: 'routineEnd', session: session(false) }, ctx)).toBe('운동을 마쳤습니다');
   });
+
+  describe('한쪽 운동(쪽 전환·하위 세트)', () => {
+    const uni: Routine = {
+      ...routine,
+      exercises: [
+        { exercise: 'dumbbellCurl', sets: 2, target: { kind: 'reps', reps: 10 }, restSec: 60 },
+        { exercise: 'lunge', sets: 2, target: { kind: 'reps', reps: 8 }, restSec: 60 },
+      ],
+    };
+    const uctx = { routine: uni };
+    it('switchSide: 다나까체로 반대쪽 전환을 안내한다(컬은 팔, 런지는 다리)', () => {
+      expect(phraseFor({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 }, uctx)).toBe(
+        '반대쪽으로 바꾸십시오. 오른쪽 팔이 카메라를 향하게 서십시오',
+      );
+      expect(phraseFor({ type: 'switchSide', exerciseIndex: 1, setIndex: 3, side: 'right', seconds: 5 }, uctx)).toBe(
+        '반대쪽으로 바꾸십시오. 오른쪽 다리가 카메라를 향하게 서십시오',
+      );
+    });
+    it('nextUp: 하위 세트 번호 대신 루틴 세트 번호와 왼쪽·오른쪽을 말한다', () => {
+      const t = { kind: 'reps' as const, reps: 10 };
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 2, target: t }, uctx)).toBe('다음은 덤벨 컬 2세트 왼쪽, 10회');
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 3, target: t }, uctx)).toBe('다음은 덤벨 컬 2세트 오른쪽, 10회');
+    });
+    it('양쪽 운동의 nextUp은 그대로다', () => {
+      expect(
+        phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
+      ).toBe('다음은 스쿼트 2세트, 12회');
+    });
+  });
 });

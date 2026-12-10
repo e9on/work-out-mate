@@ -1,9 +1,13 @@
-import type { Routine, RoutineEvent, SetEvent } from '@wom/core';
+import { UNILATERAL_EXERCISES, type ExerciseId, type Routine, type RoutineEvent, type SetEvent } from '@wom/core';
 import { koCount } from './koNumbers';
 import { EXERCISE_NAMES } from './validate';
 import { targetText } from './format';
 
 type Ctx = { routine: Routine };
+
+const isUnilateral = (id: ExerciseId): boolean => UNILATERAL_EXERCISES.has(id);
+/** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지는 다리가, 그 밖의 한쪽 운동은 팔이) */
+const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
 
 function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null {
   switch (e.type) {
@@ -69,12 +73,15 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (e.remaining >= 1 && e.remaining <= 5) return koCount(e.remaining);
       return null;
     case 'nextUp':
+      // 한쪽 운동은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 풀어서 말한다
+      if (isUnilateral(e.exercise)) {
+        return `다음은 ${EXERCISE_NAMES[e.exercise]} ${Math.floor(e.setIndex / 2) + 1}세트 ${e.setIndex % 2 === 0 ? '왼쪽' : '오른쪽'}, ${targetText(e.target)}`;
+      }
       return `다음은 ${EXERCISE_NAMES[e.exercise]} ${e.setIndex + 1}세트, ${targetText(e.target)}`;
     case 'restEnd':
       return null;
     case 'switchSide':
-      // 쪽 전환 음성 문구는 화면 작업(Task 5)에서 정한다. 한쪽 운동은 아직 선택 목록에 없다.
-      return null;
+      return `반대쪽으로 바꾸십시오. 오른쪽 ${limbOf(ctx.routine.exercises[e.exerciseIndex]?.exercise)} 카메라를 향하게 서십시오`;
     case 'routineEnd':
       return e.session.completed ? '루틴 완료, 수고했습니다' : '운동을 마쳤습니다';
     default: {

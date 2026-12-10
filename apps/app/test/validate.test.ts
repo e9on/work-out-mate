@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Routine, RoutineExercise } from '@wom/core';
-import { newRoutine, validateRoutine } from '../src/domain/validate';
+import { EXERCISES, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
+import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, PENDING_EXERCISE_IDS, validateRoutine } from '../src/domain/validate';
 
 const ex = (o: Partial<RoutineExercise> = {}): RoutineExercise => ({
   exercise: 'squat',
@@ -50,5 +50,26 @@ describe('validateRoutine', () => {
     expect(
       validateRoutine(routine({ exercises: [ex({ target: { kind: 'seconds', seconds: 30 } })] })).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('새 운동 연결(선택 목록은 비공개)', () => {
+  it('모든 운동 id에 이름이 있다', () => {
+    for (const id of Object.keys(EXERCISES) as ExerciseId[]) expect(EXERCISE_NAMES[id], id).toBeTruthy();
+  });
+  it('EXERCISE_IDS는 기존 6개 그대로이고, 새 11개는 PENDING_EXERCISE_IDS에 있다', () => {
+    expect(EXERCISE_IDS).toEqual(['squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang']);
+    expect(PENDING_EXERCISE_IDS).toHaveLength(11);
+    for (const id of PENDING_EXERCISE_IDS) expect(EXERCISE_IDS).not.toContain(id);
+    expect([...EXERCISE_IDS, ...PENDING_EXERCISE_IDS].sort()).toEqual(Object.keys(EXERCISES).sort());
+  });
+  it('플랭크는 초 목표를 요구한다(횟수 목표는 오류, 5~600초는 통과)', () => {
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'plank' })] })).length).toBeGreaterThan(0);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'plank', target: { kind: 'seconds', seconds: 30 } })] }))).toEqual([]);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'plank', target: { kind: 'seconds', seconds: 4 } })] })).length).toBeGreaterThan(0);
+  });
+  it('런지 같은 횟수 운동에 초 목표는 오류', () => {
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'lunge', target: { kind: 'seconds', seconds: 30 } })] })).length).toBeGreaterThan(0);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'lunge' })] }))).toEqual([]);
   });
 });

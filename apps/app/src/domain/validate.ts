@@ -1,4 +1,4 @@
-import type { ExerciseId, Routine } from '@wom/core';
+import { EXERCISES, type ExerciseId, type Routine } from '@wom/core';
 
 export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   squat: '스쿼트',
@@ -22,6 +22,15 @@ export const EXERCISE_NAMES: Record<ExerciseId, string> = {
 
 export const EXERCISE_IDS: ExerciseId[] = ['squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang'];
 
+/**
+ * 새로 들어온 11개 운동. 이름·음성 문구·판정 설정은 갖췄지만 선택 목록(EXERCISE_IDS)에는 아직 넣지 않는다.
+ * 화면 작업이 끝나면 이 목록을 선택 목록에 합친다.
+ */
+export const PENDING_EXERCISE_IDS: ExerciseId[] = [
+  'plank', 'lunge', 'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl',
+  'ropePushdown', 'latPulldown', 'tbarRow', 'romanianDeadlift', 'deadlift',
+];
+
 export function newRoutine(name: string, order: number, now: number, id: string): Routine {
   return { id, name, order, exercises: [], createdAt: now, updatedAt: now };
 }
@@ -42,7 +51,7 @@ export function validateRoutine(r: Routine): string[] {
   r.exercises.forEach((e, i) => {
     const label = `${i + 1}번 ${EXERCISE_NAMES[e.exercise]}`;
     if (!inIntRange(e.sets, 1, 10)) errors.push(`${label}: 세트는 1~10 사이 정수로 입력하십시오.`);
-    if (e.exercise === 'deadHang') {
+    if (EXERCISES[e.exercise].kind === 'hold') {
       if (e.target.kind !== 'seconds') errors.push(`${label}: 목표는 초로 정해야 합니다.`);
       else if (!inRange(e.target.seconds, 5, 600)) errors.push(`${label}: 초는 5~600 사이로 입력하십시오.`);
     } else if (e.target.kind !== 'reps') {
