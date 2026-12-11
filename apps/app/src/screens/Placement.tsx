@@ -10,7 +10,7 @@ export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면
 
 export const GUIDE_MAX_SEEN = 3;
 
-const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'negative', 'deadHang']);
+const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
 
 /**
  * 바닥·서서 하는 운동의 확인 항목. 폰 위치는 운동 설정의 기본 시점(옆·정면·발 쪽)을 따르고,
@@ -19,7 +19,9 @@ const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'n
 function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
   const from = shootFrom(id, equipmentOf(ex), variantOf(ex));
-  const where = from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
+  const where = LOW_CAMERA[id]
+    ? `${from} ${LOW_CAMERA[id]} 두십시오`
+    : from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
   const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
   if (isUnilateralItem(ex)) checks.push(leftFacing(id));
   const extra = EXTRA_CHECKS[id];
@@ -27,12 +29,18 @@ function floorChecks(ex: RoutineExercise): string[] {
   return checks;
 }
 
+/** 폰을 허리 높이가 아니라 낮게 두는 운동(노르딕 컬은 앞으로 쓰러져 화면 아래로 나가기 쉽다) */
+const LOW_CAMERA: Partial<Record<ExerciseId, string>> = { calfRaise: '낮게', nordicCurl: '낮고 멀리' };
+
 /** 운동별로 더하는 자세·준비 안내(판정 기준 문서의 안내 문구). 안전 안내(safetyNote)는 따로 늘 보인다 */
 const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
   shoulderPress: '등받이 있는 벤치에 앉아서 하십시오',
   overheadPress: '랙 안에서 안전 바 높이를 맞추고 하십시오',
   bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하십시오',
   hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하십시오',
+  invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하십시오',
+  preacherCurl: '받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오',
+  calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으십시오',
 };
 
 /** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */

@@ -7,13 +7,14 @@ type Ctx = { routine: Routine };
 /** 다리로 하는 한쪽 운동(쪽 안내에서 다리가 카메라를 향한다) */
 const LEG_UNILATERAL: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'bulgarianSplitSquat']);
 
-/** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지·불가리안은 다리가, 그 밖의 한쪽 운동은 팔이) */
+/** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지·불가리안은 다리가, 그 밖의 한쪽 운동은 팔이. 사이드 플랭크는 sideFacing이 따로 말한다) */
 export const limbOf = (id: ExerciseId | undefined): string => (id && LEG_UNILATERAL.has(id) ? '다리가' : '팔이');
 /**
  * 한쪽 운동의 한 쪽 하위 세트 앞에 붙이는 카메라 방향 안내.
  * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다.
  */
 export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른쪽'): string {
+  if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오`;
   if (id === 'oneArmRow') return `${side} 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오`;
   return `${side} ${limbOf(id)} 카메라를 향하게 서십시오`;
 }

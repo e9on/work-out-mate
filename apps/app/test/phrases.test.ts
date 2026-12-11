@@ -203,3 +203,19 @@ describe('새 운동의 쪽 안내와 촬영 방향', () => {
     expect(shootFrom('dumbbellBench', 'barbell')).toBe('옆에서');
   });
 });
+
+describe('새 맨몸·기구 운동의 쪽 안내', () => {
+  it('프리처 컬은 limbOf가 팔이', () => {
+    expect(limbOf('preacherCurl')).toBe('팔이');
+    expect(leftFacing('preacherCurl')).toBe('왼쪽 팔이 카메라를 향하게 서십시오');
+  });
+  it('사이드 플랭크는 받치는 팔꿈치와 가슴 방향으로 안내한다', () => {
+    expect(leftFacing('sidePlank')).toBe('왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오');
+    expect(sideFacing('sidePlank', '오른쪽')).toBe('오른쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오');
+  });
+  it('사이드 플랭크와 노르딕 컬·글루트 브리지의 촬영 방향', () => {
+    expect(shootFrom('sidePlank')).toBe('정면에서');
+    expect(shootFrom('nordicCurl')).toBe('옆에서');
+    expect(shootFrom('gluteBridge')).toBe('옆에서');
+  });
+});

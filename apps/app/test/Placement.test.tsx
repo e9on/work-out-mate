@@ -110,3 +110,55 @@ describe('새 운동 촬영 안내', () => {
     expect(screen.getByText('벤치나 원판이 엉덩이를 가리지 않게 하십시오')).toBeInTheDocument();
   });
 });
+
+describe('2026-12-11 맨몸 운동 8개의 안내', () => {
+  const NOTES: [ExerciseId, string][] = [
+    ['nordicCurl', '발을 단단히 고정하십시오. 처음에는 짧은 범위로 천천히 내려가십시오.'],
+    ['hangingKneeRaise', '허리가 아프면 멈추십시오. 무릎을 굽혀도 허리 부담은 줄지 않습니다.'],
+    ['invertedRow', '튼튼한 바나 받침을 쓰십시오. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하십시오.'],
+  ];
+  for (const [id, note] of NOTES) {
+    it(`${id}는 다시 보지 않기를 눌러도 안전 안내가 보인다`, async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ ...DEFAULT_SETTINGS, placementHidden: [id] });
+      render(<Placement view={waiting} routine={routineOf(id)} mediaStore={store} />);
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: '다시 보지 않기' })).toBeNull();
+    });
+  }
+
+  it('카프 레이즈에는 안전 안내 상자가 없다', () => {
+    render(<Placement view={waiting} routine={routineOf('calfRaise')} />);
+    expect(screen.queryByRole('note', { name: '안전 안내' })).toBeNull();
+    expect(screen.getByText('옆에서 낮게 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('계단 턱에서 하면 난간이나 벽을 잡으십시오')).toBeInTheDocument();
+  });
+
+  it('행잉 니 레이즈는 철봉 안내를 보인다', () => {
+    render(<Placement view={waiting} routine={routineOf('hangingKneeRaise')} />);
+    expect(screen.getByText('철봉과 손이 보이게 하십시오')).toBeInTheDocument();
+  });
+
+  it('사이드 플랭크는 정면에서, 가슴이 카메라 쪽이 되게 안내한다', () => {
+    render(<Placement view={waiting} routine={routineOf('sidePlank')} />);
+    expect(screen.getByText('정면에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오')).toBeInTheDocument();
+  });
+
+  it('노르딕 컬은 낮고 멀리, 프리처 컬은 일하는 팔 쪽 옆에서 찍게 안내한다', () => {
+    const r = render(<Placement view={waiting} routine={routineOf('nordicCurl')} />);
+    expect(screen.getByText('옆에서 낮고 멀리 두십시오')).toBeInTheDocument();
+    r.unmount();
+    render(<Placement view={waiting} routine={routineOf('preacherCurl')} />);
+    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+  });
+
+  it('나머지 새 운동은 옆에서 찍는다', () => {
+    for (const id of ['inclineDumbbellPress', 'gluteBridge', 'invertedRow'] as ExerciseId[]) {
+      render(<Placement view={waiting} routine={routineOf(id)} />);
+      expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+      cleanup();
+    }
+  });
+});
