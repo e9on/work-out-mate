@@ -468,3 +468,44 @@ export function splitStanceCustom(
     }),
   };
 }
+
+/**
+ * 허벅지 기울기 흐름(노르딕 컬 뒤 분석 신호): 가까운 쪽(nearSide(shoulder·hip·knee)) 무릎→엉덩이 선이
+ * 화면 수직과 이루는 각도(도, 0~90, atan2(|dx|, |dy|)). 무릎 꿇고 선 자세 약 0~10°, 바닥 근처 약 70~80°.
+ * 발목은 쓰지 않는다(발을 걸면 가려짐). 점수가 낮거나 두 점이 겹치는 프레임은 빠진다.
+ * 실시간 세기는 MediaPipe world 좌표의 3D 각이라 측면 촬영이면 비슷하지만 같은 값은 아니다.
+ */
+export function thighTiltTrace(frames: KpFrame[]): Trace {
+  const side = nearSide(frames, ['shoulder', 'hip', 'knee']);
+  const out: Trace = [];
+  for (const f of frames) {
+    if (!f.kps) continue;
+    const h = f.kps[jointIndex('hip', side)];
+    const k = f.kps[jointIndex('knee', side)];
+    if (!h || !k || h.score < MIN_SCORE || k.score < MIN_SCORE) continue;
+    const dx = Math.abs(h.x - k.x);
+    const dy = Math.abs(h.y - k.y);
+    if (dx === 0 && dy === 0) continue;
+    out.push({ t: f.t, deg: (Math.atan2(dx, dy) * 180) / Math.PI });
+  }
+  return out;
+}
+
+/**
+ * startT~endT 구간에서 세 점 각도(가까운 쪽 side)가 일직선(180°)에서 벗어난 정도 abs(180 − deg)의
+ * nearest-rank 90번째 백분위(도). 기준 자세를 빼지 않는다(플랭크 hipShift와 다른 점). 표본이 없으면 null.
+ */
+export function straightDeviationP90(
+  frames: KpFrame[],
+  joints: [Joint, Joint, Joint],
+  side: Side,
+  startT: number,
+  endT: number,
+): number | null {
+  const dev = angleTrace(frames, joints, side)
+    .filter((p) => p.t >= startT && p.t <= endT)
+    .map((p) => Math.abs(180 - p.deg))
+    .sort((a, b) => a - b);
+  if (dev.length === 0) return null;
+  return dev[Math.ceil(dev.length * 0.9) - 1]!;
+}

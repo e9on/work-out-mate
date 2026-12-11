@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
-import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from '../../src/coach/evidence';
+import {
+  EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, evidenceFor,
+} from '../../src/coach/evidence';
 import type { ConclusionKind, ExerciseSummary } from '../../src/coach/types';
 import { otherExerciseWords } from '../../src/coach/vocab';
 import type { ExerciseId } from '../../src/exercises/definitions';
@@ -12,6 +14,7 @@ import {
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 } from '../../src/form/specs';
 
 const SPECS: ExerciseSpec[] = [
@@ -21,12 +24,13 @@ const SPECS: ExerciseSpec[] = [
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 ];
 const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
 const exOf = (s: ExerciseSpec) => s.id as ExerciseId;
 
 describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
-  test('26개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
+  test('31개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
     expect(Object.keys(EVIDENCE_BY_CHECK).sort()).toEqual(SPECS.map(exOf).sort());
     for (const s of SPECS) {
       const ids = new Set(s.checks.map((c) => c.id));
@@ -34,11 +38,17 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
     }
   });
 
-  test('운동마다 judge 항목(judge가 없으면 guide 항목) 하나 이상에 근거가 있다', () => {
+  test('운동마다 judge 항목(judge가 없으면 guide 항목) 하나 이상에 근거가 있다(판정 항목이 없는 운동은 항목 없는 근거 한 줄)', () => {
     for (const s of SPECS) {
       const judge = s.checks.filter((c) => c.tier === 'judge');
       const pool = judge.length > 0 ? judge : s.checks.filter((c) => c.tier === 'guide');
       const table = EVIDENCE_BY_CHECK[exOf(s)];
+      if (s.checks.length === 0) {
+        expect(EVIDENCE_NO_CHECK[exOf(s)], s.id).toBeTruthy();
+        expect(EVIDENCE_NO_CHECK_SOURCES[exOf(s)], s.id).toBeTruthy();
+        expect(otherExerciseWords(exOf(s), EVIDENCE_NO_CHECK[exOf(s)]!, ''), s.id).toEqual([]);
+        continue;
+      }
       expect(pool.some((c) => table[c.id]), s.id).toBe(true);
     }
   });
@@ -121,7 +131,7 @@ describe('새 운동 6개 근거(2026-12-11)', () => {
 });
 
 describe('evidenceFor(kind, exercise, checkIds)', () => {
-  test('관련 항목이 없는 결론: 26개 운동 × kind 10개 모두 근거가 하나 이상', () => {
+  test('관련 항목이 없는 결론: 31개 운동 × kind 10개 모두 근거가 하나 이상', () => {
     for (const s of SPECS) for (const k of KINDS) expect(evidenceFor(k, exOf(s), []).length, `${s.id} ${k}`).toBeGreaterThan(0);
   });
 

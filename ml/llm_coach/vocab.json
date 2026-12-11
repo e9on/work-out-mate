@@ -107,9 +107,18 @@
   ],
   "invertedRow": [],
   "inclineDumbbellPress": [],
-  "preacherCurl": []
+  "preacherCurl": [],
+  "hangingKneeRaise": [],
+  "sidePlank": [],
+  "calfRaise": [],
+  "nordicCurl": [],
+  "gluteBridge": []
  },
  "names": [
+  [
+   "sidePlank",
+   "사이드 플랭크"
+  ],
   [
    "invertedRow",
    "인버티드"
@@ -121,6 +130,22 @@
   [
    "preacherCurl",
    "프리처"
+  ],
+  [
+   "hangingKneeRaise",
+   "행잉"
+  ],
+  [
+   "calfRaise",
+   "카프"
+  ],
+  [
+   "nordicCurl",
+   "노르딕"
+  ],
+  [
+   "gluteBridge",
+   "글루트"
   ],
   [
    "hipThrust",

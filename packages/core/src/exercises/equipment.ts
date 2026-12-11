@@ -30,6 +30,11 @@ const EQUIPMENTS: Record<ExerciseId, readonly Equipment[]> = {
   invertedRow: ['bodyweight'],
   inclineDumbbellPress: ['dumbbell'],
   preacherCurl: ['dumbbell'],
+  hangingKneeRaise: ['bodyweight'],
+  sidePlank: ['bodyweight'],
+  calfRaise: ['bodyweight', 'dumbbell'],
+  nordicCurl: ['bodyweight'],
+  gluteBridge: ['bodyweight'],
 };
 
 /** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다. 2026-12-11에 더한 6개는 LLM 학습 범위 밖). */
@@ -60,6 +65,11 @@ const DEFAULT_LABELS: Record<ExerciseId, string> = {
   invertedRow: '인버티드 로우',
   inclineDumbbellPress: '인클라인 덤벨 프레스',
   preacherCurl: '덤벨 프리처 컬',
+  hangingKneeRaise: '행잉 니 레이즈',
+  sidePlank: '사이드 플랭크',
+  calfRaise: '카프 레이즈',
+  nordicCurl: '노르딕 햄스트링 컬',
+  gluteBridge: '글루트 브리지',
 };
 
 /** 기본이 아닌 도구의 학습 이름 */
@@ -71,6 +81,7 @@ const LABEL_OVERRIDES: Partial<Record<ExerciseId, Partial<Record<Equipment, stri
   dumbbellBench: { barbell: '바벨 벤치프레스' },
   bulgarianSplitSquat: { dumbbell: '덤벨 불가리안 스플릿 스쿼트', barbell: '바벨 불가리안 스플릿 스쿼트' },
   hipThrust: { dumbbell: '덤벨 힙 쓰러스트' },
+  calfRaise: { dumbbell: '덤벨 카프 레이즈' },
 };
 
 /** 어느 도구로든 한쪽씩 할 수 있는 운동(실제 판단은 isUnilateral). */
@@ -81,6 +92,7 @@ const UNILATERAL_BY_TOOL: Partial<Record<ExerciseId, readonly Equipment[]>> = {
   oneArmRow: ['dumbbell'],
   bulgarianSplitSquat: ['bodyweight', 'dumbbell', 'barbell'],
   preacherCurl: ['dumbbell'],
+  sidePlank: ['bodyweight'],
 };
 
 /** 덤벨 하나를 드는 경우(무게 칸 이름이 다르다) */
@@ -89,10 +101,13 @@ const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsE
 const BENCH_BARBELL_NOTE = '안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.';
 const OVERHEAD_TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마십시오.';
 const INVERTED_ROW_NOTE = '튼튼한 바나 받침을 쓰십시오. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하십시오.';
+const NORDIC_CURL_NOTE = '발을 단단히 고정하십시오. 처음에는 짧은 범위로 천천히 내려가십시오.';
+const HANGING_KNEE_RAISE_NOTE = '허리가 아프면 멈추십시오. 무릎을 굽혀도 허리 부담은 줄지 않습니다.';
 /** LLM 코치 학습 범위 밖 운동(2026-12-11 추가와 맨몸 작업 새 운동). 코치는 정해진 문장(템플릿)만 쓴다 */
 const NO_LLM: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
   'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
   'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
+  'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge',
 ]);
 
 /** 운동의 도구 목록. 첫째가 기본 도구다. */
@@ -135,6 +150,8 @@ export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
   if (ex === 'dumbbellBench' && eq === 'barbell') return BENCH_BARBELL_NOTE;
   if (ex === 'overheadTricepsExtension') return OVERHEAD_TRICEPS_NOTE;
   if (ex === 'invertedRow') return INVERTED_ROW_NOTE;
+  if (ex === 'nordicCurl') return NORDIC_CURL_NOTE;
+  if (ex === 'hangingKneeRaise') return HANGING_KNEE_RAISE_NOTE;
   return null;
 }
 

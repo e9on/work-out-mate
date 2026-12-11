@@ -38,7 +38,7 @@ describe('coachRoute — 재학습 전 LLM·템플릿 갈림길', () => {
 
   test('모든 운동·도구에서 coachRoute는 coachUsesLlm과 같다', () => {
     const ids = Object.keys(EXERCISES) as ExerciseId[];
-    expect(ids).toHaveLength(26);
+    expect(ids).toHaveLength(31);
     for (const ex of ids) {
       for (const eq of equipmentsOf(ex)) {
         expect(coachRoute(summary(ex, eq, eq === 'bodyweight' ? null : 20)), `${ex} ${eq}`).toBe(coachUsesLlm(ex, eq) ? 'llm' : 'template');

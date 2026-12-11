@@ -145,6 +145,7 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
   },
   inclineDumbbellPress: { dumbbell: { min: 12, max: 72, step: 4 } },
   preacherCurl: { dumbbell: { min: 4, max: 24, step: 2 } }, // 덤벨 하나
+  calfRaise: { dumbbell: { min: 8, max: 48, step: 4 } },
 };
 
 /** 운동·도구의 무게 범위. 없으면 undefined(무게 없음). */

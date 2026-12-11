@@ -175,6 +175,31 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
   preacherCurl: {
     bottomExtension: '팔이 펴진 쪽 절반 범위로만 한 팔이 이두 먼 쪽을 더 키웠으므로, 아래에서 팔꿈치를 끝까지 펴는 것이 기준입니다',
   },
+  hangingKneeRaise: {
+    raiseHeight: '무릎을 엉덩이 높이까지 올리는 것이 기준이며, 무릎을 굽혀도 허리 부담은 줄지 않습니다',
+  },
+  sidePlank: {
+    hipLine: '어깨와 엉덩이와 발목을 일직선으로 유지하는 것이 기준입니다',
+  },
+  // 카프 레이즈는 판정 항목이 없다(근거 한 줄은 EVIDENCE_NO_CHECK)
+  calfRaise: {},
+  nordicCurl: {
+    hipBreak: '엉덩이를 굽히지 않고 무릎부터 몸을 곧게 편 채 천천히 내려가는 것이 기준입니다',
+  },
+  gluteBridge: {
+    lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되도록 엉덩이를 올리는 것이 기준입니다',
+  },
+};
+
+/**
+ * 판정 항목이 없는 운동의 근거 한 줄(관련 항목이 없는 결론에만 쓴다). 출처는 EVIDENCE_NO_CHECK_SOURCES.
+ * 카프 레이즈는 발목 각도 튐을 재기 전까지 판정 항목이 없다.
+ */
+export const EVIDENCE_NO_CHECK: Partial<Record<ExerciseId, string>> = {
+  calfRaise: '무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다',
+};
+export const EVIDENCE_NO_CHECK_SOURCES: Partial<Record<ExerciseId, string>> = {
+  calfRaise: 'Kinoshita 외 2023(선 자세 기계 운동, 맨몸 부하는 모름)',
 };
 
 /**
@@ -261,6 +286,11 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
   invertedRow: { pullHeight: 'Snarr·Esco 2013(근육 전기 신호, 근육 크기 연구 없음)' },
   inclineDumbbellPress: { depth: 'Chaves 2020(스미스 머신 인클라인, 덤벨로 옮긴 것은 판단)' },
   preacherCurl: { bottomExtension: 'Pedrosa 2023' },
+  hangingKneeRaise: { raiseHeight: '높이: 판정 기준 문서(임시 값). 허리 부담: McGill 1998' },
+  sidePlank: { hipLine: 'Youdas 외 2014(근육 전기 신호, 일직선은 눈으로 판정)' },
+  calfRaise: {},
+  nordicCurl: { hipBreak: 'Maeo 외 2024' },
+  gluteBridge: { lockout: '목표 자세: 판정 기준 문서(임시 값). 근육 크기 연구 없음' },
 };
 
 /**
@@ -298,7 +328,7 @@ export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds
     if (byCheck.length >= MAX_CHECK_EVIDENCE) break;
   }
   if (checkIds.length === 0) {
-    const primary = Object.values(table)[0];
+    const primary = Object.values(table)[0] ?? EVIDENCE_NO_CHECK[exercise];
     if (primary) byCheck.push(primary);
   }
   const out = [...byCheck];

@@ -103,6 +103,11 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       invertedRow: ['몸을 곧게 편 채 가슴을 손 높이까지 당기십시오'],
       inclineDumbbellPress: ['덤벨을 가슴 높이까지 내렸다가 끝까지 미십시오'],
       preacherCurl: ['위팔을 받침대에 대고 아래에서 팔꿈치를 끝까지 펴십시오'],
+      hangingKneeRaise: ['몸을 흔들지 말고 무릎을 엉덩이 높이까지 올리십시오'],
+      sidePlank: ['어깨와 엉덩이와 발목을 일직선으로 유지하십시오'],
+      calfRaise: ['뒤꿈치를 끝까지 내렸다가 끝까지 드십시오'],
+      nordicCurl: ['엉덩이를 굽히지 말고 천천히 내려가십시오'],
+      gluteBridge: ['맨 위에서 엉덩이를 끝까지 올리십시오'],
     };
     for (const [ex, sents] of Object.entries(normal)) {
       for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);

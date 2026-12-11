@@ -5,12 +5,16 @@ import { DEADLIFT_SPEC, ROMANIAN_DEADLIFT_SPEC } from './deadlifts';
 import { DUMBBELL_BENCH_SPEC } from './dumbbellBench';
 import { DUMBBELL_FLY_SPEC } from './dumbbellFly';
 import { BULGARIAN_SPLIT_SQUAT_SPEC } from './bulgarianSplitSquat';
+import { CALF_RAISE_SPEC } from './calfRaise';
+import { GLUTE_BRIDGE_SPEC } from './gluteBridge';
+import { HANGING_KNEE_RAISE_SPEC } from './hangingKneeRaise';
 import { HIP_THRUST_SPEC } from './hipThrust';
 import { INCLINE_DUMBBELL_PRESS_SPEC } from './inclineDumbbellPress';
 import { INVERTED_ROW_SPEC } from './invertedRow';
 import { LAT_PULLDOWN_SPEC } from './latPulldown';
 import { LATERAL_RAISE_SPEC } from './lateralRaise';
 import { LUNGE_SPEC } from './lunge';
+import { NORDIC_CURL_SPEC } from './nordicCurl';
 import { NEGATIVE_SPEC } from './negative';
 import { ONE_ARM_ROW_SPEC } from './oneArmRow';
 import { OVERHEAD_PRESS_SPEC } from './overheadPress';
@@ -20,6 +24,7 @@ import { PREACHER_CURL_SPEC } from './preacherCurl';
 import { PULLUP_SPEC } from './pullup';
 import { PUSHUP_SPEC } from './pushup';
 import { ROPE_PUSHDOWN_SPEC } from './ropePushdown';
+import { SIDE_PLANK_SPEC } from './sidePlank';
 import { SHOULDER_PRESS_SPEC } from './shoulderPress';
 import { SQUAT_SPEC } from './squat';
 import { TBAR_ROW_SPEC } from './tbarRow';
@@ -53,6 +58,11 @@ export function registerBuiltinSpecs(): void {
     INVERTED_ROW_SPEC,
     INCLINE_DUMBBELL_PRESS_SPEC,
     PREACHER_CURL_SPEC,
+    HANGING_KNEE_RAISE_SPEC,
+    SIDE_PLANK_SPEC,
+    CALF_RAISE_SPEC,
+    NORDIC_CURL_SPEC,
+    GLUTE_BRIDGE_SPEC,
   ]) {
     if (!specFor(spec.id)) registerSpec(spec);
   }
@@ -85,4 +95,9 @@ export {
   INVERTED_ROW_SPEC,
   INCLINE_DUMBBELL_PRESS_SPEC,
   PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC,
+  SIDE_PLANK_SPEC,
+  CALF_RAISE_SPEC,
+  NORDIC_CURL_SPEC,
+  GLUTE_BRIDGE_SPEC,
 };

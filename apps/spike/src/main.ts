@@ -43,6 +43,11 @@ const KO_NAMES: Record<ExerciseId, string> = {
   invertedRow: '인버티드 로우',
   inclineDumbbellPress: '인클라인 덤벨 프레스',
   preacherCurl: '덤벨 프리처 컬',
+  hangingKneeRaise: '행잉 니 레이즈',
+  sidePlank: '사이드 플랭크',
+  calfRaise: '카프 레이즈',
+  nordicCurl: '노르딕 햄스트링 컬',
+  gluteBridge: '글루트 브리지',
 };
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;

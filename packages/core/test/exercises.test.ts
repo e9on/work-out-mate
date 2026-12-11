@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay } from '../src/exercises/runner';
 import { LM } from '../src/types';
 import type { TrackerState } from '../src/exercises/runner';
-import { buildPose, series } from './helpers/poseBuilder';
+import { buildPose, buildSidePlank, series } from './helpers/poseBuilder';
 
 /** 준비 자세 보정 중인지(reps 상태의 phase) */
 const isCal = (s: TrackerState) => s.kind === 'reps' && s.phase === 'calibrating';
@@ -156,14 +156,15 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 26종을 모두 가진다', () => {
+  it('EXERCISES는 31종을 모두 가진다', () => {
     expect(Object.keys(EXERCISES).sort()).toEqual([
-      'bulgarianSplitSquat', 'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly', 'hammerCurl', 'hipThrust',
+      'bulgarianSplitSquat', 'calfRaise', 'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly',
+      'gluteBridge', 'hammerCurl', 'hangingKneeRaise', 'hipThrust',
       'inclineDumbbellPress', 'invertedRow',
-      'latPulldown', 'lateralRaise', 'lunge', 'negative', 'oneArmRow', 'overheadPress', 'overheadTricepsExtension', 'plank',
-      'preacherCurl', 'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'squat', 'tbarRow',
+      'latPulldown', 'lateralRaise', 'lunge', 'negative', 'nordicCurl', 'oneArmRow', 'overheadPress', 'overheadTricepsExtension', 'plank',
+      'preacherCurl', 'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'sidePlank', 'squat', 'tbarRow',
     ]);
-    expect(Object.keys(EXERCISES)).toHaveLength(26);
+    expect(Object.keys(EXERCISES)).toHaveLength(31);
   });
 });
 
@@ -530,8 +531,8 @@ describe('운동 11종 추가', () => {
       expect(EXERCISES[id].kind).toBe(id === 'plank' ? 'hold' : 'reps');
     }
   });
-  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬', () => {
-    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['bulgarianSplitSquat', 'dumbbellCurl', 'hammerCurl', 'lunge', 'oneArmRow', 'preacherCurl']);
+  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬·사이드 플랭크', () => {
+    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['bulgarianSplitSquat', 'dumbbellCurl', 'hammerCurl', 'lunge', 'oneArmRow', 'preacherCurl', 'sidePlank']);
   });
   const three = (rest: number, bottom: number) => [...ready(rest), ...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)];
   it.each([
@@ -616,5 +617,122 @@ describe('운동 11종 추가', () => {
   it('plank: 서 있으면(몸통 수직) 버티기가 아니다', () => {
     const frames = Array.from({ length: 160 }, (_, i) => buildPose({ t: i * 33 }));
     expect(replay('plank', frames).heldMs).toBe(0);
+  });
+});
+
+// ---- 새 운동 ②(맨몸 작업): 행잉 니 레이즈·사이드 플랭크·카프 레이즈·노르딕 컬·글루트 브리지 ----
+describe('새 운동 ② 세기', () => {
+  const T2 = {
+    hip: [LM.L_SHOULDER, LM.L_HIP, LM.L_KNEE] as Tri,
+    ankle: [LM.L_KNEE, LM.L_ANKLE, LM.L_FOOT_INDEX] as Tri,
+  };
+  const three = (rest: number, bottom: number) => [...ready(rest), ...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)];
+  const adaptiveDef = (id: 'calfRaise' | 'nordicCurl' | 'gluteBridge') => {
+    const def = EXERCISES[id];
+    if (def.kind !== 'reps' || def.mode !== 'adaptive') throw new Error(id);
+    return def;
+  };
+
+  it('LM에 MediaPipe 발 점(뒤꿈치 29·30, 발끝 31·32)이 있다', () => {
+    expect([LM.L_HEEL, LM.R_HEEL, LM.L_FOOT_INDEX, LM.R_FOOT_INDEX]).toEqual([29, 30, 31, 32]);
+  });
+
+  it('카프 레이즈는 발목 신호로 5회를 센다', () => {
+    const vals = [...ready(110), ...Array.from({ length: 5 }, () => oneRep(110, 140)).flat()];
+    const r = replay('calfRaise', seriesOf(vals, T2.ankle));
+    expect(r.count).toBe(5);
+    expect(EXERCISES.calfRaise.start).toBe('calibrate');
+    // 서 있으면 준비 자세, 누우면 아니다
+    expect(adaptiveDef('calfRaise').ready(buildPose({ t: 0 }))).toBe(true);
+    expect(adaptiveDef('calfRaise').ready(buildPose({ t: 0, ...FLAT }))).toBe(false);
+  });
+  it('카프 레이즈는 발끝이 안 보이면 신호가 없다', () => {
+    const f = buildPose({ t: 0, hidden: [LM.L_FOOT_INDEX, LM.R_FOOT_INDEX] });
+    expect(EXERCISES.calfRaise.signal(f)).toBeNull();
+  });
+
+  it('글루트 브리지는 누운 준비 자세에서 시작한다', () => {
+    const def = adaptiveDef('gluteBridge');
+    expect(def.start).toBe('calibrate');
+    expect(def.ready(buildPose({ t: 0, ...FLAT }))).toBe(true);
+    expect(def.ready(buildPose({ t: 0 }))).toBe(false);
+    // 엉덩이 각 135(내린 자세) → 175(올린 자세) ×3
+    expect(replay('gluteBridge', seriesOf(three(135, 175), T2.hip, FLAT)).count).toBe(3);
+    // 서 있으면 보정 중 notReady
+    const tr = createTracker('gluteBridge');
+    let s = tr.state();
+    for (const f of seriesOf(ready(135), T2.hip)) s = tr.push(f);
+    expect(s.diagnosis).toBe('notReady');
+  });
+
+  /** 무릎 꿇고 선 몸을 무릎 둘레로 lean도 앞으로 기울인다(허벅지·몸통 일직선, world·image 모두) */
+  function nordicPose(t: number, lean: number) {
+    const f = buildPose({ t });
+    const r = (lean * Math.PI) / 180;
+    for (const arr of [f.image, f.world]) {
+      for (const [k, h, s] of [[LM.L_KNEE, LM.L_HIP, LM.L_SHOULDER], [LM.R_KNEE, LM.R_HIP, LM.R_SHOULDER]] as const) {
+        const K = arr[k]!;
+        arr[h] = { ...arr[h]!, x: K.x + 0.2 * Math.sin(r), y: K.y - 0.2 * Math.cos(r) };
+        arr[s] = { ...arr[s]!, x: K.x + 0.5 * Math.sin(r), y: K.y - 0.5 * Math.cos(r) };
+      }
+    }
+    return f;
+  }
+  it('노르딕 컬은 허벅지 기울기(world)로 센다: 5 → 45 ×3 = 3회, 무릎 꿇고 선 자세가 준비 자세', () => {
+    const frames = three(5, 45).map((v, i) => nordicPose(i * 33, v));
+    expect(EXERCISES.nordicCurl.signal(frames[0]!)).toBeCloseTo(5, 5);
+    expect(replay('nordicCurl', frames).count).toBe(3);
+    expect(adaptiveDef('nordicCurl').ready(nordicPose(0, 5))).toBe(true);
+    expect(adaptiveDef('nordicCurl').ready(buildPose({ t: 0, ...FLAT }))).toBe(false);
+  });
+
+  it('행잉 니 레이즈: 매달려 엉덩이 각 175 → 80 ×3 = 3회(고정 임계값, 시작 자세는 매달림)', () => {
+    const def = EXERCISES.hangingKneeRaise;
+    expect(def.kind).toBe('reps');
+    if (def.kind !== 'reps' || def.mode !== 'fixed') throw new Error('hangingKneeRaise');
+    expect(def.start).toBe('pose');
+    const vals = [...oneRep(175, 80), ...oneRep(175, 80), ...oneRep(175, 80)];
+    expect(replay('hangingKneeRaise', seriesOf(vals, T2.hip, { wristAboveNose: true })).count).toBe(3);
+  });
+  it('행잉 니 레이즈 시작 자세(sideHangHolding): 측면에서 먼 팔이 가려져도 매달림으로 본다', () => {
+    const def = EXERCISES.hangingKneeRaise;
+    const farHidden = [LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
+    const hang = buildPose({ t: 0, elbow: 170, wristAboveNose: true, hidden: farHidden });
+    expect(def.startPose!(hang)).toBe(true);
+    // 매달리기(두 팔 필요)는 같은 몸에서 판단하지 못한다
+    expect(EXERCISES.deadHang.holding(hang)).toBeNull();
+    // 손목이 코 아래면 매달림이 아니다
+    expect(def.startPose!(buildPose({ t: 0, elbow: 170, hidden: farHidden }))).toBe(false);
+    // 팔꿈치를 굽혀 매달리면(150 미만) 아니다
+    expect(def.startPose!(buildPose({ t: 0, elbow: 120, wristAboveNose: true, hidden: farHidden }))).toBe(false);
+    // 코가 안 보이면 판단하지 않는다
+    expect(def.startPose!(buildPose({ t: 0, elbow: 170, wristAboveNose: true, hidden: [...farHidden, LM.NOSE] }))).toBeNull();
+  });
+
+  it('사이드 플랭크는 버티기이고 일직선이면 holding이다', () => {
+    const def = EXERCISES.sidePlank;
+    expect(def.kind).toBe('hold');
+    expect(def.start).toBe('pose');
+    if (def.kind !== 'hold') throw new Error('sidePlank');
+    expect(def.holding(buildSidePlank(0, 0))).toBe(true);
+    expect(def.holding(buildSidePlank(0, 25))).toBe(true);
+  });
+  it('사이드 플랭크는 엉덩이가 처지면 holding이 아니다', () => {
+    const def = EXERCISES.sidePlank;
+    if (def.kind !== 'hold') throw new Error('sidePlank');
+    // 정면 기준 어깨-엉덩이-발목 각 140(처짐 40 > 30)
+    expect(def.holding(buildSidePlank(0, 40))).toBe(false);
+    // 서 있으면 아니다
+    expect(def.holding(buildPose({ t: 0 }))).toBe(false);
+    // 관절이 안 보이면 판단하지 않는다
+    expect(def.holding(buildSidePlank(0, 0, 0))).toBeNull();
+  });
+  it('사이드 플랭크 버티기 시간을 잰다(처지면 멈춤)', () => {
+    const frames = Array.from({ length: 120 }, (_, i) => buildSidePlank(i * 33, i < 90 ? 0 : 45));
+    const r = replay('sidePlank', frames);
+    expect(r.kind).toBe('hold');
+    if (r.kind !== 'hold') throw new Error('hold');
+    expect(r.heldMs).toBeGreaterThan(2000);
+    expect(r.heldMs).toBeLessThan(3300);
   });
 });

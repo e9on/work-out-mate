@@ -15,6 +15,7 @@ import {
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC, registerBuiltinSpecs,
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 } from '../../src/form/specs';
 
 registerBuiltinSpecs();
@@ -28,6 +29,7 @@ const NAMES: Record<ExerciseId, string> = {
   shoulderPress: '덤벨 숄더 프레스', overheadPress: '바벨 오버헤드 프레스', overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
   oneArmRow: '원암 덤벨 로우', bulgarianSplitSquat: '불가리안 스플릿 스쿼트', hipThrust: '바벨 힙 쓰러스트',
   invertedRow: '인버티드 로우', inclineDumbbellPress: '인클라인 덤벨 프레스', preacherCurl: '덤벨 프리처 컬',
+  hangingKneeRaise: '행잉 니 레이즈', sidePlank: '사이드 플랭크', calfRaise: '카프 레이즈', nordicCurl: '노르딕 햄스트링 컬', gluteBridge: '글루트 브리지',
 };
 const SPECS: ExerciseSpec[] = [
   SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC, PLANK_SPEC, LUNGE_SPEC,
@@ -36,9 +38,10 @@ const SPECS: ExerciseSpec[] = [
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 ];
 const HOLD = new Set(['deadHang', 'plank']);
-const SIDES = new Set(['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl']);
+const SIDES = new Set(['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank']);
 const TOTAL = 20;
 
 /** 실제 설정 항목으로 만든 요약. target 항목만 걸린 반복이 hits회(세트 항목은 hits>0이면 걸림), 나머지는 안 걸림. */
@@ -88,8 +91,8 @@ function checkAllScenarios(spec: ExerciseSpec, w: number | null, eq?: Equipment)
   }
 }
 
-describe('renderTemplate → checkAnswer: 26개 운동 × 실제 설정 항목', () => {
-  test('운동 설정은 26개다', () => expect(SPECS).toHaveLength(26));
+describe('renderTemplate → checkAnswer: 31개 운동 × 실제 설정 항목', () => {
+  test('운동 설정은 31개다', () => expect(SPECS).toHaveLength(31));
   for (const spec of SPECS) {
     for (const w of [null, 20]) {
       test(`${spec.id} 무게 ${w ?? '없음'}`, () => checkAllScenarios(spec, w));
@@ -106,6 +109,8 @@ describe('renderTemplate → checkAnswer: 템플릿으로 말하는 운동·도�
     ['oneArmRow', 'dumbbell'], ['bulgarianSplitSquat', 'bodyweight'], ['bulgarianSplitSquat', 'dumbbell'],
     ['bulgarianSplitSquat', 'barbell'], ['hipThrust', 'barbell'], ['hipThrust', 'dumbbell'],
     ['invertedRow', 'bodyweight'], ['inclineDumbbellPress', 'dumbbell'], ['preacherCurl', 'dumbbell'],
+    ['hangingKneeRaise', 'bodyweight'], ['sidePlank', 'bodyweight'], ['calfRaise', 'bodyweight'], ['calfRaise', 'dumbbell'],
+    ['nordicCurl', 'bodyweight'], ['gluteBridge', 'bodyweight'],
   ];
   for (const [ex, eq] of cases) {
     test(`${ex} ${eq}(${exerciseLabel(ex, eq)})`, () => {

@@ -237,7 +237,7 @@ describe('RoutineEdit 무게', () => {
     expect(opts).toContain('바벨 데드리프트');
     expect(opts).toContain('덤벨 숄더 프레스');
     expect(opts).toContain('원암 덤벨 로우');
-    expect(opts).toHaveLength(26);
+    expect(opts).toHaveLength(31);
   });
 
   it('매달리기에는 무게 칸이 없다', () => {

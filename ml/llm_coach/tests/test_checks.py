@@ -27,7 +27,7 @@ def test_vocab_is_read_from_core_export():
     data = json.loads(VOCAB_JSON.read_text(encoding="utf-8"))
     assert checks.VOCAB == data["vocab"]
     assert checks.NAMES == [tuple(x) for x in data["names"]]
-    assert len(checks.VOCAB) == 26
+    assert len(checks.VOCAB) == 31
 
 
 def test_pushup_answer_with_squat_word_is_caught():
