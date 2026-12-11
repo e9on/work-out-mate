@@ -72,6 +72,11 @@ export type ExerciseSpec = {
     trace?: (frames: KpFrame[]) => { t: number; deg: number }[];
   };
   checks: CheckSpec[];
+  /**
+   * 도구별 차이. checks는 그 도구에서 남길 항목 id(views의 checks도 같이 걸러진다), labels는 항목 이름 바꾸기.
+   * specFor(exercise, equipment)가 적용한다. 없는 도구는 그대로.
+   */
+  byEquipment?: Partial<Record<Equipment, { checks?: string[]; labels?: Record<string, string> }>>;
   /** 배열 길이는 reps.length, 키는 custom 항목 id. */
   computeCustom?: (frames: KpFrame[], reps: RepTiming[]) => Record<string, (number | null)[]>;
 };
@@ -92,6 +97,14 @@ export function validateSpec(spec: ExerciseSpec): string[] {
       if (!ids.has(id)) problems.push(`촬영 각도 ${v.view}가 없는 항목을 가리킴: ${id}`);
     }
   }
+  for (const [eq, diff] of Object.entries(spec.byEquipment ?? {})) {
+    for (const id of diff?.checks ?? []) {
+      if (!ids.has(id)) problems.push(`도구 ${eq}의 checks가 없는 항목을 가리킴: ${id}`);
+    }
+    for (const id of Object.keys(diff?.labels ?? {})) {
+      if (!ids.has(id)) problems.push(`도구 ${eq}의 labels가 없는 항목을 가리킴: ${id}`);
+    }
+  }
   if (!spec.views.some((v) => v.view === spec.defaultView)) {
     problems.push(`defaultView가 views에 없음: ${spec.defaultView}`);
   }
@@ -105,8 +118,20 @@ export function registerSpec(spec: ExerciseSpec): void {
   registry.set(spec.id, spec);
 }
 
-export function specFor(exercise: string): ExerciseSpec | null {
-  return registry.get(exercise) ?? null;
+/** 도구를 주고 그 도구에 byEquipment가 있으면 거르고 이름을 바꾼 새 객체를 낸다. 등록된 원본은 안 바꾼다. */
+export function specFor(exercise: string, equipment?: Equipment): ExerciseSpec | null {
+  const spec = registry.get(exercise) ?? null;
+  const diff = spec && equipment ? spec.byEquipment?.[equipment] : undefined;
+  if (!spec || !diff) return spec;
+  const keep = diff.checks ? new Set(diff.checks) : null;
+  const labels = diff.labels ?? {};
+  return {
+    ...spec,
+    checks: spec.checks
+      .filter((c) => !keep || keep.has(c.id))
+      .map((c) => (c.id in labels ? ({ ...c, label: labels[c.id]! } as CheckSpec) : c)),
+    views: spec.views.map((v) => ({ ...v, checks: keep ? v.checks.filter((id) => keep.has(id)) : [...v.checks] })),
+  };
 }
 
 export function listSpecs(): ExerciseSpec[] {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HALPE } from '../src/form/halpe';
+import { ROMANIAN_DEADLIFT_SPEC } from '../src/form/specs/deadlifts';
 import {
   __resetSpecsForTest,
   listSpecs,
@@ -99,5 +100,39 @@ describe('HALPE 번호', () => {
     expect(HALPE.L_WRIST).toBe(9);
     expect(HALPE.R_HEEL).toBe(25);
     expect(HALPE.HIP_MID).toBe(19);
+  });
+});
+
+describe('도구별 차이', () => {
+  beforeEach(() => {
+    __resetSpecsForTest();
+    registerSpec(ROMANIAN_DEADLIFT_SPEC);
+  });
+
+  it('도구를 주면 항목 이름이 바뀌고 원본은 그대로', () => {
+    const label = (e?: 'dumbbell') =>
+      specFor('romanianDeadlift', e)!.checks.find((c) => c.id === 'barDistance')!.label;
+    expect(label('dumbbell')).toBe('덤벨이 몸에서 멂');
+    expect(label()).toBe('바가 몸에서 멂');
+    expect(ROMANIAN_DEADLIFT_SPEC.checks.find((c) => c.id === 'barDistance')!.label).toBe('바가 몸에서 멂');
+  });
+
+  it('byEquipment가 없는 도구는 지금과 같다', () => {
+    expect(specFor('romanianDeadlift', 'barbell')).toEqual(specFor('romanianDeadlift'));
+  });
+
+  it('checks를 주면 항목과 촬영 각도의 항목이 같이 걸러진다', () => {
+    registerSpec(makeSpec({ id: 'y', byEquipment: { dumbbell: { checks: ['depth'] } },
+      checks: [...makeSpec().checks, { ...makeSpec().checks[0]!, id: 'other' } as CheckSpec],
+      views: [{ view: 'side', checks: ['depth', 'other'] }] }));
+    const s = specFor('y', 'dumbbell')!;
+    expect(s.checks.map((c) => c.id)).toEqual(['depth']);
+    expect(s.views[0]!.checks).toEqual(['depth']);
+    expect(specFor('y')!.checks).toHaveLength(2);
+  });
+
+  it('byEquipment.checks가 없는 항목 id를 가리키면 validateSpec이 문제로 알린다', () => {
+    const problems = validateSpec(makeSpec({ byEquipment: { dumbbell: { checks: ['nope'] }, barbell: { labels: { nope2: 'x' } } } }));
+    expect(problems.some((p) => p.includes('nope'))).toBe(true);
   });
 });
