@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { UNILATERAL_EXERCISES, type ExerciseId, type Routine } from '@wom/core';
+import { type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
-import { EXERCISE_NAMES } from '../domain/validate';
+import { exerciseName, isUnilateralItem } from '../domain/format';
 import { leftFacing, shootFrom } from '../domain/phrases';
 import { updateSettings } from '../form/updateSettings';
 
@@ -16,11 +16,12 @@ const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'n
  * 바닥·서서 하는 운동의 확인 항목. 폰 위치는 운동 설정의 기본 시점(옆·정면·발 쪽)을 따르고,
  * 한쪽 운동은 처음(왼쪽) 하위 세트에 카메라를 향할 쪽을 더한다.
  */
-function floorChecks(id: ExerciseId): string[] {
+function floorChecks(ex: RoutineExercise): string[] {
+  const id = ex.exercise;
   const from = shootFrom(id);
   const where = from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
   const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
-  if (UNILATERAL_EXERCISES.has(id)) checks.push(leftFacing(id));
+  if (isUnilateralItem(ex)) checks.push(leftFacing(id));
   return checks;
 }
 const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
@@ -125,10 +126,10 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
     <div className="placement" role="region" aria-label="카메라 배치 안내">
       <div className="placement-card panel">
         <p className="label placement-label">다음 운동</p>
-        <h2 className="placement-title">{EXERCISE_NAMES[ex.exercise]}</h2>
+        <h2 className="placement-title">{exerciseName(ex)}</h2>
         {bar ? <BarSilhouette /> : <FloorSilhouette />}
         <ul className="placement-checks">
-          {(bar ? BAR_CHECKS : floorChecks(ex.exercise)).map((t) => (
+          {(bar ? BAR_CHECKS : floorChecks(ex)).map((t) => (
             <li key={t}>
               <span className="placement-check" aria-hidden="true">✓</span>
               {t}

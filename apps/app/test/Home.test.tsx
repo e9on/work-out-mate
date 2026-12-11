@@ -64,7 +64,7 @@ describe('Home', () => {
     });
     render(<Home storage={storage} {...handlers()} />);
     const panel = (await screen.findByRole('heading', { name: '상체데이 1번째' })).closest('section')!;
-    expect(within(panel).getByText('스쿼트 3×12')).toBeInTheDocument();
+    expect(within(panel).getByText('맨몸 스쿼트 3×12')).toBeInTheDocument();
     expect(within(panel).getByText('매달리기 30초')).toBeInTheDocument();
   });
 

@@ -65,9 +65,9 @@ const hudCount = (c: HTMLElement) => c.querySelector('.hud-count')?.textContent;
 const status = (c: HTMLElement) => c.querySelector('.hud-status')?.textContent ?? '';
 
 describe('Workout 화면', () => {
-  it('세트 번호는 1부터 센다: "스쿼트 2/3세트"', () => {
+  it('세트 번호는 1부터 센다: "맨몸 스쿼트 2/3세트"', () => {
     renderWorkout(view({ setIndex: 1, set: setPart({ count: 4 }) }));
-    expect(screen.getByText('스쿼트 2/3세트')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 2/3세트')).toBeInTheDocument();
   });
 
   it('반복 운동은 횟수를, 매달리기는 버틴 초를 크게 보여 준다', () => {
@@ -266,7 +266,7 @@ describe('Rest 화면', () => {
   it('남은 초를 올림해 크게 보여 주고 다음 세트를 알려 준다', () => {
     const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
     expect(restSeconds(container)).toBe('36');
-    expect(screen.getByText('스쿼트 2세트 · 10회')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
   it('매달리기 목표는 초로 쓴다', () => {
@@ -358,8 +358,8 @@ describe('Summary 화면', () => {
     expect(stats).toEqual(['5:03총 시간', '18총 반복', '3세트']);
     const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
     expect(rows).toEqual([
-      '스쿼트 1세트목표 달성10/10회 ✓',
-      '스쿼트 2세트쉰 시간 61초 · 멈춤8/10회',
+      '맨몸 스쿼트 1세트목표 달성10/10회 ✓',
+      '맨몸 스쿼트 2세트쉰 시간 61초 · 멈춤8/10회',
       '매달리기 1세트쉰 시간 90초 · 그만하기22초/30초',
     ]);
     fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
@@ -562,7 +562,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     await flush();
     expect(fw.pose.videos).toHaveLength(1);
     expect(fw.pose.videos[0]).toBeInstanceOf(HTMLVideoElement);
-    expect(screen.getByText('스쿼트 1/2세트')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 1/2세트')).toBeInTheDocument();
     expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
   });
 
@@ -592,7 +592,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     await flush();
     expect(fw.pose.videos).toHaveLength(2);
-    expect(screen.getByText('스쿼트 1/2세트')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 1/2세트')).toBeInTheDocument();
   });
 
   it('세트가 끝나면 Rest 화면, 건너뛰면 다시 Workout 화면', async () => {
@@ -600,10 +600,10 @@ describe('WorkoutFlow: 화면 선택', () => {
     const { container } = render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
     act(() => fw.doSquatSet(1));
-    expect(screen.getByText('스쿼트 2세트 · 1회')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 2세트 · 1회')).toBeInTheDocument();
     expect(container.querySelector('.rest .rest-count')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
-    expect(screen.getByText('스쿼트 2/2세트')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 2/2세트')).toBeInTheDocument();
   });
 
   it('쉬는 시간에 +10초를 누르면 엔진에 10초를 더해 남은 시간이 늘어난다', async () => {
@@ -623,7 +623,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     await flush();
     expect(queue.setBusy).toHaveBeenLastCalledWith(true);
     act(() => fw.doSquatSet(1));
-    expect(screen.getByText('스쿼트 2세트 · 1회')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 2세트 · 1회')).toBeInTheDocument();
     expect(queue.setBusy).toHaveBeenLastCalledWith(false);
     fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
     expect(queue.setBusy).toHaveBeenLastCalledWith(true);
@@ -639,7 +639,7 @@ describe('WorkoutFlow: 화면 선택', () => {
     act(() => fw.doSquatSet(2));
     expect(container.querySelector('.rest')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '세트 끝' }));
-    expect(screen.getByText('스쿼트 2세트 · 5회')).toBeInTheDocument();
+    expect(screen.getByText('맨몸 스쿼트 2세트 · 5회')).toBeInTheDocument();
   });
 
   it('그만하기를 확인하면 Summary로 가고, 홈으로를 눌러야 onHome을 부른다', async () => {

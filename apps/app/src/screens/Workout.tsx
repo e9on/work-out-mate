@@ -1,11 +1,11 @@
 import { BackHandlerOn, useBackHandler } from '../platform/backButton';
 import { Sheet } from './Sheet';
 import { useEffect, useRef, useState } from 'react';
-import { LM, UNILATERAL_EXERCISES, type PoseFrame, type Routine } from '@wom/core';
+import { LM, type PoseFrame, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { PoseSource } from '../ports/pose';
 import type { MediaStore } from '../ports/mediaStore';
-import { EXERCISE_NAMES } from '../domain/validate';
+import { exerciseName, isUnilateralItem } from '../domain/format';
 import { phraseFor } from '../domain/phrases';
 import { updateSettings } from '../form/updateSettings';
 
@@ -67,8 +67,8 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   const ex = routine.exercises[view.exerciseIndex];
   const set = view.set;
   const seconds = ex?.target.kind === 'seconds';
-  // 한쪽 운동은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 푼다
-  const unilateral = !!ex && UNILATERAL_EXERCISES.has(ex.exercise);
+  // 한쪽 운동(운동과 도구로 판단, 바벨 컬은 아님)은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 푼다
+  const unilateral = !!ex && isUnilateralItem(ex);
   const routineSet = unilateral ? Math.floor(view.setIndex / 2) : view.setIndex;
   const sideText = unilateral ? (view.setIndex % 2 === 0 ? ' 왼쪽' : ' 오른쪽') : '';
 
@@ -85,7 +85,7 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
       {showPose && <PoseOverlay pose={pose} getVideo={getVideo} />}
       <div className="hud-top">
         <div className="hud-set">
-          <p className="hud-set-title">{ex ? `${EXERCISE_NAMES[ex.exercise]} ${routineSet + 1}/${ex.sets}세트${sideText}` : ''}</p>
+          <p className="hud-set-title">{ex ? `${exerciseName(ex)} ${routineSet + 1}/${ex.sets}세트${sideText}` : ''}</p>
           <div className="seg-bar" aria-hidden="true">
             {Array.from({ length: ex?.sets ?? 0 }, (_, i) => (
               <span key={i} className={`seg ${i < routineSet ? 'seg-done' : i === routineSet ? 'seg-current' : 'seg-todo'}`} />

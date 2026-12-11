@@ -131,6 +131,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHom
       content = (
         <Rest
           view={view}
+          routine={routine}
           onSkipRest={() => engine.skipRest()}
           onPause={() => engine.pause()}
           onResume={() => engine.resume()}

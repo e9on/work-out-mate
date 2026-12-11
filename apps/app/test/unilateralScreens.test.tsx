@@ -26,10 +26,31 @@ const log = (setIndex: number, side?: 'left' | 'right'): SetLog => ({
 
 describe('한쪽 운동 세트 이름', () => {
   it('setName: 한쪽 운동은 루틴 세트 번호와 쪽, 다른 운동은 세트 번호만', () => {
-    expect(setName('dumbbellCurl', 0)).toBe('1세트 왼쪽');
-    expect(setName('dumbbellCurl', 3)).toBe('2세트 오른쪽');
-    expect(setName('lunge', 4)).toBe('3세트 왼쪽');
-    expect(setName('squat', 3)).toBe('4세트');
+    expect(setName('dumbbellCurl', 0, 'dumbbell')).toBe('1세트 왼쪽');
+    expect(setName('dumbbellCurl', 3, 'dumbbell')).toBe('2세트 오른쪽');
+    expect(setName('lunge', 4, 'barbell')).toBe('3세트 왼쪽');
+    expect(setName('squat', 3, 'barbell')).toBe('4세트');
+  });
+
+  it('바벨 컬 세트 이름에는 왼쪽·오른쪽이 붙지 않는다', async () => {
+    expect(setName('dumbbellCurl', 1, 'barbell')).toBe('2세트');
+    const barbell: Routine = { ...ROUTINE, exercises: [{ ...ROUTINE.exercises[0]!, equipment: 'barbell' }] };
+    const w = render(<Workout view={view({ setIndex: 1 })} routine={barbell} pose={new FakePose()} onPause={vi.fn()} onResume={vi.fn()} onSkip={vi.fn()} onStop={vi.fn()} onEndSet={vi.fn()} />);
+    expect(screen.getByText('바벨 컬 2/3세트')).toBeInTheDocument();
+    w.unmount();
+    render(<SetTable sets={[{ ...log(0), equipment: 'barbell' }, { ...log(1), equipment: 'barbell' }]} />);
+    expect(screen.getByText('바벨 컬 1세트')).toBeInTheDocument();
+    expect(screen.getByText('바벨 컬 2세트')).toBeInTheDocument();
+    cleanup();
+    const v = view({ phase: 'rest', set: null, rest: { remainingMs: 30000, totalMs: 60000, next: { exerciseIndex: 0, setIndex: 2, exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 10 } } } });
+    render(<Rest view={v} routine={barbell} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByText('바벨 컬 3세트 · 10회')).toBeInTheDocument();
+    cleanup();
+    const { Placement } = await import('../src/screens/Placement');
+    const waiting = view({ set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null } });
+    render(<Placement view={waiting} routine={barbell} />);
+    expect(screen.getByRole('heading', { name: '바벨 컬' })).toBeInTheDocument();
+    expect(screen.queryByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeNull();
   });
 
   it('운동 중 화면: "덤벨 컬 2/3세트 오른쪽", 진행 막대는 루틴 세트 기준', () => {

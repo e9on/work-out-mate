@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { completedCount, recommendNext } from '@wom/core';
 import type { Routine, WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { EXERCISE_NAMES } from '../domain/validate';
+import { exerciseName } from '../domain/format';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 /** 기기 시간대 기준 "12월 3일 수요일" */
@@ -73,7 +73,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
   };
 
   const recommended = data ? recommendNext(data.routines, data.sessions) : null;
-  const names = (r: Routine) => r.exercises.map((e) => EXERCISE_NAMES[e.exercise]).join(', ');
+  const names = (r: Routine) => r.exercises.map((e) => exerciseName(e)).join(', ');
 
   return (
     <main className="screen home">
@@ -106,7 +106,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
           <ul className="home-chips" aria-label="추천 운동">
             {recommended.exercises.map((e, i) => (
               <li key={i} className="chip">
-                {EXERCISE_NAMES[e.exercise]} {e.target.kind === 'reps' ? `${e.sets}×${e.target.reps}` : `${e.target.seconds}초`}
+                {exerciseName(e)} {e.target.kind === 'reps' ? `${e.sets}×${e.target.reps}` : `${e.target.seconds}초`}
               </li>
             ))}
           </ul>

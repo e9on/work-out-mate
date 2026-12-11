@@ -1,7 +1,7 @@
 import { BackHandlerOn } from '../platform/backButton';
 import { Sheet } from './Sheet';
 import { useRef, useState } from 'react';
-import { EXERCISES, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
+import { EXERCISES, equipmentsOf, resolveEquipment, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 
@@ -15,12 +15,28 @@ export type RoutineEditProps = {
 };
 
 /** 입력 중에는 문자열로 들고 있다가 저장할 때 숫자로 바꾼다. */
-type Row = { exercise: ExerciseId; sets: string; value: string; restSec: string; weight: string };
+type Row = { exercise: ExerciseId; equipment: Equipment; sets: string; value: string; restSec: string; weight: string };
+
+/** 도구 선택칸에 보이는 이름 */
+const EQUIPMENT_NAMES: Record<Equipment, string> = { barbell: '바벨', dumbbell: '덤벨', bodyweight: '맨몸', cable: '케이블' };
 
 /** 버티기 운동(매달리기·플랭크): 목표는 초, 무게 칸 없음 */
-const isHold = (id: ExerciseId) => EXERCISES[id].kind === 'hold';
+const isHold = (id: ExerciseId) => EXERCISES[id]?.kind === 'hold';
 const defaultValue = (id: ExerciseId) => (isHold(id) ? '30' : '10');
-const newRow = (id: ExerciseId): Row => ({ exercise: id, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
+const isKnown = (id: string): id is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, id);
+/** 운동의 도구 목록(첫째가 기본). 알 수 없는 운동 id는 맨몸 하나로 본다 */
+const toolsOf = (id: ExerciseId): readonly Equipment[] => (isKnown(id) ? equipmentsOf(id) : ['bodyweight']);
+/** 도구를 고를 수 있고 맨몸을 골랐다 = 무게가 없다 */
+const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment === 'bodyweight' && toolsOf(r.exercise).length > 1;
+/**
+ * 무게 칸을 보이는가. 매달리기·플랭크는 없다. 맨몸으로 고른 운동도 없다.
+ * 단 옛 루틴(도구 칸 없음)이 맨몸으로 해석됐는데 무게가 있으면(예: 옛 런지 20kg) 값을 잃지 않게 보인다.
+ * 맨몸 하나뿐인 운동(턱걸이·푸시업)은 더한 무게 칸으로 그대로 둔다.
+ */
+const showsWeight = (r: Row) => !isHold(r.exercise) && (!choseBodyweight(r) || r.weight.trim() !== '');
+/** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)' */
+const weightLabel = (r: Row) => (isKnown(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
+const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
 
 /** 빈칸은 NaN이 되어 검증에서 걸린다. */
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
@@ -28,6 +44,8 @@ const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 function toRows(r?: Routine): Row[] {
   return (r?.exercises ?? []).map((e) => ({
     exercise: e.exercise,
+    // 도구 칸 없는 옛 루틴은 해석한 도구를 보인다(스쿼트는 무게 있으면 바벨, 없으면 맨몸)
+    equipment: isKnown(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight',
     sets: String(e.sets),
     value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
     restSec: String(e.restSec),
@@ -96,8 +114,22 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
     setRows((rs) =>
       rs.map((r, j) => {
         if (j !== i) return r;
+        // 도구는 그 운동의 기본 도구로 돌아간다. 기본이 맨몸이면 무게를 지운다.
+        const equipment = toolsOf(id)[0]!;
+        const next: Row = { ...r, exercise: id, equipment };
+        if (choseBodyweight(next)) next.weight = '';
         // 반복형 ↔ 매달리기로 바뀌면 목표 종류가 달라지므로 기본값으로 되돌린다.
-        return isHold(r.exercise) === isHold(id) ? { ...r, exercise: id } : { ...r, exercise: id, value: defaultValue(id) };
+        return isHold(r.exercise) === isHold(id) ? next : { ...next, value: defaultValue(id) };
+      }),
+    );
+  /** 도구를 바꾼다. 맨몸을 고르면 무게 칸이 사라지고 무게 값도 지운다 */
+  const changeEquipment = (i: number, equipment: Equipment) =>
+    setRows((rs) =>
+      rs.map((r, j) => {
+        if (j !== i) return r;
+        const next: Row = { ...r, equipment };
+        if (choseBodyweight(next)) next.weight = '';
+        return next;
       }),
     );
 
@@ -130,9 +162,11 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
           target: isHold(r.exercise) ? { kind: 'seconds', seconds: num(r.value) } : { kind: 'reps', reps: num(r.value) },
           restSec: num(r.restSec),
         };
-        // 빈칸·0은 맨몸(저장 안 함). 매달리기는 무게 칸이 없다.
-        const w = isHold(r.exercise) || r.weight.trim() === '' ? undefined : Number(r.weight);
+        // 빈칸·0은 저장 안 함(맨몸, 또는 바벨·덤벨이면 무게 모름). 무게 칸이 없는 운동(매달리기·맨몸 고름)도 저장 안 함.
+        const w = !showsWeight(r) || r.weight.trim() === '' ? undefined : Number(r.weight);
         if (w !== undefined && w !== 0) ex.weightKg = w;
+        // 도구는 기본 도구여도 늘 저장한다(무게를 고쳐도 도구 해석이 바뀌지 않게). 알 수 없는 운동 id는 두지 않는다.
+        if (isKnown(r.exercise)) ex.equipment = r.equipment;
         return ex;
       }),
     };
@@ -177,6 +211,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         {rows.map((r, i) => {
           const n = i + 1;
           const hold = isHold(r.exercise);
+          const tools = toolsOf(r.exercise);
           return (
             <li key={i} ref={(el) => (rowEls.current[i] = el)} className={dragging === i ? 'panel re-ex re-ex-dragging' : 'panel re-ex'}>
               <span
@@ -204,6 +239,18 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
                   ))}
                 </select>
               </label>
+              {tools.length > 1 && (
+                <label className="re-field">
+                  <span className="label">{n}번 도구</span>
+                  <select className="re-input" value={r.equipment} onChange={(e) => changeEquipment(i, e.target.value as Equipment)}>
+                    {tools.map((t) => (
+                      <option key={t} value={t}>
+                        {EQUIPMENT_NAMES[t]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <div className="re-steps">
                 <label className="re-step">
                   <span className="label">{n}번 세트</span>
@@ -217,16 +264,16 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
                   <span className="label">{n}번 쉬는 시간(초)</span>
                   <input className="re-input num" type="number" step={1} value={r.restSec} onChange={(e) => update(i, { restSec: e.target.value })} />
                 </label>
-                {!hold && (
+                {showsWeight(r) && (
                   <label className="re-step re-step-weight">
-                    <span className="label">{n}번 무게(kg)</span>
+                    <span className="label">{`${n}번 ${weightLabel(r)}`}</span>
                     <input
                       className="re-input num"
                       type="number"
                       inputMode="decimal"
                       step={0.5}
                       min={0}
-                      placeholder="맨몸"
+                      placeholder={r.equipment === 'bodyweight' ? '맨몸' : undefined}
                       value={r.weight}
                       onChange={(e) => update(i, { weight: e.target.value })}
                     />

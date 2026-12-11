@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { normalizeWeightKg, type SetLog } from '@wom/core';
-import { EXERCISE_NAMES, isValidWeightKg, WEIGHT_ERROR } from '../domain/validate';
-import { setName } from '../domain/format';
+import { isValidWeightKg, WEIGHT_ERROR } from '../domain/validate';
+import { setTitle } from '../domain/format';
 
 /** 무게를 들 수 없는 세트(매달리기) */
 export const isHoldSet = (l: SetLog) => l.target.kind === 'seconds';
@@ -46,7 +46,7 @@ export function SetWeightEdit({ sets, onSave, onCancel }: SetWeightEditProps) {
           isHoldSet(l) ? null : (
             <li key={i}>
               <label className="weight-edit-row">
-                <span>{`${EXERCISE_NAMES[l.exercise]} ${setName(l.exercise, l.setIndex)} 무게(kg)`}</span>
+                <span>{`${setTitle(l, l.setIndex)} 무게(kg)`}</span>
                 <input
                   className="re-input num weight-edit-input"
                   type="number"

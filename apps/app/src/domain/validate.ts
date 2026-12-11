@@ -1,9 +1,13 @@
-import { EXERCISES, type ExerciseId, type Routine } from '@wom/core';
+import { EXERCISES, equipmentsOf, type ExerciseId, type Routine } from '@wom/core';
 
+/**
+ * 운동 목록에 보이는 도구 없는 기본 이름. 도구 붙은 이름(바벨 스쿼트·덤벨 컬 등)은 core exerciseLabel이 만든다
+ * (화면에서는 domain/format.ts exerciseName). 코치 학습 이름(core COACH_EXERCISE_NAMES)과는 따로 둔다.
+ */
 export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   squat: '스쿼트',
   pushup: '푸시업',
-  dumbbellBench: '덤벨 벤치프레스',
+  dumbbellBench: '벤치프레스',
   pullup: '턱걸이',
   negative: '네거티브',
   deadHang: '매달리기',
@@ -11,12 +15,12 @@ export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   lunge: '런지',
   dumbbellFly: '덤벨 플라이',
   lateralRaise: '사이드 레터럴 레이즈',
-  dumbbellCurl: '덤벨 컬',
+  dumbbellCurl: '컬',
   hammerCurl: '해머 컬',
   ropePushdown: '로프 트라이셉스 푸시다운',
   latPulldown: '랫풀다운',
   tbarRow: '티바로우',
-  romanianDeadlift: '바벨 루마니안 데드리프트',
+  romanianDeadlift: '루마니안 데드리프트',
   deadlift: '바벨 데드리프트',
 };
 
@@ -35,6 +39,7 @@ const inRange = (v: number, min: number, max: number) => Number.isFinite(v) && v
 const inIntRange = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max;
 
 export const WEIGHT_ERROR = '무게는 0~500 사이, 0.5kg 단위로 입력하십시오.';
+export const EQUIPMENT_ERROR = '고를 수 없는 도구입니다.';
 /** 무게 입력 범위: 0~500kg, 0.5kg 단위 */
 export const isValidWeightKg = (v: number) => inRange(v, 0, 500) && Number.isInteger(v * 2);
 
@@ -58,6 +63,9 @@ export function validateRoutine(r: Routine): string[] {
     }
     if (!inIntRange(e.restSec, 0, 600)) errors.push(`${label}: 쉬는 시간은 0~600 사이 정수로 입력하십시오.`);
     if (e.weightKg !== undefined && !isValidWeightKg(e.weightKg)) errors.push(`${label}: ${WEIGHT_ERROR}`);
+    if (e.equipment !== undefined && EXERCISES[e.exercise] && !equipmentsOf(e.exercise).includes(e.equipment)) {
+      errors.push(`${label}: ${EQUIPMENT_ERROR}`);
+    }
   });
   return errors;
 }

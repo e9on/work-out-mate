@@ -3,8 +3,10 @@ import { exerciseLabel } from '../exercises/equipment';
 import type { Equipment } from '../form/spec';
 
 /**
- * 코치 입력의 운동 이름(앱 화면 이름). apps/app/src/domain/validate.ts EXERCISE_NAMES와 같아야 한다
- * (앱 테스트 coachExerciseName.test.ts가 같은지 확인한다). core는 앱을 import할 수 없어 복사본을 둔다.
+ * 코치 학습 때 쓴 운동 이름(옛 앱 화면 이름). 학습·평가 데이터와 맞추려고 바꾸지 않는다.
+ * 스쿼트 말고는 기본 도구의 exerciseLabel과 같다(core synth.test·앱 coachExerciseName.test가 확인한다).
+ * 앱 목록의 도구 없는 기본 이름(apps/app/src/domain/validate.ts EXERCISE_NAMES)과는 따로다(2026-12-11부터 다르다).
+ * 실제 코치 입력의 운동 이름은 coachExerciseLabel(= exerciseLabel)이 만든다.
  */
 export const COACH_EXERCISE_NAMES: Record<ExerciseId, string> = {
   squat: '스쿼트',

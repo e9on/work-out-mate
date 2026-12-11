@@ -197,7 +197,7 @@ describe('WorkoutEngine: 음성 안내', () => {
     r.attach(e);
     await e.start(video());
     expect(r.doSet(2)).toBe(true);
-    expect(r.spoken[0]).toBe('스쿼트, 1세트');
+    expect(r.spoken[0]).toBe('맨몸 스쿼트, 1세트');
     // 한 호출의 문구는 ", "로 이어 한 번에 말하므로 나눠서 본다
     const words = r.spoken.flatMap((s) => s.split(', ')).filter((s) => ['셋', '둘', '하나', '시작'].includes(s));
     expect(words).toEqual(['셋', '둘', '하나', '시작', '하나', '둘']);

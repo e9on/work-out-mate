@@ -1,11 +1,9 @@
-import { UNILATERAL_EXERCISES, registerBuiltinSpecs, specFor, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type View } from '@wom/core';
+import { registerBuiltinSpecs, specFor, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type View } from '@wom/core';
 import { koCount } from './koNumbers';
-import { EXERCISE_NAMES } from './validate';
-import { targetText } from './format';
+import { exerciseName, isUnilateralItem, targetText } from './format';
 
 type Ctx = { routine: Routine };
 
-const isUnilateral = (id: ExerciseId): boolean => UNILATERAL_EXERCISES.has(id);
 /** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지는 다리가, 그 밖의 한쪽 운동은 팔이) */
 export const limbOf = (id: ExerciseId | undefined): string => (id === 'lunge' ? '다리가' : '팔이');
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
@@ -75,8 +73,9 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
     case 'exerciseStart': {
       const ex = ctx.routine.exercises[e.exerciseIndex];
       if (!ex) return null;
-      const head = `${EXERCISE_NAMES[e.exercise]}, ${ex.sets}세트`;
-      return isUnilateral(e.exercise) ? `${head}. ${leftFacing(e.exercise)}` : head;
+      // 운동 이름과 한쪽 여부는 루틴의 도구를 따른다(바벨 컬은 한쪽씩 하지 않는다)
+      const head = `${exerciseName(ex)}, ${ex.sets}세트`;
+      return isUnilateralItem(ex) ? `${head}. ${leftFacing(e.exercise)}` : head;
     }
     case 'restStart':
       return `쉬는 시간 ${e.seconds}초`;
@@ -84,15 +83,18 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (e.remaining === 30) return '30초 남았습니다';
       if (e.remaining >= 1 && e.remaining <= 5) return koCount(e.remaining);
       return null;
-    case 'nextUp':
+    case 'nextUp': {
+      const item = ctx.routine.exercises[e.exerciseIndex] ?? { exercise: e.exercise };
+      const name = exerciseName(item);
       // 한쪽 운동은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 풀어서 말한다
       // 왼쪽 하위 세트면 카메라를 향할 쪽도 안내한다(오른쪽은 switchSide가 안내함)
-      if (isUnilateral(e.exercise)) {
+      if (isUnilateralItem(item)) {
         const left = e.setIndex % 2 === 0;
-        const head = `다음은 ${EXERCISE_NAMES[e.exercise]} ${Math.floor(e.setIndex / 2) + 1}세트 ${left ? '왼쪽' : '오른쪽'}, ${targetText(e.target)}`;
+        const head = `다음은 ${name} ${Math.floor(e.setIndex / 2) + 1}세트 ${left ? '왼쪽' : '오른쪽'}, ${targetText(e.target)}`;
         return left ? `${head}. ${leftFacing(e.exercise)}` : head;
       }
-      return `다음은 ${EXERCISE_NAMES[e.exercise]} ${e.setIndex + 1}세트, ${targetText(e.target)}`;
+      return `다음은 ${name} ${e.setIndex + 1}세트, ${targetText(e.target)}`;
+    }
     case 'restEnd':
       return null;
     case 'switchSide':

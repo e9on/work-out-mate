@@ -125,7 +125,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     fireEvent.click(await screen.findByRole('button', { name: '시작' }));
-    expect(await screen.findByText(/^스쿼트 1\/\d+세트$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^바벨 스쿼트 1\/\d+세트$/)).toBeInTheDocument();
     await waitFor(() => expect(fw.pose.videos).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: '그만하기' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '그만하기' }));
@@ -285,7 +285,7 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
       fireEvent.click(screen.getByRole('button', { name: '저장' }));
       fireEvent.click(await screen.findByRole('button', { name: '시작' }));
-      expect(await screen.findByText(/^스쿼트 1\/\d+세트$/)).toBeInTheDocument();
+      expect(await screen.findByText(/^바벨 스쿼트 1\/\d+세트$/)).toBeInTheDocument();
       act(() => {
         expect(dispatchBack()).toBe(true);
       });
@@ -294,7 +294,7 @@ describe('App', () => {
         expect(dispatchBack()).toBe(true);
       });
       await waitFor(() => expect(screen.queryByText('운동을 그만하겠습니까? 지금까지 한 세트는 저장됩니다.')).not.toBeInTheDocument());
-      expect(screen.getByText(/^스쿼트 1\/\d+세트$/)).toBeInTheDocument();
+      expect(screen.getByText(/^바벨 스쿼트 1\/\d+세트$/)).toBeInTheDocument();
     });
   });
 });

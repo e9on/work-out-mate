@@ -93,7 +93,7 @@ describe('phraseFor', () => {
   it('nextUp', () => {
     expect(
       phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
-    ).toBe('다음은 스쿼트 2세트, 12회');
+    ).toBe('다음은 맨몸 스쿼트 2세트, 12회');
     expect(
       phraseFor({ type: 'nextUp', exerciseIndex: 1, exercise: 'deadHang', setIndex: 0, target: { kind: 'seconds', seconds: 30 } }, ctx),
     ).toBe('다음은 매달리기 1세트, 30초');
@@ -119,7 +119,7 @@ describe('phraseFor', () => {
     expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으십시오');
   });
   it('exerciseStart', () => {
-    expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'squat' }, ctx)).toBe('스쿼트, 3세트');
+    expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'squat' }, ctx)).toBe('맨몸 스쿼트, 3세트');
     expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 7, exercise: 'squat' }, ctx)).toBeNull();
   });
   it('routineEnd', () => {
@@ -169,7 +169,7 @@ describe('phraseFor', () => {
     it('양쪽 운동의 nextUp은 그대로다', () => {
       expect(
         phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
-      ).toBe('다음은 스쿼트 2세트, 12회');
+      ).toBe('다음은 맨몸 스쿼트 2세트, 12회');
     });
   });
 });
