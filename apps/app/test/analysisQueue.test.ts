@@ -626,6 +626,30 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.items).toHaveLength(1);
   });
 
+  it('세트 기록의 도구로 거른 항목만 판정한다(도구 칸 없는 옛 기록은 기본 도구)', async () => {
+    // 내장 설정보다 먼저 같은 id로 등록한다(큐를 만들 때 내장 설정은 없는 id만 등록한다)
+    __resetSpecsForTest();
+    const elbow = PLANK.checks[0]!;
+    registerSpec({
+      ...PLANK,
+      id: 'romanianDeadlift',
+      views: [{ view: 'side', checks: ['elbow', 'other'] }],
+      checks: [elbow, { ...elbow, id: 'other' }],
+      byEquipment: { dumbbell: { checks: ['elbow'] } },
+    });
+    const { store, storage, queue } = await setup();
+    const rdl = (setIndex: number, o: Partial<SetLog>): SetLog => ({ ...log(0, setIndex), exercise: 'romanianDeadlift', ...o });
+    await storage.saveSession(session('s1', [rdl(0, { equipment: 'dumbbell', weightKg: 20 }), rdl(1, { weightKg: 60 })]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 1));
+    const dumbbell = await analysisOf(store, setKey('s1', 0, 0));
+    const old = await analysisOf(store, setKey('s1', 0, 1));
+    expect(dumbbell.judgement?.checks.map((c) => c.id)).toEqual(['elbow']);
+    expect(old.judgement?.checks.map((c) => c.id)).toEqual(['elbow', 'other']);
+  });
+
   it('매달리기 세트(반복 빈 배열, heldMs 3000)는 가짜 반복 하나로 분석한다', async () => {
     const { store, storage, queue } = await setup();
     await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 3000, reps: [], startT: STARTED, endT: STARTED + 3000 }]));

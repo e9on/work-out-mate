@@ -19,6 +19,8 @@ export const DUMBBELL_BENCH_SPEC: ExerciseSpec = {
   ],
   defaultView: 'side',
   signal: { joints: ELBOW, restSide: 'high' },
+  // 바벨은 측면에서 세 항목만 본다(발 쪽 촬영 전용 symmetry, bounce, fatigue는 뺀다). 기준값은 덤벨과 같다
+  byEquipment: { barbell: { checks: ['depth', 'descent', 'lockout'] } },
   checks: [
     { id: 'depth', label: '덜 내림', tier: 'judge', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 100 },
     { id: 'bounce', label: '바닥 튕김', tier: 'guide', source: 'provisional', kind: 'custom', op: 'lt', threshold: 120, aggregate: 'perRep' },

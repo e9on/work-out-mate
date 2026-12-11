@@ -1,3 +1,5 @@
+import type { Equipment } from '@wom/core';
+
 /**
  * 운동별 판정 항목 조언(다나까체 한 문장). 기록 상세의 지적·안내 줄 아래 보조 글자로 보인다.
  * 키는 운동 id → 항목 id(@wom/core specFor(운동).checks[].id). 문장이 없는 항목은 이름만 보인다.
@@ -42,4 +44,19 @@ export const CHECK_ADVICE: Record<string, Record<string, string>> = {
   },
 };
 
-export const adviceFor = (exercise: string, checkId: string): string | undefined => CHECK_ADVICE[exercise]?.[checkId];
+/**
+ * 기본이 아닌 도구로 할 때 바뀌는 조언(운동 id → 도구 → 항목 id). 없는 항목은 CHECK_ADVICE를 쓴다.
+ * 바벨 벤치는 덤벨 벤치와 같은 운동 id라 "덤벨을 …" 문장을 바로 덮는다.
+ */
+const EQUIPMENT_ADVICE: Record<string, Partial<Record<Equipment, Record<string, string>>>> = {
+  dumbbellBench: {
+    barbell: {
+      depth: '팔꿈치가 직각보다 더 굽을 때까지 바를 내리십시오.',
+      descent: '1초 이상 걸려 바를 천천히 내리십시오.',
+    },
+  },
+};
+
+/** 항목 조언. 세트의 도구를 넘기면 그 도구의 문장을 먼저 쓴다(모르면 기본 도구 문장) */
+export const adviceFor = (exercise: string, checkId: string, equipment?: Equipment): string | undefined =>
+  (equipment ? EQUIPMENT_ADVICE[exercise]?.[equipment]?.[checkId] : undefined) ?? CHECK_ADVICE[exercise]?.[checkId];

@@ -1,10 +1,12 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
-import { EXERCISE_NAMES } from '../domain/validate';
-import { setName, targetText } from '../domain/format';
-import { limbOf } from '../domain/phrases';
+import type { Routine } from '@wom/core';
+import { setTitle, targetText } from '../domain/format';
+import { sideFacing } from '../domain/phrases';
 
 export type RestProps = {
   view: EngineView;
+  /** 있으면 다음 세트 이름에 루틴의 도구를 쓴다(없으면 운동의 기본 도구) */
+  routine?: Routine;
   onSkipRest: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -18,11 +20,13 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
  * 다음 세트, 바로 시작, +10초(남은 시간 10분까지), 일시정지.
  */
-export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: RestProps) {
+export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest }: RestProps) {
   const rest = view.rest;
   const sec = rest ? Math.max(0, Math.ceil(rest.remainingMs / 1000)) : 0;
   const ratio = rest && rest.totalMs > 0 ? Math.min(1, Math.max(0, rest.remainingMs / rest.totalMs)) : 0;
   const next = rest?.next;
+  const re = next ? routine?.exercises[next.exerciseIndex] : undefined;
+  const nextItem = next ? (re && re.exercise === next.exercise ? re : { exercise: next.exercise }) : undefined;
   // 한쪽 운동의 왼쪽 하위 세트 뒤: 쉬는 시간이 아니라 반대쪽으로 바꾸는 짧은 대기
   const switching = rest?.switchSide === true;
   return (
@@ -31,7 +35,7 @@ export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: Rest
       {switching && (
         <div className="rest-switch">
           <p className="rest-switch-title">반대쪽으로 바꾸십시오</p>
-          <p className="rest-switch-hint">{`오른쪽 ${limbOf(next?.exercise)} 카메라를 향하게 서십시오`}</p>
+          <p className="rest-switch-hint">{sideFacing(next?.exercise, '오른쪽')}</p>
         </div>
       )}
       <div className="rest-ring">
@@ -53,7 +57,7 @@ export function Rest({ view, onSkipRest, onPause, onResume, onExtendRest }: Rest
       {next && (
         <div className="list-item rest-next">
           <span className="label rest-next-label">다음</span>
-          <span className="rest-next-text">{`${EXERCISE_NAMES[next.exercise]} ${setName(next.exercise, next.setIndex)} · ${targetText(next.target)}`}</span>
+          <span className="rest-next-text">{`${setTitle(nextItem!, next.setIndex)} · ${targetText(next.target)}`}</span>
         </div>
       )}
       <div className="rest-actions">

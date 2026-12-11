@@ -80,9 +80,57 @@
   "deadlift": [
    "데드리프트",
    "앉"
+  ],
+  "shoulderPress": [
+   "숄더 프레스",
+   "앉"
+  ],
+  "overheadPress": [
+   "오버헤드 프레스"
+  ],
+  "overheadTricepsExtension": [
+   "트라이셉스 익스텐션"
+  ],
+  "oneArmRow": [
+   "원암"
+  ],
+  "bulgarianSplitSquat": [
+   "불가리안",
+   "스쿼트",
+   "보폭",
+   "뒷무릎",
+   "앞무릎",
+   "앉"
+  ],
+  "hipThrust": [
+   "힙 쓰러스트"
   ]
  },
  "names": [
+  [
+   "hipThrust",
+   "힙 쓰러스트"
+  ],
+  [
+   "bulgarianSplitSquat",
+   "불가리안"
+  ],
+  [
+   "oneArmRow",
+   "원암"
+  ],
+  [
+   "overheadTricepsExtension",
+   "트라이셉스 익스텐션"
+  ],
+  [
+   "overheadPress",
+   "오버헤드 프레스"
+  ],
+  [
+   "shoulderPress",
+   "숄더 프레스"
+  ],
   [
    "romanianDeadlift",
    "루마니안"
@@ -102,6 +150,10 @@
   [
    "dumbbellCurl",
    "덤벨 컬"
+  ],
+  [
+   "dumbbellCurl",
+   "바벨 컬"
   ],
   [
    "hammerCurl",

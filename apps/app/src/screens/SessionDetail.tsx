@@ -9,7 +9,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
 import { SessionStats } from './SessionStats';
-import { isHoldSet, SetWeightEdit } from './SetWeightEdit';
+import { hasWeightField, SetWeightEdit } from './SetWeightEdit';
 
 export type SessionDetailProps = {
   storage: Storage;
@@ -84,7 +84,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
           ) : (
             <>
               <SetTable sets={session.sets} />
-              {session.sets.some((l) => !isHoldSet(l)) && (
+              {session.sets.some(hasWeightField) && (
                 <button type="button" className="btn btn-ghost btn-sm session-detail-weight" onClick={() => setEditingWeight(true)}>
                   무게 고치기
                 </button>

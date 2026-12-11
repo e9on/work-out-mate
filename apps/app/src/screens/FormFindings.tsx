@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { registerBuiltinSpecs, specFor, type SetLog, type WorkoutSession } from '@wom/core';
+import { EXERCISES, registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type SetLog, type WorkoutSession } from '@wom/core';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
-import { EXERCISE_NAMES } from '../domain/validate';
-import { setName } from '../domain/format';
+import { exerciseName, setTitle as setNameWithExercise } from '../domain/format';
 import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, isAdviceNote, notePhrase, unjudgedText } from '../domain/formPhrases';
 import { setKey as makeSetKey } from '../form/types';
+import { setEquipment } from '../form/setEquipment';
 import { SHALLOW_LABEL, summarizeFindings, summaryHint, type FindingSummaryRow } from '../domain/findingSummary';
 import { withVerdict } from '../domain/repLabel';
 import { judgementView } from '../domain/judgementView';
@@ -133,7 +133,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   // 기록에서 녹화 대상(판정 설정이 있는 운동) 세트도 넣는다: 녹화가 실패한 세트에 "영상 없음"을 보이려고
   registerBuiltinSpecs(); // 멱등
   for (const l of session.sets) {
-    if (specFor(l.exercise) && (l.count >= 1 || l.heldMs > 0)) keys.add(makeSetKey(sessionId, l.exerciseIndex, l.setIndex));
+    if (specFor(l.exercise, logEquipment(l)) && (l.count >= 1 || l.heldMs > 0)) keys.add(makeSetKey(sessionId, l.exerciseIndex, l.setIndex));
   }
   const logOf = (key: SetKey) => {
     const [e, i] = parseKey(key);
@@ -151,7 +151,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   // 스쿼트(옛 지적·조언)와 스쿼트 외(공통 판정)를 나눈다
   const doneAnalyses = doneAll.filter((a) => judgedExercise(a, logOf(a.key)) === null);
   const judgedAnalyses = doneAll.filter((a) => judgedExercise(a, logOf(a.key)) !== null);
-  const rows: SummaryRow[] = [...summarizeFindings(doneAnalyses, (k) => parseKey(k)[1] + 1), ...summarizeJudgements(judgedAnalyses)].sort(
+  const rows: SummaryRow[] = [...summarizeFindings(doneAnalyses, (k) => parseKey(k)[1] + 1), ...summarizeJudgements(judgedAnalyses, logOf)].sort(
     (x, y) => y.count - x.count || x.label.localeCompare(y.label, 'ko'),
   );
   // 깊이 부족은 findings가 아니라 notes.shallow(count)로만 나오므로 세트마다 그 수를 뺀다
@@ -218,7 +218,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
     const [exerciseIndex, setIndex] = parseKey(key);
     const log = session.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex);
     const setTitle = log
-      ? `${EXERCISE_NAMES[log.exercise]} ${setName(log.exercise, setIndex)}  ${log.target.kind === 'seconds' ? `${Math.round(log.heldMs / 1000)}초` : `${log.count}회`}${log.endReason === 'target' ? '  ✓ 목표 달성' : ''}`
+      ? `${setNameWithExercise(log, setIndex)}  ${log.target.kind === 'seconds' ? `${Math.round(log.heldMs / 1000)}초` : `${log.count}회`}${log.endReason === 'target' ? '  ✓ 목표 달성' : ''}`
       : `${setIndex + 1}세트`;
     let body;
     if (!a) {
@@ -238,8 +238,9 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
         content = (
           <JudgementFindings
             analysis={a}
-            view={judgementView(a.judgement)}
+            view={judgementView(a.judgement, logEquipment(log, a.judgement.exercise))}
             exercise={judgedEx}
+            equipment={logEquipment(log, judgedEx)}
             log={log}
             videoStart={videoStart}
             labels={data.labels}
@@ -329,18 +330,30 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   );
 }
 
+/** 판정 줄의 운동 이름(도구 붙은 이름). 알 수 없는 운동 id면 undefined(설정 이름이나 id로 대신한다) */
+function exerciseNameOf(exercise: string, log: SetLog | undefined): string | undefined {
+  if (!Object.prototype.hasOwnProperty.call(EXERCISES, exercise)) return undefined;
+  return exerciseName({ exercise: exercise as ExerciseId, equipment: logEquipment(log, exercise) });
+}
+
+/** 세트 기록의 도구. 기록이 없거나 판정 결과와 운동이 다르면 undefined(도구로 거르지 않는다) */
+function logEquipment(log: SetLog | undefined, exercise?: string): Equipment | undefined {
+  if (!log || (exercise !== undefined && log.exercise !== exercise)) return undefined;
+  return setEquipment(log);
+}
+
 /** 스쿼트 외 운동의 판정(judge) 항목을 "운동 이름 + 항목 이름" 줄로 묶는다. 세트 번호는 세트 키의 뒤 숫자 */
-function summarizeJudgements(analyses: SetAnalysis[]): SummaryRow[] {
+function summarizeJudgements(analyses: SetAnalysis[], logOf: (key: SetKey) => SetLog | undefined): SummaryRow[] {
   registerBuiltinSpecs(); // 멱등
   const byLabel = new Map<string, { id: string; sets: Map<SetKey, number> }>();
   for (const a of analyses) {
     const j = a.judgement;
     if (!j) continue;
-    const spec = specFor(j.exercise);
+    const spec = specFor(j.exercise, logEquipment(logOf(a.key), j.exercise));
     for (const c of j.checks) {
       if (c.tier !== 'judge' || !c.hit) continue;
       const n = Math.max(1, c.hitIndexes.length);
-      const label = `${EXERCISE_NAMES[j.exercise as keyof typeof EXERCISE_NAMES] ?? spec?.label ?? j.exercise} ${spec?.checks.find((x) => x.id === c.id)?.label ?? c.id}`;
+      const label = `${exerciseNameOf(j.exercise, logOf(a.key)) ?? spec?.label ?? j.exercise} ${spec?.checks.find((x) => x.id === c.id)?.label ?? c.id}`;
       const row = byLabel.get(label) ?? { id: c.id, sets: new Map<SetKey, number>() };
       row.sets.set(a.key, (row.sets.get(a.key) ?? 0) + n);
       byLabel.set(label, row);

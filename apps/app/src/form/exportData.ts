@@ -2,6 +2,7 @@ import { computeRepItems, judgeSet, refineRepTimings, registerBuiltinSpecs, spec
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
+import { setEquipment } from './setEquipment';
 import { setKey, type RepLabel } from './types';
 
 export type CameraAngle = '45deg' | 'side';
@@ -61,7 +62,7 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
     const analyses = new Map((await store.listAnalyses(session.id)).map((a) => [a.key, a]));
     const labels = new Map((await store.listLabels(session.id)).map((l) => [l.key, l]));
     for (const set of session.sets) {
-      const spec = specFor(set.exercise);
+      const spec = specFor(set.exercise, setEquipment(set));
       if (!spec) continue;
       // 버티기(매달리기)는 세트 전체를 가짜 반복 하나로 낸다(눈금 맞춤에 쓰도록 rep 필드에 넣는다)
       const setReps = repsForSet(spec, set);

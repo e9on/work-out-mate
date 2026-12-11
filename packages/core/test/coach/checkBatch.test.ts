@@ -6,6 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { EXERCISE_VOCAB } from '../../src/coach/vocab';
+import type { ExerciseId } from '../../src/exercises/definitions';
+import { coachUsesLlm, equipmentsOf } from '../../src/exercises/equipment';
 import { answerKey } from '../../scripts/answerKey';
 import { checkBatch, expandAnswerArgs } from '../../src/coach/checkBatch';
 import { coachUserMessage } from '../../src/coach/prompt';
@@ -88,13 +90,28 @@ describe('coach-check CLI', () => {
 });
 
 describe('교사 지시서의 다른 운동 말 목록', () => {
-  test('teacher_prompt.md의 운동별 줄이 vocab.ts와 같다', () => {
-    const md = readFileSync(resolve(pkgDir, '..', '..', 'ml', 'llm_coach', 'teacher_prompt.md'), 'utf-8');
+  // 학습 범위 밖 운동(2026-12-11에 더한 숄더 프레스 등)도 줄을 둔다: 학습 운동의 답에 그 운동 말이 나오면 답 검사(otherExercise)에 걸리기 때문이다
+  const md = readFileSync(resolve(pkgDir, '..', '..', 'ml', 'llm_coach', 'teacher_prompt.md'), 'utf-8');
+  test('teacher_prompt.md의 운동별 줄이 vocab.ts와 같다(23개 운동 모두)', () => {
+    expect(Object.keys(EXERCISE_VOCAB)).toHaveLength(23);
     for (const [id, words] of Object.entries(EXERCISE_VOCAB)) {
       const m = new RegExp('^- `' + id + '`: (.*)$', 'm').exec(md);
       expect(m, `${id} 줄 없음`).not.toBeNull();
       expect(m![1]!.trim()).toBe(words.join(', '));
     }
+  });
+  test("'앉' 안내 문장이 vocab.ts와 같다(쓸 수 있는 운동·쓰면 안 되는 운동)", () => {
+    const m = /^'앉'\(앉다, 앉은, 앉지 …\)은 (.*) 답에서만 쓸 수 있습니다\. (.*) 답에서는 입력에 '앉'이 없으면 쓰지 마십시오\./m.exec(md);
+    expect(m).not.toBeNull();
+    const ids = Object.keys(EXERCISE_VOCAB) as ExerciseId[];
+    expect(m![1]!.split(', ')).toEqual(ids.filter((id) => EXERCISE_VOCAB[id].includes('앉')));
+    expect(m![2]!.split(', ')).toEqual(ids.filter((id) => !EXERCISE_VOCAB[id].includes('앉')));
+  });
+  test('학습 범위 밖 운동도 교사 지시서에 줄이 있다', () => {
+    const llm = (id: string) => equipmentsOf(id as ExerciseId).some((eq) => coachUsesLlm(id as ExerciseId, eq));
+    const outside = Object.keys(EXERCISE_VOCAB).filter((id) => !llm(id));
+    expect(outside).toHaveLength(6);
+    for (const id of outside) expect(md).toContain('- `' + id + '`: ');
   });
 });
 

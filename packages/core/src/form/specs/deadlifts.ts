@@ -44,6 +44,7 @@ export const ROMANIAN_DEADLIFT_SPEC: ExerciseSpec = {
   views: [{ view: 'side', checks: ['kneeBend', 'depth', 'barDistance', 'descent', 'lockout'] }],
   defaultView: 'side',
   signal: { joints: HIP, restSide: 'high' },
+  byEquipment: { dumbbell: { labels: { barDistance: '덤벨이 몸에서 멂' } } },
   checks: [
     { id: 'kneeBend', label: '무릎 많이 굽힘', tier: 'guide', source: 'paper', kind: 'angle', joints: KNEE, at: 'bottom', op: 'lt', threshold: 145 },
     { id: 'depth', label: '덜 내림', tier: 'guide', source: 'paper', kind: 'custom', op: 'lt', threshold: 0, aggregate: 'perRep' },

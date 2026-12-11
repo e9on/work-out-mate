@@ -4,7 +4,9 @@ import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import type { CoachFacts } from '../../src/coach/types';
 import { EXERCISE_VOCAB, exerciseFromName, otherExerciseWords, vocabExport } from '../../src/coach/vocab';
-import type { ExerciseId } from '../../src/exercises/definitions';
+import { COACH_EXERCISE_NAMES } from '../../src/coach/names';
+import { EXERCISES, type ExerciseId } from '../../src/exercises/definitions';
+import { equipmentsOf, exerciseLabel } from '../../src/exercises/equipment';
 
 const VOCAB_JSON = fileURLToPath(new URL('../../../../ml/llm_coach/vocab.json', import.meta.url));
 
@@ -92,22 +94,54 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       tbarRow: ['아래에서 팔을 다 펴고 몸통 각도를 유지하십시오'],
       romanianDeadlift: ['바를 발 중앙 위로 붙여 내리십시오', '뒤로 앉듯이 엉덩이를 빼십시오'],
       deadlift: ['바를 발 중앙 위에 두고 앉듯이 바를 잡으십시오'],
+      shoulderPress: ['덤벨을 어깨 높이까지 내리십시오'],
+      overheadPress: ['바를 쇄골 앞에서 머리 위로 미십시오'],
+      overheadTricepsExtension: ['위팔을 머리 옆에 세우고 팔꿈치만 굽히십시오'],
+      oneArmRow: ['한 손과 무릎을 벤치에 받치고 팔꿈치를 엉덩이 쪽으로 당기십시오'],
+      bulgarianSplitSquat: ['뒷발을 벤치에 올리고 뒷무릎을 바닥 가까이 내리십시오'],
+      hipThrust: ['등 윗부분을 벤치에 기대고 엉덩이를 끝까지 올리십시오'],
     };
     for (const [ex, sents] of Object.entries(normal)) {
       for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);
     }
   });
 
-  test('운동 이름 → id(앱 화면 이름 17개)', () => {
+  test('운동 이름 → id(앱 화면 이름 23개와 도구 붙은 이름)', () => {
     const names: [string, ExerciseId][] = [
       ['바벨 스쿼트', 'squat'], ['맨몸 스쿼트', 'squat'], ['푸시업', 'pushup'], ['덤벨 벤치프레스', 'dumbbellBench'],
       ['턱걸이', 'pullup'], ['네거티브', 'negative'], ['매달리기', 'deadHang'], ['플랭크', 'plank'], ['런지', 'lunge'],
       ['덤벨 플라이', 'dumbbellFly'], ['사이드 레터럴 레이즈', 'lateralRaise'], ['덤벨 컬', 'dumbbellCurl'],
       ['해머 컬', 'hammerCurl'], ['로프 트라이셉스 푸시다운', 'ropePushdown'], ['랫풀다운', 'latPulldown'],
       ['티바로우', 'tbarRow'], ['바벨 루마니안 데드리프트', 'romanianDeadlift'], ['바벨 데드리프트', 'deadlift'],
+      ['덤벨 숄더 프레스', 'shoulderPress'], ['바벨 오버헤드 프레스', 'overheadPress'],
+      ['덤벨 오버헤드 트라이셉스 익스텐션', 'overheadTricepsExtension'],
+      ['원암 덤벨 로우', 'oneArmRow'], ['불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'],
+      ['덤벨 불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'], ['바벨 불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'],
+      ['바벨 힙 쓰러스트', 'hipThrust'], ['덤벨 힙 쓰러스트', 'hipThrust'],
     ];
     for (const [n, id] of names) expect(exerciseFromName(n), n).toBe(id);
     expect(exerciseFromName('모르는 운동')).toBeNull();
+  });
+
+  test('도구 붙은 모든 이름(equipmentsOf × exerciseLabel)이 자기 운동 id로 돌아온다', () => {
+    for (const id of Object.keys(EXERCISES) as ExerciseId[]) {
+      for (const eq of equipmentsOf(id)) {
+        const name = exerciseLabel(id, eq);
+        expect(exerciseFromName(name), `${id}/${eq} ${name}`).toBe(id);
+      }
+    }
+    expect(exerciseFromName('바벨 컬')).toBe('dumbbellCurl');
+  });
+
+  test('기존 17개 학습 이름의 매핑은 그대로다', () => {
+    for (const [id, name] of Object.entries(COACH_EXERCISE_NAMES)) expect(exerciseFromName(name), name).toBe(id);
+  });
+
+  test('불가리안·숄더 프레스(앉아서 함)는 "앉"을 자기 낱말로 둔다', () => {
+    expect(EXERCISE_VOCAB.bulgarianSplitSquat).toContain('앉');
+    expect(EXERCISE_VOCAB.shoulderPress).toContain('앉');
+    expect(otherExerciseWords('bulgarianSplitSquat', '뒤로 앉듯이 내려가십시오', '')).toEqual([]);
+    expect(otherExerciseWords('overheadPress', '앉아서 미십시오', '')).toEqual(['앉']);
   });
 
   test('ml/llm_coach/vocab.json이 core VOCAB과 같다(npm run export-vocab -w packages/core)', () => {

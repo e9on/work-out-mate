@@ -1,4 +1,4 @@
-import type { SetLog } from '@wom/core';
+import type { Equipment, SetLog } from '@wom/core';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import { adviceFor } from '../domain/checkAdvice';
 import { NO_FINDINGS, findingLine } from '../domain/formPhrases';
@@ -8,6 +8,8 @@ export type JudgementFindingsProps = {
   analysis: SetAnalysis;
   view: JudgementView;
   exercise: string;
+  /** 세트 기록의 도구(조언 문장을 도구에 맞춘다). 모르면 undefined */
+  equipment?: Equipment;
   log: SetLog | undefined;
   /** 영상 첫 프레임 epoch ms(없으면 시각을 빼고 보인다) */
   videoStart: number | undefined;
@@ -20,9 +22,9 @@ export type JudgementFindingsProps = {
  * 스쿼트 외 운동 세트의 판정 결과(공통 틀). 판정은 걸린 반복마다 ⚠ 줄과 맞음/틀림,
  * 안내는 "N회 중 M회", 참고는 걸렸을 때만, 판정 못 한 항목은 이유별 한 줄. 항목마다 운동별 조언을 붙인다.
  */
-export function JudgementFindings({ analysis: a, view: v, exercise, log, videoStart, labels, onPlay, onVote }: JudgementFindingsProps) {
+export function JudgementFindings({ analysis: a, view: v, exercise, equipment, log, videoStart, labels, onPlay, onVote }: JudgementFindingsProps) {
   const advice = (id: string) => {
-    const text = adviceFor(exercise, id);
+    const text = adviceFor(exercise, id, equipment);
     return text ? <span className="label form-advice">{text}</span> : null;
   };
   const offsetOf = (index: number) => {

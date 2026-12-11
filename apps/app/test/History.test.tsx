@@ -80,8 +80,8 @@ describe('SessionDetail', () => {
     render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
     await screen.findByRole('list', { name: '세트 기록' });
     const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
-    expect(rows[0]).toBe('스쿼트 1세트멈춤8/10회');
-    expect(rows[1]).toBe('스쿼트 2세트쉰 시간 61초 · 목표 달성10/10회 ✓');
+    expect(rows[0]).toBe('맨몸 스쿼트 1세트멈춤8/10회');
+    expect(rows[1]).toBe('맨몸 스쿼트 2세트쉰 시간 61초 · 목표 달성10/10회 ✓');
     expect(rows[2]).toBe('매달리기 1세트쉰 시간 30초 · 손 놓음25초/30초');
     expect(rows[3]).toContain('쉰 시간 5초 · 그만하기');
     expect(screen.getAllByRole('group').map((g) => g.textContent)).toEqual(['0:01총 시간', '26총 반복', '4세트']);
@@ -134,10 +134,10 @@ describe('SessionDetail 무게', () => {
     );
     render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
-    expect(screen.getByLabelText('스쿼트 1세트 무게(kg)')).toHaveValue(40);
+    expect(screen.getByLabelText('바벨 스쿼트 1세트 무게(kg)')).toHaveValue(40);
     expect(screen.queryByLabelText('매달리기 1세트 무게(kg)')).toBeNull();
-    fireEvent.change(screen.getByLabelText('스쿼트 1세트 무게(kg)'), { target: { value: '45' } });
-    fireEvent.change(screen.getByLabelText('스쿼트 2세트 무게(kg)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('바벨 스쿼트 1세트 무게(kg)'), { target: { value: '45' } });
+    fireEvent.change(screen.getByLabelText('바벨 스쿼트 2세트 무게(kg)'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: '무게 저장' }));
     await screen.findByRole('button', { name: '무게 고치기' });
     const s = (await storage.getSession('s'))!;
@@ -146,12 +146,53 @@ describe('SessionDetail 무게', () => {
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('45kg');
   });
 
+  it('무게 칸 이름은 도구를 따르고, 맨몸으로 고른 세트는 칸이 없다(맨몸 하나뿐인 운동·도구 칸 없는 옛 세트는 칸이 있다)', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(
+      mk('s', '전신', 1000, true, [
+        log({ exercise: 'dumbbellBench', equipment: 'dumbbell', weightKg: 40 }),
+        log({ exercise: 'squat', equipment: 'dumbbell', weightKg: 16, exerciseIndex: 1 }),
+        log({ exercise: 'squat', equipment: 'bodyweight', exerciseIndex: 2 }),
+        log({ exercise: 'lunge', equipment: 'bodyweight', exerciseIndex: 3 }),
+        log({ exercise: 'bulgarianSplitSquat', equipment: 'bodyweight', exerciseIndex: 4 }),
+        log({ exercise: 'pullup', equipment: 'bodyweight', exerciseIndex: 5 }),
+        log({ exercise: 'pushup', exerciseIndex: 6 }),
+        log({ exercise: 'squat', exerciseIndex: 7 }), // 옛 스쿼트 세트: 도구 칸·무게 없음(맨몸 해석)
+      ]),
+    );
+    render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
+    expect(screen.getByLabelText('덤벨 벤치프레스 1세트 덤벨 합계(kg)')).toHaveValue(40);
+    expect(screen.getByLabelText('고블릿 스쿼트 1세트 덤벨 무게(kg)')).toHaveValue(16);
+    expect(screen.queryByLabelText(/맨몸 스쿼트 1세트/)).not.toBeNull(); // 옛 세트(도구 칸 없음)만
+    expect(screen.getAllByLabelText(/맨몸 스쿼트 1세트/)).toHaveLength(1);
+    expect(screen.queryByLabelText(/런지 1세트/)).toBeNull();
+    expect(screen.queryByLabelText(/불가리안 스플릿 스쿼트 1세트/)).toBeNull();
+    expect(screen.getByLabelText('턱걸이 1세트 무게(kg)')).toBeInTheDocument();
+    expect(screen.getByLabelText('푸시업 1세트 무게(kg)')).toBeInTheDocument();
+    // 옛 스쿼트 세트에 무게를 적을 수 있다
+    fireEvent.change(screen.getByLabelText('맨몸 스쿼트 1세트 무게(kg)'), { target: { value: '60' } });
+    fireEvent.click(screen.getByRole('button', { name: '무게 저장' }));
+    await screen.findByRole('button', { name: '무게 고치기' });
+    const saved = (await storage.getSession('s'))!;
+    expect(saved.sets[7]!.weightKg).toBe(60);
+    expect(saved.sets[2]).not.toHaveProperty('weightKg');
+  });
+
+  it('세트가 모두 맨몸으로 고른 세트면 무게 고치기 버튼이 없다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(mk('s', '맨몸', 1000, true, [log({ equipment: 'bodyweight' }), log({ exercise: 'lunge', equipment: 'bodyweight', exerciseIndex: 1 })]));
+    render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
+    await screen.findAllByRole('listitem');
+    expect(screen.queryByRole('button', { name: '무게 고치기' })).toBeNull();
+  });
+
   it('범위 밖 무게는 저장하지 않고 오류를 보인다', async () => {
     const storage = createMemoryStorage();
     await storage.saveSession(mk('s', '하체', 1000, true, [log({ weightKg: 40 })]));
     render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
-    fireEvent.change(screen.getByLabelText('스쿼트 1세트 무게(kg)'), { target: { value: '12.3' } });
+    fireEvent.change(screen.getByLabelText('바벨 스쿼트 1세트 무게(kg)'), { target: { value: '12.3' } });
     fireEvent.click(screen.getByRole('button', { name: '무게 저장' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('0.5kg 단위');
     expect((await storage.getSession('s'))!.sets[0]!.weightKg).toBe(40);
@@ -162,7 +203,7 @@ describe('SessionDetail 무게', () => {
     await storage.saveSession(mk('s', '하체', 1000, true, [log({ weightKg: 40 })]));
     render(<SessionDetail storage={storage} sessionId="s" onBack={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: '무게 고치기' }));
-    fireEvent.change(screen.getByLabelText('스쿼트 1세트 무게(kg)'), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText('바벨 스쿼트 1세트 무게(kg)'), { target: { value: '50' } });
     fireEvent.click(screen.getByRole('button', { name: '취소' }));
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('40kg');
     expect((await storage.getSession('s'))!.sets[0]!.weightKg).toBe(40);

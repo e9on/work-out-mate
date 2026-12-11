@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EndReason, Routine, RoutineEvent, SetEvent, SetResult, WorkoutSession } from '@wom/core';
 import { koCount } from '../src/domain/koNumbers';
-import { phraseFor } from '../src/domain/phrases';
+import { leftFacing, limbOf, phraseFor, shootFrom, shootViews, sideFacing } from '../src/domain/phrases';
 
 const routine: Routine = {
   id: 'r1',
@@ -93,7 +93,7 @@ describe('phraseFor', () => {
   it('nextUp', () => {
     expect(
       phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
-    ).toBe('다음은 스쿼트 2세트, 12회');
+    ).toBe('다음은 맨몸 스쿼트 2세트, 12회');
     expect(
       phraseFor({ type: 'nextUp', exerciseIndex: 1, exercise: 'deadHang', setIndex: 0, target: { kind: 'seconds', seconds: 30 } }, ctx),
     ).toBe('다음은 매달리기 1세트, 30초');
@@ -118,8 +118,14 @@ describe('phraseFor', () => {
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('준비 자세를 잡지 못해 기본값으로 셉니다');
     expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으십시오');
   });
+  it('nextUp: 루틴 항목의 운동이 다르면 그 항목의 도구를 쓰지 않는다', () => {
+    const r: Routine = { ...routine, exercises: [{ exercise: 'squat', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60, equipment: 'dumbbell' }] };
+    expect(
+      phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: { kind: 'reps', reps: 10 } }, { routine: r }),
+    ).toBe('다음은 덤벨 컬 1세트 오른쪽, 10회');
+  });
   it('exerciseStart', () => {
-    expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'squat' }, ctx)).toBe('스쿼트, 3세트');
+    expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'squat' }, ctx)).toBe('맨몸 스쿼트, 3세트');
     expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 7, exercise: 'squat' }, ctx)).toBeNull();
   });
   it('routineEnd', () => {
@@ -169,7 +175,31 @@ describe('phraseFor', () => {
     it('양쪽 운동의 nextUp은 그대로다', () => {
       expect(
         phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
-      ).toBe('다음은 스쿼트 2세트, 12회');
+      ).toBe('다음은 맨몸 스쿼트 2세트, 12회');
     });
+  });
+});
+
+describe('새 운동의 쪽 안내와 촬영 방향', () => {
+  it('불가리안은 limbOf가 다리가', () => {
+    expect(limbOf('bulgarianSplitSquat')).toBe('다리가');
+    expect(limbOf('lunge')).toBe('다리가');
+    expect(limbOf('oneArmRow')).toBe('팔이');
+    expect(leftFacing('bulgarianSplitSquat')).toBe('왼쪽 다리가 카메라를 향하게 서십시오');
+  });
+  it('원암 로우는 당기는 팔이 카메라 쪽에 오게 안내한다', () => {
+    expect(leftFacing('oneArmRow')).toBe('왼쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오');
+    expect(sideFacing('oneArmRow', '오른쪽')).toBe('오른쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오');
+    const rctx = { routine: { id: 'r', name: '등', order: 0, createdAt: 0, updatedAt: 0, exercises: [
+      { exercise: 'oneArmRow' as const, sets: 2, target: { kind: 'reps' as const, reps: 10 }, restSec: 60 },
+    ] } };
+    expect(phraseFor({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 }, rctx)).toBe(
+      '반대쪽으로 바꾸십시오. 오른쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오',
+    );
+  });
+  it('바벨 벤치프레스는 옆에서만 찍는다(발 쪽 촬영을 고르지 않는다)', () => {
+    expect(shootViews('dumbbellBench', 'barbell')).toEqual(['side']);
+    expect(shootViews('dumbbellBench', 'dumbbell')).toEqual(['side', 'feet']);
+    expect(shootFrom('dumbbellBench', 'barbell')).toBe('옆에서');
   });
 });

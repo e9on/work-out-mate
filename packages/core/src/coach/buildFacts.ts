@@ -158,7 +158,10 @@ type Compare = {
 
 function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   let weight: Compare['weight'] = 'unknown';
-  if (t.weightKg === null && l.weightKg === null) weight = 'same';
+  // 도구가 다르면(바벨 60kg과 덤벨 20kg) 무게를 비교하지 않는다. 도구 칸 없는 옛 요약은 같은 도구로 본다.
+  const sameEquipment = t.equipment === undefined || l.equipment === undefined || t.equipment === l.equipment;
+  if (!sameEquipment) weight = 'unknown';
+  else if (t.weightKg === null && l.weightKg === null) weight = 'same';
   else if (t.weightKg !== null && l.weightKg !== null) {
     const d = t.weightKg - l.weightKg;
     weight = d >= WEIGHT_STEP - EPS ? 'up' : d <= -WEIGHT_STEP + EPS ? 'down' : 'same';
@@ -209,7 +212,7 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
     '좋아진 점': better,
     '나빠진 점': worse,
     결론,
-    근거: evidenceFor(kind, today.exercise, checkIds),
+    근거: evidenceFor(kind, today.exercise, checkIds, today.equipment),
     kind,
     mustTerms,
     forbidden,

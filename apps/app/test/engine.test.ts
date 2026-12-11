@@ -197,7 +197,7 @@ describe('WorkoutEngine: 음성 안내', () => {
     r.attach(e);
     await e.start(video());
     expect(r.doSet(2)).toBe(true);
-    expect(r.spoken[0]).toBe('스쿼트, 1세트');
+    expect(r.spoken[0]).toBe('맨몸 스쿼트, 1세트');
     // 한 호출의 문구는 ", "로 이어 한 번에 말하므로 나눠서 본다
     const words = r.spoken.flatMap((s) => s.split(', ')).filter((s) => ['셋', '둘', '하나', '시작'].includes(s));
     expect(words).toEqual(['셋', '둘', '하나', '시작', '하나', '둘']);
@@ -908,6 +908,33 @@ describe('WorkoutEngine: 세트 무게', () => {
     expect(s.sets.map((x) => x.weightKg)).toEqual([40, undefined]);
     expect(s.sets[1]).not.toHaveProperty('weightKg');
     expect(r.last.ended!.sets[0]!.weightKg).toBe(40);
+  });
+
+  it('루틴 운동의 equipment를 세트 기록에 넣는다', async () => {
+    const r = makeRig([{ ...sq(1, 2, 0), weightKg: 16, equipment: 'dumbbell' }, { ...sq(1, 2, 0), equipment: 'bodyweight' }]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    r.advance(1200);
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets.map((x) => x.equipment)).toEqual(['dumbbell', 'bodyweight']);
+    expect(s.sets[1]).not.toHaveProperty('weightKg');
+  });
+
+  it('루틴에 equipment가 없으면 세트에도 없다', async () => {
+    const r = makeRig([{ ...sq(1, 2, 0), weightKg: 40 }]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets[0]!.weightKg).toBe(40);
+    expect(s.sets[0]).not.toHaveProperty('equipment');
   });
 });
 

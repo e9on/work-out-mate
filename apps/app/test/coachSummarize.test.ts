@@ -193,7 +193,7 @@ describe('findLastSummary', () => {
     expect(r?.repsPerSet).toEqual([5]);
   });
 
-  it('이전 세션에 같은 운동이 두 블록이면 오늘과 같은 라벨 -> 분석 있는 블록 -> 마지막 블록 순으로 고른다', () => {
+  it('이전 세션에 같은 운동이 두 블록이면 오늘과 같은 도구 -> 분석 있는 블록 -> 마지막 블록 순으로 고른다', () => {
     const prev = session('prev', at(5, 8), [
       setLog(0, 0, 10), // 맨몸 워밍업
       setLog(1, 0, 5, { weightKg: 60 }), // 바벨 본 세트
@@ -208,9 +208,11 @@ describe('findLastSummary', () => {
     expect(findLastSummary([prev, mkCur(70)], mkCur(70), 'squat', only1)?.repsPerSet).toEqual([5]);
     // 오늘 맨몸 -> 맨몸 블록
     expect(findLastSummary([prev, mkCur()], mkCur(), 'squat', only1)?.repsPerSet).toEqual([10]);
-    // 같은 라벨이 없으면 전체에서 고름(분석 없으면 마지막)
+    // 같은 도구 블록이 없으면 고르지 않는다(맨몸 기록과 바벨을 비교하지 않는다, 설계 6절)
     const bare = session('prev', at(5, 8), [setLog(0, 0, 10), setLog(1, 0, 8)]);
-    expect(findLastSummary([bare, mkCur(70)], mkCur(70), 'squat', none)?.repsPerSet).toEqual([8]);
+    expect(findLastSummary([bare, mkCur(70)], mkCur(70), 'squat', none)).toBeNull();
+    // 같은 도구 블록 여럿 중 분석이 없으면 마지막
+    expect(findLastSummary([bare, mkCur()], mkCur(), 'squat', none)?.repsPerSet).toEqual([8]);
   });
 
   it('이전 세션이 없으면 null, 그 세션의 분석을 analysesOf로 받는다', () => {
@@ -252,5 +254,72 @@ describe('요약 -> buildCoachFacts 통합', () => {
     expect(buildCoachFacts(summarizeExercise(cur, 0, camA), null).kind).toBe('camera');
     const okA = [analysis('cur', 0, 0, judged('squat', [cr('depth', { judged: 4, total: 4 })]))];
     expect(buildCoachFacts(summarizeExercise(cur, 0, okA), null).kind).toBe('first');
+  });
+});
+
+describe('도구별 지난번 찾기와 label', () => {
+  const rdl = (equipment: 'barbell' | 'dumbbell', weightKg: number) =>
+    setLog(0, 0, 8, { exercise: 'romanianDeadlift', equipment, weightKg });
+
+  it('도구가 다른 지난 기록은 지난번으로 고르지 않는다', () => {
+    const s1 = session('s1', at(12, 1), [rdl('barbell', 60)]);
+    const s2 = session('s2', at(12, 3), [rdl('dumbbell', 20)]);
+    expect(findLastSummary([s1, s2], s2, 'romanianDeadlift', () => [])).toBeNull();
+  });
+
+  it('같은 도구의 더 오래된 기록까지 거슬러 찾는다', () => {
+    const s1 = session('s1', at(12, 1), [rdl('barbell', 60)]);
+    const s2 = session('s2', at(12, 3), [rdl('dumbbell', 20)]);
+    const s3 = session('s3', at(12, 5), [rdl('barbell', 62.5)]);
+    const r = findLastSummary([s1, s2, s3], s3, 'romanianDeadlift', () => []);
+    expect(r?.date).toBe('12/01');
+    expect(r?.weightKg).toBe(60);
+    expect(r?.equipment).toBe('barbell');
+    expect(summarizeExercise(s2, 0, []).label).toBe('덤벨 루마니안 데드리프트');
+    expect(summarizeExercise(s2, 0, []).equipment).toBe('dumbbell');
+  });
+
+  it('같은 세션 안에서도 같은 도구 블록만 후보로 삼는다', () => {
+    const prev = session('prev', at(12, 1), [
+      setLog(0, 0, 8, { exercise: 'romanianDeadlift', equipment: 'barbell', weightKg: 60 }),
+      setLog(1, 0, 6, { exercise: 'romanianDeadlift', equipment: 'dumbbell', weightKg: 20 }),
+    ]);
+    const cur = session('cur', at(12, 3), [rdl('barbell', 62.5)]);
+    expect(findLastSummary([prev, cur], cur, 'romanianDeadlift', () => [])?.repsPerSet).toEqual([8]);
+  });
+
+  it('같은 세션에 두 도구 블록이 있으면 각 블록이 자기 도구의 지난번을 찾는다', () => {
+    const prev = session('prev', at(12, 1), [
+      setLog(0, 0, 5, { equipment: 'barbell', weightKg: 60 }),
+      setLog(1, 0, 12, { equipment: 'dumbbell', weightKg: 16 }),
+    ]);
+    // 오늘: 바벨 스쿼트(블록 0) 다음 고블릿 스쿼트(블록 1)
+    const cur = session('cur', at(12, 3), [
+      setLog(0, 0, 6, { equipment: 'barbell', weightKg: 62.5 }),
+      setLog(1, 0, 10, { equipment: 'dumbbell', weightKg: 18 }),
+    ]);
+    const barbell = findLastSummary([prev, cur], cur, 'squat', () => [], 0);
+    expect(barbell?.equipment).toBe('barbell');
+    expect(barbell?.repsPerSet).toEqual([5]);
+    const goblet = findLastSummary([prev, cur], cur, 'squat', () => [], 1);
+    expect(goblet?.equipment).toBe('dumbbell');
+    expect(goblet?.repsPerSet).toEqual([12]);
+  });
+
+  it('도구 칸 없는 옛 기록은 지금과 같은 label이다', () => {
+    const s = session('old', at(12, 1), [setLog(0, 0, 5, { weightKg: 60 }), setLog(1, 0, 10)]);
+    expect(summarizeExercise(s, 0, []).label).toBe('바벨 스쿼트');
+    expect(summarizeExercise(s, 1, []).label).toBe('맨몸 스쿼트');
+  });
+});
+
+describe('알 수 없는 운동 id', () => {
+  it('summarizeExercise는 예외 없이 도구 없이 id를 이름으로 쓴다', () => {
+    const s = session('s', at(12, 1), [setLog(0, 0, 5, { exercise: 'mystery' as never, weightKg: 10 })]);
+    const r = summarizeExercise(s, 0, [analysis('s', 0, 0, judged('mystery', [cr('depth')]))]);
+    expect(r.label).toBe('mystery');
+    expect(r.equipment).toBeUndefined();
+    expect(r.repsPerSet).toEqual([5]);
+    expect(r.checks).toEqual([]);
   });
 });

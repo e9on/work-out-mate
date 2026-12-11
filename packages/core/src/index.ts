@@ -40,6 +40,15 @@ export type {
   SetSide,
 } from './session/model';
 export { normalizeWeightKg } from './session/model';
+export {
+  equipmentsOf,
+  resolveEquipment,
+  isUnilateral,
+  exerciseLabel,
+  weightFieldLabel,
+  safetyNote,
+  coachUsesLlm,
+} from './exercises/equipment';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';
 export { recommendNext, completedCount } from './session/recommend';
@@ -92,6 +101,12 @@ export {
   TBAR_ROW_SPEC,
   ROMANIAN_DEADLIFT_SPEC,
   DEADLIFT_SPEC,
+  SHOULDER_PRESS_SPEC,
+  OVERHEAD_PRESS_SPEC,
+  OVERHEAD_TRICEPS_EXTENSION_SPEC,
+  ONE_ARM_ROW_SPEC,
+  BULGARIAN_SPLIT_SQUAT_SPEC,
+  HIP_THRUST_SPEC,
 } from './form/specs';
 export {
   angleTrace,
@@ -125,8 +140,10 @@ export { refineRepTimings } from './form/refine';
 export { reviewClips } from './form/review';
 export type { ReviewClip, ReviewReport, ReviewCheck, SkipCounts, LabelRate } from './form/review';
 export type { SummaryCheck, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
-export { EVIDENCE, EVIDENCE_SOURCES, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from './coach/evidence';
+export { EVIDENCE, EVIDENCE_SOURCES, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from './coach/evidence';
 export { EXERCISE_VOCAB, exerciseFromName, otherExerciseWords } from './coach/vocab';
 export { COACH_EXERCISE_NAMES, coachExerciseLabel } from './coach/names';
+export { coachRoute } from './coach/route';
+export type { CoachRoute } from './coach/route';
 export { buildCoachFacts, toSummaryCheck } from './coach/buildFacts';
 export { COACH_SYSTEM, coachUserMessage } from './coach/prompt';

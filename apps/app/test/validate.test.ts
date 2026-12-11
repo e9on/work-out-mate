@@ -50,6 +50,11 @@ describe('validateRoutine', () => {
     expect(() => validateRoutine(r)).not.toThrow();
     expect(validateRoutine(r)).toEqual([]);
   });
+  it('운동의 도구 목록에 없는 도구면 오류', () => {
+    expect(validateRoutine(routine({ exercises: [ex({ equipment: 'dumbbell' })] }))).toEqual([]);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'hammerCurl', equipment: 'barbell' })] }))).toEqual(['1번 해머 컬: 고를 수 없는 도구입니다.']);
+    expect(validateRoutine(routine({ exercises: [ex({ equipment: 'cable' })] }))).toEqual(['1번 스쿼트: 고를 수 없는 도구입니다.']);
+  });
   it('deadHang에 reps 목표면 오류, 다른 운동에 seconds 목표도 오류', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'deadHang' })] })).length).toBeGreaterThan(0);
     expect(
@@ -59,12 +64,23 @@ describe('validateRoutine', () => {
 });
 
 describe('새 운동 연결(선택 목록 공개)', () => {
+  it('도구가 여럿인 운동의 목록 이름은 도구 없는 기본 이름', () => {
+    expect(EXERCISE_NAMES.squat).toBe('스쿼트');
+    expect(EXERCISE_NAMES.romanianDeadlift).toBe('루마니안 데드리프트');
+    expect(EXERCISE_NAMES.dumbbellCurl).toBe('컬');
+    expect(EXERCISE_NAMES.lunge).toBe('런지');
+    expect(EXERCISE_NAMES.dumbbellBench).toBe('벤치프레스');
+    expect(EXERCISE_NAMES.hammerCurl).toBe('해머 컬');
+  });
   it('모든 운동 id에 이름이 있다', () => {
     for (const id of Object.keys(EXERCISES) as ExerciseId[]) expect(EXERCISE_NAMES[id], id).toBeTruthy();
   });
-  it('EXERCISE_IDS는 17개 운동 모두이고 기존 6개가 앞에 그대로 있다', () => {
+  it('EXERCISE_IDS는 23개 운동 모두이고 기존 6개가 앞에 그대로 있고 새 6개가 맨 뒤에 있다', () => {
     expect(EXERCISE_IDS.slice(0, 6)).toEqual(['squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang']);
-    expect(EXERCISE_IDS).toHaveLength(17);
+    expect(EXERCISE_IDS).toHaveLength(23);
+    expect(EXERCISE_IDS.slice(17)).toEqual([
+      'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
+    ]);
     expect([...EXERCISE_IDS].sort()).toEqual(Object.keys(EXERCISES).sort());
   });
   it('플랭크는 초 목표를 요구한다(횟수 목표는 오류, 5~600초는 통과)', () => {

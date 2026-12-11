@@ -9,10 +9,14 @@ import type { HoldConfig } from '../counter/holdTimer';
 export type ExerciseId =
   | 'squat' | 'pushup' | 'dumbbellBench' | 'pullup' | 'negative' | 'deadHang'
   | 'plank' | 'lunge' | 'dumbbellFly' | 'lateralRaise' | 'dumbbellCurl' | 'hammerCurl'
-  | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift';
+  | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift'
+  | 'shoulderPress' | 'overheadPress' | 'overheadTricepsExtension'
+  | 'oneArmRow' | 'bulgarianSplitSquat' | 'hipThrust';
 
-/** 한쪽씩 하는 운동(왼쪽 세트 뒤 오른쪽 세트). 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
-export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'dumbbellCurl', 'hammerCurl']);
+/** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
+export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
+  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat',
+]);
 
 /** 시작 방식: 'calibrate' 준비 자세 보정 / 'pose' 시작 자세를 잡으면 시작 / 'visible' 몸이 보이면 바로 시작 */
 export type StartMode = 'calibrate' | 'pose' | 'visible';
@@ -88,6 +92,19 @@ const ADAPTIVE_CFG = {
   // 선 자세로 기다리는 동안은 보정 시계를 멈춘다(서서 3초 넘게 기다리면 기본값 80으로 잡혀
   // 바닥 엉덩이 각 110~120°인 사람이 0회가 되던 문제). 바닥에 내려온 뒤의 시간만 타임아웃에 센다.
   deadlift: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 80, minBaseline: 130, pauseClockOutsideLimit: true, ...CALIBRATE, ...COMMON },
+  // 새 운동(2026-12-11), 모두 임시, 촬영으로 맞춤. 신호는 팔꿈치 각도.
+  // 덤벨 숄더 프레스: 어깨 높이로 내린 ~90° → 머리 위 ~170°. 'low'라 minBaseline은 상한(130°보다 편 자세는 준비 자세 아님)
+  shoulderPress: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 90, minBaseline: 130, ...CALIBRATE, ...COMMON },
+  // 바벨 오버헤드 프레스: 바를 쇄골 앞에 둔 ~70° → 머리 위 ~170°
+  overheadPress: { restSide: 'low', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 75, minBaseline: 120, ...CALIBRATE, ...COMMON },
+  // 오버헤드 트라이셉스 익스텐션: 머리 위로 편 ~170° → 머리 뒤로 내린 ~80°
+  overheadTricepsExtension: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 원암 덤벨 로우: 팔꿈치, 아래로 편 ~165° → 당긴 ~80°(티바로우와 같은 범위)
+  oneArmRow: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 불가리안 스플릿 스쿼트: 앞무릎 ~170° → ~100°(런지와 같은 값)
+  bulgarianSplitSquat: { restSide: 'high', depth: 55, rebound: 30, startDrop: 10, defaultBaseline: 170, minBaseline: 150, ...CALIBRATE, ...COMMON },
+  // 힙 쓰러스트: 엉덩이 각(어깨-엉덩이-무릎), 내린 ~100° → 올린 ~175°. 'low'라 minBaseline은 상한(140°보다 편 자세는 준비 자세 아님)
+  hipThrust: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 100, minBaseline: 140, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
@@ -217,6 +234,19 @@ function bentReady(f: PoseFrame): boolean | null {
   return a === null ? null : a >= 20;
 }
 
+/** 서 있지 않으면 준비 자세로 보는 상한(몸통이 수평에서 이 각도 이하). 임시, 촬영으로 확인할 값 */
+const NOT_UPRIGHT_MAX_DEG = 70;
+
+/**
+ * 서 있지만 않음(원암 로우·힙 쓰러스트): 몸통이 수평에서 70° 이하.
+ * 원암 로우는 벤치에 손·무릎을 짚어 몸통이 거의 가로(0~10°)이고, 힙 쓰러스트는 등 윗부분을 벤치에 기대고
+ * 엉덩이를 내려 몸통이 낮다(대략 20~45°, 맨 위에서는 거의 가로). 똑바로 선 자세(~90°)만 거른다. 임시, 촬영으로 확인할 값.
+ */
+function notUprightReady(f: PoseFrame): boolean | null {
+  const a = torsoTiltFromHorizontal(f);
+  return a === null ? null : a <= NOT_UPRIGHT_MAX_DEG;
+}
+
 /**
  * 플랭크 버티기: 몸통이 수평에서 35° 이내이고, 보이는 쪽 팔꿈치 또는 손목이 어깨보다 아래(world y가 큼)에 있다.
  * 팔이 안 보이면 null. 임시, 촬영으로 맞춤.
@@ -309,5 +339,34 @@ export const EXERCISES = {
   tbarRow: {
     id: 'tbarRow', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: bentReady, rep: REP_CFG.tbarRow,
+  },
+  // 새 운동(2026-12-11): 준비 자세 보정 방식. 숄더 프레스는 정면이라 두 팔 평균, 나머지는 측면이라 잘 보이는 쪽.
+  // 숄더 프레스는 앉아서, 오버헤드 프레스·트라이셉스는 서서(또는 앉아서) 하므로 몸통이 서 있으면 준비 자세다.
+  shoulderPress: {
+    id: 'shoulderPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: meanVisibleArms, ready: uprightReady, adaptive: ADAPTIVE_CFG.shoulderPress,
+  },
+  overheadPress: {
+    id: 'overheadPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: uprightReady, adaptive: ADAPTIVE_CFG.overheadPress,
+  },
+  overheadTricepsExtension: {
+    id: 'overheadTricepsExtension', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: uprightReady, adaptive: ADAPTIVE_CFG.overheadTricepsExtension,
+  },
+  // 원암 로우는 벤치에 손·무릎을 짚어 몸통이 거의 가로라 서 있지만 않으면 준비 자세(notUprightReady). 측면이라 잘 보이는 쪽 팔
+  oneArmRow: {
+    id: 'oneArmRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: notUprightReady, adaptive: ADAPTIVE_CFG.oneArmRow,
+  },
+  bulgarianSplitSquat: {
+    id: 'bulgarianSplitSquat', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady, adaptive: ADAPTIVE_CFG.bulgarianSplitSquat,
+  },
+  // 힙 쓰러스트는 등 윗부분을 벤치에 기대고 엉덩이를 내린 자세에서 시작한다. 몸통이 낮아(가로에 가까울 수 있음)
+  // 20° 하한(bentReady)은 바른 자세를 거를 수 있어, 서 있지만 않으면 준비 자세로 본다(임시, 촬영으로 확인할 값)
+  hipThrust: {
+    id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady, adaptive: ADAPTIVE_CFG.hipThrust,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;
