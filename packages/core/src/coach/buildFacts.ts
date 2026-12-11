@@ -220,7 +220,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     '좋아진 점': better,
     '나빠진 점': worse,
     결론,
-    근거: evidenceFor(kind, today.exercise, checkIds, today.equipment),
+    근거: evidenceFor(kind, today.exercise, checkIds, today.equipment, today.variant),
     kind,
     mustTerms,
     forbidden,

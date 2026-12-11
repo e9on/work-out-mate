@@ -46,6 +46,14 @@ describe('coachRoute — 재학습 전 LLM·템플릿 갈림길', () => {
     }
   });
 
+  test('새 운동 8개는 LLM을 쓰지 않는다', () => {
+    const NEW: ExerciseId[] = ['invertedRow', 'inclineDumbbellPress', 'preacherCurl', 'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge'];
+    for (const ex of NEW) {
+      expect(coachRoute(summary(ex, undefined, null)), `${ex} 도구 없음`).toBe('template');
+      for (const eq of equipmentsOf(ex)) expect(coachRoute(summary(ex, eq, eq === 'bodyweight' ? null : 20)), `${ex} ${eq}`).toBe('template');
+    }
+  });
+
   test('알 수 없는 운동 id는 예외 없이 template', () => {
     expect(coachRoute(summary('mystery' as ExerciseId, undefined, 10))).toBe('template');
     expect(coachRoute(summary('mystery' as ExerciseId, 'barbell', 10))).toBe('template');

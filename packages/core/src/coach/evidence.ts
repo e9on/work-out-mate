@@ -1,5 +1,6 @@
 import type { ExerciseId } from '../exercises/definitions';
 import type { Equipment } from '../form/spec';
+import { nonDefaultVariant, type Variant } from '../exercises/variant';
 import type { ConclusionKind } from './types';
 
 // 원본은 이 파일이다(옛 원본 ml/llm_coach/cases.py의 EV를 글자 그대로 옮겼고, cases.py는 평가 세트를 core coach-inputs가 만들게 되면서 지웠다). 출처는 EVIDENCE_SOURCES에 따로 둔다. 키는 ExerciseId에 없는 운동(curl, rdl, plank, lateral)도 평가·학습 데이터용으로 둔다.
@@ -165,28 +166,39 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표이며, 연구에서 엉덩이 근육 성장은 대표적인 하체 운동과 비슷했습니다',
     shinAngle: '맨 위에서 정강이가 거의 수직이 되도록 발 위치를 잡는 것이 기준입니다',
   },
-  // 맨몸 작업 새 운동: 판정 기준 문서의 근거 한 줄만 둔다(나머지 항목 근거는 Task 8에서 채운다)
+  // 맨몸 작업 새 운동 8개: 판정 기준 문서 "새 맨몸 운동 판정 기준"의 운동별 근거와 설계 6절에서 뽑았다.
+  // "근육을 키운다는 연구" 문장은 노르딕 컬·카프 레이즈·인클라인 덤벨 프레스·프리처 컬에만 쓴다.
+  // 인버티드 로우·사이드 플랭크·행잉 니 레이즈는 근육이 일하는 정도(근육 전기 신호)·허리 압박·원리 문장만, 글루트 브리지는 기준 문장만 쓴다.
+  // 빠른 내림(descent)은 운동별 근거가 없어 공통 근거(COMMON_BY_CHECK)를 쓴다.
   invertedRow: {
-    pullHeight: '가슴이 손 높이에 닿을 때까지 당기는 것이 기준입니다',
+    pullHeight: '가슴이 손 높이에 닿을 때까지 당기는 것이 기준이며, 연구에서 이렇게 당길 때 넓은 등 근육과 등 가운데 근육이 많이 일했습니다',
+    bodyLine: '몸을 곧게 편 채 당기는 것이 기본 자세이며, 상체를 숙이고 당기는 운동보다 허리 아래쪽 압박이 낮았습니다',
   },
   inclineDumbbellPress: {
-    depth: '덤벨을 가슴 높이까지 내렸다가 끝까지 미는 것이 기준입니다',
+    // 근거 연구는 레일에 고정된 기계(스미스 머신)로 했다: 덤벨로 옮긴 것은 판단이라는 단서를 문장에 남긴다
+    depth: '레일에 고정된 기계로 한 예비 연구에서 기운 벤치에서 가슴까지 내렸다가 끝까지 미는 훈련이 평평한 벤치보다 위쪽 가슴을 더 두껍게 키웠으며, 덤벨로도 같다고 보는 것은 판단입니다',
+    lockout: '맨 위에서는 팔꿈치를 끝까지 펴는 것이 기준이며, 연구에서도 팔꿈치를 끝까지 폈습니다',
   },
   preacherCurl: {
-    bottomExtension: '팔이 펴진 쪽 절반 범위로만 한 팔이 이두 먼 쪽을 더 키웠으므로, 아래에서 팔꿈치를 끝까지 펴는 것이 기준입니다',
+    bottomExtension: '받침대에 위팔을 대고 팔이 펴진 쪽 절반 범위로만 한 팔이 굽혀진 쪽 절반만 한 팔보다 팔꿈치 가까운 쪽 이두가 더 커졌으므로, 아래에서 팔꿈치를 끝까지 펴는 것이 기준입니다',
   },
   hangingKneeRaise: {
-    raiseHeight: '무릎을 엉덩이 높이까지 올리는 것이 기준이며, 무릎을 굽혀도 허리 부담은 줄지 않습니다',
+    raiseHeight: '무릎을 엉덩이 높이까지 올리는 것이 기준이며, 무릎을 굽혀 올려도 다리를 편 채 올릴 때보다 허리 부담이 줄지 않았습니다',
+    swing: '몸을 흔들어 반동으로 올리면 복근이 할 일을 반동이 대신하므로, 몸을 흔들지 않고 올리는 것이 기준입니다',
   },
   sidePlank: {
-    hipLine: '어깨와 엉덩이와 발목을 일직선으로 유지하는 것이 기준입니다',
+    hipLine: '어깨와 엉덩이와 발목을 일직선으로 유지하는 것이 기준이며, 이 자세에서 옆구리 바깥 근육과 엉덩이 옆 근육이 많이 일했습니다',
+    holdTime: '허리 압박은 윗몸 일으키기보다 낮았고, 처음에는 무릎을 짚은 쉬운 단계로 시작하는 방법이 권장됩니다',
   },
   // 카프 레이즈는 판정 항목이 없다(근거 한 줄은 EVIDENCE_NO_CHECK)
   calfRaise: {},
   nordicCurl: {
-    hipBreak: '엉덩이를 굽히지 않고 무릎부터 몸을 곧게 편 채 천천히 내려가는 것이 기준입니다',
+    // 첫 항목이 1순위 근거(관련 항목 없는 결론): 허벅지 뒤쪽 전체가 아니라 무릎을 굽히는 근육 운동이라고 말한다
+    lowerTime: '몸을 곧게 편 채 천천히 내려가는 훈련으로 무릎을 굽히는 근육이 커졌으며, 늘어난 것은 주로 허벅지 뒤 안쪽 근육이었습니다',
+    hipBreak: '엉덩이를 뒤로 빼고 내려가면 지렛대가 짧아져 허벅지 뒤 근육이 덜 일하므로, 엉덩이를 굽히지 않고 몸을 곧게 편 채 천천히 내려가는 것이 기준입니다',
   },
   gluteBridge: {
+    // 맨몸 글루트 브리지로 근육 크기를 잰 연구가 없어 기준 문장만 둔다
     lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되도록 엉덩이를 올리는 것이 기준입니다',
   },
 };
@@ -196,10 +208,30 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
  * 카프 레이즈는 발목 각도 튐을 재기 전까지 판정 항목이 없다.
  */
 export const EVIDENCE_NO_CHECK: Partial<Record<ExerciseId, string>> = {
-  calfRaise: '무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다',
+  calfRaise: '무릎을 편 채 서서 한 쪽이 무릎을 굽힌 자세보다 종아리 바깥 근육을 훨씬 더 키웠으므로, 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다',
 };
 export const EVIDENCE_NO_CHECK_SOURCES: Partial<Record<ExerciseId, string>> = {
-  calfRaise: 'Kinoshita 외 2023(선 자세 기계 운동, 맨몸 부하는 모름)',
+  calfRaise: 'Kinoshita 외 2023(선 자세 대 앉은 자세 기계 운동, 맨몸 부하는 모름)',
+};
+
+/**
+ * 기본이 아닌 방식의 근거(운동 id → 방식). 출처는 EVIDENCE_BY_VARIANT_SOURCES.
+ * - note: 그 방식에서 늘 먼저 말할 문장(근거 목록 맨 앞). 친업은 "쉽다고 어깨에 편한 것은 아니다"(설계 6절).
+ * - checks: 같은 항목의 운동 근거를 덮는다(인클라인 푸시업의 깊이는 바닥 기준 문장 대신).
+ */
+export type VariantEvidence = { note?: string; checks?: Record<string, string> };
+export const EVIDENCE_BY_VARIANT: Partial<Record<ExerciseId, Partial<Record<Variant, VariantEvidence>>>> = {
+  pushup: {
+    incline: { checks: { depth: '손을 높은 곳에 짚어도 바닥 푸시업과 같은 깊이까지 팔꿈치를 굽히는 것이 기준입니다' } },
+  },
+  pullup: {
+    chinup: { note: '매달린 시작 자세에서 어깨가 바깥으로 크게 돌아 어깨 충돌 위험이 커질 수 있으므로, 친업이 쉽다고 어깨에 편한 것은 아닙니다' },
+  },
+};
+/** 코치 말에는 쓰지 않는다. EVIDENCE_BY_VARIANT의 출처. */
+export const EVIDENCE_BY_VARIANT_SOURCES: Partial<Record<ExerciseId, Partial<Record<Variant, string>>>> = {
+  pushup: { incline: '기준 문장(인클라인 깊이 연구 없음): 판정 기준 문서가 바닥 푸시업 기준 숫자를 그대로 씀' },
+  pullup: { chinup: 'Prinold·Bull 2016(3차원 분석, 언더그립 매달림에서 위팔이 어깨뼈 면에서 크게 벗어남)' },
 };
 
 /**
@@ -282,14 +314,29 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
     lockout: '목표 자세: 판정 기준 문서(임시 값). 근육 크기: Plotkin 2023',
     shinAngle: 'Escamilla 2025, Escamilla 2022(런지의 정강이 범위를 빌림)',
   },
-  // 맨몸 작업 새 운동: 판정 기준 문서 "근거로 쓴 논문" 표에서
-  invertedRow: { pullHeight: 'Snarr·Esco 2013(근육 전기 신호, 근육 크기 연구 없음)' },
-  inclineDumbbellPress: { depth: 'Chaves 2020(스미스 머신 인클라인, 덤벨로 옮긴 것은 판단)' },
-  preacherCurl: { bottomExtension: 'Pedrosa 2023' },
-  hangingKneeRaise: { raiseHeight: '높이: 판정 기준 문서(임시 값). 허리 부담: McGill 1998' },
-  sidePlank: { hipLine: 'Youdas 외 2014(근육 전기 신호, 일직선은 눈으로 판정)' },
+  // 맨몸 작업 새 운동: 판정 기준 문서 "근거로 쓴 논문(모두 본문 확인)" 표에서
+  invertedRow: {
+    pullHeight: 'Snarr·Esco 2013(가슴이 손 높이까지 당김, 근육 전기 신호. 근육 크기 연구 없음)',
+    bodyLine: '기본 자세: 판정 기준 문서(임시 값). 허리 압박: Fenwick 2009',
+  },
+  inclineDumbbellPress: {
+    depth: 'Chaves 2020(스미스 머신 인클라인, 운동 안 하던 사람, 덤벨로 옮긴 것은 판단)',
+    lockout: 'Chaves 2020(끝까지 폄)',
+  },
+  preacherCurl: { bottomExtension: 'Pedrosa 2023, Zabaleta-Korta 2023(본문 일부)' },
+  hangingKneeRaise: {
+    raiseHeight: '높이: 판정 기준 문서(임시 값). 허리 부담: McGill 1998',
+    swing: '원리 문장(근거 논문 없음): 판정 기준 문서의 몸 흔들림 설명',
+  },
+  sidePlank: {
+    hipLine: 'Youdas 외 2014(근육 전기 신호, 일직선은 눈으로 판정)',
+    holdTime: 'McGill 1998(허리 압박, 무릎 짚은 사이드 플랭크 권고)',
+  },
   calfRaise: {},
-  nordicCurl: { hipBreak: 'Maeo 외 2024' },
+  nordicCurl: {
+    lowerTime: 'Maeo 외 2024(무릎 굽힘근 부피, 안쪽 근육 위주)',
+    hipBreak: '원리 문장: 판정 기준 문서의 엉덩이 꺾임 설명(숫자를 준 논문 없음)',
+  },
   gluteBridge: { lockout: '목표 자세: 판정 기준 문서(임시 값). 근육 크기 연구 없음' },
 };
 
@@ -316,11 +363,16 @@ const MAX_CHECK_EVIDENCE = 2;
  * - 관련 항목이 있는데 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다(없으면 빈 목록).
  * - 관련 항목이 없는 결론(camera·keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
  * - equipment를 주면 그 도구의 문장(EVIDENCE_BY_CHECK_EQUIPMENT)이 같은 항목을 덮는다(순서는 그대로).
+ * - 기본이 아닌 방식(variant)이면 그 방식의 문장(EVIDENCE_BY_VARIANT)이 같은 항목을 덮고, note가 있으면 맨 앞에 둔다.
  */
-export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds: string[], equipment?: Equipment): string[] {
+export function evidenceFor(
+  kind: ConclusionKind, exercise: ExerciseId, checkIds: string[], equipment?: Equipment, variant?: Variant,
+): string[] {
   const base = EVIDENCE_BY_CHECK[exercise] ?? {};
   const byTool = equipment ? EVIDENCE_BY_CHECK_EQUIPMENT[exercise]?.[equipment] : undefined;
-  const table = byTool ? { ...base, ...byTool } : base;
+  const nd = nonDefaultVariant(exercise, variant);
+  const byVariant = nd ? EVIDENCE_BY_VARIANT[exercise]?.[nd] : undefined;
+  const table = { ...base, ...byTool, ...byVariant?.checks };
   const byCheck: string[] = [];
   for (const id of checkIds) {
     const s = table[id] ?? COMMON_BY_CHECK[id];
@@ -331,7 +383,7 @@ export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds
     const primary = Object.values(table)[0] ?? EVIDENCE_NO_CHECK[exercise];
     if (primary) byCheck.push(primary);
   }
-  const out = [...byCheck];
+  const out = byVariant?.note ? [byVariant.note, ...byCheck] : [...byCheck];
   for (const s of KIND_COMMON[kind] ?? []) if (!out.includes(s)) out.push(s);
   return out;
 }
