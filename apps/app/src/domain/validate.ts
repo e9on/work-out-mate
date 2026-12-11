@@ -28,15 +28,19 @@ export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   oneArmRow: '원암 덤벨 로우',
   bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
   hipThrust: '힙 쓰러스트',
+  invertedRow: '인버티드 로우',
+  inclineDumbbellPress: '인클라인 덤벨 프레스',
+  preacherCurl: '프리처 컬',
 };
 
-/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 다음 11개는 2026-12 추가, 뒤 6개는 2026-12-11 추가 */
+/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 다음 11개는 2026-12 추가, 다음 6개는 2026-12-11 추가, 뒤는 맨몸 작업 새 운동(Global Constraints 순서) */
 export const EXERCISE_IDS: ExerciseId[] = [
   'squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang',
   'plank', 'lunge', 'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl',
   'ropePushdown', 'latPulldown', 'tbarRow', 'romanianDeadlift', 'deadlift',
   'shoulderPress', 'overheadPress', 'overheadTricepsExtension',
   'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
+  'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
 ];
 
 export function newRoutine(name: string, order: number, now: number, id: string): Routine {

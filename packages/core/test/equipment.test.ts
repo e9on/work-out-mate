@@ -12,7 +12,7 @@ import type { ExerciseId } from '../src/exercises/definitions';
 
 const NEW_IDS = ['shoulderPress', 'overheadPress', 'overheadTricepsExtension'] as const;
 const NEW_IDS_2 = ['oneArmRow', 'bulgarianSplitSquat', 'hipThrust'] as const;
-type NewId = (typeof NEW_IDS)[number] | (typeof NEW_IDS_2)[number];
+type NewId = (typeof NEW_IDS)[number] | (typeof NEW_IDS_2)[number] | 'invertedRow' | 'inclineDumbbellPress' | 'preacherCurl';
 
 describe('equipment: 도구 모델', () => {
   it('옛 기록·알 수 없는 값을 해석한다', () => {
@@ -111,6 +111,29 @@ describe('equipment: 도구 모델', () => {
         expect(isUnilateral(id, eq), `${id} ${eq}`).toBe(id !== 'hipThrust');
         expect(safetyNote(id, eq), `${id} ${eq}`).toBeNull();
       }
+    }
+  });
+
+  it('새 운동(인버티드 로우·인클라인 덤벨 프레스·프리처 컬): 도구·이름·무게 칸·한쪽·안전 안내, LLM 코치는 안 쓴다', () => {
+    expect(equipmentsOf('invertedRow')).toEqual(['bodyweight']);
+    expect(equipmentsOf('inclineDumbbellPress')).toEqual(['dumbbell']);
+    expect(equipmentsOf('preacherCurl')).toEqual(['dumbbell']);
+    expect(exerciseLabel('invertedRow', 'bodyweight')).toBe('인버티드 로우');
+    expect(exerciseLabel('inclineDumbbellPress', 'dumbbell')).toBe('인클라인 덤벨 프레스');
+    expect(exerciseLabel('preacherCurl', 'dumbbell')).toBe('덤벨 프리처 컬');
+    expect(weightFieldLabel('invertedRow', 'bodyweight')).toBeNull();
+    expect(weightFieldLabel('inclineDumbbellPress', 'dumbbell')).toBe('덤벨 합계(kg)');
+    expect(weightFieldLabel('preacherCurl', 'dumbbell')).toBe('덤벨 무게(kg)');
+    expect(isUnilateral('invertedRow', 'bodyweight')).toBe(false);
+    expect(isUnilateral('inclineDumbbellPress', 'dumbbell')).toBe(false);
+    expect(isUnilateral('preacherCurl', 'dumbbell')).toBe(true);
+    expect(safetyNote('invertedRow', 'bodyweight')).toBe(
+      '튼튼한 바나 받침을 쓰십시오. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하십시오.',
+    );
+    expect(safetyNote('inclineDumbbellPress', 'dumbbell')).toBeNull();
+    expect(safetyNote('preacherCurl', 'dumbbell')).toBeNull();
+    for (const id of ['invertedRow', 'inclineDumbbellPress', 'preacherCurl'] as const) {
+      for (const eq of equipmentsOf(id)) expect(coachUsesLlm(id, eq), `${id} ${eq}`).toBe(false);
     }
   });
 });

@@ -104,9 +104,24 @@
   ],
   "hipThrust": [
    "힙 쓰러스트"
-  ]
+  ],
+  "invertedRow": [],
+  "inclineDumbbellPress": [],
+  "preacherCurl": []
  },
  "names": [
+  [
+   "invertedRow",
+   "인버티드"
+  ],
+  [
+   "inclineDumbbellPress",
+   "인클라인 덤벨"
+  ],
+  [
+   "preacherCurl",
+   "프리처"
+  ],
   [
    "hipThrust",
    "힙 쓰러스트"

@@ -12,11 +12,12 @@ export type ExerciseId =
   | 'plank' | 'lunge' | 'dumbbellFly' | 'lateralRaise' | 'dumbbellCurl' | 'hammerCurl'
   | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift'
   | 'shoulderPress' | 'overheadPress' | 'overheadTricepsExtension'
-  | 'oneArmRow' | 'bulgarianSplitSquat' | 'hipThrust';
+  | 'oneArmRow' | 'bulgarianSplitSquat' | 'hipThrust'
+  | 'invertedRow' | 'inclineDumbbellPress' | 'preacherCurl';
 
 /** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
 export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
-  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat',
+  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl',
 ]);
 
 /** 시작 방식: 'calibrate' 준비 자세 보정 / 'pose' 시작 자세를 잡으면 시작 / 'visible' 몸이 보이면 바로 시작 */
@@ -106,6 +107,13 @@ const ADAPTIVE_CFG = {
   bulgarianSplitSquat: { restSide: 'high', depth: 55, rebound: 30, startDrop: 10, defaultBaseline: 170, minBaseline: 150, ...CALIBRATE, ...COMMON },
   // 힙 쓰러스트: 엉덩이 각(어깨-엉덩이-무릎), 내린 ~100° → 올린 ~175°. 'low'라 minBaseline은 상한(140°보다 편 자세는 준비 자세 아님)
   hipThrust: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 100, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 맨몸 작업 새 운동(2026-12-12), 모두 임시, 촬영으로 맞춤. 신호는 팔꿈치 각도.
+  // 인버티드 로우: 편 ~165° → 당긴 ~80°(원암 로우와 같은 값)
+  invertedRow: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 인클라인 덤벨 프레스: 덤벨 벤치프레스와 같은 값
+  inclineDumbbellPress: { restSide: 'high', depth: 40, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 프리처 컬: 덤벨 컬과 같은 값(편 ~170° → ~50°)
+  preacherCurl: { restSide: 'high', depth: 70, rebound: 40, startDrop: 12, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
@@ -369,6 +377,20 @@ export const EXERCISES = {
   hipThrust: {
     id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady, adaptive: ADAPTIVE_CFG.hipThrust,
+  },
+  // 인버티드 로우는 비스듬히 누워, 인클라인 덤벨 프레스는 기운 벤치에 기대어 하므로 서 있지만 않으면 준비 자세(측면이라 잘 보이는 쪽 팔)
+  invertedRow: {
+    id: 'invertedRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: notUprightReady, adaptive: ADAPTIVE_CFG.invertedRow,
+  },
+  inclineDumbbellPress: {
+    id: 'inclineDumbbellPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: notUprightReady, adaptive: ADAPTIVE_CFG.inclineDumbbellPress,
+  },
+  // 프리처 컬은 받침대에 몸을 숙이므로 누워 있지만 않으면 준비 자세(bentReady). 카메라 쪽 팔
+  preacherCurl: {
+    id: 'preacherCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: bentReady, adaptive: ADAPTIVE_CFG.preacherCurl,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;
 

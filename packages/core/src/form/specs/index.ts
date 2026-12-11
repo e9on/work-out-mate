@@ -6,6 +6,8 @@ import { DUMBBELL_BENCH_SPEC } from './dumbbellBench';
 import { DUMBBELL_FLY_SPEC } from './dumbbellFly';
 import { BULGARIAN_SPLIT_SQUAT_SPEC } from './bulgarianSplitSquat';
 import { HIP_THRUST_SPEC } from './hipThrust';
+import { INCLINE_DUMBBELL_PRESS_SPEC } from './inclineDumbbellPress';
+import { INVERTED_ROW_SPEC } from './invertedRow';
 import { LAT_PULLDOWN_SPEC } from './latPulldown';
 import { LATERAL_RAISE_SPEC } from './lateralRaise';
 import { LUNGE_SPEC } from './lunge';
@@ -14,6 +16,7 @@ import { ONE_ARM_ROW_SPEC } from './oneArmRow';
 import { OVERHEAD_PRESS_SPEC } from './overheadPress';
 import { OVERHEAD_TRICEPS_EXTENSION_SPEC } from './overheadTricepsExtension';
 import { PLANK_SPEC } from './plank';
+import { PREACHER_CURL_SPEC } from './preacherCurl';
 import { PULLUP_SPEC } from './pullup';
 import { PUSHUP_SPEC } from './pushup';
 import { ROPE_PUSHDOWN_SPEC } from './ropePushdown';
@@ -47,6 +50,9 @@ export function registerBuiltinSpecs(): void {
     ONE_ARM_ROW_SPEC,
     BULGARIAN_SPLIT_SQUAT_SPEC,
     HIP_THRUST_SPEC,
+    INVERTED_ROW_SPEC,
+    INCLINE_DUMBBELL_PRESS_SPEC,
+    PREACHER_CURL_SPEC,
   ]) {
     if (!specFor(spec.id)) registerSpec(spec);
   }
@@ -76,4 +82,7 @@ export {
   ONE_ARM_ROW_SPEC,
   BULGARIAN_SPLIT_SQUAT_SPEC,
   HIP_THRUST_SPEC,
+  INVERTED_ROW_SPEC,
+  INCLINE_DUMBBELL_PRESS_SPEC,
+  PREACHER_CURL_SPEC,
 };

@@ -14,6 +14,7 @@ import {
   ROMANIAN_DEADLIFT_SPEC, ROPE_PUSHDOWN_SPEC, SQUAT_SPEC, TBAR_ROW_SPEC,
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC, registerBuiltinSpecs,
+  INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
 } from '../../src/form/specs';
 
 registerBuiltinSpecs();
@@ -26,6 +27,7 @@ const NAMES: Record<ExerciseId, string> = {
   tbarRow: '티바로우', romanianDeadlift: '바벨 루마니안 데드리프트', deadlift: '바벨 데드리프트',
   shoulderPress: '덤벨 숄더 프레스', overheadPress: '바벨 오버헤드 프레스', overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
   oneArmRow: '원암 덤벨 로우', bulgarianSplitSquat: '불가리안 스플릿 스쿼트', hipThrust: '바벨 힙 쓰러스트',
+  invertedRow: '인버티드 로우', inclineDumbbellPress: '인클라인 덤벨 프레스', preacherCurl: '덤벨 프리처 컬',
 };
 const SPECS: ExerciseSpec[] = [
   SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC, PLANK_SPEC, LUNGE_SPEC,
@@ -33,9 +35,10 @@ const SPECS: ExerciseSpec[] = [
   TBAR_ROW_SPEC, ROMANIAN_DEADLIFT_SPEC, DEADLIFT_SPEC,
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
+  INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
 ];
 const HOLD = new Set(['deadHang', 'plank']);
-const SIDES = new Set(['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat']);
+const SIDES = new Set(['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl']);
 const TOTAL = 20;
 
 /** 실제 설정 항목으로 만든 요약. target 항목만 걸린 반복이 hits회(세트 항목은 hits>0이면 걸림), 나머지는 안 걸림. */
@@ -85,8 +88,8 @@ function checkAllScenarios(spec: ExerciseSpec, w: number | null, eq?: Equipment)
   }
 }
 
-describe('renderTemplate → checkAnswer: 23개 운동 × 실제 설정 항목', () => {
-  test('운동 설정은 23개다', () => expect(SPECS).toHaveLength(23));
+describe('renderTemplate → checkAnswer: 26개 운동 × 실제 설정 항목', () => {
+  test('운동 설정은 26개다', () => expect(SPECS).toHaveLength(26));
   for (const spec of SPECS) {
     for (const w of [null, 20]) {
       test(`${spec.id} 무게 ${w ?? '없음'}`, () => checkAllScenarios(spec, w));
@@ -102,6 +105,7 @@ describe('renderTemplate → checkAnswer: 템플릿으로 말하는 운동·도�
     ['shoulderPress', 'dumbbell'], ['overheadPress', 'barbell'], ['overheadTricepsExtension', 'dumbbell'],
     ['oneArmRow', 'dumbbell'], ['bulgarianSplitSquat', 'bodyweight'], ['bulgarianSplitSquat', 'dumbbell'],
     ['bulgarianSplitSquat', 'barbell'], ['hipThrust', 'barbell'], ['hipThrust', 'dumbbell'],
+    ['invertedRow', 'bodyweight'], ['inclineDumbbellPress', 'dumbbell'], ['preacherCurl', 'dumbbell'],
   ];
   for (const [ex, eq] of cases) {
     test(`${ex} ${eq}(${exerciseLabel(ex, eq)})`, () => {

@@ -27,6 +27,9 @@ const EQUIPMENTS: Record<ExerciseId, readonly Equipment[]> = {
   oneArmRow: ['dumbbell'],
   bulgarianSplitSquat: ['bodyweight', 'dumbbell', 'barbell'],
   hipThrust: ['barbell', 'dumbbell'],
+  invertedRow: ['bodyweight'],
+  inclineDumbbellPress: ['dumbbell'],
+  preacherCurl: ['dumbbell'],
 };
 
 /** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다. 2026-12-11에 더한 6개는 LLM 학습 범위 밖). */
@@ -54,6 +57,9 @@ const DEFAULT_LABELS: Record<ExerciseId, string> = {
   oneArmRow: '원암 덤벨 로우',
   bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
   hipThrust: '바벨 힙 쓰러스트',
+  invertedRow: '인버티드 로우',
+  inclineDumbbellPress: '인클라인 덤벨 프레스',
+  preacherCurl: '덤벨 프리처 컬',
 };
 
 /** 기본이 아닌 도구의 학습 이름 */
@@ -74,16 +80,19 @@ const UNILATERAL_BY_TOOL: Partial<Record<ExerciseId, readonly Equipment[]>> = {
   hammerCurl: ['dumbbell'],
   oneArmRow: ['dumbbell'],
   bulgarianSplitSquat: ['bodyweight', 'dumbbell', 'barbell'],
+  preacherCurl: ['dumbbell'],
 };
 
 /** 덤벨 하나를 드는 경우(무게 칸 이름이 다르다) */
-const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsExtension', 'oneArmRow', 'hipThrust']);
+const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsExtension', 'oneArmRow', 'hipThrust', 'preacherCurl']);
 
 const BENCH_BARBELL_NOTE = '안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.';
 const OVERHEAD_TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마십시오.';
-/** LLM 코치 학습 범위 밖 운동(2026-12-11 추가). 코치는 정해진 문장(템플릿)만 쓴다 */
+const INVERTED_ROW_NOTE = '튼튼한 바나 받침을 쓰십시오. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하십시오.';
+/** LLM 코치 학습 범위 밖 운동(2026-12-11 추가와 맨몸 작업 새 운동). 코치는 정해진 문장(템플릿)만 쓴다 */
 const NO_LLM: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
   'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
+  'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
 ]);
 
 /** 운동의 도구 목록. 첫째가 기본 도구다. */
@@ -125,6 +134,7 @@ export function weightFieldLabel(ex: ExerciseId, eq: Equipment): string | null {
 export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
   if (ex === 'dumbbellBench' && eq === 'barbell') return BENCH_BARBELL_NOTE;
   if (ex === 'overheadTricepsExtension') return OVERHEAD_TRICEPS_NOTE;
+  if (ex === 'invertedRow') return INVERTED_ROW_NOTE;
   return null;
 }
 

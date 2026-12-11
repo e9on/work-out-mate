@@ -165,6 +165,16 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표이며, 연구에서 엉덩이 근육 성장은 대표적인 하체 운동과 비슷했습니다',
     shinAngle: '맨 위에서 정강이가 거의 수직이 되도록 발 위치를 잡는 것이 기준입니다',
   },
+  // 맨몸 작업 새 운동: 판정 기준 문서의 근거 한 줄만 둔다(나머지 항목 근거는 Task 8에서 채운다)
+  invertedRow: {
+    pullHeight: '가슴이 손 높이에 닿을 때까지 당기는 것이 기준입니다',
+  },
+  inclineDumbbellPress: {
+    depth: '덤벨을 가슴 높이까지 내렸다가 끝까지 미는 것이 기준입니다',
+  },
+  preacherCurl: {
+    bottomExtension: '팔이 펴진 쪽 절반 범위로만 한 팔이 이두 먼 쪽을 더 키웠으므로, 아래에서 팔꿈치를 끝까지 펴는 것이 기준입니다',
+  },
 };
 
 /**
@@ -247,6 +257,10 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
     lockout: '목표 자세: 판정 기준 문서(임시 값). 근육 크기: Plotkin 2023',
     shinAngle: 'Escamilla 2025, Escamilla 2022(런지의 정강이 범위를 빌림)',
   },
+  // 맨몸 작업 새 운동: 판정 기준 문서 "근거로 쓴 논문" 표에서
+  invertedRow: { pullHeight: 'Snarr·Esco 2013(근육 전기 신호, 근육 크기 연구 없음)' },
+  inclineDumbbellPress: { depth: 'Chaves 2020(스미스 머신 인클라인, 덤벨로 옮긴 것은 판단)' },
+  preacherCurl: { bottomExtension: 'Pedrosa 2023' },
 };
 
 /**

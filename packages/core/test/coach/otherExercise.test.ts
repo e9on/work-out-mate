@@ -100,6 +100,9 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       oneArmRow: ['한 손과 무릎을 벤치에 받치고 팔꿈치를 엉덩이 쪽으로 당기십시오'],
       bulgarianSplitSquat: ['뒷발을 벤치에 올리고 뒷무릎을 바닥 가까이 내리십시오'],
       hipThrust: ['등 윗부분을 벤치에 기대고 엉덩이를 끝까지 올리십시오'],
+      invertedRow: ['몸을 곧게 편 채 가슴을 손 높이까지 당기십시오'],
+      inclineDumbbellPress: ['덤벨을 가슴 높이까지 내렸다가 끝까지 미십시오'],
+      preacherCurl: ['위팔을 받침대에 대고 아래에서 팔꿈치를 끝까지 펴십시오'],
     };
     for (const [ex, sents] of Object.entries(normal)) {
       for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);

@@ -25,8 +25,13 @@ describe('앱 기본 이름 표와 exerciseLabel', () => {
       for (const eq of equipmentsOf(id)) expect(exerciseLabel(id, eq), `${id}/${eq}`).toContain(EXERCISE_NAMES[id]);
     }
   });
-  test('도구가 하나뿐인 운동은 기본 이름과 exerciseLabel이 같다', () => {
-    for (const id of IDS) if (equipmentsOf(id).length === 1) expect(exerciseLabel(id, equipmentsOf(id)[0]!)).toBe(EXERCISE_NAMES[id]);
+  // 프리처 컬은 목록 이름 '프리처 컬', 학습 이름 '덤벨 프리처 컬'로 계획에서 일부러 다르게 정했다(위 테스트의 포함 관계는 지킨다)
+  test('도구가 하나뿐인 운동은 기본 이름과 exerciseLabel이 같다(프리처 컬 말고)', () => {
+    for (const id of IDS) {
+      if (id === 'preacherCurl' || equipmentsOf(id).length !== 1) continue;
+      expect(exerciseLabel(id, equipmentsOf(id)[0]!)).toBe(EXERCISE_NAMES[id]);
+    }
+    expect(exerciseLabel('preacherCurl', 'dumbbell')).toBe('덤벨 프리처 컬');
   });
   test('core 코치 이름 표(학습 때 이름)는 스쿼트 말고는 기본 도구의 exerciseLabel과 같다(화면 이름이 바뀌어도 학습 이름은 그대로)', () => {
     for (const id of IDS) {

@@ -34,6 +34,10 @@ export const COACH_EXERCISE_NAMES: Record<ExerciseId, string> = {
   oneArmRow: '원암 덤벨 로우',
   bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
   hipThrust: '바벨 힙 쓰러스트',
+  // 맨몸 작업 새 운동. LLM 학습 범위 밖(exerciseLabel 기본 이름과 같게 둔다)
+  invertedRow: '인버티드 로우',
+  inclineDumbbellPress: '인클라인 덤벨 프레스',
+  preacherCurl: '덤벨 프리처 컬',
 };
 
 /**

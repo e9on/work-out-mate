@@ -143,6 +143,8 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     barbell: { min: 40, max: 180, step: 5 },
     dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
   },
+  inclineDumbbellPress: { dumbbell: { min: 12, max: 72, step: 4 } },
+  preacherCurl: { dumbbell: { min: 4, max: 24, step: 2 } }, // 덤벨 하나
 };
 
 /** 운동·도구의 무게 범위. 없으면 undefined(무게 없음). */

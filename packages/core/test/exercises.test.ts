@@ -156,12 +156,14 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 23종을 모두 가진다', () => {
+  it('EXERCISES는 26종을 모두 가진다', () => {
     expect(Object.keys(EXERCISES).sort()).toEqual([
       'bulgarianSplitSquat', 'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly', 'hammerCurl', 'hipThrust',
+      'inclineDumbbellPress', 'invertedRow',
       'latPulldown', 'lateralRaise', 'lunge', 'negative', 'oneArmRow', 'overheadPress', 'overheadTricepsExtension', 'plank',
-      'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'squat', 'tbarRow',
+      'preacherCurl', 'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'squat', 'tbarRow',
     ]);
+    expect(Object.keys(EXERCISES)).toHaveLength(26);
   });
 });
 
@@ -528,8 +530,8 @@ describe('운동 11종 추가', () => {
       expect(EXERCISES[id].kind).toBe(id === 'plank' ? 'hold' : 'reps');
     }
   });
-  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬·원암 로우·불가리안', () => {
-    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['bulgarianSplitSquat', 'dumbbellCurl', 'hammerCurl', 'lunge', 'oneArmRow']);
+  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬', () => {
+    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['bulgarianSplitSquat', 'dumbbellCurl', 'hammerCurl', 'lunge', 'oneArmRow', 'preacherCurl']);
   });
   const three = (rest: number, bottom: number) => [...ready(rest), ...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)];
   it.each([
@@ -565,6 +567,27 @@ describe('운동 11종 추가', () => {
     if (def.kind !== 'reps' || def.mode !== 'adaptive') throw new Error(id);
     expect(def.ready(buildPose({ t: 0, ...FLAT }))).toBe(true);
     expect(def.ready(buildPose({ t: 0 }))).toBe(false);
+  });
+  // 새 운동(맨몸 작업): 인버티드 로우·인클라인 덤벨 프레스는 서 있지만 않으면, 프리처 컬은 누워 있지만 않으면 준비 자세
+  it.each([
+    ['invertedRow', 170, 80],
+    ['inclineDumbbellPress', 170, 80],
+  ] as const)('%s: 몸통이 누운 자세로 3회(새 운동)', (id, rest, bottom) => {
+    expect(EXERCISES[id].kind).toBe('reps');
+    expect(replay(id, seriesOf(three(rest, bottom), T.elbow, FLAT)).count).toBe(3);
+  });
+  it.each(['invertedRow', 'inclineDumbbellPress'] as const)('%s: 몸통이 가로면 준비 자세, 똑바로 서면 아니다', (id) => {
+    const def = EXERCISES[id];
+    if (def.kind !== 'reps' || def.mode !== 'adaptive') throw new Error(id);
+    expect(def.ready(buildPose({ t: 0, ...FLAT }))).toBe(true);
+    expect(def.ready(buildPose({ t: 0 }))).toBe(false);
+  });
+  it('preacherCurl: 팔꿈치 170→50 ×3 = 3회, 누운 자세는 준비 자세가 아니다', () => {
+    expect(replay('preacherCurl', seriesOf(three(170, 50), T.elbow)).count).toBe(3);
+    const def = EXERCISES.preacherCurl;
+    if (def.kind !== 'reps' || def.mode !== 'adaptive') throw new Error('preacherCurl');
+    expect(def.ready(buildPose({ t: 0 }))).toBe(true);
+    expect(def.ready(buildPose({ t: 0, ...FLAT }))).toBe(false);
   });
   it('dumbbellFly: 팔 벌림 90→165→90 ×3 = 3회(누운 자세)', () => {
     expect(replay('dumbbellFly', seriesOf(three(90, 165), T.fly, FLAT)).count).toBe(3);

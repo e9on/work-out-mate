@@ -37,6 +37,10 @@ export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
   // 불가리안은 런지와 같은 항목(보폭·뒷무릎·앞무릎)을 보고 런지처럼 "앉듯이" 내려가며, 이름에 '스쿼트'가 들어 있다
   bulgarianSplitSquat: ['불가리안', '스쿼트', '보폭', '뒷무릎', '앞무릎', '앉'],
   hipThrust: ['힙 쓰러스트'],
+  // 맨몸 작업 새 운동: 낱말은 Task 8에서 채운다
+  invertedRow: [],
+  inclineDumbbellPress: [],
+  preacherCurl: [],
 };
 
 /**
@@ -45,6 +49,10 @@ export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
  * 도구 붙은 모든 이름이 자기 id로 돌아오는지 테스트가 확인한다(otherExercise.test).
  */
 export const EXERCISE_NAME_KEYS: [ExerciseId, string][] = [
+  // 맨몸 작업 새 운동(이름이 다른 키를 포함하지 않아 순서는 상관없다. 낱말은 Task 8에서 채운다)
+  ['invertedRow', '인버티드'],
+  ['inclineDumbbellPress', '인클라인 덤벨'],
+  ['preacherCurl', '프리처'],
   ['hipThrust', '힙 쓰러스트'],
   ['bulgarianSplitSquat', '불가리안'],
   ['oneArmRow', '원암'],

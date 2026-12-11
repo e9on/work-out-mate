@@ -11,6 +11,7 @@ import {
   ROMANIAN_DEADLIFT_SPEC, ROPE_PUSHDOWN_SPEC, SQUAT_SPEC, TBAR_ROW_SPEC,
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
+  INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
 } from '../../src/form/specs';
 
 const SPECS: ExerciseSpec[] = [
@@ -19,12 +20,13 @@ const SPECS: ExerciseSpec[] = [
   TBAR_ROW_SPEC, ROMANIAN_DEADLIFT_SPEC, DEADLIFT_SPEC,
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
+  INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
 ];
 const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
 const exOf = (s: ExerciseSpec) => s.id as ExerciseId;
 
 describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
-  test('23개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
+  test('26개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
     expect(Object.keys(EVIDENCE_BY_CHECK).sort()).toEqual(SPECS.map(exOf).sort());
     for (const s of SPECS) {
       const ids = new Set(s.checks.map((c) => c.id));
@@ -119,7 +121,7 @@ describe('새 운동 6개 근거(2026-12-11)', () => {
 });
 
 describe('evidenceFor(kind, exercise, checkIds)', () => {
-  test('관련 항목이 없는 결론: 23개 운동 × kind 10개 모두 근거가 하나 이상', () => {
+  test('관련 항목이 없는 결론: 26개 운동 × kind 10개 모두 근거가 하나 이상', () => {
     for (const s of SPECS) for (const k of KINDS) expect(evidenceFor(k, exOf(s), []).length, `${s.id} ${k}`).toBeGreaterThan(0);
   });
 
