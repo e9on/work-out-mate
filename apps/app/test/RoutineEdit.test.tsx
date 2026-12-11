@@ -235,7 +235,8 @@ describe('RoutineEdit 무게', () => {
     setup({ routine: existing });
     const opts = [...(screen.getByLabelText('1번 운동') as HTMLSelectElement).options].map((o) => o.textContent);
     expect(opts).toContain('바벨 데드리프트');
-    expect(opts).toHaveLength(17);
+    expect(opts).toContain('덤벨 숄더 프레스');
+    expect(opts).toHaveLength(20);
   });
 
   it('매달리기에는 무게 칸이 없다', () => {

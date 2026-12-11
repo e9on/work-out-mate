@@ -2,7 +2,7 @@ import type { ExerciseId } from '../exercises/definitions';
 import type { CheckResult } from '../form/engine';
 import type { CheckSpec, ExerciseSpec, Op, View } from '../form/spec';
 import { buildCoachFacts, toSummaryCheck } from './buildFacts';
-import { resolveEquipment } from '../exercises/equipment';
+import { coachUsesLlm, equipmentsOf, resolveEquipment } from '../exercises/equipment';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
@@ -589,6 +589,15 @@ export function factsKey(f: CoachFacts): string {
   return JSON.stringify([f.운동, noDate(f.오늘), noDate(f.지난번)]);
 }
 
+/**
+ * LLM 코치 학습 범위 안의 운동인가(어느 도구로든 coachUsesLlm). 2026-12-11에 더한 운동(숄더 프레스 등)은 범위 밖이라
+ * 학습·평가 입력을 만들지 않는다. 기존 17개 운동만 남으므로 같은 시드의 결과는 전과 같다.
+ */
+function usesLlm(spec: ExerciseSpec): boolean {
+  const eqs = equipmentsOf(spec.id as ExerciseId) ?? [];
+  return eqs.some((eq) => coachUsesLlm(spec.id as ExerciseId, eq));
+}
+
 /** 학습·평가 입력 줄. 같은 시드면 같은 결과이고, 같은 factsKey는 두 번 나오지 않는다. */
 export function makeInputs(o: MakeInputsOptions): InputRow[] {
   return makeInputRows(o).map(({ pair: _p, ...r }) => r);
@@ -597,14 +606,15 @@ export function makeInputs(o: MakeInputsOptions): InputRow[] {
 /** makeInputs와 같고, 줄마다 만든 요약 쌍(pair)을 함께 돌려준다(검사·테스트용). */
 export function makeInputRows(o: MakeInputsOptions): (InputRow & { pair: SummaryPair })[] {
   const rng = mulberry32(o.seed);
-  const counts = o.specs.map((_, i) => {
+  const specs = o.specs.filter(usesLlm);
+  const counts = specs.map((_, i) => {
     if (o.perExercise !== undefined) return o.perExercise;
     const total = o.total ?? 0;
-    return Math.floor(total / o.specs.length) + (i < total % o.specs.length ? 1 : 0);
+    return Math.floor(total / specs.length) + (i < total % specs.length ? 1 : 0);
   });
   const seen = new Set<string>(o.exclude ?? []);
   const rows: (Omit<InputRow, 'id'> & { pair: SummaryPair })[] = [];
-  for (const { spec, kind } of planSlots(o.specs, counts)) {
+  for (const { spec, kind } of planSlots(specs, counts)) {
     const base = o.dists[spec.id] ?? null;
     for (let attempt = 0; attempt < 10; attempt++) {
       const p = synthPair(spec, base, rng, kind);

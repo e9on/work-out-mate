@@ -9,7 +9,8 @@ import type { HoldConfig } from '../counter/holdTimer';
 export type ExerciseId =
   | 'squat' | 'pushup' | 'dumbbellBench' | 'pullup' | 'negative' | 'deadHang'
   | 'plank' | 'lunge' | 'dumbbellFly' | 'lateralRaise' | 'dumbbellCurl' | 'hammerCurl'
-  | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift';
+  | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift'
+  | 'shoulderPress' | 'overheadPress' | 'overheadTricepsExtension';
 
 /** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
 export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'dumbbellCurl', 'hammerCurl']);
@@ -88,6 +89,13 @@ const ADAPTIVE_CFG = {
   // 선 자세로 기다리는 동안은 보정 시계를 멈춘다(서서 3초 넘게 기다리면 기본값 80으로 잡혀
   // 바닥 엉덩이 각 110~120°인 사람이 0회가 되던 문제). 바닥에 내려온 뒤의 시간만 타임아웃에 센다.
   deadlift: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 80, minBaseline: 130, pauseClockOutsideLimit: true, ...CALIBRATE, ...COMMON },
+  // 새 운동(2026-12-11), 모두 임시, 촬영으로 맞춤. 신호는 팔꿈치 각도.
+  // 덤벨 숄더 프레스: 어깨 높이로 내린 ~90° → 머리 위 ~170°. 'low'라 minBaseline은 상한(130°보다 편 자세는 준비 자세 아님)
+  shoulderPress: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 90, minBaseline: 130, ...CALIBRATE, ...COMMON },
+  // 바벨 오버헤드 프레스: 바를 쇄골 앞에 둔 ~70° → 머리 위 ~170°
+  overheadPress: { restSide: 'low', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 75, minBaseline: 120, ...CALIBRATE, ...COMMON },
+  // 오버헤드 트라이셉스 익스텐션: 머리 위로 편 ~170° → 머리 뒤로 내린 ~80°
+  overheadTricepsExtension: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
@@ -309,5 +317,19 @@ export const EXERCISES = {
   tbarRow: {
     id: 'tbarRow', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: bentReady, rep: REP_CFG.tbarRow,
+  },
+  // 새 운동(2026-12-11): 준비 자세 보정 방식. 숄더 프레스는 정면이라 두 팔 평균, 나머지는 측면이라 잘 보이는 쪽.
+  // 숄더 프레스는 앉아서, 오버헤드 프레스·트라이셉스는 서서(또는 앉아서) 하므로 몸통이 서 있으면 준비 자세다.
+  shoulderPress: {
+    id: 'shoulderPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: meanVisibleArms, ready: uprightReady, adaptive: ADAPTIVE_CFG.shoulderPress,
+  },
+  overheadPress: {
+    id: 'overheadPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: uprightReady, adaptive: ADAPTIVE_CFG.overheadPress,
+  },
+  overheadTricepsExtension: {
+    id: 'overheadTricepsExtension', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: uprightReady, adaptive: ADAPTIVE_CFG.overheadTricepsExtension,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;

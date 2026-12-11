@@ -10,6 +10,9 @@ import {
 } from '../src/exercises/equipment';
 import type { ExerciseId } from '../src/exercises/definitions';
 
+const NEW_IDS = ['shoulderPress', 'overheadPress', 'overheadTricepsExtension'] as const;
+type NewId = (typeof NEW_IDS)[number];
+
 describe('equipment: 도구 모델', () => {
   it('옛 기록·알 수 없는 값을 해석한다', () => {
     expect(resolveEquipment('squat', undefined, 60)).toBe('barbell');
@@ -38,8 +41,8 @@ describe('equipment: 도구 모델', () => {
     expect(coachUsesLlm('romanianDeadlift', 'dumbbell')).toBe(false);
   });
 
-  it('모든 운동의 기본 도구 이름이 기존 학습 이름과 같다', () => {
-    const expected: Record<ExerciseId, string> = {
+  it('기존 17개 운동의 기본 도구 이름이 기존 학습 이름과 같다', () => {
+    const expected: Record<Exclude<ExerciseId, NewId>, string> = {
       squat: '바벨 스쿼트',
       pushup: '푸시업',
       dumbbellBench: '덤벨 벤치프레스',
@@ -62,6 +65,27 @@ describe('equipment: 도구 모델', () => {
       const def = equipmentsOf(id)[0]!;
       expect(exerciseLabel(id, def)).toBe(name);
       expect(coachUsesLlm(id, def)).toBe(true);
+    }
+  });
+
+  it('새 운동 세 개: 도구·이름·무게 칸·안전 안내, LLM 코치는 안 쓴다', () => {
+    expect(equipmentsOf('shoulderPress')).toEqual(['dumbbell']);
+    expect(equipmentsOf('overheadPress')).toEqual(['barbell']);
+    expect(equipmentsOf('overheadTricepsExtension')).toEqual(['dumbbell']);
+    expect(exerciseLabel('shoulderPress', 'dumbbell')).toBe('덤벨 숄더 프레스');
+    expect(exerciseLabel('overheadPress', 'barbell')).toBe('바벨 오버헤드 프레스');
+    expect(exerciseLabel('overheadTricepsExtension', 'dumbbell')).toBe('덤벨 오버헤드 트라이셉스 익스텐션');
+    expect(weightFieldLabel('shoulderPress', 'dumbbell')).toBe('덤벨 합계(kg)');
+    expect(weightFieldLabel('overheadPress', 'barbell')).toBe('무게(kg)');
+    expect(weightFieldLabel('overheadTricepsExtension', 'dumbbell')).toBe('덤벨 무게(kg)');
+    expect(safetyNote('overheadTricepsExtension', 'dumbbell')).toBe('덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마십시오.');
+    expect(safetyNote('shoulderPress', 'dumbbell')).toBeNull();
+    expect(safetyNote('overheadPress', 'barbell')).toBeNull();
+    for (const id of NEW_IDS) {
+      for (const eq of equipmentsOf(id)) {
+        expect(coachUsesLlm(id, eq), id).toBe(false);
+        expect(isUnilateral(id, eq), id).toBe(false);
+      }
     }
   });
 });

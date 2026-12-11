@@ -134,6 +134,16 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     // hipsFirst(엉덩이 먼저 솟음)는 ①·②에 직접 근거가 없어 비워 둔다.
     barDistance: '바를 발 중앙 위로 수직에 가깝게 움직이는 것이 기준입니다',
   },
+  // 2026-12-11 추가 3개: 문서 "새 프리웨이트 운동 판정 기준"의 근거 한 줄만 둔다(본 문장은 Task 9).
+  shoulderPress: {
+    depth: '위팔이 바닥과 평행하고 아래팔이 설 때까지 덤벨을 내리는 것이 기준입니다',
+  },
+  overheadPress: {
+    kneeDip: '다리로 튕겨 밀면 어깨가 할 일을 다리가 대신합니다',
+  },
+  overheadTricepsExtension: {
+    stretch: '팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식으로 삼두가 커졌습니다',
+  },
 };
 
 /** 코치 말에는 쓰지 않는다. EVIDENCE_BY_CHECK와 같은 키의 출처. */
@@ -174,6 +184,9 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
   tbarRow: { bottomExtension: 'Wolf 2025', torsoChange: 'Fenwick 2009' },
   romanianDeadlift: { kneeBend: 'Lee 2018', depth: 'Crawford 2025', barDistance: 'Crawford 2025', descent: 'Crawford 2025' },
   deadlift: { barDistance: 'Shoji 2025' },
+  shoulderPress: { depth: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근육 크기 연구 없음)' },
+  overheadPress: { kneeDip: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근거 논문 없음)' },
+  overheadTricepsExtension: { stretch: 'Maeo 2023' },
 };
 
 /**

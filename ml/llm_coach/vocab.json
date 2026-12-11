@@ -80,9 +80,30 @@
   "deadlift": [
    "데드리프트",
    "앉"
+  ],
+  "shoulderPress": [
+   "숄더 프레스"
+  ],
+  "overheadPress": [
+   "오버헤드 프레스"
+  ],
+  "overheadTricepsExtension": [
+   "트라이셉스 익스텐션"
   ]
  },
  "names": [
+  [
+   "overheadTricepsExtension",
+   "트라이셉스 익스텐션"
+  ],
+  [
+   "overheadPress",
+   "오버헤드 프레스"
+  ],
+  [
+   "shoulderPress",
+   "숄더 프레스"
+  ],
   [
    "romanianDeadlift",
    "루마니안"

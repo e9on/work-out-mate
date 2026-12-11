@@ -26,6 +26,10 @@ export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
   tbarRow: ['티바로우', '티바'],
   romanianDeadlift: ['루마니안', '데드리프트', '엉덩이로 접', '앉'],
   deadlift: ['데드리프트', '앉'],
+  // 2026-12-11 추가. 운동 이름만 둔다(낱말은 Task 9에서 채운다)
+  shoulderPress: ['숄더 프레스'],
+  overheadPress: ['오버헤드 프레스'],
+  overheadTricepsExtension: ['트라이셉스 익스텐션'],
 };
 
 /**
@@ -33,6 +37,9 @@ export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
  * 예: '바벨 루마니안 데드리프트'는 '루마니안'이 '데드리프트'보다 먼저 맞는다.
  */
 export const EXERCISE_NAME_KEYS: [ExerciseId, string][] = [
+  ['overheadTricepsExtension', '트라이셉스 익스텐션'],
+  ['overheadPress', '오버헤드 프레스'],
+  ['shoulderPress', '숄더 프레스'],
   ['romanianDeadlift', '루마니안'],
   ['deadlift', '데드리프트'],
   ['dumbbellBench', '벤치프레스'],

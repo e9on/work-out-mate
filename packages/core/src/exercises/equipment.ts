@@ -20,9 +20,12 @@ const EQUIPMENTS: Record<ExerciseId, readonly Equipment[]> = {
   tbarRow: ['barbell'],
   romanianDeadlift: ['barbell', 'dumbbell'],
   deadlift: ['barbell'],
+  shoulderPress: ['dumbbell'],
+  overheadPress: ['barbell'],
+  overheadTricepsExtension: ['dumbbell'],
 };
 
-/** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다). */
+/** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다. 2026-12-11에 더한 3개는 LLM 학습 범위 밖). */
 const DEFAULT_LABELS: Record<ExerciseId, string> = {
   squat: '바벨 스쿼트',
   pushup: '푸시업',
@@ -41,6 +44,9 @@ const DEFAULT_LABELS: Record<ExerciseId, string> = {
   tbarRow: '티바로우',
   romanianDeadlift: '바벨 루마니안 데드리프트',
   deadlift: '바벨 데드리프트',
+  shoulderPress: '덤벨 숄더 프레스',
+  overheadPress: '바벨 오버헤드 프레스',
+  overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
 };
 
 /** 기본이 아닌 도구의 학습 이름 */
@@ -60,9 +66,12 @@ const UNILATERAL_BY_TOOL: Partial<Record<ExerciseId, readonly Equipment[]>> = {
 };
 
 /** 덤벨 하나를 드는 경우(무게 칸 이름이 다르다) */
-const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat']);
+const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsExtension']);
 
 const BENCH_BARBELL_NOTE = '안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.';
+const OVERHEAD_TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마십시오.';
+/** LLM 코치 학습 범위 밖 운동(2026-12-11 추가). 코치는 정해진 문장(템플릿)만 쓴다 */
+const NO_LLM: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['shoulderPress', 'overheadPress', 'overheadTricepsExtension']);
 
 /** 운동의 도구 목록. 첫째가 기본 도구다. */
 export function equipmentsOf(ex: ExerciseId): readonly Equipment[] {
@@ -100,11 +109,13 @@ export function weightFieldLabel(ex: ExerciseId, eq: Equipment): string | null {
 
 export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
   if (ex === 'dumbbellBench' && eq === 'barbell') return BENCH_BARBELL_NOTE;
+  if (ex === 'overheadTricepsExtension') return OVERHEAD_TRICEPS_NOTE;
   return null;
 }
 
-/** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸) */
+/** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸. 2026-12-11에 더한 운동은 아니다) */
 export function coachUsesLlm(ex: ExerciseId, eq: Equipment): boolean {
+  if (NO_LLM.has(ex)) return false;
   if (ex === 'squat') return eq === 'barbell' || eq === 'bodyweight';
   return eq === EQUIPMENTS[ex][0];
 }

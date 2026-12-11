@@ -92,19 +92,24 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       tbarRow: ['아래에서 팔을 다 펴고 몸통 각도를 유지하십시오'],
       romanianDeadlift: ['바를 발 중앙 위로 붙여 내리십시오', '뒤로 앉듯이 엉덩이를 빼십시오'],
       deadlift: ['바를 발 중앙 위에 두고 앉듯이 바를 잡으십시오'],
+      shoulderPress: ['덤벨을 어깨 높이까지 내리십시오'],
+      overheadPress: ['바를 쇄골 앞에서 머리 위로 미십시오'],
+      overheadTricepsExtension: ['위팔을 머리 옆에 세우고 팔꿈치만 굽히십시오'],
     };
     for (const [ex, sents] of Object.entries(normal)) {
       for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);
     }
   });
 
-  test('운동 이름 → id(앱 화면 이름 17개)', () => {
+  test('운동 이름 → id(앱 화면 이름 20개)', () => {
     const names: [string, ExerciseId][] = [
       ['바벨 스쿼트', 'squat'], ['맨몸 스쿼트', 'squat'], ['푸시업', 'pushup'], ['덤벨 벤치프레스', 'dumbbellBench'],
       ['턱걸이', 'pullup'], ['네거티브', 'negative'], ['매달리기', 'deadHang'], ['플랭크', 'plank'], ['런지', 'lunge'],
       ['덤벨 플라이', 'dumbbellFly'], ['사이드 레터럴 레이즈', 'lateralRaise'], ['덤벨 컬', 'dumbbellCurl'],
       ['해머 컬', 'hammerCurl'], ['로프 트라이셉스 푸시다운', 'ropePushdown'], ['랫풀다운', 'latPulldown'],
       ['티바로우', 'tbarRow'], ['바벨 루마니안 데드리프트', 'romanianDeadlift'], ['바벨 데드리프트', 'deadlift'],
+      ['덤벨 숄더 프레스', 'shoulderPress'], ['바벨 오버헤드 프레스', 'overheadPress'],
+      ['덤벨 오버헤드 트라이셉스 익스텐션', 'overheadTricepsExtension'],
     ];
     for (const [n, id] of names) expect(exerciseFromName(n), n).toBe(id);
     expect(exerciseFromName('모르는 운동')).toBeNull();

@@ -22,13 +22,17 @@ export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   tbarRow: '티바로우',
   romanianDeadlift: '루마니안 데드리프트',
   deadlift: '바벨 데드리프트',
+  shoulderPress: '덤벨 숄더 프레스',
+  overheadPress: '바벨 오버헤드 프레스',
+  overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
 };
 
-/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 뒤 11개는 2026-12 추가 */
+/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 다음 11개는 2026-12 추가, 뒤 3개는 2026-12-11 추가 */
 export const EXERCISE_IDS: ExerciseId[] = [
   'squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang',
   'plank', 'lunge', 'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl',
   'ropePushdown', 'latPulldown', 'tbarRow', 'romanianDeadlift', 'deadlift',
+  'shoulderPress', 'overheadPress', 'overheadTricepsExtension',
 ];
 
 export function newRoutine(name: string, order: number, now: number, id: string): Routine {

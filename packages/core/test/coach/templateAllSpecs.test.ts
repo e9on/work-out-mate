@@ -18,6 +18,7 @@ const NAMES: Record<ExerciseId, string> = {
   deadHang: '매달리기', plank: '플랭크', lunge: '런지', dumbbellFly: '덤벨 플라이', lateralRaise: '사이드 레터럴 레이즈',
   dumbbellCurl: '덤벨 컬', hammerCurl: '해머 컬', ropePushdown: '로프 트라이셉스 푸시다운', latPulldown: '랫풀다운',
   tbarRow: '티바로우', romanianDeadlift: '바벨 루마니안 데드리프트', deadlift: '바벨 데드리프트',
+  shoulderPress: '덤벨 숄더 프레스', overheadPress: '바벨 오버헤드 프레스', overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
 };
 const SPECS: ExerciseSpec[] = [
   SQUAT_SPEC, PUSHUP_SPEC, DUMBBELL_BENCH_SPEC, PULLUP_SPEC, NEGATIVE_SPEC, DEAD_HANG_SPEC, PLANK_SPEC, LUNGE_SPEC,

@@ -6,6 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { EXERCISE_VOCAB } from '../../src/coach/vocab';
+import type { ExerciseId } from '../../src/exercises/definitions';
+import { coachUsesLlm, equipmentsOf } from '../../src/exercises/equipment';
 import { answerKey } from '../../scripts/answerKey';
 import { checkBatch, expandAnswerArgs } from '../../src/coach/checkBatch';
 import { coachUserMessage } from '../../src/coach/prompt';
@@ -88,9 +90,11 @@ describe('coach-check CLI', () => {
 });
 
 describe('교사 지시서의 다른 운동 말 목록', () => {
-  test('teacher_prompt.md의 운동별 줄이 vocab.ts와 같다', () => {
+  // LLM 학습 범위 밖 운동(2026-12-11에 더한 숄더 프레스 등, coachUsesLlm이 모든 도구에서 false)은 교사 지시서에 없다
+  test('teacher_prompt.md의 운동별 줄이 vocab.ts와 같다(LLM 학습 범위 운동)', () => {
     const md = readFileSync(resolve(pkgDir, '..', '..', 'ml', 'llm_coach', 'teacher_prompt.md'), 'utf-8');
-    for (const [id, words] of Object.entries(EXERCISE_VOCAB)) {
+    const llm = (id: string) => equipmentsOf(id as ExerciseId).some((eq) => coachUsesLlm(id as ExerciseId, eq));
+    for (const [id, words] of Object.entries(EXERCISE_VOCAB).filter(([id]) => llm(id))) {
       const m = new RegExp('^- `' + id + '`: (.*)$', 'm').exec(md);
       expect(m, `${id} 줄 없음`).not.toBeNull();
       expect(m![1]!.trim()).toBe(words.join(', '));

@@ -26,6 +26,10 @@ export const COACH_EXERCISE_NAMES: Record<ExerciseId, string> = {
   tbarRow: '티바로우',
   romanianDeadlift: '바벨 루마니안 데드리프트',
   deadlift: '바벨 데드리프트',
+  // 2026-12-11 추가. LLM 학습 범위 밖이라 학습 데이터에는 없다(exerciseLabel 기본 이름과 같게 둔다)
+  shoulderPress: '덤벨 숄더 프레스',
+  overheadPress: '바벨 오버헤드 프레스',
+  overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
 };
 
 /** 요약 label. 도구 붙은 학습 이름(exerciseLabel). 옛 기록의 도구는 resolveEquipment로 구해 넘긴다(스쿼트: 무게 있으면 바벨, 없으면 맨몸). */

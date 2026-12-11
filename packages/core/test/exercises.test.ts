@@ -156,11 +156,11 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 17종을 모두 가진다', () => {
+  it('EXERCISES는 20종을 모두 가진다', () => {
     expect(Object.keys(EXERCISES).sort()).toEqual([
       'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly', 'hammerCurl', 'latPulldown',
-      'lateralRaise', 'lunge', 'negative', 'plank', 'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown',
-      'squat', 'tbarRow',
+      'lateralRaise', 'lunge', 'negative', 'overheadPress', 'overheadTricepsExtension', 'plank', 'pullup', 'pushup',
+      'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'squat', 'tbarRow',
     ]);
   });
 });
@@ -541,6 +541,15 @@ describe('운동 11종 추가', () => {
     ['deadlift', T.hip, 80, 178],
     ['romanianDeadlift', T.hip, 175, 90],
   ] as const)('%s: 3회', (id, tri, rest, bottom) => {
+    expect(replay(id, seriesOf(three(rest, bottom), tri)).count).toBe(3);
+  });
+  // 새 운동(2026-12-11): 숄더·오버헤드 프레스는 팔꿈치를 굽힌 자세가 쉬는 자세(restSide low)
+  it.each([
+    ['shoulderPress', T.elbow, 90, 170],
+    ['overheadPress', T.elbow, 70, 170],
+    ['overheadTricepsExtension', T.elbow, 170, 70],
+  ] as const)('%s: 3회(새 운동)', (id, tri, rest, bottom) => {
+    expect(EXERCISES[id].kind).toBe('reps');
     expect(replay(id, seriesOf(three(rest, bottom), tri)).count).toBe(3);
   });
   it('dumbbellFly: 팔 벌림 90→165→90 ×3 = 3회(누운 자세)', () => {
