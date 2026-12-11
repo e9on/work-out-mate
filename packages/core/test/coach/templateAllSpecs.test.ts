@@ -3,7 +3,7 @@ import { buildCoachFacts, toSummaryCheck } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import type { ExerciseSummary } from '../../src/coach/types';
-import type { ExerciseId } from '../../src/exercises/definitions';
+import { EXERCISES, type ExerciseId } from '../../src/exercises/definitions';
 import { exerciseLabel, isUnilateral } from '../../src/exercises/equipment';
 import type { CheckResult } from '../../src/form/engine';
 import type { Equipment, ExerciseSpec } from '../../src/form/spec';
@@ -40,7 +40,8 @@ const SPECS: ExerciseSpec[] = [
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
   HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 ];
-const HOLD = new Set(['deadHang', 'plank']);
+/** 버티기 운동(운동 정의의 kind로 고른다: 매달리기·플랭크·사이드 플랭크) */
+const HOLD = new Set((Object.keys(EXERCISES) as ExerciseId[]).filter((id) => EXERCISES[id].kind === 'hold'));
 const SIDES = new Set(['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank']);
 const TOTAL = 20;
 
@@ -93,6 +94,7 @@ function checkAllScenarios(spec: ExerciseSpec, w: number | null, eq?: Equipment)
 
 describe('renderTemplate → checkAnswer: 31개 운동 × 실제 설정 항목', () => {
   test('운동 설정은 31개다', () => expect(SPECS).toHaveLength(31));
+  test('버티기 운동은 매달리기·플랭크·사이드 플랭크다', () => expect([...HOLD].sort()).toEqual(['deadHang', 'plank', 'sidePlank']));
   for (const spec of SPECS) {
     for (const w of [null, 20]) {
       test(`${spec.id} 무게 ${w ?? '없음'}`, () => checkAllScenarios(spec, w));

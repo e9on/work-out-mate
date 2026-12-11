@@ -424,10 +424,11 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
     expect(f['나빠진 점']).toEqual([]);
     expect(f.kind).toBe('keepGoing');
   });
-  test('답 검사: 버틴 시간 결론의 대체 문단이 통과하고 120~600자다(플랭크·매달리기, 소수 초)', () => {
+  test('답 검사: 버틴 시간 결론의 대체 문단이 통과하고 120~600자다(플랭크·매달리기·사이드 플랭크, 소수 초)', () => {
+    const LABEL = { plank: '플랭크', deadHang: '매달리기', sidePlank: '사이드 플랭크' } as const;
     for (const [t, l] of [[64, 79], [70, 60], [42.5, 55.5], [20, 120]] as const) {
-      for (const ex of ['plank', 'deadHang'] as const) {
-        const mk = (h: number) => ({ ...plank({ heldSec: h }), exercise: ex, label: ex === 'plank' ? '플랭크' : '매달리기' });
+      for (const ex of ['plank', 'deadHang', 'sidePlank'] as const) {
+        const mk = (h: number) => ({ ...plank({ heldSec: h }), exercise: ex, label: LABEL[ex] });
         const f = buildCoachFacts(mk(t), last(mk(l)));
         const text = renderTemplate(f);
         expect(checkAnswer(f, text).reasons, `${ex} ${t} ${l}: ${text}`).toEqual([]);
