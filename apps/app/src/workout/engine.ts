@@ -5,7 +5,7 @@ import type { KeepAwake } from '../ports/keepAwake';
 import type { Storage } from '../ports/storage';
 import { phraseFor } from '../domain/phrases';
 import type { SetCapture } from '../form/setCapture';
-import { setEquipment } from '../form/setEquipment';
+import { setEquipment, setVariant } from '../form/setEquipment';
 
 export type EngineDeps = {
   routine: Routine;
@@ -289,7 +289,7 @@ export class WorkoutEngine {
     if (e.event.type === 'start') {
       // 운동 설정이 있는 운동만 녹화한다
       const re = this.d.routine.exercises[e.exerciseIndex];
-      if (!re || !specFor(re.exercise, setEquipment(re))) return;
+      if (!re || !specFor(re.exercise, setEquipment(re), setVariant(re))) return;
       this.closeCaptureSet(false);
       this.captureSetOpen = true;
       try {
@@ -334,8 +334,14 @@ export class WorkoutEngine {
         const re = this.d.routine.exercises[set.exerciseIndex];
         const w = normalizeWeightKg(re?.weightKg);
         const eq = re?.equipment;
-        if (w === undefined && eq === undefined) return set;
-        return { ...set, ...(w === undefined ? {} : { weightKg: w }), ...(eq === undefined ? {} : { equipment: eq }) };
+        const v = re?.variant;
+        if (w === undefined && eq === undefined && v === undefined) return set;
+        return {
+          ...set,
+          ...(w === undefined ? {} : { weightKg: w }),
+          ...(eq === undefined ? {} : { equipment: eq }),
+          ...(v === undefined ? {} : { variant: v }),
+        };
       }),
     };
   }

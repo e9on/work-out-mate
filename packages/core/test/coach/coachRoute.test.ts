@@ -51,3 +51,12 @@ describe('coachRoute — 재학습 전 LLM·템플릿 갈림길', () => {
     expect(coachRoute(summary('mystery' as ExerciseId, 'barbell', 10))).toBe('template');
   });
 });
+
+describe('coachRoute — 방식', () => {
+  test('인클라인 푸시업 요약은 template으로 간다', () => {
+    expect(coachRoute({ ...summary('pushup', 'bodyweight', null), variant: 'incline' })).toBe('template');
+    expect(coachRoute({ ...summary('pullup', 'bodyweight', null), variant: 'chinup' })).toBe('template');
+    expect(coachRoute({ ...summary('pushup', 'bodyweight', null), variant: 'standard' })).toBe('llm');
+    expect(coachRoute({ ...summary('pullup', 'bodyweight', null), variant: 'overhand' })).toBe('llm');
+  });
+});

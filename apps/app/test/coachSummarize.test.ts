@@ -313,6 +313,49 @@ describe('도구별 지난번 찾기와 label', () => {
   });
 });
 
+describe('방식별 지난번 찾기와 label', () => {
+  const pull = (count: number, variant?: 'overhand' | 'chinup') =>
+    setLog(0, 0, count, { exercise: 'pullup', ...(variant ? { variant } : {}) });
+
+  it('방식이 다른 지난 기록은 지난번으로 고르지 않는다', () => {
+    const s1 = session('s1', at(12, 1), [pull(8, 'overhand')]);
+    const s2 = session('s2', at(12, 3), [pull(10, 'chinup')]);
+    expect(findLastSummary([s1, s2], s2, 'pullup', () => [])).toBeNull();
+  });
+
+  it('같은 방식의 더 오래된 기록까지 거슬러 찾는다', () => {
+    const s1 = session('s1', at(12, 1), [pull(8, 'overhand')]);
+    const s2 = session('s2', at(12, 3), [pull(10, 'chinup')]);
+    const s3 = session('s3', at(12, 5), [pull(9, 'overhand')]);
+    const r = findLastSummary([s1, s2, s3], s3, 'pullup', () => []);
+    expect(r?.date).toBe('12/01');
+    expect(r?.repsPerSet).toEqual([8]);
+    expect(r?.variant).toBe('overhand');
+    expect(summarizeExercise(s2, 0, []).variant).toBe('chinup');
+    expect(summarizeExercise(s2, 0, []).label).toBe('친업');
+  });
+
+  it('방식 칸 없는 옛 턱걸이 기록은 오버그립으로 비교된다', () => {
+    const old = session('old', at(12, 1), [pull(7)]);
+    const cur = session('cur', at(12, 3), [pull(9, 'overhand')]);
+    const r = findLastSummary([old, cur], cur, 'pullup', () => []);
+    expect(r?.repsPerSet).toEqual([7]);
+    expect(r?.label).toBe('턱걸이');
+    // 옛 기록 다음 친업은 지난번이 없다
+    const chin = session('chin', at(12, 3), [pull(9, 'chinup')]);
+    expect(findLastSummary([old, chin], chin, 'pullup', () => [])).toBeNull();
+  });
+
+  it('인클라인 푸시업 요약은 방식 이름과 인클라인 판정 항목을 쓴다', () => {
+    const s = session('s', at(12, 1), [setLog(0, 0, 10, { exercise: 'pushup', variant: 'incline' })]);
+    const r = summarizeExercise(s, 0, [analysis('s', 0, 0, judged('pushup', [cr('depth'), cr('chestFloor')]))]);
+    expect(r.label).toBe('인클라인 푸시업');
+    expect(r.variant).toBe('incline');
+    expect(r.checks.map((c) => c.id)).toEqual(['depth']);
+    expect(r.checks[0]!.tier).toBe('guide');
+  });
+});
+
 describe('알 수 없는 운동 id', () => {
   it('summarizeExercise는 예외 없이 도구 없이 id를 이름으로 쓴다', () => {
     const s = session('s', at(12, 1), [setLog(0, 0, 5, { exercise: 'mystery' as never, weightKg: 10 })]);

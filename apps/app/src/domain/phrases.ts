@@ -1,4 +1,4 @@
-import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type View } from '@wom/core';
+import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
 import { koCount } from './koNumbers';
 import { equipmentOf, exerciseName, isUnilateralItem, targetText } from './format';
 
@@ -24,20 +24,20 @@ export const leftFacing = (id: ExerciseId): string => sideFacing(id, '왼쪽');
 const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };
 
 /**
- * 이 운동·도구로 찍을 수 있는 보기(기본 보기가 먼저). 도구로 판정 항목이 모두 빠진 보기는 뺀다
+ * 이 운동·도구·방식으로 찍을 수 있는 보기(기본 보기가 먼저). 도구로 판정 항목이 모두 빠진 보기는 뺀다
  * (바벨 벤치프레스는 발 쪽 보기의 항목이 없어 옆만 남는다). 설정이 없으면 빈 배열.
  */
-export function shootViews(id: ExerciseId, equipment?: Equipment): View[] {
+export function shootViews(id: ExerciseId, equipment?: Equipment, variant?: Variant): View[] {
   registerBuiltinSpecs(); // 멱등. 기본 보기를 알려면 운동 설정이 등록돼 있어야 한다
-  const spec = specFor(id, equipment);
+  const spec = specFor(id, equipment, variant);
   if (!spec) return [];
   const usable = spec.views.filter((v) => v.checks.length > 0).map((v) => v.view);
   return usable.includes(spec.defaultView) ? [spec.defaultView, ...usable.filter((v) => v !== spec.defaultView)] : usable;
 }
 
-export function shootFrom(id: ExerciseId | undefined, equipment?: Equipment): string {
+export function shootFrom(id: ExerciseId | undefined, equipment?: Equipment, variant?: Variant): string {
   if (!id) return VIEW_PHRASE.side!;
-  const view = shootViews(id, equipment)[0];
+  const view = shootViews(id, equipment, variant)[0];
   return (view && VIEW_PHRASE[view]) ?? VIEW_PHRASE.side!;
 }
 
@@ -70,7 +70,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
       switch (e.diagnosis) {
         case 'notReady': {
           const ex = ctx.routine.exercises[exerciseIndex];
-          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex))} 찍으십시오`;
+          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex?.variant)} 찍으십시오`;
         }
         case 'notVisible':
           return '몸이 화면에 다 보이게 하십시오';

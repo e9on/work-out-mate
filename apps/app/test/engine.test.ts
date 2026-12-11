@@ -936,6 +936,29 @@ describe('WorkoutEngine: 세트 무게', () => {
     expect(s.sets[0]!.weightKg).toBe(40);
     expect(s.sets[0]).not.toHaveProperty('equipment');
   });
+
+  it('루틴 운동의 variant를 세트 기록에 넣는다', async () => {
+    const r = makeRig([{ ...sq(1, 2, 0), variant: 'standard' }]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets[0]!.variant).toBe('standard');
+    expect(r.last.ended!.sets[0]!.variant).toBe('standard');
+  });
+
+  it('루틴에 variant가 없으면 세트에도 없다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets[0]).not.toHaveProperty('variant');
+  });
 });
 
 describe('WorkoutEngine: 쉬는 시간 상한', () => {

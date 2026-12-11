@@ -4,6 +4,8 @@ import { coachUsesLlm, exerciseLabel } from '../src/exercises/equipment';
 import { exerciseDefFor } from '../src/exercises/definitions';
 import { replay } from '../src/exercises/runner';
 import { SetRunner } from '../src/session/setRunner';
+import { RoutineRunner } from '../src/session/routineRunner';
+import type { RoutineExercise } from '../src/session/model';
 import { __resetSpecsForTest, specFor } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import { computeRepItems, judgeSet } from '../src/form/engine';
@@ -162,6 +164,21 @@ describe('방식별 반복 세기', () => {
       const sr = new SetRunner({ exercise: 'pushup', target: { kind: 'reps', reps: 20 }, countdownMs: 0, ...(variant ? { variant } : {}) });
       let reps = 0;
       for (const f of frames) for (const ev of sr.push(f)) if (ev.type === 'rep') reps = ev.count;
+      return reps;
+    };
+    expect(run('incline')).toBe(5);
+    expect(run()).toBe(0);
+  });
+});
+
+describe('루틴의 방식', () => {
+  it('루틴 운동의 variant로 세트를 센다(인클라인 준비 자세)', () => {
+    const frames = poseFrames(42, 5);
+    const run = (variant?: RoutineExercise['variant']) => {
+      const ex: RoutineExercise = { exercise: 'pushup', sets: 1, target: { kind: 'reps', reps: 20 }, restSec: 0, ...(variant ? { variant } : {}) };
+      const rr = new RoutineRunner({ id: 'r', name: 'r', order: 0, createdAt: 0, updatedAt: 0, exercises: [ex] }, { startT: 0, sessionId: 's', set: { countdownMs: 0 } });
+      let reps = 0;
+      for (const f of frames) for (const ev of rr.push(f)) if (ev.type === 'set' && ev.event.type === 'rep') reps = ev.event.count;
       return reps;
     };
     expect(run('incline')).toBe(5);

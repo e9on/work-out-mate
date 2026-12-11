@@ -18,7 +18,7 @@ const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'n
  */
 function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
-  const from = shootFrom(id, equipmentOf(ex));
+  const from = shootFrom(id, equipmentOf(ex), ex.variant);
   const where = from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
   const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
   if (isUnilateralItem(ex)) checks.push(leftFacing(id));

@@ -1,6 +1,7 @@
 import type { ExerciseId } from '../exercises/definitions';
 import { exerciseLabel } from '../exercises/equipment';
 import type { Equipment } from '../form/spec';
+import type { Variant } from '../exercises/variant';
 
 /**
  * 코치 학습 때 쓴 운동 이름(옛 앱 화면 이름). 학습·평가 데이터와 맞추려고 바꾸지 않는다.
@@ -35,7 +36,10 @@ export const COACH_EXERCISE_NAMES: Record<ExerciseId, string> = {
   hipThrust: '바벨 힙 쓰러스트',
 };
 
-/** 요약 label. 도구 붙은 학습 이름(exerciseLabel). 옛 기록의 도구는 resolveEquipment로 구해 넘긴다(스쿼트: 무게 있으면 바벨, 없으면 맨몸). */
-export function coachExerciseLabel(exercise: ExerciseId, equipment: Equipment): string {
-  return exerciseLabel(exercise, equipment);
+/**
+ * 요약 label. 도구 붙은 학습 이름(exerciseLabel). 옛 기록의 도구는 resolveEquipment로 구해 넘긴다(스쿼트: 무게 있으면 바벨, 없으면 맨몸).
+ * 기본이 아닌 방식이면 방식 이름(인클라인 푸시업·친업)이다.
+ */
+export function coachExerciseLabel(exercise: ExerciseId, equipment: Equipment, variant?: Variant): string {
+  return exerciseLabel(exercise, equipment, variant);
 }

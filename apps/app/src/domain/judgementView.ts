@@ -1,4 +1,4 @@
-import { registerBuiltinSpecs, specFor, type Equipment, type SetJudgement, type SkipReason } from '@wom/core';
+import { registerBuiltinSpecs, specFor, type Equipment, type SetJudgement, type SkipReason, type Variant } from '@wom/core';
 
 export type JudgeRow = { index: number; id: string; label: string };
 export type GuideRow = { id: string; label: string; hits: number; judged: number; setLevel: boolean };
@@ -35,10 +35,10 @@ export function skippedLine(g: SkippedGroup): string {
   return `${names}${topic(names)} ${SKIP_PHRASES[g.reason]} 판정하지 못했습니다`;
 }
 
-/** 공통 판정 결과(SetJudgement)를 단계별로 나눠 화면에 그릴 줄로 만든다(스쿼트 외 운동용). */
-export function judgementView(j: SetJudgement, equipment?: Equipment): JudgementView {
+/** 공통 판정 결과(SetJudgement)를 단계별로 나눠 화면에 그릴 줄로 만든다(스쿼트 외 운동용). 도구·방식은 세트 기록의 것 */
+export function judgementView(j: SetJudgement, equipment?: Equipment, variant?: Variant): JudgementView {
   registerBuiltinSpecs(); // 멱등
-  const spec = specFor(j.exercise, equipment);
+  const spec = specFor(j.exercise, equipment, variant);
   const order = new Map((spec?.checks ?? []).map((c, i) => [c.id, i]));
   const labelOf = (id: string) => spec?.checks.find((c) => c.id === id)?.label ?? id;
   const checks = [...j.checks].sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
