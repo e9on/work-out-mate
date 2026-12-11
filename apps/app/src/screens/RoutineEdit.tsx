@@ -15,7 +15,16 @@ export type RoutineEditProps = {
 };
 
 /** 입력 중에는 문자열로 들고 있다가 저장할 때 숫자로 바꾼다. */
-type Row = { exercise: ExerciseId; equipment: Equipment; sets: string; value: string; restSec: string; weight: string };
+type Row = {
+  exercise: ExerciseId;
+  equipment: Equipment;
+  sets: string;
+  value: string;
+  restSec: string;
+  weight: string;
+  /** 옛 루틴(도구 칸 없음)이 맨몸으로 해석됐는데 무게가 있었다(예: 옛 런지 20kg). 열 때 한 번 정하고, 운동·도구를 바꾸면 내린다 */
+  legacyWeight?: boolean;
+};
 
 /** 도구 선택칸에 보이는 이름 */
 const EQUIPMENT_NAMES: Record<Equipment, string> = { barbell: '바벨', dumbbell: '덤벨', bodyweight: '맨몸', cable: '케이블' };
@@ -30,10 +39,10 @@ const toolsOf = (id: ExerciseId): readonly Equipment[] => (isKnown(id) ? equipme
 const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment === 'bodyweight' && toolsOf(r.exercise).length > 1;
 /**
  * 무게 칸을 보이는가. 매달리기·플랭크는 없다. 맨몸으로 고른 운동도 없다.
- * 단 옛 루틴(도구 칸 없음)이 맨몸으로 해석됐는데 무게가 있으면(예: 옛 런지 20kg) 값을 잃지 않게 보인다.
+ * 단 옛 루틴의 맨몸 해석 + 무게(legacyWeight)면 값을 잃지 않게 보인다(값을 지워도 칸은 남는다).
  * 맨몸 하나뿐인 운동(턱걸이·푸시업)은 더한 무게 칸으로 그대로 둔다.
  */
-const showsWeight = (r: Row) => !isHold(r.exercise) && (!choseBodyweight(r) || r.weight.trim() !== '');
+const showsWeight = (r: Row) => !isHold(r.exercise) && (!choseBodyweight(r) || r.legacyWeight === true);
 /** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)' */
 const weightLabel = (r: Row) => (isKnown(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
 const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
@@ -42,15 +51,20 @@ const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 
 function toRows(r?: Routine): Row[] {
-  return (r?.exercises ?? []).map((e) => ({
-    exercise: e.exercise,
+  return (r?.exercises ?? []).map((e) => {
     // 도구 칸 없는 옛 루틴은 해석한 도구를 보인다(스쿼트는 무게 있으면 바벨, 없으면 맨몸)
-    equipment: isKnown(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight',
-    sets: String(e.sets),
-    value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
-    restSec: String(e.restSec),
-    weight: e.weightKg === undefined ? '' : String(e.weightKg),
-  }));
+    const equipment: Equipment = isKnown(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight';
+    const legacyWeight = e.equipment === undefined && e.weightKg !== undefined && choseBodyweight({ exercise: e.exercise, equipment });
+    return {
+      exercise: e.exercise,
+      equipment,
+      ...(legacyWeight ? { legacyWeight } : {}),
+      sets: String(e.sets),
+      value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
+      restSec: String(e.restSec),
+      weight: e.weightKg === undefined ? '' : String(e.weightKg),
+    };
+  });
 }
 
 export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.now, makeId = () => crypto.randomUUID() }: RoutineEditProps) {
@@ -116,22 +130,18 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         if (j !== i) return r;
         // 도구는 그 운동의 기본 도구로 돌아간다. 기본이 맨몸이면 무게를 지운다.
         const equipment = toolsOf(id)[0]!;
-        const next: Row = { ...r, exercise: id, equipment };
+        const next: Row = { ...r, exercise: id, equipment, legacyWeight: false };
         if (choseBodyweight(next)) next.weight = '';
         // 반복형 ↔ 매달리기로 바뀌면 목표 종류가 달라지므로 기본값으로 되돌린다.
         return isHold(r.exercise) === isHold(id) ? next : { ...next, value: defaultValue(id) };
       }),
     );
-  /** 도구를 바꾼다. 맨몸을 고르면 무게 칸이 사라지고 무게 값도 지운다 */
+  /**
+   * 도구를 바꾼다. 무게 값은 지운다(바벨 60과 덤벨 60은 뜻이 다르다). 맨몸을 고르면 무게 칸도 사라진다.
+   * 옛 루틴의 무게 칸 예외(legacyWeight)도 끝난다.
+   */
   const changeEquipment = (i: number, equipment: Equipment) =>
-    setRows((rs) =>
-      rs.map((r, j) => {
-        if (j !== i) return r;
-        const next: Row = { ...r, equipment };
-        if (choseBodyweight(next)) next.weight = '';
-        return next;
-      }),
-    );
+    setRows((rs) => rs.map((r, j) => (j !== i || r.equipment === equipment ? r : { ...r, equipment, weight: '', legacyWeight: false })));
 
   /** 진행 중 중복 실행을 막고, 실패하면 오류 문구를 보인 뒤 다시 누를 수 있게 한다. */
   const guarded = async (op: () => Promise<void>, failText: string) => {

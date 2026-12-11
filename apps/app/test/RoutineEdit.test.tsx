@@ -367,6 +367,33 @@ describe('RoutineEdit 도구', () => {
   });
 });
 
+describe('RoutineEdit 도구 바꾸기와 무게', () => {
+  const oldLunge: Routine = { ...existing, exercises: [{ exercise: 'lunge', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60, weightKg: 20 }] };
+
+  it('옛 런지 무게 칸은 값을 지워도 사라지지 않는다', () => {
+    setup({ routine: oldLunge });
+    type('1번 무게(kg)', '');
+    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(null);
+    type('1번 무게(kg)', '25');
+    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(25);
+  });
+
+  it('옛 런지에서 도구를 바꾸면 옛 무게 칸 예외가 끝난다', () => {
+    setup({ routine: oldLunge });
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'bodyweight' } });
+    expect(screen.queryByLabelText(/^1번 .*kg/)).toBeNull();
+  });
+
+  it('도구를 바꾸면 무게 값이 지워진다', () => {
+    setup();
+    addExercise('squat');
+    type('1번 무게(kg)', '60');
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
+    expect(screen.getByLabelText('1번 덤벨 무게(kg)')).toHaveValue(null);
+  });
+});
+
 describe('RoutineEdit 끌어서 순서 바꾸기', () => {
   // jsdom에는 PointerEvent가 없어 clientY가 사라지므로 MouseEvent 기반으로 채운다
   if (!('PointerEvent' in window)) {

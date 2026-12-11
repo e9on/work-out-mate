@@ -118,6 +118,12 @@ describe('phraseFor', () => {
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('준비 자세를 잡지 못해 기본값으로 셉니다');
     expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으십시오');
   });
+  it('nextUp: 루틴 항목의 운동이 다르면 그 항목의 도구를 쓰지 않는다', () => {
+    const r: Routine = { ...routine, exercises: [{ exercise: 'squat', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60, equipment: 'dumbbell' }] };
+    expect(
+      phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: { kind: 'reps', reps: 10 } }, { routine: r }),
+    ).toBe('다음은 덤벨 컬 1세트 오른쪽, 10회');
+  });
   it('exerciseStart', () => {
     expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'squat' }, ctx)).toBe('맨몸 스쿼트, 3세트');
     expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 7, exercise: 'squat' }, ctx)).toBeNull();

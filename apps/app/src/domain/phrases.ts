@@ -84,7 +84,9 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (e.remaining >= 1 && e.remaining <= 5) return koCount(e.remaining);
       return null;
     case 'nextUp': {
-      const item = ctx.routine.exercises[e.exerciseIndex] ?? { exercise: e.exercise };
+      // 루틴 항목의 운동이 이벤트의 운동과 같을 때만 그 항목의 도구를 쓴다(Rest 화면과 같은 규칙)
+      const re = ctx.routine.exercises[e.exerciseIndex];
+      const item = re && re.exercise === e.exercise ? re : { exercise: e.exercise };
       const name = exerciseName(item);
       // 한쪽 운동은 setIndex가 하위 세트 번호(왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 풀어서 말한다
       // 왼쪽 하위 세트면 카메라를 향할 쪽도 안내한다(오른쪽은 switchSide가 안내함)
