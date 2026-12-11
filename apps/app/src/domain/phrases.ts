@@ -11,11 +11,13 @@ const LEG_UNILATERAL: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'b
 export const limbOf = (id: ExerciseId | undefined): string => (id && LEG_UNILATERAL.has(id) ? '다리가' : '팔이');
 /**
  * 한쪽 운동의 한 쪽 하위 세트 앞에 붙이는 카메라 방향 안내.
- * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다.
+ * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다. 프리처 컬은 앉아서 하므로 서라고 하지 않는다.
  */
 export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른쪽'): string {
   if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오`;
   if (id === 'oneArmRow') return `${side} 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오`;
+  // 프리처 컬은 받침대에 앉아서 하고, 받침대가 일하는 팔을 가리지 않게 그 팔 쪽 옆에서 찍는다
+  if (id === 'preacherCurl') return `${side} 팔로 하십시오. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오`;
   return `${side} ${limbOf(id)} 카메라를 향하게 서십시오`;
 }
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */

@@ -39,8 +39,8 @@ const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
   bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하십시오',
   hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하십시오',
   invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하십시오',
-  preacherCurl: '받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오',
   calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으십시오',
+  sidePlank: '어려우면 무릎을 굽혀 바닥에 대고 하십시오',
 };
 
 /** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */
@@ -49,6 +49,15 @@ function safetyOf(ex: RoutineExercise | undefined): string | null {
   return ex && eq ? safetyNote(ex.exercise, eq) : null;
 }
 const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
+
+/**
+ * 철봉 운동의 확인 항목. 턱걸이·네거티브·매달리기는 정면이라 철봉과 손만 말하고,
+ * 행잉 니 레이즈는 측면(운동 설정의 기본 보기)이라 찍는 방향 줄을 더한다.
+ */
+function barChecks(ex: RoutineExercise): string[] {
+  if (ex.exercise !== 'hangingKneeRaise') return BAR_CHECKS;
+  return [...BAR_CHECKS, `${shootFrom(ex.exercise, equipmentOf(ex), variantOf(ex))} 철봉부터 발끝까지 보이게 두십시오`];
+}
 
 export const isBarExercise = (id: ExerciseId) => BAR_EXERCISES.has(id);
 
@@ -163,7 +172,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         {!onlySafety && (bar ? <BarSilhouette /> : <FloorSilhouette />)}
         {!onlySafety && (
           <ul className="placement-checks">
-            {(bar ? BAR_CHECKS : floorChecks(ex)).map((t) => (
+            {(bar ? barChecks(ex) : floorChecks(ex)).map((t) => (
               <li key={t}>
                 <span className="placement-check" aria-hidden="true">✓</span>
                 {t}
