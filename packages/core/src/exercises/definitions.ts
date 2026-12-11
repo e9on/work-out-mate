@@ -234,6 +234,19 @@ function bentReady(f: PoseFrame): boolean | null {
   return a === null ? null : a >= 20;
 }
 
+/** 서 있지 않으면 준비 자세로 보는 상한(몸통이 수평에서 이 각도 이하). 임시, 촬영으로 확인할 값 */
+const NOT_UPRIGHT_MAX_DEG = 70;
+
+/**
+ * 서 있지만 않음(원암 로우·힙 쓰러스트): 몸통이 수평에서 70° 이하.
+ * 원암 로우는 벤치에 손·무릎을 짚어 몸통이 거의 가로(0~10°)이고, 힙 쓰러스트는 등 윗부분을 벤치에 기대고
+ * 엉덩이를 내려 몸통이 낮다(대략 20~45°, 맨 위에서는 거의 가로). 똑바로 선 자세(~90°)만 거른다. 임시, 촬영으로 확인할 값.
+ */
+function notUprightReady(f: PoseFrame): boolean | null {
+  const a = torsoTiltFromHorizontal(f);
+  return a === null ? null : a <= NOT_UPRIGHT_MAX_DEG;
+}
+
 /**
  * 플랭크 버티기: 몸통이 수평에서 35° 이내이고, 보이는 쪽 팔꿈치 또는 손목이 어깨보다 아래(world y가 큼)에 있다.
  * 팔이 안 보이면 null. 임시, 촬영으로 맞춤.
@@ -341,18 +354,19 @@ export const EXERCISES = {
     id: 'overheadTricepsExtension', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady, adaptive: ADAPTIVE_CFG.overheadTricepsExtension,
   },
-  // 원암 로우는 숙인 자세라 몸통이 수평에서 20° 넘게 일어나 있으면 준비 자세(티바로우와 같음). 측면이라 잘 보이는 쪽 팔
+  // 원암 로우는 벤치에 손·무릎을 짚어 몸통이 거의 가로라 서 있지만 않으면 준비 자세(notUprightReady). 측면이라 잘 보이는 쪽 팔
   oneArmRow: {
     id: 'oneArmRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: armAngle, ready: bentReady, adaptive: ADAPTIVE_CFG.oneArmRow,
+    signal: armAngle, ready: notUprightReady, adaptive: ADAPTIVE_CFG.oneArmRow,
   },
   bulgarianSplitSquat: {
     id: 'bulgarianSplitSquat', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady, adaptive: ADAPTIVE_CFG.bulgarianSplitSquat,
   },
-  // 힙 쓰러스트는 등을 벤치에 기대고 엉덩이를 내린 자세에서 시작한다: 몸통이 수평에서 20° 넘게 일어나 있음(임시, 촬영으로 맞춤)
+  // 힙 쓰러스트는 등 윗부분을 벤치에 기대고 엉덩이를 내린 자세에서 시작한다. 몸통이 낮아(가로에 가까울 수 있음)
+  // 20° 하한(bentReady)은 바른 자세를 거를 수 있어, 서 있지만 않으면 준비 자세로 본다(임시, 촬영으로 확인할 값)
   hipThrust: {
     id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: bentReady, adaptive: ADAPTIVE_CFG.hipThrust,
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady, adaptive: ADAPTIVE_CFG.hipThrust,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;

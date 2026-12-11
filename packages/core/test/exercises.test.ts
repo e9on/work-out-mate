@@ -548,13 +548,23 @@ describe('운동 11종 추가', () => {
     ['shoulderPress', T.elbow, 90, 170],
     ['overheadPress', T.elbow, 70, 170],
     ['overheadTricepsExtension', T.elbow, 170, 70],
-    ['oneArmRow', T.elbow, 170, 80],
     ['bulgarianSplitSquat', T.knee, 170, 100],
-    // 힙 쓰러스트는 엉덩이를 내린 자세(엉덩이 각 100)가 쉬는 자세다
-    ['hipThrust', T.hip, 100, 175],
   ] as const)('%s: 3회(새 운동)', (id, tri, rest, bottom) => {
     expect(EXERCISES[id].kind).toBe('reps');
     expect(replay(id, seriesOf(three(rest, bottom), tri)).count).toBe(3);
+  });
+  // 원암 로우·힙 쓰러스트는 몸통이 가로에 가까운 자세에서 한다(힙 쓰러스트는 엉덩이를 내린 엉덩이 각 100이 쉬는 자세)
+  it.each([
+    ['oneArmRow', T.elbow, 170, 80],
+    ['hipThrust', T.hip, 100, 175],
+  ] as const)('%s: 몸통이 가로인 자세로 3회(새 운동)', (id, tri, rest, bottom) => {
+    expect(replay(id, seriesOf(three(rest, bottom), tri, FLAT)).count).toBe(3);
+  });
+  it.each(['oneArmRow', 'hipThrust'] as const)('%s: 몸통이 가로면 준비 자세, 똑바로 서면 아니다', (id) => {
+    const def = EXERCISES[id];
+    if (def.kind !== 'reps' || def.mode !== 'adaptive') throw new Error(id);
+    expect(def.ready(buildPose({ t: 0, ...FLAT }))).toBe(true);
+    expect(def.ready(buildPose({ t: 0 }))).toBe(false);
   });
   it('dumbbellFly: 팔 벌림 90→165→90 ×3 = 3회(누운 자세)', () => {
     expect(replay('dumbbellFly', seriesOf(three(90, 165), T.fly, FLAT)).count).toBe(3);
