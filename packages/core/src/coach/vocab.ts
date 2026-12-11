@@ -30,6 +30,10 @@ export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
   shoulderPress: ['숄더 프레스'],
   overheadPress: ['오버헤드 프레스'],
   overheadTricepsExtension: ['트라이셉스 익스텐션'],
+  oneArmRow: ['원암'],
+  // 불가리안은 런지와 같은 항목(보폭·뒷무릎·앞무릎)을 보고, 이름에 '스쿼트'가 들어 있다
+  bulgarianSplitSquat: ['불가리안', '스쿼트', '보폭', '뒷무릎', '앞무릎'],
+  hipThrust: ['힙 쓰러스트'],
 };
 
 /**
@@ -37,6 +41,9 @@ export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
  * 예: '바벨 루마니안 데드리프트'는 '루마니안'이 '데드리프트'보다 먼저 맞는다.
  */
 export const EXERCISE_NAME_KEYS: [ExerciseId, string][] = [
+  ['hipThrust', '힙 쓰러스트'],
+  ['bulgarianSplitSquat', '불가리안'],
+  ['oneArmRow', '원암'],
   ['overheadTricepsExtension', '트라이셉스 익스텐션'],
   ['overheadPress', '오버헤드 프레스'],
   ['shoulderPress', '숄더 프레스'],

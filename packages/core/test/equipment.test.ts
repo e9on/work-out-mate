@@ -11,7 +11,8 @@ import {
 import type { ExerciseId } from '../src/exercises/definitions';
 
 const NEW_IDS = ['shoulderPress', 'overheadPress', 'overheadTricepsExtension'] as const;
-type NewId = (typeof NEW_IDS)[number];
+const NEW_IDS_2 = ['oneArmRow', 'bulgarianSplitSquat', 'hipThrust'] as const;
+type NewId = (typeof NEW_IDS)[number] | (typeof NEW_IDS_2)[number];
 
 describe('equipment: 도구 모델', () => {
   it('옛 기록·알 수 없는 값을 해석한다', () => {
@@ -85,6 +86,30 @@ describe('equipment: 도구 모델', () => {
       for (const eq of equipmentsOf(id)) {
         expect(coachUsesLlm(id, eq), id).toBe(false);
         expect(isUnilateral(id, eq), id).toBe(false);
+      }
+    }
+  });
+
+  it('새 운동 세 개(원암 로우·불가리안·힙 쓰러스트): 도구·이름·무게 칸·한쪽, LLM 코치는 안 쓴다', () => {
+    expect(equipmentsOf('oneArmRow')).toEqual(['dumbbell']);
+    expect(equipmentsOf('bulgarianSplitSquat')).toEqual(['bodyweight', 'dumbbell', 'barbell']);
+    expect(equipmentsOf('hipThrust')).toEqual(['barbell', 'dumbbell']);
+    expect(exerciseLabel('oneArmRow', 'dumbbell')).toBe('원암 덤벨 로우');
+    expect(exerciseLabel('bulgarianSplitSquat', 'bodyweight')).toBe('불가리안 스플릿 스쿼트');
+    expect(exerciseLabel('bulgarianSplitSquat', 'dumbbell')).toBe('덤벨 불가리안 스플릿 스쿼트');
+    expect(exerciseLabel('bulgarianSplitSquat', 'barbell')).toBe('바벨 불가리안 스플릿 스쿼트');
+    expect(exerciseLabel('hipThrust', 'barbell')).toBe('바벨 힙 쓰러스트');
+    expect(exerciseLabel('hipThrust', 'dumbbell')).toBe('덤벨 힙 쓰러스트');
+    expect(weightFieldLabel('oneArmRow', 'dumbbell')).toBe('덤벨 무게(kg)');
+    expect(weightFieldLabel('hipThrust', 'dumbbell')).toBe('덤벨 무게(kg)');
+    expect(weightFieldLabel('hipThrust', 'barbell')).toBe('무게(kg)');
+    expect(weightFieldLabel('bulgarianSplitSquat', 'dumbbell')).toBe('덤벨 합계(kg)');
+    expect(weightFieldLabel('bulgarianSplitSquat', 'bodyweight')).toBeNull();
+    for (const id of NEW_IDS_2) {
+      for (const eq of equipmentsOf(id)) {
+        expect(coachUsesLlm(id, eq), `${id} ${eq}`).toBe(false);
+        expect(isUnilateral(id, eq), `${id} ${eq}`).toBe(id !== 'hipThrust');
+        expect(safetyNote(id, eq), `${id} ${eq}`).toBeNull();
       }
     }
   });

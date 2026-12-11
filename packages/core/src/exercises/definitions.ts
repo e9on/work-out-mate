@@ -10,10 +10,13 @@ export type ExerciseId =
   | 'squat' | 'pushup' | 'dumbbellBench' | 'pullup' | 'negative' | 'deadHang'
   | 'plank' | 'lunge' | 'dumbbellFly' | 'lateralRaise' | 'dumbbellCurl' | 'hammerCurl'
   | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift'
-  | 'shoulderPress' | 'overheadPress' | 'overheadTricepsExtension';
+  | 'shoulderPress' | 'overheadPress' | 'overheadTricepsExtension'
+  | 'oneArmRow' | 'bulgarianSplitSquat' | 'hipThrust';
 
 /** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
-export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'dumbbellCurl', 'hammerCurl']);
+export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
+  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat',
+]);
 
 /** 시작 방식: 'calibrate' 준비 자세 보정 / 'pose' 시작 자세를 잡으면 시작 / 'visible' 몸이 보이면 바로 시작 */
 export type StartMode = 'calibrate' | 'pose' | 'visible';
@@ -96,6 +99,12 @@ const ADAPTIVE_CFG = {
   overheadPress: { restSide: 'low', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 75, minBaseline: 120, ...CALIBRATE, ...COMMON },
   // 오버헤드 트라이셉스 익스텐션: 머리 위로 편 ~170° → 머리 뒤로 내린 ~80°
   overheadTricepsExtension: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 원암 덤벨 로우: 팔꿈치, 아래로 편 ~165° → 당긴 ~80°(티바로우와 같은 범위)
+  oneArmRow: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 불가리안 스플릿 스쿼트: 앞무릎 ~170° → ~100°(런지와 같은 값)
+  bulgarianSplitSquat: { restSide: 'high', depth: 55, rebound: 30, startDrop: 10, defaultBaseline: 170, minBaseline: 150, ...CALIBRATE, ...COMMON },
+  // 힙 쓰러스트: 엉덩이 각(어깨-엉덩이-무릎), 내린 ~100° → 올린 ~175°. 'low'라 minBaseline은 상한(140°보다 편 자세는 준비 자세 아님)
+  hipThrust: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 100, minBaseline: 140, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
@@ -331,5 +340,19 @@ export const EXERCISES = {
   overheadTricepsExtension: {
     id: 'overheadTricepsExtension', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady, adaptive: ADAPTIVE_CFG.overheadTricepsExtension,
+  },
+  // 원암 로우는 숙인 자세라 몸통이 수평에서 20° 넘게 일어나 있으면 준비 자세(티바로우와 같음). 측면이라 잘 보이는 쪽 팔
+  oneArmRow: {
+    id: 'oneArmRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: bentReady, adaptive: ADAPTIVE_CFG.oneArmRow,
+  },
+  bulgarianSplitSquat: {
+    id: 'bulgarianSplitSquat', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady, adaptive: ADAPTIVE_CFG.bulgarianSplitSquat,
+  },
+  // 힙 쓰러스트는 등을 벤치에 기대고 엉덩이를 내린 자세에서 시작한다: 몸통이 수평에서 20° 넘게 일어나 있음(임시, 촬영으로 맞춤)
+  hipThrust: {
+    id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: bentReady, adaptive: ADAPTIVE_CFG.hipThrust,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;

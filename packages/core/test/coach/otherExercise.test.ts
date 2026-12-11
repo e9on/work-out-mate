@@ -95,13 +95,16 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       shoulderPress: ['덤벨을 어깨 높이까지 내리십시오'],
       overheadPress: ['바를 쇄골 앞에서 머리 위로 미십시오'],
       overheadTricepsExtension: ['위팔을 머리 옆에 세우고 팔꿈치만 굽히십시오'],
+      oneArmRow: ['한 손과 무릎을 벤치에 받치고 팔꿈치를 엉덩이 쪽으로 당기십시오'],
+      bulgarianSplitSquat: ['뒷발을 벤치에 올리고 뒷무릎을 바닥 가까이 내리십시오'],
+      hipThrust: ['등 윗부분을 벤치에 기대고 엉덩이를 끝까지 올리십시오'],
     };
     for (const [ex, sents] of Object.entries(normal)) {
       for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);
     }
   });
 
-  test('운동 이름 → id(앱 화면 이름 20개)', () => {
+  test('운동 이름 → id(앱 화면 이름 23개와 도구 붙은 이름)', () => {
     const names: [string, ExerciseId][] = [
       ['바벨 스쿼트', 'squat'], ['맨몸 스쿼트', 'squat'], ['푸시업', 'pushup'], ['덤벨 벤치프레스', 'dumbbellBench'],
       ['턱걸이', 'pullup'], ['네거티브', 'negative'], ['매달리기', 'deadHang'], ['플랭크', 'plank'], ['런지', 'lunge'],
@@ -110,6 +113,9 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       ['티바로우', 'tbarRow'], ['바벨 루마니안 데드리프트', 'romanianDeadlift'], ['바벨 데드리프트', 'deadlift'],
       ['덤벨 숄더 프레스', 'shoulderPress'], ['바벨 오버헤드 프레스', 'overheadPress'],
       ['덤벨 오버헤드 트라이셉스 익스텐션', 'overheadTricepsExtension'],
+      ['원암 덤벨 로우', 'oneArmRow'], ['불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'],
+      ['덤벨 불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'], ['바벨 불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'],
+      ['바벨 힙 쓰러스트', 'hipThrust'], ['덤벨 힙 쓰러스트', 'hipThrust'],
     ];
     for (const [n, id] of names) expect(exerciseFromName(n), n).toBe(id);
     expect(exerciseFromName('모르는 운동')).toBeNull();

@@ -23,9 +23,12 @@ const EQUIPMENTS: Record<ExerciseId, readonly Equipment[]> = {
   shoulderPress: ['dumbbell'],
   overheadPress: ['barbell'],
   overheadTricepsExtension: ['dumbbell'],
+  oneArmRow: ['dumbbell'],
+  bulgarianSplitSquat: ['bodyweight', 'dumbbell', 'barbell'],
+  hipThrust: ['barbell', 'dumbbell'],
 };
 
-/** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다. 2026-12-11에 더한 3개는 LLM 학습 범위 밖). */
+/** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다. 2026-12-11에 더한 6개는 LLM 학습 범위 밖). */
 const DEFAULT_LABELS: Record<ExerciseId, string> = {
   squat: '바벨 스쿼트',
   pushup: '푸시업',
@@ -47,6 +50,9 @@ const DEFAULT_LABELS: Record<ExerciseId, string> = {
   shoulderPress: '덤벨 숄더 프레스',
   overheadPress: '바벨 오버헤드 프레스',
   overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
+  oneArmRow: '원암 덤벨 로우',
+  bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
+  hipThrust: '바벨 힙 쓰러스트',
 };
 
 /** 기본이 아닌 도구의 학습 이름 */
@@ -56,6 +62,8 @@ const LABEL_OVERRIDES: Partial<Record<ExerciseId, Partial<Record<Equipment, stri
   dumbbellCurl: { barbell: '바벨 컬' },
   lunge: { dumbbell: '덤벨 런지', barbell: '바벨 런지' },
   dumbbellBench: { barbell: '바벨 벤치프레스' },
+  bulgarianSplitSquat: { dumbbell: '덤벨 불가리안 스플릿 스쿼트', barbell: '바벨 불가리안 스플릿 스쿼트' },
+  hipThrust: { dumbbell: '덤벨 힙 쓰러스트' },
 };
 
 /** 어느 도구로든 한쪽씩 할 수 있는 운동(실제 판단은 isUnilateral). */
@@ -63,15 +71,19 @@ const UNILATERAL_BY_TOOL: Partial<Record<ExerciseId, readonly Equipment[]>> = {
   lunge: ['bodyweight', 'dumbbell', 'barbell'],
   dumbbellCurl: ['dumbbell'],
   hammerCurl: ['dumbbell'],
+  oneArmRow: ['dumbbell'],
+  bulgarianSplitSquat: ['bodyweight', 'dumbbell', 'barbell'],
 };
 
 /** 덤벨 하나를 드는 경우(무게 칸 이름이 다르다) */
-const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsExtension']);
+const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsExtension', 'oneArmRow', 'hipThrust']);
 
 const BENCH_BARBELL_NOTE = '안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.';
 const OVERHEAD_TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마십시오.';
 /** LLM 코치 학습 범위 밖 운동(2026-12-11 추가). 코치는 정해진 문장(템플릿)만 쓴다 */
-const NO_LLM: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['shoulderPress', 'overheadPress', 'overheadTricepsExtension']);
+const NO_LLM: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
+  'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
+]);
 
 /** 운동의 도구 목록. 첫째가 기본 도구다. */
 export function equipmentsOf(ex: ExerciseId): readonly Equipment[] {

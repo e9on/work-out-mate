@@ -30,6 +30,9 @@ export const COACH_EXERCISE_NAMES: Record<ExerciseId, string> = {
   shoulderPress: '덤벨 숄더 프레스',
   overheadPress: '바벨 오버헤드 프레스',
   overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
+  oneArmRow: '원암 덤벨 로우',
+  bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
+  hipThrust: '바벨 힙 쓰러스트',
 };
 
 /** 요약 label. 도구 붙은 학습 이름(exerciseLabel). 옛 기록의 도구는 resolveEquipment로 구해 넘긴다(스쿼트: 무게 있으면 바벨, 없으면 맨몸). */

@@ -4,10 +4,13 @@ import { DEAD_HANG_SPEC } from './deadHang';
 import { DEADLIFT_SPEC, ROMANIAN_DEADLIFT_SPEC } from './deadlifts';
 import { DUMBBELL_BENCH_SPEC } from './dumbbellBench';
 import { DUMBBELL_FLY_SPEC } from './dumbbellFly';
+import { BULGARIAN_SPLIT_SQUAT_SPEC } from './bulgarianSplitSquat';
+import { HIP_THRUST_SPEC } from './hipThrust';
 import { LAT_PULLDOWN_SPEC } from './latPulldown';
 import { LATERAL_RAISE_SPEC } from './lateralRaise';
 import { LUNGE_SPEC } from './lunge';
 import { NEGATIVE_SPEC } from './negative';
+import { ONE_ARM_ROW_SPEC } from './oneArmRow';
 import { OVERHEAD_PRESS_SPEC } from './overheadPress';
 import { OVERHEAD_TRICEPS_EXTENSION_SPEC } from './overheadTricepsExtension';
 import { PLANK_SPEC } from './plank';
@@ -41,6 +44,9 @@ export function registerBuiltinSpecs(): void {
     SHOULDER_PRESS_SPEC,
     OVERHEAD_PRESS_SPEC,
     OVERHEAD_TRICEPS_EXTENSION_SPEC,
+    ONE_ARM_ROW_SPEC,
+    BULGARIAN_SPLIT_SQUAT_SPEC,
+    HIP_THRUST_SPEC,
   ]) {
     if (!specFor(spec.id)) registerSpec(spec);
   }
@@ -67,4 +73,7 @@ export {
   SHOULDER_PRESS_SPEC,
   OVERHEAD_PRESS_SPEC,
   OVERHEAD_TRICEPS_EXTENSION_SPEC,
+  ONE_ARM_ROW_SPEC,
+  BULGARIAN_SPLIT_SQUAT_SPEC,
+  HIP_THRUST_SPEC,
 };

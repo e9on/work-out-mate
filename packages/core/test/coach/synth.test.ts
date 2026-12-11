@@ -36,7 +36,7 @@ describe('names', () => {
     expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, 60))).toBe('바벨 스쿼트');
     expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, undefined))).toBe('맨몸 스쿼트');
     expect(coachExerciseLabel('lunge', resolveEquipment('lunge', undefined, 10))).toBe(COACH_EXERCISE_NAMES.lunge);
-    expect(Object.keys(COACH_EXERCISE_NAMES)).toHaveLength(20);
+    expect(Object.keys(COACH_EXERCISE_NAMES)).toHaveLength(23);
   });
   test('도구 칸 없는 옛 기록의 label은 옛 규칙(스쿼트만 무게로 바벨·맨몸, 나머지는 이름 표)과 같다', () => {
     for (const ex of Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[]) {

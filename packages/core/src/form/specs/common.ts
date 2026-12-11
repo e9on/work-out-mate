@@ -1,6 +1,6 @@
 import type { RepTiming } from '../../session/model';
 import type { Kp2, KpFrame } from '../halpe';
-import { FOOT_MIN_SCORE, jointIndex, MIN_SCORE, nearSide, type Side } from '../geometry';
+import { estimateReference, FOOT_MIN_SCORE, jointIndex, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 
 /** 반복 값 창(±ms). 엔진의 WINDOW_MS와 같다. */
@@ -418,4 +418,53 @@ export function wristFootDistance(kps: Kp2[], side: Side, scale: number): number
   const c = footCenter(kps, side);
   if (!w || !c || scale <= 0) return null;
   return Math.abs(w.x - c.x) / scale;
+}
+
+/**
+ * 앞 정강이(발목→무릎)가 화면 수직에서 앞으로 기운 각도(도, 0~90). 앞쪽은 같은 쪽 발끝–뒤꿈치(bigToe.x − heel.x) 부호로 정하고,
+ * 뒤로 기운 경우는 0이다. 발 점이 안 보이면 방향을 알 수 없어 기운 크기(절댓값)를 쓴다. 점수가 낮으면 null.
+ * 런지·불가리안 스플릿 스쿼트가 같이 쓴다.
+ */
+export function shinTilt(kps: Kp2[], side: Side): number | null {
+  const k = kps[jointIndex('knee', side)];
+  const a = kps[jointIndex('ankle', side)];
+  if (!k || !a || k.score < MIN_SCORE || a.score < MIN_SCORE) return null;
+  const dy = a.y - k.y;
+  if (k.x === a.x && dy === 0) return null;
+  const toe = kps[jointIndex('bigToe', side)];
+  const heel = kps[jointIndex('heel', side)];
+  const facing = toe && heel && toe.score >= FOOT_MIN_SCORE && heel.score >= FOOT_MIN_SCORE ? Math.sign(toe.x - heel.x) : 0;
+  const dx = facing === 0 ? Math.abs(k.x - a.x) : Math.max(0, facing * (k.x - a.x));
+  return (Math.atan2(dx, Math.max(dy, 0)) * 180) / Math.PI;
+}
+
+/**
+ * 앞뒤로 다리를 벌린 자세(런지·불가리안 스플릿 스쿼트)의 사용자 항목 값. 가까운 쪽 다리(무릎 점수 기준)가 앞다리다.
+ * - shortStep: 반대 끝 창의 앞 정강이 기울기(shinTilt)
+ * - backKnee: 먼 쪽 무릎과 바닥선의 거리 ÷ 정강이 길이(먼 쪽 무릎이 안 보이면 null)
+ * - torsoLean: 반대 끝 창의 몸통 각도 절댓값
+ */
+export function splitStanceCustom(
+  frames: KpFrame[],
+  reps: RepTiming[],
+): { shortStep: (number | null)[]; backKnee: (number | null)[]; torsoLean: (number | null)[] } {
+  const near = nearSide(frames, ['hip', 'knee', 'ankle']);
+  const far: Side = near === 0 ? 1 : 0;
+  // 기준선·정강이 길이는 세트 전체로 한 번만 구한다
+  const floor = estimateReference(frames, 'floorStanding', near);
+  const shin = segmentLength(frames, 'shin', near);
+  return {
+    shortStep: reps.map((r) => windowMedianAt(frames, r.bottomT, (k) => shinTilt(k, near))),
+    backKnee: reps.map((r) => {
+      if (!floor || shin === null || shin <= 0) return null;
+      return windowMedianAt(frames, r.bottomT, (k) => {
+        const p = k[jointIndex('knee', far)];
+        return p && p.score >= MIN_SCORE ? signedDistance(p, floor) / shin : null;
+      });
+    }),
+    torsoLean: reps.map((r) => {
+      const v = windowMedianAt(frames, r.bottomT, torsoAngle);
+      return v === null ? null : Math.abs(v);
+    }),
+  };
 }

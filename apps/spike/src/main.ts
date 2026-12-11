@@ -37,6 +37,9 @@ const KO_NAMES: Record<ExerciseId, string> = {
   shoulderPress: '덤벨 숄더 프레스',
   overheadPress: '바벨 오버헤드 프레스',
   overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
+  oneArmRow: '원암 덤벨 로우',
+  bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
+  hipThrust: '바벨 힙 쓰러스트',
 };
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;

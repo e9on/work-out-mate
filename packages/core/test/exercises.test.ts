@@ -156,11 +156,11 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 20종을 모두 가진다', () => {
+  it('EXERCISES는 23종을 모두 가진다', () => {
     expect(Object.keys(EXERCISES).sort()).toEqual([
-      'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly', 'hammerCurl', 'latPulldown',
-      'lateralRaise', 'lunge', 'negative', 'overheadPress', 'overheadTricepsExtension', 'plank', 'pullup', 'pushup',
-      'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'squat', 'tbarRow',
+      'bulgarianSplitSquat', 'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly', 'hammerCurl', 'hipThrust',
+      'latPulldown', 'lateralRaise', 'lunge', 'negative', 'oneArmRow', 'overheadPress', 'overheadTricepsExtension', 'plank',
+      'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'squat', 'tbarRow',
     ]);
   });
 });
@@ -528,8 +528,8 @@ describe('운동 11종 추가', () => {
       expect(EXERCISES[id].kind).toBe(id === 'plank' ? 'hold' : 'reps');
     }
   });
-  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬', () => {
-    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['dumbbellCurl', 'hammerCurl', 'lunge']);
+  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬·원암 로우·불가리안', () => {
+    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['bulgarianSplitSquat', 'dumbbellCurl', 'hammerCurl', 'lunge', 'oneArmRow']);
   });
   const three = (rest: number, bottom: number) => [...ready(rest), ...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)];
   it.each([
@@ -548,6 +548,10 @@ describe('운동 11종 추가', () => {
     ['shoulderPress', T.elbow, 90, 170],
     ['overheadPress', T.elbow, 70, 170],
     ['overheadTricepsExtension', T.elbow, 170, 70],
+    ['oneArmRow', T.elbow, 170, 80],
+    ['bulgarianSplitSquat', T.knee, 170, 100],
+    // 힙 쓰러스트는 엉덩이를 내린 자세(엉덩이 각 100)가 쉬는 자세다
+    ['hipThrust', T.hip, 100, 175],
   ] as const)('%s: 3회(새 운동)', (id, tri, rest, bottom) => {
     expect(EXERCISES[id].kind).toBe('reps');
     expect(replay(id, seriesOf(three(rest, bottom), tri)).count).toBe(3);

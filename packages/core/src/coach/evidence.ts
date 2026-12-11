@@ -144,6 +144,16 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
   overheadTricepsExtension: {
     stretch: '팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식으로 삼두가 커졌습니다',
   },
+  // 2026-12-11 추가 3개(원암 로우·불가리안·힙 쓰러스트): 근거 한 줄만 둔다(본 문장은 Task 9).
+  oneArmRow: {
+    torsoChange: '몸을 벤치에 받치고 하므로 당기는 동안 몸통은 거의 그대로여야 합니다',
+  },
+  bulgarianSplitSquat: {
+    depth: '뒷무릎이 바닥에 닿을 때까지 내려가면 앞무릎이 직각에 가깝게 굽습니다',
+  },
+  hipThrust: {
+    lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표입니다',
+  },
 };
 
 /** 코치 말에는 쓰지 않는다. EVIDENCE_BY_CHECK와 같은 키의 출처. */
@@ -187,6 +197,9 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
   shoulderPress: { depth: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근육 크기 연구 없음)' },
   overheadPress: { kneeDip: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근거 논문 없음)' },
   overheadTricepsExtension: { stretch: 'Maeo 2023' },
+  oneArmRow: { torsoChange: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근육 크기 연구 없음)' },
+  bulgarianSplitSquat: { depth: 'Aygun-Polat 2025' },
+  hipThrust: { lockout: '새 프리웨이트 운동 판정 기준 문서(임시 값, 데드리프트 lockout과 같은 값)' },
 };
 
 /**

@@ -89,9 +89,34 @@
   ],
   "overheadTricepsExtension": [
    "트라이셉스 익스텐션"
+  ],
+  "oneArmRow": [
+   "원암"
+  ],
+  "bulgarianSplitSquat": [
+   "불가리안",
+   "스쿼트",
+   "보폭",
+   "뒷무릎",
+   "앞무릎"
+  ],
+  "hipThrust": [
+   "힙 쓰러스트"
   ]
  },
  "names": [
+  [
+   "hipThrust",
+   "힙 쓰러스트"
+  ],
+  [
+   "bulgarianSplitSquat",
+   "불가리안"
+  ],
+  [
+   "oneArmRow",
+   "원암"
+  ],
   [
    "overheadTricepsExtension",
    "트라이셉스 익스텐션"

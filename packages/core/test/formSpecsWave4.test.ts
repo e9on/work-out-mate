@@ -3,6 +3,11 @@ import { computeRepItems, judgeSet } from '../src/form/engine';
 import type { KpFrame } from '../src/form/halpe';
 import { specFor, validateSpec, type ExerciseSpec, type Joint, type View } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
+import { isUnilateral } from '../src/exercises/equipment';
+import { BULGARIAN_SPLIT_SQUAT_SPEC } from '../src/form/specs/bulgarianSplitSquat';
+import { HIP_THRUST_SPEC } from '../src/form/specs/hipThrust';
+import { LUNGE_SPEC } from '../src/form/specs/lunge';
+import { ONE_ARM_ROW_SPEC } from '../src/form/specs/oneArmRow';
 import { OVERHEAD_PRESS_SPEC } from '../src/form/specs/overheadPress';
 import { OVERHEAD_TRICEPS_EXTENSION_SPEC } from '../src/form/specs/overheadTricepsExtension';
 import { SHOULDER_PRESS_SPEC } from '../src/form/specs/shoulderPress';
@@ -206,5 +211,215 @@ describe('바벨 벤치프레스', () => {
   });
   it('새 운동 세 개가 등록된다', () => {
     for (const id of ['shoulderPress', 'overheadPress', 'overheadTricepsExtension']) expect(specFor(id)?.id).toBe(id);
+  });
+});
+
+// ---- Task 7: 원암 덤벨 로우·불가리안 스플릿 스쿼트·힙 쓰러스트 ----
+
+const FATIGUE_ROW = {
+  id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4,
+};
+
+describe('설정 검증(Task 7)', () => {
+  const SPECS7 = [ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC];
+  it('세 설정 모두 validateSpec 문제가 없다', () => {
+    for (const s of SPECS7) expect(validateSpec(s), s.id).toEqual([]);
+  });
+  it('표의 항목·촬영 방향·신호를 그대로 가진다', () => {
+    expect(ONE_ARM_ROW_SPEC.label).toBe('원암 덤벨 로우');
+    expect(ONE_ARM_ROW_SPEC.equipment).toBe('dumbbell');
+    expect(ONE_ARM_ROW_SPEC.views).toEqual([{ view: 'side', checks: ['pullHeight', 'torsoChange', 'fatigue'] }]);
+    expect(ONE_ARM_ROW_SPEC.signal).toEqual({ joints: ['shoulder', 'elbow', 'wrist'], restSide: 'high' });
+    expect(BULGARIAN_SPLIT_SQUAT_SPEC.label).toBe('불가리안 스플릿 스쿼트');
+    expect(BULGARIAN_SPLIT_SQUAT_SPEC.equipment).toBe('bodyweight');
+    expect(BULGARIAN_SPLIT_SQUAT_SPEC.views).toEqual([{ view: 'side', checks: ['depth', 'shortStep', 'backKnee', 'torsoLean', 'fatigue'] }]);
+    expect(BULGARIAN_SPLIT_SQUAT_SPEC.signal).toEqual({ joints: ['hip', 'knee', 'ankle'], restSide: 'high' });
+    expect(HIP_THRUST_SPEC.label).toBe('힙 쓰러스트');
+    expect(HIP_THRUST_SPEC.equipment).toBe('barbell');
+    expect(HIP_THRUST_SPEC.views).toEqual([{ view: 'side', checks: ['lockout', 'shinAngle', 'fatigue'] }]);
+    expect(HIP_THRUST_SPEC.signal).toEqual({ joints: ['shoulder', 'hip', 'knee'], restSide: 'low' });
+    expect(ONE_ARM_ROW_SPEC.unilateral).toBe(true);
+    expect(BULGARIAN_SPLIT_SQUAT_SPEC.unilateral).toBe(true);
+    expect(HIP_THRUST_SPEC.unilateral).toBe(false);
+    for (const s of SPECS7) expect(s.checks.find((c) => c.id === 'fatigue'), s.id).toEqual(FATIGUE_ROW);
+  });
+  it('항목 값이 표와 같다', () => {
+    const row = (s: ExerciseSpec, id: string) => s.checks.find((c) => c.id === id);
+    expect(row(ONE_ARM_ROW_SPEC, 'pullHeight')).toEqual({
+      id: 'pullHeight', label: '덜 당김', tier: 'guide', source: 'provisional', kind: 'angle',
+      joints: ['shoulder', 'elbow', 'wrist'], at: 'bottom', op: 'gt', threshold: 100,
+    });
+    expect(row(ONE_ARM_ROW_SPEC, 'torsoChange')).toEqual({
+      id: 'torsoChange', label: '몸통 들림·돌아감', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 20, aggregate: 'perRep',
+    });
+    expect(row(BULGARIAN_SPLIT_SQUAT_SPEC, 'depth')).toEqual({
+      id: 'depth', label: '덜 내려감', tier: 'guide', source: 'paper', kind: 'angle',
+      joints: ['hip', 'knee', 'ankle'], at: 'bottom', op: 'gt', threshold: 120,
+    });
+    expect(row(BULGARIAN_SPLIT_SQUAT_SPEC, 'shortStep')).toEqual({
+      id: 'shortStep', label: '보폭 짧음', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 25, aggregate: 'perRep',
+    });
+    expect(row(BULGARIAN_SPLIT_SQUAT_SPEC, 'backKnee')).toEqual({
+      id: 'backKnee', label: '뒷무릎 높이', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.6, aggregate: 'perRep',
+    });
+    expect(row(BULGARIAN_SPLIT_SQUAT_SPEC, 'torsoLean')).toEqual({
+      id: 'torsoLean', label: '몸통 기울기(도)', tier: 'info', source: 'paper', kind: 'custom', op: null, threshold: null, aggregate: 'setMedian',
+    });
+    expect(row(HIP_THRUST_SPEC, 'lockout')).toEqual({
+      id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle',
+      joints: ['shoulder', 'hip', 'knee'], at: 'bottom', op: 'lt', threshold: 165,
+    });
+    expect(row(HIP_THRUST_SPEC, 'shinAngle')).toEqual({
+      id: 'shinAngle', label: '정강이 기울기', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 20, aggregate: 'perRep',
+    });
+  });
+  it('source 정리: 불가리안 depth·torsoLean만 paper, 나머지는 provisional', () => {
+    const paper = (s: ExerciseSpec) => s.checks.filter((c) => c.source === 'paper').map((c) => c.id);
+    expect(paper(ONE_ARM_ROW_SPEC)).toEqual([]);
+    expect(paper(BULGARIAN_SPLIT_SQUAT_SPEC)).toEqual(['depth', 'torsoLean']);
+    expect(paper(HIP_THRUST_SPEC)).toEqual([]);
+  });
+  it('원암 로우는 isUnilateral이 true다', () => {
+    expect(isUnilateral('oneArmRow', 'dumbbell')).toBe(true);
+    expect(ONE_ARM_ROW_SPEC.unilateral).toBe(true);
+  });
+});
+
+describe('ONE_ARM_ROW_SPEC(측면, 한쪽, 쉬는 자세 = 팔을 아래로 편 자세)', () => {
+  /** 몸통은 수직에서 앞으로 70도 숙임(반대 끝에서 lift만큼 들림), 위팔은 아래로 늘어뜨림. 팔꿈치 170 → bottom */
+  const set = (o: { bottom?: number; lift?: number }) => {
+    const e = wave(170, o.bottom ?? 80);
+    const lean = wave(70, 70 - (o.lift ?? 0));
+    return times.map((t) => kpFrame(t, 0, sideBody({ elev: -90, elbow: e(t), lean: lean(t) })));
+  };
+  it('바른 반복은 judge·guide 항목에 걸리지 않는다', () => {
+    const r = judge(ONE_ARM_ROW_SPEC, 'side', set({}));
+    expect(r.items[0]!.values.pullHeight).toBeCloseTo(80, 0);
+    expect(r.items[0]!.values.torsoChange).toBeCloseTo(0, 1);
+    expect(hitIds(r.j)).toEqual([]);
+  });
+  it('pullHeight: 당긴 끝 팔꿈치 120도면 걸린다(기준 100 초과)', () => {
+    expect(by(judge(ONE_ARM_ROW_SPEC, 'side', set({ bottom: 120 })).j, 'pullHeight').hitIndexes).toEqual([0]);
+  });
+  it('torsoChange: 반복 중 몸통이 30도 들리면 걸리고 10도면 걸리지 않는다', () => {
+    const big = judge(ONE_ARM_ROW_SPEC, 'side', set({ lift: 30 }));
+    expect(big.items[0]!.values.torsoChange).toBeCloseTo(30, 0);
+    expect(by(big.j, 'torsoChange').hitIndexes).toEqual([0]);
+    expect(by(judge(ONE_ARM_ROW_SPEC, 'side', set({ lift: 10 })).j, 'torsoChange').hitIndexes).toEqual([]);
+  });
+});
+
+describe('BULGARIAN_SPLIT_SQUAT_SPEC(측면, 한쪽: 가까운 쪽 = 앞다리)', () => {
+  /** 런지 테스트와 같은 몸. 왼쪽(가까운 쪽) 발목 (200,400), 정강이 길이 200, 뒷무릎(오른쪽) 높이 backH */
+  function frame(t: number, o: { kneeDeg?: number; shinDeg?: number; torsoDeg?: number; backH?: number | null }): KpFrame {
+    const kneeDeg = o.kneeDeg ?? 100;
+    const shin = rad(o.shinDeg ?? 10);
+    const ankle: P = { x: 200, y: 400 };
+    const knee: P = { x: 200 + 200 * Math.sin(shin), y: 400 - 200 * Math.cos(shin) };
+    const dx = (ankle.x - knee.x) / 200;
+    const dy = (ankle.y - knee.y) / 200;
+    const k = rad(kneeDeg);
+    const hip: P = { x: knee.x + 200 * (dx * Math.cos(k) + dy * Math.sin(k)), y: knee.y + 200 * (-dx * Math.sin(k) + dy * Math.cos(k)) };
+    const tau = rad(o.torsoDeg ?? 5);
+    const shoulder: P = { x: hip.x + 300 * Math.sin(tau), y: hip.y - 300 * Math.cos(tau) };
+    const near = kpFrame(t, 0, { ankle, knee, hip, shoulder, bigToe: { x: 260, y: 400 }, heel: { x: 160, y: 400 } });
+    const far = kpFrame(t, 1, {
+      bigToe: { x: 40, y: 400 },
+      heel: { x: -60, y: 400 },
+      ...(o.backH === null ? {} : { knee: { x: 0, y: 400 - (o.backH ?? 60) } }),
+    });
+    return { t, kps: near.kps!.map((p, i) => (far.kps![i]!.score > p.score ? far.kps![i]! : p)) };
+  }
+  /** 반대 끝(700~1300ms) 밖은 선 자세(무릎 175, 정강이 수직) */
+  const frames = (o: Parameters<typeof frame>[1]) =>
+    times.map((t) => frame(t, t >= 700 && t <= 1300 ? o : { ...o, kneeDeg: 175, shinDeg: 0 }));
+  const run = (spec: ExerciseSpec, o: Parameters<typeof frame>[1]) => judge(spec, 'side', frames(o));
+
+  it('바른 반복은 judge·guide 항목에 걸리지 않는다', () => {
+    const r = run(BULGARIAN_SPLIT_SQUAT_SPEC, {});
+    expect(r.items[0]!.values.depth).toBeCloseTo(100, 0);
+    expect(r.items[0]!.values.shortStep).toBeCloseTo(10, 0);
+    expect(r.items[0]!.values.backKnee).toBeCloseTo(0.3, 2);
+    expect(hitIds(r.j)).toEqual([]);
+  });
+  it('depth: 바닥 무릎 130도면 걸린다(기준 120 초과)', () => {
+    expect(by(run(BULGARIAN_SPLIT_SQUAT_SPEC, { kneeDeg: 130 }).j, 'depth').hitIndexes).toEqual([0]);
+  });
+  it('shortStep: 앞 정강이가 30도 기울면 걸린다', () => {
+    expect(by(run(BULGARIAN_SPLIT_SQUAT_SPEC, { shinDeg: 30 }).j, 'shortStep').hitIndexes).toEqual([0]);
+  });
+  it('backKnee: 뒷무릎이 정강이 길이의 0.8배 높이면 걸리고, 가려지면 null이라 걸리지 않는다', () => {
+    expect(by(run(BULGARIAN_SPLIT_SQUAT_SPEC, { backH: 160 }).j, 'backKnee').hitIndexes).toEqual([0]);
+    const hidden = run(BULGARIAN_SPLIT_SQUAT_SPEC, { backH: null });
+    expect(hidden.items[0]!.values.backKnee).toBeNull();
+    expect(by(hidden.j, 'backKnee').judged).toBe(0);
+  });
+  it('torsoLean: 몸통 20도 기울면 값 약 20을 기록만 하고 걸리지 않는다', () => {
+    const c = by(run(BULGARIAN_SPLIT_SQUAT_SPEC, { torsoDeg: 20 }).j, 'torsoLean');
+    expect(c.tier).toBe('info');
+    expect(c.value).toBeCloseTo(20, 0);
+    expect(c.hit).toBe(false);
+  });
+  it('불가리안은 런지 덜 내려감 기준을 같이 쓴다', () => {
+    // 덜 내려감 항목은 런지와 같은 방식(앞무릎 각도, 반대 끝, gt, 이름 같음)이고 기준값만 표대로 120(런지 110)
+    const b = BULGARIAN_SPLIT_SQUAT_SPEC.checks.find((c) => c.id === 'depth')!;
+    const l = LUNGE_SPEC.checks.find((c) => c.id === 'depth')!;
+    const th = (c: typeof b) => (c as { threshold: number | null }).threshold;
+    expect({ ...b, threshold: null }).toEqual({ ...l, threshold: null });
+    expect(th(b)).toBe(120);
+    expect(th(l)).toBe(110);
+    // 같은 몸이면 런지와 값이 모두 같다(공통 계산을 같이 쓴다)
+    for (const o of [{}, { kneeDeg: 115, shinDeg: 30, torsoDeg: 20, backH: 160 }, { shinDeg: -30, backH: null }]) {
+      const rb = run(BULGARIAN_SPLIT_SQUAT_SPEC, o);
+      const rl = run(LUNGE_SPEC, o);
+      expect(rb.items[0]!.values).toEqual(rl.items[0]!.values);
+    }
+    // 무릎 115도: 런지는 걸리고(110 초과) 불가리안은 걸리지 않는다(120 이하)
+    expect(by(run(LUNGE_SPEC, { kneeDeg: 115 }).j, 'depth').hitIndexes).toEqual([0]);
+    expect(by(run(BULGARIAN_SPLIT_SQUAT_SPEC, { kneeDeg: 115 }).j, 'depth').hitIndexes).toEqual([]);
+  });
+});
+
+describe('HIP_THRUST_SPEC(측면, 쉬는 자세 = 엉덩이를 내린 자세)', () => {
+  /**
+   * 왼쪽 발목 (200,400), 정강이(길이 100)는 수직에서 shin도 기욺(+면 무릎이 앞(+x)). 허벅지는 무릎에서 뒤로 수평 150.
+   * 어깨는 엉덩이에서 엉덩이→무릎 방향을 hipDeg 돌린 곳(엉덩이 각 = hipDeg). 엉덩이 각 100 → end
+   */
+  const set = (o: { end?: number; shin?: number }) => {
+    const h = wave(100, o.end ?? 175);
+    const s = rad(o.shin ?? 5);
+    return times.map((t) => {
+      const ankle = { x: 200, y: 400 };
+      const knee = { x: 200 + 100 * Math.sin(s), y: 400 - 100 * Math.cos(s) };
+      const hip = { x: knee.x - 150, y: knee.y };
+      const a = rad(h(t));
+      const shoulder = { x: hip.x + 200 * Math.cos(a), y: hip.y + 200 * Math.sin(a) };
+      return kpFrame(t, 0, { ankle, knee, hip, shoulder });
+    });
+  };
+  it('바른 반복은 judge·guide 항목에 걸리지 않는다', () => {
+    const r = judge(HIP_THRUST_SPEC, 'side', set({}));
+    expect(r.items[0]!.values.lockout).toBeCloseTo(175, 0);
+    expect(r.items[0]!.values.shinAngle).toBeCloseTo(5, 0);
+    expect(hitIds(r.j)).toEqual([]);
+  });
+  it('lockout: 맨 위 엉덩이 각 150도면 걸린다(기준 165 미만)', () => {
+    expect(by(judge(HIP_THRUST_SPEC, 'side', set({ end: 150 })).j, 'lockout').hitIndexes).toEqual([0]);
+  });
+  it('shinAngle: 정강이가 앞으로든 뒤로든 30도 기울면 걸리고 10도면 걸리지 않는다', () => {
+    const fwd = judge(HIP_THRUST_SPEC, 'side', set({ shin: 30 }));
+    expect(fwd.items[0]!.values.shinAngle).toBeCloseTo(30, 0);
+    expect(by(fwd.j, 'shinAngle').hitIndexes).toEqual([0]);
+    const back = judge(HIP_THRUST_SPEC, 'side', set({ shin: -30 }));
+    expect(back.items[0]!.values.shinAngle).toBeCloseTo(30, 0);
+    expect(by(back.j, 'shinAngle').hitIndexes).toEqual([0]);
+    expect(by(judge(HIP_THRUST_SPEC, 'side', set({ shin: 10 })).j, 'shinAngle').hitIndexes).toEqual([]);
+  });
+});
+
+describe('Task 7 등록', () => {
+  registerBuiltinSpecs();
+  it('새 운동 세 개가 등록된다', () => {
+    for (const id of ['oneArmRow', 'bulgarianSplitSquat', 'hipThrust']) expect(specFor(id)?.id).toBe(id);
   });
 });
