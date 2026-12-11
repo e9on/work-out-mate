@@ -727,6 +727,24 @@ describe('새 운동 ② 세기', () => {
     // 관절이 안 보이면 판단하지 않는다
     expect(def.holding(buildSidePlank(0, 0, 0))).toBeNull();
   });
+  it('무릎 짚은 사이드 플랭크(정강이 뒤로 접힘): 어깨–엉덩이–무릎이 일직선이면 holding이다', () => {
+    const def = EXERCISES.sidePlank;
+    if (def.kind !== 'hold') throw new Error('sidePlank');
+    // 발목이 무릎 뒤로 접혀 어깨–엉덩이–발목은 일직선에서 45° 벗어나지만 무릎 기준은 일직선
+    expect(def.holding(buildSidePlank(0, 0, 1, { kneeDown: true }))).toBe(true);
+    expect(def.holding(buildSidePlank(0, 25, 1, { kneeDown: true }))).toBe(true);
+  });
+  it('무릎 짚은 사이드 플랭크라도 엉덩이가 처지면 holding이 아니다', () => {
+    const def = EXERCISES.sidePlank;
+    if (def.kind !== 'hold') throw new Error('sidePlank');
+    expect(def.holding(buildSidePlank(0, 45, 1, { kneeDown: true }))).toBe(false);
+  });
+  it('무릎 짚은 사이드 플랭크도 버티기 시간을 잰다', () => {
+    const frames = Array.from({ length: 120 }, (_, i) => buildSidePlank(i * 33, i < 90 ? 0 : 45, 1, { kneeDown: true }));
+    const r = replay('sidePlank', frames);
+    if (r.kind !== 'hold') throw new Error('hold');
+    expect(r.heldMs).toBeGreaterThan(2000);
+  });
   it('사이드 플랭크 버티기 시간을 잰다(처지면 멈춤)', () => {
     const frames = Array.from({ length: 120 }, (_, i) => buildSidePlank(i * 33, i < 90 ? 0 : 45));
     const r = replay('sidePlank', frames);

@@ -127,7 +127,7 @@ const ADAPTIVE_CFG = {
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
 const DEAD_HANG_MIN_ELBOW = 150;
-/** 사이드 플랭크: 어깨–엉덩이–발목이 일직선(180°)에서 이 각도까지 벗어나도 버티는 중으로 본다. 임시, 촬영으로 맞춤 */
+/** 사이드 플랭크: 어깨–엉덩이–발목(무릎 짚은 단계는 어깨–엉덩이–무릎)이 일직선(180°)에서 이 각도까지 벗어나도 버티는 중으로 본다. 임시, 촬영으로 맞춤 */
 const SIDE_PLANK_MAX_SAG_DEG = 30;
 /** 준비 자세 확인: 몸통이 수평(푸시업·벤치) 또는 수직(스쿼트)에서 이 각도 이내 */
 const READY_TORSO_TOL_DEG = 35;
@@ -305,7 +305,8 @@ function plankHolding(f: PoseFrame): boolean | null {
  * 사이드 플랭크 버티기(정면, 가슴이 카메라 쪽): 아래 셋을 모두 만족하면 true, 판단할 관절이 안 보이면 null.
  * 1. 몸통이 수평에서 35° 이내(lyingReady)
  * 2. 왼쪽 또는 오른쪽 중 하나에서 팔꿈치 또는 손목이 같은 쪽 어깨보다 아래(world y가 큼, 받치는 팔)
- * 3. 가시성 높은 쪽 어깨–엉덩이–발목 world 각도가 180°에서 30° 이내(정면에서 처짐은 화면 안 움직임이고, 일직선인지는 투영해도 유지된다)
+ * 3. 가시성 높은 쪽 어깨–엉덩이–발목 world 각도가 180°에서 30° 이내(정면에서 처짐은 화면 안 움직임이고, 일직선인지는 투영해도 유지된다).
+ *    발목으로 실패하면 어깨–엉덩이–무릎이 30° 이내인지 본다(무릎 짚은 쉬운 단계는 정강이가 뒤로 접혀 발목이 일직선 밖에 있다)
  * 받치는 쪽(왼쪽·오른쪽)은 루틴이 정하고 이 판정은 쪽을 가리지 않는다. 임시, 촬영으로 맞춤.
  */
 function sidePlankHolding(f: PoseFrame): boolean | null {
@@ -320,9 +321,13 @@ function sidePlankHolding(f: PoseFrame): boolean | null {
     below(LM.R_SHOULDER, LM.R_ELBOW), below(LM.R_SHOULDER, LM.R_WRIST),
   ];
   if (supports.every((v) => v === null)) return null;
-  const a = betterSideAngle(f, L_BODY, R_BODY);
-  if (a === null) return null;
-  return lying && supports.some((v) => v === true) && Math.abs(180 - a) <= SIDE_PLANK_MAX_SAG_DEG;
+  const straight = (a: number | null) => (a === null ? null : Math.abs(180 - a) <= SIDE_PLANK_MAX_SAG_DEG);
+  const byAnkle = straight(betterSideAngle(f, L_BODY, R_BODY));
+  const byKnee = byAnkle === true ? true : straight(betterSideAngle(f, L_HIPANGLE, R_HIPANGLE));
+  // 둘 중 하나라도 일직선이면 true, 둘 다 못 보면 null(정강이가 몸 뒤로 가려 발목만 안 보여도 무릎으로 본다)
+  const line = byAnkle === true || byKnee === true ? true : byAnkle === null && byKnee === null ? null : false;
+  if (line === null) return null;
+  return lying && supports.some((v) => v === true) && line;
 }
 
 /**
@@ -488,7 +493,8 @@ export const EXERCISES = {
 
 /** 방식별 정의 덮어쓰기. 없는 운동·방식은 EXERCISES 그대로 */
 const VARIANT_DEFS: Partial<Record<ExerciseId, Partial<Record<Variant, { ready?: AdaptiveRepExerciseDef['ready'] }>>>> = {
-  // 인클라인 푸시업은 손을 높은 곳에 짚어 몸통이 기울므로(수평에서 35° 넘게 기울 수 있음) 서 있지만 않으면 준비 자세다.
+  // 인클라인 푸시업은 손을 높은 곳에 짚어 몸통이 기울므로(lyingReady의 35°를 넘을 수 있음) 서 있지만 않으면,
+  // 곧 몸통이 수평에서 70° 이하(notUprightReady, NOT_UPRIGHT_MAX_DEG)면 준비 자세다.
   // 반복 설정(ADAPTIVE_CFG.pushup)은 팔꿈치 각도 범위가 같아 그대로 쓴다(임시, 촬영으로 확인할 값)
   pushup: { incline: { ready: notUprightReady } },
 };

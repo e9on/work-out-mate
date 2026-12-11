@@ -413,6 +413,24 @@ describe('SIDE_PLANK_SPEC(정면, 버티기, 가짜 반복 1개)', () => {
     });
     expect(by(judge(SIDE_PLANK_SPEC, 'front', f).j, 'hipLine').hitIndexes).toEqual([]);
   });
+  /**
+   * 무릎 짚은 쉬운 단계: 어깨(0,0)·무릎(400,0) 일직선에서 엉덩이를 sag만큼 내리고, 뒤로 접힌 정강이는 위에서 내려다보는
+   * 폰에 무릎 위쪽(화면 y −120)으로 비친다고 둔다(어깨–엉덩이–발목은 일직선에서 크게 벗어남)
+   */
+  const kneeSet = (sag: number) =>
+    times.map((t) =>
+      kpFrame(t, 0, { shoulder: { x: 0, y: 0 }, hip: { x: 200, y: 200 * Math.tan(rad(sag / 2)) }, knee: { x: 400, y: 0 }, ankle: { x: 400, y: -120 } }),
+    );
+  it('hipLine: 무릎 짚은 단계는 발목 대신 어깨–엉덩이–무릎으로 본다(일직선이면 걸리지 않는다)', () => {
+    const r = judge(SIDE_PLANK_SPEC, 'front', kneeSet(4));
+    expect(r.items[0]!.values.hipLine).toBeCloseTo(4, 0);
+    expect(hitIds(r.j)).toEqual([]);
+  });
+  it('hipLine: 무릎 짚은 단계라도 엉덩이가 25도 처지면 걸린다', () => {
+    const r = judge(SIDE_PLANK_SPEC, 'front', kneeSet(25));
+    expect(r.items[0]!.values.hipLine).toBeCloseTo(25, 0);
+    expect(by(r.j, 'hipLine').hitIndexes).toEqual([0]);
+  });
 });
 
 describe('CALF_RAISE_SPEC(판정 항목 없음, 반복만)', () => {
