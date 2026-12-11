@@ -79,7 +79,7 @@
 - `preacherCurl`: 프리처, 앉
 - `hangingKneeRaise`: 행잉, 레이즈, 매달, 철봉
 - `sidePlank`: 사이드 플랭크, 플랭크, 버티
-- `calfRaise`: 카프, 레이즈, 종아리
+- `calfRaise`: 카프, 레이즈
 - `nordicCurl`: 노르딕
 - `gluteBridge`: 글루트, 브리지
 

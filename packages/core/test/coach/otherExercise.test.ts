@@ -170,7 +170,10 @@ describe('otherExercise — 다른 운동 말 검사', () => {
     // '레이즈'는 레터럴·행잉 니·카프 레이즈가 같이 쓴다
     expect(otherExerciseWords('lateralRaise', '레이즈 동작에서 반동을 쓰지 마십시오', '')).toEqual([]);
     expect(otherExerciseWords('calfRaise', '레이즈 동작을 천천히 하십시오', '')).toEqual([]);
-    expect(otherExerciseWords('pushup', '종아리에 힘을 주십시오', '')).toEqual(['종아리']);
+    // '종아리'는 일상 신체어라 카프 레이즈 낱말에 넣지 않는다(다른 운동 답 오탐 방지)
+    expect(EXERCISE_VOCAB.calfRaise).not.toContain('종아리');
+    expect(otherExerciseWords('pushup', '종아리에 힘을 주십시오', '')).toEqual([]);
+    expect(otherExerciseWords('lunge', '앞쪽 종아리가 바닥과 수직이 되게 하십시오', '')).toEqual([]);
     // 새 운동 답이 기존 운동 말을 쓰면 걸린다
     expect(otherExerciseWords('nordicCurl', '앉듯이 내려가십시오', '')).toEqual(['앉']);
     expect(otherExerciseWords('gluteBridge', '힙 쓰러스트처럼 올리십시오', '')).toEqual(['힙 쓰러스트']);
