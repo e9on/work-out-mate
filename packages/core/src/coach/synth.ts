@@ -637,7 +637,8 @@ export function factsKey(f: CoachFacts): string {
 
 /**
  * LLM 코치 학습 범위 안의 운동인가(어느 도구로든 coachUsesLlm). 2026-12-11에 더한 운동(숄더 프레스 등)은 범위 밖이라
- * 학습·평가 입력을 만들지 않는다. 기존 17개 운동만 남으므로 같은 시드의 결과는 전과 같다.
+ * 학습·평가 입력을 만들지 않는다. 운동 목록은 기존 17개 그대로지만, 덤벨 두 개 운동의 무게 범위를 두 손 합 기준(옛 한 손 범위의 2배,
+ * WEIGHT_RANGES)으로 바꿨으므로 같은 시드라도 그 운동들의 무게 값은 전(2026-12-11 이전)과 다르다(뽑는 칸 수가 같아 무게만 2배가 된다).
  */
 function usesLlm(spec: ExerciseSpec): boolean {
   const eqs = equipmentsOf(spec.id as ExerciseId) ?? [];

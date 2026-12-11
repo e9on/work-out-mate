@@ -240,6 +240,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
             analysis={a}
             view={judgementView(a.judgement, logEquipment(log, a.judgement.exercise))}
             exercise={judgedEx}
+            equipment={logEquipment(log, judgedEx)}
             log={log}
             videoStart={videoStart}
             labels={data.labels}

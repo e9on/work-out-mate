@@ -140,7 +140,7 @@ export { refineRepTimings } from './form/refine';
 export { reviewClips } from './form/review';
 export type { ReviewClip, ReviewReport, ReviewCheck, SkipCounts, LabelRate } from './form/review';
 export type { SummaryCheck, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
-export { EVIDENCE, EVIDENCE_SOURCES, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from './coach/evidence';
+export { EVIDENCE, EVIDENCE_SOURCES, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from './coach/evidence';
 export { EXERCISE_VOCAB, exerciseFromName, otherExerciseWords } from './coach/vocab';
 export { COACH_EXERCISE_NAMES, coachExerciseLabel } from './coach/names';
 export { coachRoute } from './coach/route';

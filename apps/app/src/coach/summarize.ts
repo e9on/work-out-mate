@@ -1,5 +1,5 @@
 import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, WorkoutSession } from '@wom/core';
-import { coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, specFor, toSummaryCheck } from '@wom/core';
+import { EXERCISES, coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -43,20 +43,39 @@ function mergeChecks(parts: SummaryCheck[]): SummaryCheck {
   return { ...first, hit: hits * 2 > withValue.length ? 1 : 0, judged: withValue.length, value: median(withValue.map((p) => p.value!)) };
 }
 
-/** 세션 기록과 자세 분석을 코치용 운동 요약으로 바꾼다 */
+const isKnown = (ex: string): ex is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, ex);
+
+/** 블록(exerciseIndex)의 세트들(setIndex 순서) */
+function blockSets(session: WorkoutSession, exerciseIndex: number): SetLog[] {
+  return session.sets.filter((s) => s.exerciseIndex === exerciseIndex).sort((a, b) => a.setIndex - b.setIndex);
+}
+
+/** 세트 무게(정규화)의 최빈값. 없으면 null */
+function weightOf(sets: SetLog[]): number | null {
+  return mode(
+    sets.flatMap((s) => {
+      const w = normalizeWeightKg(s.weightKg);
+      return w === undefined ? [] : [w];
+    }),
+  );
+}
+
+/**
+ * 블록의 도구. 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게(최빈값)로 해석한다.
+ * 알 수 없는 운동 id(옛 데이터·테스트 설정)는 undefined.
+ */
+function equipmentOfSets(exercise: string, sets: SetLog[], weightKg: number | null): Equipment | undefined {
+  if (!isKnown(exercise)) return undefined;
+  return resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightKg ?? undefined);
+}
+
+/** 세션 기록과 자세 분석을 코치용 운동 요약으로 바꾼다. 알 수 없는 운동 id는 도구 없이 id를 이름으로 쓴다 */
 export function summarizeExercise(session: WorkoutSession, exerciseIndex: number, analyses: SetAnalysis[]): ExerciseSummary {
-  const sets: SetLog[] = session.sets.filter((s) => s.exerciseIndex === exerciseIndex).sort((a, b) => a.setIndex - b.setIndex);
+  const sets = blockSets(session, exerciseIndex);
   const exercise: ExerciseId = sets[0]?.exercise ?? 'squat';
-
-  const weights = sets.flatMap((s) => {
-    const w = normalizeWeightKg(s.weightKg);
-    return w === undefined ? [] : [w];
-  });
-  const weightKg = mode(weights);
-
-  // 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게(최빈값)로 해석한다
-  const equipment = resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightKg ?? undefined);
-  const label = coachExerciseLabel(exercise, equipment);
+  const weightKg = weightOf(sets);
+  const equipment = equipmentOfSets(exercise, sets, weightKg);
+  const label = equipment ? coachExerciseLabel(exercise, equipment) : exercise;
 
   // 한쪽 운동: 하위 세트 setIndex 2n-2(왼)·2n-1(오)를 루틴 세트 하나로 묶는다. repsPerSet은 왼+오 합
   let repsPerSet = sets.map((s) => s.count);
@@ -82,7 +101,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
     label,
     date: dateOf(session.startedAt),
     weightKg,
-    equipment,
+    ...(equipment ? { equipment } : {}),
     repsPerSet,
     ...(sides ? { sides } : {}),
     heldSec,
@@ -95,7 +114,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
     const a = analyses.find((x) => x.key === `${session.id}/${exerciseIndex}/${s.setIndex}`);
     return a && a.status === 'done' && a.judgement ? [a.judgement] : [];
   });
-  if (judgements.length === 0) return base;
+  if (judgements.length === 0 || !equipment) return base;
 
   registerBuiltinSpecs(); // 멱등
   const spec = specFor(exercise, equipment);
@@ -123,28 +142,32 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   return { ...base, checks, unjudged: { count, total } };
 }
 
-/** 블록(exerciseIndex)의 도구. summarizeExercise와 같은 해석이다 */
-function blockEquipment(session: WorkoutSession, exerciseIndex: number): Equipment {
-  return summarizeExercise(session, exerciseIndex, []).equipment!;
+/** 블록(exerciseIndex)의 도구. summarizeExercise와 같은 해석이다(요약 전체를 만들지 않는다) */
+function blockEquipment(session: WorkoutSession, exerciseIndex: number): Equipment | undefined {
+  const sets = blockSets(session, exerciseIndex);
+  return sets[0] ? equipmentOfSets(sets[0].exercise, sets, weightOf(sets)) : undefined;
 }
 
 /**
  * 같은 운동·같은 도구의 가장 최근 이전 세션 요약. 현재 세션과 그 이후 세션은 고르지 않는다.
- * 오늘 도구는 현재 세션에서 그 운동의 마지막 블록 도구다. 같은 도구 기록이 없으면 null(첫 기록).
- * 현재 세션에 그 운동이 없으면 도구를 가리지 않는다.
+ * 오늘 도구는 exerciseIndex(오늘 코치가 말할 블록)의 도구다. 같은 루틴에 바벨 스쿼트·고블릿 스쿼트 블록이 함께 있어도
+ * 각 블록이 자기 도구의 지난번을 찾는다. exerciseIndex를 주지 않으면 현재 세션에서 그 운동의 마지막 블록 도구다.
+ * 같은 도구 기록이 없으면 null(첫 기록). 현재 세션에 그 운동이 없으면 도구를 가리지 않는다.
  */
 export function findLastSummary(
   sessions: WorkoutSession[],
   current: WorkoutSession,
   exercise: ExerciseId,
   analysesOf: (sessionId: string) => SetAnalysis[],
+  exerciseIndex?: number,
 ): ExerciseSummary | null {
   const curIdxs = current.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex);
-  const todayEq = curIdxs.length > 0 ? blockEquipment(current, Math.max(...curIdxs)) : null;
+  const todayIdx = exerciseIndex !== undefined && curIdxs.includes(exerciseIndex) ? exerciseIndex : curIdxs.length > 0 ? Math.max(...curIdxs) : null;
+  const todayEq = todayIdx !== null ? blockEquipment(current, todayIdx) : undefined;
   const blocksOf = (s: WorkoutSession) =>
     [...new Set(s.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex))]
       .sort((x, y) => x - y)
-      .filter((i) => todayEq === null || blockEquipment(s, i) === todayEq);
+      .filter((i) => todayEq === undefined || blockEquipment(s, i) === todayEq);
 
   const prev = sessions
     .filter((s) => s.id !== current.id && s.startedAt < current.startedAt && blocksOf(s).length > 0)

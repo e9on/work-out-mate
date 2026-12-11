@@ -79,6 +79,27 @@ describe('FormFindings: 스쿼트 외 운동 판정', () => {
     expect(onPlay).toHaveBeenCalledWith(setKey(SID, 0, 0), 2);
   });
 
+  it('바벨 벤치 조언에는 덤벨이라는 말이 없다', async () => {
+    const BENCH = [
+      cr({ id: 'depth', tier: 'judge', hit: true, hitIndexes: [2] }),
+      cr({ id: 'descent', tier: 'guide', hit: true, hitIndexes: [1, 3] }),
+      cr({ id: 'lockout', tier: 'guide', hit: true, hitIndexes: [4] }),
+    ];
+    const store = await setup([analysis(0, 'dumbbellBench', BENCH)], [0]);
+    render(<FormFindings store={store} sessionId={SID} session={session([log('dumbbellBench', 0, 8, { equipment: 'barbell', weightKg: 60 })])} />);
+    const set = (await screen.findByRole('heading', { name: /바벨 벤치프레스 1세트/ })).parentElement!;
+    expect(within(set).getByText('팔꿈치가 직각보다 더 굽을 때까지 바를 내리십시오.')).toBeInTheDocument();
+    expect(within(set).getByText('1초 이상 걸려 바를 천천히 내리십시오.')).toBeInTheDocument();
+    expect(set.textContent).not.toMatch(/덤벨/);
+  });
+
+  it('덤벨 벤치 조언은 그대로 덤벨로 말한다', async () => {
+    const store = await setup([analysis(0, 'dumbbellBench', [cr({ id: 'depth', tier: 'judge', hit: true, hitIndexes: [2] })])], [0]);
+    render(<FormFindings store={store} sessionId={SID} session={session([log('dumbbellBench', 0, 8, { equipment: 'dumbbell', weightKg: 20 })])} />);
+    const set = (await screen.findByRole('heading', { name: /덤벨 벤치프레스 1세트/ })).parentElement!;
+    expect(within(set).getByText('팔꿈치가 직각보다 더 굽을 때까지 덤벨을 내리십시오.')).toBeInTheDocument();
+  });
+
   it('맞음을 누르면 항목 id로 라벨을 저장한다', async () => {
     const store = await setup([analysis(0, 'pushup', PUSHUP)], [0]);
     render(<FormFindings store={store} sessionId={SID} session={session([log('pushup', 0, 8)])} />);

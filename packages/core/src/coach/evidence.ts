@@ -1,4 +1,5 @@
 import type { ExerciseId } from '../exercises/definitions';
+import type { Equipment } from '../form/spec';
 import type { ConclusionKind } from './types';
 
 // 원본은 이 파일이다(옛 원본 ml/llm_coach/cases.py의 EV를 글자 그대로 옮겼고, cases.py는 평가 세트를 core coach-inputs가 만들게 되면서 지웠다). 출처는 EVIDENCE_SOURCES에 따로 둔다. 키는 ExerciseId에 없는 운동(curl, rdl, plank, lateral)도 평가·학습 데이터용으로 둔다.
@@ -147,7 +148,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     kneeDip: '무릎을 편 채 어깨 힘으로 미는 것이 기준이며, 다리로 튕겨 밀면 어깨가 할 일을 다리가 대신합니다',
   },
   overheadTricepsExtension: {
-    stretch: '케이블로 한 연구에서 팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식이 팔을 몸 옆에 둔 방식보다 삼두를 더 키웠습니다',
+    stretch: '케이블로 한 연구에서 팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식이 팔을 몸 옆에 둔 방식보다 삼두 긴갈래를 더 키웠습니다',
     upperArmDrift: '위팔은 머리 옆에 세워 두고 팔꿈치만 움직이는 것이 기준입니다',
   },
   oneArmRow: {
@@ -161,8 +162,22 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     torsoLean: '몸통을 앞으로 숙이면 엉덩이와 허벅지 뒤 근육을 더 쓰므로, 숙이는 정도는 목표에 따라 고르면 됩니다',
   },
   hipThrust: {
-    lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표이며, 엉덩이 근육 성장은 대표적인 하체 운동과 비슷했습니다',
+    lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표이며, 연구에서 엉덩이 근육 성장은 대표적인 하체 운동과 비슷했습니다',
     shinAngle: '맨 위에서 정강이가 거의 수직이 되도록 발 위치를 잡는 것이 기준입니다',
+  },
+};
+
+/**
+ * 기본이 아닌 도구로 할 때 바뀌는 근거(운동 id → 도구 → 항목 id). 없는 항목은 EVIDENCE_BY_CHECK를 쓴다.
+ * 출처는 EVIDENCE_BY_CHECK_SOURCES의 같은 항목과 같다(도구 말만 바꾼 문장).
+ * 바벨 루마니안 데드리프트 문장("바를 …")은 이미 LLM 학습·평가 데이터에 들어 있어 그대로 두고, 덤벨일 때만 도구 중립 문장으로 덮는다.
+ */
+export const EVIDENCE_BY_CHECK_EQUIPMENT: Partial<Record<ExerciseId, Partial<Record<Equipment, Record<string, string>>>>> = {
+  romanianDeadlift: {
+    dumbbell: {
+      barDistance: '무게를 다리에 붙여 내리는 것이 기준입니다',
+      descent: '연구에서는 무게를 천천히 통제하며 내리는 방식으로 훈련했습니다',
+    },
   },
 };
 
@@ -256,9 +271,12 @@ const MAX_CHECK_EVIDENCE = 2;
  * 결론 근거: 결론에 관련된 항목(checkIds 순서)의 근거 최대 2문장 + kind 공통 근거.
  * - 관련 항목이 있는데 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다(없으면 빈 목록).
  * - 관련 항목이 없는 결론(camera·keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
+ * - equipment를 주면 그 도구의 문장(EVIDENCE_BY_CHECK_EQUIPMENT)이 같은 항목을 덮는다(순서는 그대로).
  */
-export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds: string[]): string[] {
-  const table = EVIDENCE_BY_CHECK[exercise] ?? {};
+export function evidenceFor(kind: ConclusionKind, exercise: ExerciseId, checkIds: string[], equipment?: Equipment): string[] {
+  const base = EVIDENCE_BY_CHECK[exercise] ?? {};
+  const byTool = equipment ? EVIDENCE_BY_CHECK_EQUIPMENT[exercise]?.[equipment] : undefined;
+  const table = byTool ? { ...base, ...byTool } : base;
   const byCheck: string[] = [];
   for (const id of checkIds) {
     const s = table[id] ?? COMMON_BY_CHECK[id];

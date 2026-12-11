@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
-import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from '../../src/coach/evidence';
+import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from '../../src/coach/evidence';
 import type { ConclusionKind, ExerciseSummary } from '../../src/coach/types';
 import { otherExerciseWords } from '../../src/coach/vocab';
 import type { ExerciseId } from '../../src/exercises/definitions';
@@ -41,8 +41,14 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
     }
   });
 
+  // 도구별로 덮는 근거도 같은 규칙을 지킨다
+  const allTables = (): [string, Record<string, string>][] => [
+    ...Object.entries(EVIDENCE_BY_CHECK),
+    ...Object.entries(EVIDENCE_BY_CHECK_EQUIPMENT).flatMap(([ex, byEq]) => Object.values(byEq ?? {}).map((t) => [ex, t] as [string, Record<string, string>])),
+  ];
+
   test('근거 문장에 연도·영어 낱말·숫자가 없다(출처 없이 쉬운 말)', () => {
-    for (const [ex, table] of Object.entries(EVIDENCE_BY_CHECK)) {
+    for (const [ex, table] of allTables()) {
       for (const [id, v] of Object.entries(table)) {
         expect(v, `${ex}.${id}`).not.toMatch(/\d{4}/);
         expect(v, `${ex}.${id}`).not.toMatch(/[A-Za-z]{2,}/);
@@ -61,7 +67,7 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
   });
 
   test('근거 문장에 다른 운동의 말이 없다', () => {
-    for (const [ex, table] of Object.entries(EVIDENCE_BY_CHECK)) {
+    for (const [ex, table] of allTables()) {
       for (const [id, v] of Object.entries(table)) {
         expect(otherExerciseWords(ex as ExerciseId, v, ''), `${ex}.${id}`).toEqual([]);
       }
@@ -80,8 +86,13 @@ describe('새 운동 6개 근거(2026-12-11)', () => {
     }
   });
 
-  test('오버헤드 트라이셉스 근거는 케이블로 한 연구임을 밝힌다', () => {
+  test('오버헤드 트라이셉스 근거는 케이블로 한 연구임을 밝히고, 키운 곳은 삼두 긴갈래다', () => {
     expect(EVIDENCE_BY_CHECK.overheadTricepsExtension.stretch).toContain('케이블');
+    expect(EVIDENCE_BY_CHECK.overheadTricepsExtension.stretch).toContain('삼두 긴갈래를 더 키웠습니다');
+  });
+
+  test('힙 쓰러스트 lockout 근거는 근육 성장이 연구 결과임을 밝힌다', () => {
+    expect(EVIDENCE_BY_CHECK.hipThrust.lockout).toMatch(/연구에서 엉덩이 근육 성장은/);
   });
 
   test('근거 논문이 없는 항목(오버헤드 프레스 무릎 반동)은 출처에 논문(연도)을 걸지 않는다', () => {
@@ -157,5 +168,30 @@ describe('buildCoachFacts가 결론 항목의 근거를 쓴다', () => {
     const f = buildCoachFacts(sum(9, '12/10'), sum(1, '12/03'));
     expect(f.kind).toBe('judgeWorse');
     expect(f.근거).toEqual([EVIDENCE_BY_CHECK.squat.heel]);
+  });
+});
+
+describe('도구별 근거(덤벨 루마니안 데드리프트)', () => {
+  test('덤벨이면 바·덤벨이라는 말 없이 무게로 말하고, 바벨 문장(학습 데이터에 든 문장)은 그대로다', () => {
+    const dumbbell = evidenceFor('guideWorse', 'romanianDeadlift', ['barDistance', 'descent'], 'dumbbell');
+    expect(dumbbell).toHaveLength(2);
+    for (const v of dumbbell) expect(v).not.toMatch(/바를|바가|바벨/);
+    expect(dumbbell[0]).toContain('무게를 다리에 붙여');
+    const barbell = EVIDENCE_BY_CHECK.romanianDeadlift;
+    expect(barbell.barDistance).toBe('바를 다리에 붙여 내리는 것이 기준입니다');
+    expect(barbell.descent).toBe('연구에서는 바를 천천히 통제하며 내리는 방식으로 훈련했습니다');
+    expect(evidenceFor('guideWorse', 'romanianDeadlift', ['barDistance', 'descent'], 'barbell')).toEqual([barbell.barDistance, barbell.descent]);
+    expect(evidenceFor('guideWorse', 'romanianDeadlift', ['barDistance', 'descent'])).toEqual([barbell.barDistance, barbell.descent]);
+  });
+
+  test('덤벨 루마니안 데드리프트 요약의 코치 사실에는 바라는 말이 없다', () => {
+    const sum = (hit: number, date: string): ExerciseSummary => ({
+      exercise: 'romanianDeadlift', label: '덤벨 루마니안 데드리프트', date, weightKg: 30, equipment: 'dumbbell',
+      repsPerSet: [8, 8], heldSec: null, unjudged: null,
+      checks: [{ id: 'barDistance', label: '덤벨이 다리에서 멀어짐', tier: 'guide', kind: 'perRep', hit, judged: 16, value: null, unit: '' }],
+    });
+    const f = buildCoachFacts(sum(9, '12/10'), sum(1, '12/03'));
+    expect(f.근거.length).toBeGreaterThan(0);
+    for (const v of f.근거) expect(v).not.toMatch(/바를|바가/);
   });
 });
