@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { safetyNote, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
-import { equipmentOf, exerciseName, isUnilateralItem } from '../domain/format';
+import { equipmentOf, exerciseName, isUnilateralItem, variantOf } from '../domain/format';
 import { leftFacing, shootFrom } from '../domain/phrases';
 import { updateSettings } from '../form/updateSettings';
 
@@ -18,7 +18,7 @@ const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'n
  */
 function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
-  const from = shootFrom(id, equipmentOf(ex), ex.variant);
+  const from = shootFrom(id, equipmentOf(ex), variantOf(ex));
   const where = from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
   const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
   if (isUnilateralItem(ex)) checks.push(leftFacing(id));

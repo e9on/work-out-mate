@@ -1,6 +1,6 @@
 import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
 import { koCount } from './koNumbers';
-import { equipmentOf, exerciseName, isUnilateralItem, targetText } from './format';
+import { equipmentOf, exerciseName, isUnilateralItem, targetText, variantOf } from './format';
 
 type Ctx = { routine: Routine };
 
@@ -70,7 +70,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
       switch (e.diagnosis) {
         case 'notReady': {
           const ex = ctx.routine.exercises[exerciseIndex];
-          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex?.variant)} 찍으십시오`;
+          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex && variantOf(ex))} 찍으십시오`;
         }
         case 'notVisible':
           return '몸이 화면에 다 보이게 하십시오';

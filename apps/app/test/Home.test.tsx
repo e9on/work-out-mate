@@ -14,6 +14,15 @@ const session = (id: string, r: Routine, endedAt: number, completed = true): Wor
 const handlers = () => ({ onStart: vi.fn(), onEdit: vi.fn() });
 
 describe('Home', () => {
+  it('방식을 저장하면 홈 루틴 목록에 친업으로 보인다', async () => {
+    const storage = createMemoryStorage();
+    const r: Routine = { ...routine('a', '당기기', 0), exercises: [{ exercise: 'pullup', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 60, variant: 'chinup' }] };
+    await storage.saveRoutine(r);
+    render(<Home storage={storage} {...handlers()} />);
+    expect((await screen.findAllByText(/친업/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/턱걸이/)).toBeNull();
+  });
+
   it('initial(시작 화면에서 읽은 데이터)이 있으면 첫 그림부터 루틴을 보인다', () => {
     const a = routine('a', '상체데이', 1);
     const b = routine('b', '하체데이', 0);

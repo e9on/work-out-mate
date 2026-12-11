@@ -55,6 +55,11 @@ describe('validateRoutine', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'hammerCurl', equipment: 'barbell' })] }))).toEqual(['1번 해머 컬: 고를 수 없는 도구입니다.']);
     expect(validateRoutine(routine({ exercises: [ex({ equipment: 'cable' })] }))).toEqual(['1번 스쿼트: 고를 수 없는 도구입니다.']);
   });
+  it('고를 수 없는 방식이면 고를 수 없는 방식입니다 오류', () => {
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'pushup', variant: 'incline' })] }))).toEqual([]);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'pushup', variant: 'chinup' })] }))).toEqual(['1번 푸시업: 고를 수 없는 방식입니다.']);
+    expect(validateRoutine(routine({ exercises: [ex({ variant: 'incline' })] }))).toEqual(['1번 스쿼트: 고를 수 없는 방식입니다.']);
+  });
   it('deadHang에 reps 목표면 오류, 다른 운동에 seconds 목표도 오류', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'deadHang' })] })).length).toBeGreaterThan(0);
     expect(

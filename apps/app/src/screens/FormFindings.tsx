@@ -333,7 +333,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
 /** 판정 줄의 운동 이름(도구 붙은 이름). 알 수 없는 운동 id면 undefined(설정 이름이나 id로 대신한다) */
 function exerciseNameOf(exercise: string, log: SetLog | undefined): string | undefined {
   if (!Object.prototype.hasOwnProperty.call(EXERCISES, exercise)) return undefined;
-  return exerciseName({ exercise: exercise as ExerciseId, equipment: logEquipment(log, exercise) });
+  return exerciseName({ exercise: exercise as ExerciseId, equipment: logEquipment(log, exercise), variant: logVariant(log, exercise) });
 }
 
 /** 세트 기록의 도구. 기록이 없거나 판정 결과와 운동이 다르면 undefined(도구로 거르지 않는다) */
