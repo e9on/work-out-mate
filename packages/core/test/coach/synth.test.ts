@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { COACH_EXERCISE_NAMES, coachExerciseLabel } from '../../src/coach/names';
+import { resolveEquipment } from '../../src/exercises/equipment';
 import { coachUserMessage } from '../../src/coach/prompt';
 import {
   KINDS, WEIGHT_RANGES, factsKey, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
@@ -32,10 +33,22 @@ const DISTS: Record<string, ExerciseDist[]> = { pushup: [parseReview(PUSHUP_REVI
 
 describe('names', () => {
   test('스쿼트는 무게로 바벨·맨몸, 나머지는 이름 표', () => {
-    expect(coachExerciseLabel('squat', 60)).toBe('바벨 스쿼트');
-    expect(coachExerciseLabel('squat', null)).toBe('맨몸 스쿼트');
-    expect(coachExerciseLabel('lunge', 10)).toBe(COACH_EXERCISE_NAMES.lunge);
+    expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, 60))).toBe('바벨 스쿼트');
+    expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, undefined))).toBe('맨몸 스쿼트');
+    expect(coachExerciseLabel('lunge', resolveEquipment('lunge', undefined, 10))).toBe(COACH_EXERCISE_NAMES.lunge);
     expect(Object.keys(COACH_EXERCISE_NAMES)).toHaveLength(17);
+  });
+  test('도구 칸 없는 옛 기록의 label은 옛 규칙(스쿼트만 무게로 바벨·맨몸, 나머지는 이름 표)과 같다', () => {
+    for (const ex of Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[]) {
+      for (const w of [undefined, 20]) {
+        const old = ex === 'squat' ? (w !== undefined ? '바벨 스쿼트' : '맨몸 스쿼트') : COACH_EXERCISE_NAMES[ex];
+        expect(coachExerciseLabel(ex, resolveEquipment(ex, undefined, w))).toBe(old);
+      }
+    }
+  });
+  test('도구를 주면 도구 붙은 이름', () => {
+    expect(coachExerciseLabel('romanianDeadlift', 'dumbbell')).toBe('덤벨 루마니안 데드리프트');
+    expect(coachExerciseLabel('squat', 'dumbbell')).toBe('고블릿 스쿼트');
   });
 });
 

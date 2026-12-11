@@ -1,4 +1,5 @@
 import type { ExerciseId } from '../exercises/definitions';
+import type { Equipment } from '../form/spec';
 
 /**
  * 한 판정 항목의 운동 하나 요약(운동 설정 CheckSpec + 판정 결과 CheckResult에서 만든다).
@@ -21,6 +22,8 @@ export type ExerciseSummary = {
   label: string; // 화면 이름(예: '바벨 스쿼트', 무게 있으면 '바벨 ', 없으면 '맨몸 '을 앞에)
   date: string; // 'MM/DD'
   weightKg: number | null; // 세트 무게의 최빈값, 없으면 null
+  /** 이 운동 블록의 도구. 없는 옛 요약은 비교 상대와 같은 도구로 본다 */
+  equipment?: Equipment;
   repsPerSet: number[];
   /** 한쪽 운동(런지·컬): 루틴 세트별 왼쪽·오른쪽 반복 수 */
   sides?: { left: number[]; right: number[] };

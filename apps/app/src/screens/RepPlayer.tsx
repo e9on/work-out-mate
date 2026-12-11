@@ -1,9 +1,10 @@
 import { useBackHandler } from '../platform/backButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HALPE, registerBuiltinSpecs, specFor, type KpFrame, type SetJudgement, type WorkoutSession } from '@wom/core';
+import { HALPE, registerBuiltinSpecs, specFor, type Equipment, type KpFrame, type SetJudgement, type WorkoutSession } from '@wom/core';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import { FINDING_NAMES } from '../domain/formPhrases';
 import { withVerdict } from '../domain/repLabel';
+import { setEquipment } from '../form/setEquipment';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 
@@ -33,10 +34,10 @@ const MANUAL_KINDS: { kind: string; label: string }[] = [
 const OTHER = { kind: 'other', label: '기타' };
 
 /** 스쿼트 외 운동의 직접 오류 칩: 판정(judge)·안내(guide) 항목 + 기타 */
-function manualKindsFor(exercise: string | undefined): { kind: string; label: string }[] {
+function manualKindsFor(exercise: string | undefined, equipment: Equipment | undefined): { kind: string; label: string }[] {
   if (!exercise || exercise === 'squat') return MANUAL_KINDS;
   registerBuiltinSpecs(); // 멱등
-  const spec = specFor(exercise);
+  const spec = specFor(exercise, equipment);
   if (!spec) return MANUAL_KINDS;
   return [...spec.checks.filter((c) => c.tier !== 'info').map((c) => ({ kind: c.id, label: c.label })), OTHER];
 }
@@ -175,17 +176,19 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   const reps = [...(setLog?.reps ?? [])].sort((a, b) => a.index - b.index);
   const exercise = setLog?.exercise ?? judgement?.exercise;
   const judged = exercise !== undefined && exercise !== 'squat' && judgement !== null;
+  // 세트 기록의 도구(옛 기록은 기본 도구로 해석). 기록이 없으면 도구로 거르지 않는다
+  const equipment = setLog && setLog.exercise === exercise ? setEquipment(setLog) : undefined;
   // 이 반복의 AI 지적(종류별 한 번). 스쿼트는 옛 지적, 다른 운동은 걸린 판정(judge) 항목
   const aiKinds: { kind: string; label: string }[] = judged
     ? (() => {
         registerBuiltinSpecs(); // 멱등
-        const spec = specFor(judgement.exercise);
+        const spec = specFor(judgement.exercise, judgement.exercise === exercise ? equipment : undefined);
         return judgement.checks
           .filter((c) => c.tier === 'judge' && c.hit && c.hitIndexes.includes(cur))
           .map((c) => ({ kind: c.id, label: spec?.checks.find((x) => x.id === c.id)?.label ?? c.id }));
       })()
     : [...new Set(findings.filter((f) => f.index === cur).map((f) => f.kind))].map((k) => ({ kind: k, label: FINDING_NAMES[k] }));
-  const manualKinds = manualKindsFor(exercise);
+  const manualKinds = manualKindsFor(exercise, equipment);
   const pos = reps.findIndex((r) => r.index === cur);
   const rep = pos >= 0 ? reps[pos] : undefined;
   const source = video ?? clips.get(cur) ?? null;

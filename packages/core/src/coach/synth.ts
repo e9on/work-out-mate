@@ -2,6 +2,7 @@ import type { ExerciseId } from '../exercises/definitions';
 import type { CheckResult } from '../form/engine';
 import type { CheckSpec, ExerciseSpec, Op, View } from '../form/spec';
 import { buildCoachFacts, toSummaryCheck } from './buildFacts';
+import { resolveEquipment } from '../exercises/equipment';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
@@ -403,7 +404,7 @@ function summarize(
   const sc: SummaryCheck[] = checks.map((c, i) => toSummaryCheck(c, results[i]!));
   return {
     exercise: ex,
-    label: coachExerciseLabel(ex, weightKg),
+    label: coachExerciseLabel(ex, resolveEquipment(ex, undefined, weightKg ?? undefined)),
     date,
     weightKg,
     repsPerSet: shape.repsPerSet,

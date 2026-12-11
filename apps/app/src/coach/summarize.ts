@@ -1,5 +1,5 @@
-import type { ExerciseId, ExerciseSummary, SetLog, SummaryCheck, WorkoutSession } from '@wom/core';
-import { coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, specFor, toSummaryCheck } from '@wom/core';
+import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, WorkoutSession } from '@wom/core';
+import { coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -54,7 +54,9 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   });
   const weightKg = mode(weights);
 
-  const label = coachExerciseLabel(exercise, weightKg);
+  // 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게(최빈값)로 해석한다
+  const equipment = resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightKg ?? undefined);
+  const label = coachExerciseLabel(exercise, equipment);
 
   // 한쪽 운동: 하위 세트 setIndex 2n-2(왼)·2n-1(오)를 루틴 세트 하나로 묶는다. repsPerSet은 왼+오 합
   let repsPerSet = sets.map((s) => s.count);
@@ -80,6 +82,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
     label,
     date: dateOf(session.startedAt),
     weightKg,
+    equipment,
     repsPerSet,
     ...(sides ? { sides } : {}),
     heldSec,
@@ -95,7 +98,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   if (judgements.length === 0) return base;
 
   registerBuiltinSpecs(); // 멱등
-  const spec = specFor(exercise);
+  const spec = specFor(exercise, equipment);
   const checks: SummaryCheck[] = [];
   if (spec) {
     for (const c of spec.checks) {
@@ -120,27 +123,38 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   return { ...base, checks, unjudged: { count, total } };
 }
 
-/** 같은 운동의 가장 최근 이전 세션 요약. 현재 세션과 그 이후 세션은 고르지 않는다 */
+/** 블록(exerciseIndex)의 도구. summarizeExercise와 같은 해석이다 */
+function blockEquipment(session: WorkoutSession, exerciseIndex: number): Equipment {
+  return summarizeExercise(session, exerciseIndex, []).equipment!;
+}
+
+/**
+ * 같은 운동·같은 도구의 가장 최근 이전 세션 요약. 현재 세션과 그 이후 세션은 고르지 않는다.
+ * 오늘 도구는 현재 세션에서 그 운동의 마지막 블록 도구다. 같은 도구 기록이 없으면 null(첫 기록).
+ * 현재 세션에 그 운동이 없으면 도구를 가리지 않는다.
+ */
 export function findLastSummary(
   sessions: WorkoutSession[],
   current: WorkoutSession,
   exercise: ExerciseId,
   analysesOf: (sessionId: string) => SetAnalysis[],
 ): ExerciseSummary | null {
+  const curIdxs = current.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex);
+  const todayEq = curIdxs.length > 0 ? blockEquipment(current, Math.max(...curIdxs)) : null;
+  const blocksOf = (s: WorkoutSession) =>
+    [...new Set(s.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex))]
+      .sort((x, y) => x - y)
+      .filter((i) => todayEq === null || blockEquipment(s, i) === todayEq);
+
   const prev = sessions
-    .filter((s) => s.id !== current.id && s.startedAt < current.startedAt && s.sets.some((x) => x.exercise === exercise))
+    .filter((s) => s.id !== current.id && s.startedAt < current.startedAt && blocksOf(s).length > 0)
     .sort((a, b) => b.startedAt - a.startedAt)[0];
   if (!prev) return null;
-  const blocks = [...new Set(prev.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex))].sort((x, y) => x - y);
+  const blocks = blocksOf(prev);
   const prevAnalyses = analysesOf(prev.id);
   const hasAnalysis = (i: number) => prevAnalyses.some((a) => a.status === 'done' && a.key.startsWith(`${prev.id}/${i}/`));
-  // 오늘과 같은 라벨(무게 유무)의 블록을 우선하고, 그중 분석이 있는 블록, 그다음 마지막 블록
-  const curIdxs = current.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex);
-  const todayLabel = curIdxs.length > 0 ? summarizeExercise(current, Math.max(...curIdxs), []).label : null;
-  const summaries = blocks.map((i) => ({ i, label: summarizeExercise(prev, i, []).label }));
-  const sameLabel = summaries.filter((x) => x.label === todayLabel);
-  const pool = sameLabel.length > 0 ? sameLabel : summaries;
-  const withA = pool.filter((x) => hasAnalysis(x.i));
-  const pick = (withA.length > 0 ? withA : pool).at(-1)!;
-  return summarizeExercise(prev, pick.i, prevAnalyses);
+  // 같은 도구 블록 중 분석이 있는 블록, 그다음 마지막 블록
+  const withA = blocks.filter(hasAnalysis);
+  const pick = (withA.length > 0 ? withA : blocks).at(-1)!;
+  return summarizeExercise(prev, pick, prevAnalyses);
 }

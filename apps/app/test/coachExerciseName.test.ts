@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { COACH_EXERCISE_NAMES, coachExerciseLabel, exerciseFromName, type ExerciseId } from '@wom/core';
+import { COACH_EXERCISE_NAMES, coachExerciseLabel, exerciseFromName, resolveEquipment, type ExerciseId } from '@wom/core';
 import { EXERCISE_NAMES } from '../src/domain/validate';
 
 // 코치 답 검사(다른 운동 말)와 대체 문단은 운동 이름으로 운동을 찾는다. 앱 화면 이름이 모두 맞게 찾아져야 한다.
@@ -21,8 +21,8 @@ describe('core 코치 이름 표 = 앱 화면 이름', () => {
     expect(COACH_EXERCISE_NAMES).toEqual(EXERCISE_NAMES);
   });
   test('스쿼트 label은 앱 요약과 같은 규칙(무게 있으면 바벨, 없으면 맨몸)', () => {
-    expect(coachExerciseLabel('squat', 40)).toBe('바벨 스쿼트');
-    expect(coachExerciseLabel('squat', null)).toBe('맨몸 스쿼트');
-    expect(coachExerciseLabel('deadlift', 100)).toBe(EXERCISE_NAMES.deadlift);
+    expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, 40))).toBe('바벨 스쿼트');
+    expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, undefined))).toBe('맨몸 스쿼트');
+    expect(coachExerciseLabel('deadlift', resolveEquipment('deadlift', undefined, 100))).toBe(EXERCISE_NAMES.deadlift);
   });
 });

@@ -5,6 +5,7 @@ import type { KeepAwake } from '../ports/keepAwake';
 import type { Storage } from '../ports/storage';
 import { phraseFor } from '../domain/phrases';
 import type { SetCapture } from '../form/setCapture';
+import { setEquipment } from '../form/setEquipment';
 
 export type EngineDeps = {
   routine: Routine;
@@ -287,8 +288,8 @@ export class WorkoutEngine {
     if (!c || e.type !== 'set') return;
     if (e.event.type === 'start') {
       // 운동 설정이 있는 운동만 녹화한다
-      const exercise = this.d.routine.exercises[e.exerciseIndex]?.exercise;
-      if (!exercise || !specFor(exercise)) return;
+      const re = this.d.routine.exercises[e.exerciseIndex];
+      if (!re || !specFor(re.exercise, setEquipment(re))) return;
       this.closeCaptureSet(false);
       this.captureSetOpen = true;
       try {
@@ -322,13 +323,19 @@ export class WorkoutEngine {
     }
   }
 
-  /** 루틴 운동의 기본 무게를 그 운동 세트마다 넣는다(무게 없는 운동 세트엔 필드를 두지 않는다) */
+  /**
+   * 루틴 운동의 기본 무게와 도구를 그 운동 세트마다 넣는다
+   * (무게 없는 운동 세트엔 weightKg를, 도구 없는 루틴 운동 세트엔 equipment를 두지 않는다)
+   */
   private withWeights(s: WorkoutSession): WorkoutSession {
     return {
       ...s,
       sets: s.sets.map((set) => {
-        const w = normalizeWeightKg(this.d.routine.exercises[set.exerciseIndex]?.weightKg);
-        return w === undefined ? set : { ...set, weightKg: w };
+        const re = this.d.routine.exercises[set.exerciseIndex];
+        const w = normalizeWeightKg(re?.weightKg);
+        const eq = re?.equipment;
+        if (w === undefined && eq === undefined) return set;
+        return { ...set, ...(w === undefined ? {} : { weightKg: w }), ...(eq === undefined ? {} : { equipment: eq }) };
       }),
     };
   }

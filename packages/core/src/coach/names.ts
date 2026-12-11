@@ -1,4 +1,6 @@
 import type { ExerciseId } from '../exercises/definitions';
+import { exerciseLabel } from '../exercises/equipment';
+import type { Equipment } from '../form/spec';
 
 /**
  * 코치 입력의 운동 이름(앱 화면 이름). apps/app/src/domain/validate.ts EXERCISE_NAMES와 같아야 한다
@@ -24,8 +26,7 @@ export const COACH_EXERCISE_NAMES: Record<ExerciseId, string> = {
   deadlift: '바벨 데드리프트',
 };
 
-/** 요약 label. 스쿼트는 무게가 있으면 '바벨 스쿼트', 없으면 '맨몸 스쿼트'(앱 coach/summarize.ts와 같다). */
-export function coachExerciseLabel(exercise: ExerciseId, weightKg: number | null): string {
-  if (exercise === 'squat') return weightKg !== null ? '바벨 스쿼트' : '맨몸 스쿼트';
-  return COACH_EXERCISE_NAMES[exercise];
+/** 요약 label. 도구 붙은 학습 이름(exerciseLabel). 옛 기록의 도구는 resolveEquipment로 구해 넘긴다(스쿼트: 무게 있으면 바벨, 없으면 맨몸). */
+export function coachExerciseLabel(exercise: ExerciseId, equipment: Equipment): string {
+  return exerciseLabel(exercise, equipment);
 }

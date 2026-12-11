@@ -909,6 +909,33 @@ describe('WorkoutEngine: 세트 무게', () => {
     expect(s.sets[1]).not.toHaveProperty('weightKg');
     expect(r.last.ended!.sets[0]!.weightKg).toBe(40);
   });
+
+  it('루틴 운동의 equipment를 세트 기록에 넣는다', async () => {
+    const r = makeRig([{ ...sq(1, 2, 0), weightKg: 16, equipment: 'dumbbell' }, { ...sq(1, 2, 0), equipment: 'bodyweight' }]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    r.advance(1200);
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets.map((x) => x.equipment)).toEqual(['dumbbell', 'bodyweight']);
+    expect(s.sets[1]).not.toHaveProperty('weightKg');
+  });
+
+  it('루틴에 equipment가 없으면 세트에도 없다', async () => {
+    const r = makeRig([{ ...sq(1, 2, 0), weightKg: 40 }]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    const s = (await r.storage.getSession('s1'))!;
+    expect(s.sets[0]!.weightKg).toBe(40);
+    expect(s.sets[0]).not.toHaveProperty('equipment');
+  });
 });
 
 describe('WorkoutEngine: 쉬는 시간 상한', () => {

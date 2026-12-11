@@ -164,3 +164,28 @@ describe('buildCoachFacts — 지어낸 숫자 없음', () => {
     expect(kinds.size).toBeGreaterThan(6);
   });
 });
+
+describe('buildCoachFacts — 도구와 무게 비교', () => {
+  const WEIGHT_KINDS = ['weightUpOk', 'weightUpWorse', 'weightDownBetter'];
+  test('equipment가 다르면 무게 비교 결론을 내지 않는다', () => {
+    // 무게가 오르고 판정 항목이 나빠짐(도구가 같으면 weightUpWorse)
+    const up = buildCoachFacts(sum({ equipment: 'barbell', weightKg: 60, heel: [9, 30] }), prev({ equipment: 'dumbbell', weightKg: 20 }));
+    expect(WEIGHT_KINDS).not.toContain(up.kind);
+    // 무게가 오르고 그대로(도구가 같으면 weightUpOk)
+    const ok = buildCoachFacts(sum({ equipment: 'barbell', weightKg: 60 }), prev({ equipment: 'dumbbell', weightKg: 20, depth: [1, 30] }));
+    expect(WEIGHT_KINDS).not.toContain(ok.kind);
+    // 무게가 내리고 좋아짐(도구가 같으면 weightDownBetter)
+    const down = buildCoachFacts(sum({ equipment: 'dumbbell', weightKg: 20 }), prev({ equipment: 'barbell', weightKg: 60, depth: [8, 30] }));
+    expect(WEIGHT_KINDS).not.toContain(down.kind);
+    // 한쪽에만 도구 칸이 없으면(옛 요약) 같은 도구로 본다
+    expect(buildCoachFacts(sum({ weightKg: 62.5, heel: [9, 30] }), prev({ equipment: 'barbell', weightKg: 60 })).kind).toBe('weightUpWorse');
+  });
+  test('무게가 null이면 무게 비교 결론을 내지 않는다', () => {
+    for (const [t, l] of [[null, 60], [60, null]] as const) {
+      const a = buildCoachFacts(sum({ weightKg: t, heel: [9, 30] }), prev({ weightKg: l }));
+      expect(WEIGHT_KINDS).not.toContain(a.kind);
+      const b = buildCoachFacts(sum({ weightKg: t }), prev({ weightKg: l, depth: [8, 30] }));
+      expect(WEIGHT_KINDS).not.toContain(b.kind);
+    }
+  });
+});
