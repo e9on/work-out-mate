@@ -11,7 +11,7 @@ export type ExerciseId =
   | 'plank' | 'lunge' | 'dumbbellFly' | 'lateralRaise' | 'dumbbellCurl' | 'hammerCurl'
   | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift';
 
-/** 한쪽씩 하는 운동(왼쪽 세트 뒤 오른쪽 세트). 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
+/** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
 export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'dumbbellCurl', 'hammerCurl']);
 
 /** 시작 방식: 'calibrate' 준비 자세 보정 / 'pose' 시작 자세를 잡으면 시작 / 'visible' 몸이 보이면 바로 시작 */

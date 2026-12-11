@@ -40,6 +40,15 @@ export type {
   SetSide,
 } from './session/model';
 export { normalizeWeightKg } from './session/model';
+export {
+  equipmentsOf,
+  resolveEquipment,
+  isUnilateral,
+  exerciseLabel,
+  weightFieldLabel,
+  safetyNote,
+  coachUsesLlm,
+} from './exercises/equipment';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';
 export { recommendNext, completedCount } from './session/recommend';

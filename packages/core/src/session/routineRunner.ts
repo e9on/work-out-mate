@@ -1,5 +1,6 @@
 import type { PoseFrame } from '../types';
-import { UNILATERAL_EXERCISES, type ExerciseId, type TrackerState } from '../exercises/runner';
+import type { ExerciseId, TrackerState } from '../exercises/runner';
+import { isUnilateral, resolveEquipment } from '../exercises/equipment';
 import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
 import type { Routine, SetLog, SetResult, SetSide, Target, WorkoutSession } from './model';
 
@@ -374,7 +375,8 @@ export class RoutineRunner {
 
   /** i번 운동이 한쪽 운동인지(하위 세트로 펼친다) */
   private unilateral(i: number): boolean {
-    return UNILATERAL_EXERCISES.has(this.routine.exercises[i]!.exercise);
+    const ex = this.routine.exercises[i]!;
+    return isUnilateral(ex.exercise, resolveEquipment(ex.exercise, ex.equipment, ex.weightKg));
   }
 
   /** i번 운동의 실제 진행 세트 수(한쪽 운동은 루틴 세트 × 2개의 하위 세트) */

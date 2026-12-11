@@ -1,0 +1,110 @@
+import type { Equipment } from '../form/spec';
+import type { ExerciseId } from './definitions';
+
+/** 운동별 쓸 수 있는 도구. 첫째가 기본 도구다(옛 기록·도구를 모를 때 쓴다). */
+const EQUIPMENTS: Record<ExerciseId, readonly Equipment[]> = {
+  squat: ['barbell', 'dumbbell', 'bodyweight'],
+  pushup: ['bodyweight'],
+  dumbbellBench: ['dumbbell', 'barbell'],
+  pullup: ['bodyweight'],
+  negative: ['bodyweight'],
+  deadHang: ['bodyweight'],
+  plank: ['bodyweight'],
+  lunge: ['bodyweight', 'dumbbell', 'barbell'],
+  dumbbellFly: ['dumbbell'],
+  lateralRaise: ['dumbbell'],
+  dumbbellCurl: ['dumbbell', 'barbell'],
+  hammerCurl: ['dumbbell'],
+  ropePushdown: ['cable'],
+  latPulldown: ['cable'],
+  tbarRow: ['barbell'],
+  romanianDeadlift: ['barbell', 'dumbbell'],
+  deadlift: ['barbell'],
+};
+
+/** 기본 도구의 학습 이름(기존 17개 운동 이름과 같다). */
+const DEFAULT_LABELS: Record<ExerciseId, string> = {
+  squat: '바벨 스쿼트',
+  pushup: '푸시업',
+  dumbbellBench: '덤벨 벤치프레스',
+  pullup: '턱걸이',
+  negative: '네거티브',
+  deadHang: '매달리기',
+  plank: '플랭크',
+  lunge: '런지',
+  dumbbellFly: '덤벨 플라이',
+  lateralRaise: '사이드 레터럴 레이즈',
+  dumbbellCurl: '덤벨 컬',
+  hammerCurl: '해머 컬',
+  ropePushdown: '로프 트라이셉스 푸시다운',
+  latPulldown: '랫풀다운',
+  tbarRow: '티바로우',
+  romanianDeadlift: '바벨 루마니안 데드리프트',
+  deadlift: '바벨 데드리프트',
+};
+
+/** 기본이 아닌 도구의 학습 이름 */
+const LABEL_OVERRIDES: Partial<Record<ExerciseId, Partial<Record<Equipment, string>>>> = {
+  squat: { dumbbell: '고블릿 스쿼트', bodyweight: '맨몸 스쿼트' },
+  romanianDeadlift: { dumbbell: '덤벨 루마니안 데드리프트' },
+  dumbbellCurl: { barbell: '바벨 컬' },
+  lunge: { dumbbell: '덤벨 런지', barbell: '바벨 런지' },
+  dumbbellBench: { barbell: '바벨 벤치프레스' },
+};
+
+/** 어느 도구로든 한쪽씩 할 수 있는 운동(실제 판단은 isUnilateral). */
+const UNILATERAL_BY_TOOL: Partial<Record<ExerciseId, readonly Equipment[]>> = {
+  lunge: ['bodyweight', 'dumbbell', 'barbell'],
+  dumbbellCurl: ['dumbbell'],
+  hammerCurl: ['dumbbell'],
+};
+
+/** 덤벨 하나를 드는 경우(무게 칸 이름이 다르다) */
+const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat']);
+
+const BENCH_BARBELL_NOTE = '안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.';
+
+/** 운동의 도구 목록. 첫째가 기본 도구다. */
+export function equipmentsOf(ex: ExerciseId): readonly Equipment[] {
+  return EQUIPMENTS[ex];
+}
+
+/**
+ * 저장된 도구 값을 해석한다. 목록에 있으면 그대로, 없거나 옛 기록이면 기본 도구.
+ * 스쿼트의 옛 기록은 무게가 있으면 바벨, 없으면 맨몸이다.
+ */
+export function resolveEquipment(ex: ExerciseId, eq: string | undefined, weightKg: number | undefined): Equipment {
+  const list = EQUIPMENTS[ex];
+  const hit = list.find((e) => e === eq);
+  if (hit) return hit;
+  if (ex === 'squat') return typeof weightKg === 'number' && weightKg > 0 ? 'barbell' : 'bodyweight';
+  return list[0]!;
+}
+
+export function isUnilateral(ex: ExerciseId, eq: Equipment): boolean {
+  return UNILATERAL_BY_TOOL[ex]?.includes(eq) ?? false;
+}
+
+/** 학습·기록에 쓰는 이름 */
+export function exerciseLabel(ex: ExerciseId, eq: Equipment): string {
+  if (eq === EQUIPMENTS[ex][0]) return DEFAULT_LABELS[ex];
+  return LABEL_OVERRIDES[ex]?.[eq] ?? DEFAULT_LABELS[ex];
+}
+
+/** 무게 입력 칸 이름. 맨몸이면 null */
+export function weightFieldLabel(ex: ExerciseId, eq: Equipment): string | null {
+  if (eq === 'bodyweight') return null;
+  if (eq === 'dumbbell') return SINGLE_DUMBBELL.has(ex) ? '덤벨 무게(kg)' : '덤벨 합계(kg)';
+  return '무게(kg)';
+}
+
+export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
+  if (ex === 'dumbbellBench' && eq === 'barbell') return BENCH_BARBELL_NOTE;
+  return null;
+}
+
+/** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸) */
+export function coachUsesLlm(ex: ExerciseId, eq: Equipment): boolean {
+  if (ex === 'squat') return eq === 'barbell' || eq === 'bodyweight';
+  return eq === EQUIPMENTS[ex][0];
+}

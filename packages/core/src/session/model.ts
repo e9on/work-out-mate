@@ -1,4 +1,5 @@
 import type { ExerciseId } from '../exercises/runner';
+import type { Equipment } from '../form/spec';
 
 /** 세트 목표: 횟수 또는 버틸 초 */
 export type Target = { kind: 'reps'; reps: number } | { kind: 'seconds'; seconds: number };
@@ -42,7 +43,9 @@ export type SetResult = {
    * 옛 기록과 맨몸 운동에는 없다. 입력 UI는 나중 계획에서 만든다.
    */
   weightKg?: number;
-  /** 한쪽 운동(UNILATERAL_EXERCISES)의 하위 세트 쪽. 다른 운동과 옛 기록에는 없다 */
+  /** 이 세트의 도구. 옛 기록에는 없다(resolveEquipment로 해석한다) */
+  equipment?: Equipment;
+  /** 한쪽 운동(isUnilateral)의 하위 세트 쪽. 다른 운동과 옛 기록에는 없다 */
   side?: SetSide;
 };
 
@@ -55,7 +58,7 @@ export function normalizeWeightKg(v: number | null | undefined): number | undefi
  * 루틴 안의 운동 하나: 세트 수, 세트 목표, 이 운동 세트 앞의 쉬는 시간(초).
  * weightKg는 이 운동 세트마다 기록할 기본 무게(kg). 맨몸·옛 루틴은 없다(0 이하는 저장하지 않는다).
  */
-export type RoutineExercise = { exercise: ExerciseId; sets: number; target: Target; restSec: number; weightKg?: number };
+export type RoutineExercise = { exercise: ExerciseId; sets: number; target: Target; restSec: number; weightKg?: number; equipment?: Equipment };
 
 export type Routine = {
   id: string;

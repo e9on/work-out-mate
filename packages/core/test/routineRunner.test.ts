@@ -1403,4 +1403,20 @@ describe('RoutineRunner: 한쪽 운동 하위 세트(왼쪽 → 오른쪽)', () 
     expect(s.sets.every((x) => !('side' in x))).toBe(true);
     expect(ofType(d.log, 'restStart').every((x) => !('side' in x.ev.next))).toBe(true);
   });
+  it('바벨 컬은 한쪽 세트로 펼치지 않고 덤벨 컬은 펼친다', () => {
+    const d = runner([{ ...curl(2, 2, 3), equipment: 'barbell' }, curl(2, 2, 3)]);
+    for (let n = 0; n < 6; n++) {
+      d.doSet('curl', 2);
+      if (n < 5) d.tickUntilRestEnd();
+    }
+    const s = sessionOf(d.log);
+    expect(s.sets.map((x) => [x.exerciseIndex, x.setIndex, x.side])).toEqual([
+      [0, 0, undefined],
+      [0, 1, undefined],
+      [1, 0, 'left'],
+      [1, 1, 'right'],
+      [1, 2, 'left'],
+      [1, 3, 'right'],
+    ]);
+  });
 });
