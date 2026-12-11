@@ -8,7 +8,7 @@ export { AdaptiveRepCounter } from './counter/adaptiveRepCounter';
 export type { AdaptiveConfig, AdaptivePhase } from './counter/adaptiveRepCounter';
 export { HoldTimer } from './counter/holdTimer';
 export type { HoldConfig } from './counter/holdTimer';
-export { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay } from './exercises/runner';
+export { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay, exerciseDefFor } from './exercises/runner';
 export type {
   ExerciseId,
   StartMode,
@@ -49,6 +49,8 @@ export {
   safetyNote,
   coachUsesLlm,
 } from './exercises/equipment';
+export { variantsOf, resolveVariant } from './exercises/variant';
+export type { Variant } from './exercises/variant';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';
 export { recommendNext, completedCount } from './session/recommend';
@@ -69,6 +71,7 @@ export type {
   Op,
   CheckSpec,
   ExerciseSpec,
+  SpecDiff,
 } from './form/spec';
 export {
   MIN_SCORE,

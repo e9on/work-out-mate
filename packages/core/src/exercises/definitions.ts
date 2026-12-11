@@ -5,6 +5,7 @@ import { visibleEnough } from '../pose/signal';
 import type { RepConfig } from '../counter/repCounter';
 import type { AdaptiveConfig } from '../counter/adaptiveRepCounter';
 import type { HoldConfig } from '../counter/holdTimer';
+import type { Variant } from './variant';
 
 export type ExerciseId =
   | 'squat' | 'pushup' | 'dumbbellBench' | 'pullup' | 'negative' | 'deadHang'
@@ -370,3 +371,18 @@ export const EXERCISES = {
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady, adaptive: ADAPTIVE_CFG.hipThrust,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;
+
+/** 방식별 정의 덮어쓰기. 없는 운동·방식은 EXERCISES 그대로 */
+const VARIANT_DEFS: Partial<Record<ExerciseId, Partial<Record<Variant, { ready?: AdaptiveRepExerciseDef['ready'] }>>>> = {
+  // 인클라인 푸시업은 손을 높은 곳에 짚어 몸통이 기울므로(수평에서 35° 넘게 기울 수 있음) 서 있지만 않으면 준비 자세다.
+  // 반복 설정(ADAPTIVE_CFG.pushup)은 팔꿈치 각도 범위가 같아 그대로 쓴다(임시, 촬영으로 확인할 값)
+  pushup: { incline: { ready: notUprightReady } },
+};
+
+/** 운동 정의에 방식별 덮어쓰기를 얹은 것. 덮어쓰기가 없으면 EXERCISES[ex] 그 객체를 낸다. */
+export function exerciseDefFor(ex: ExerciseId, variant?: Variant): ExerciseDef {
+  const base: ExerciseDef = EXERCISES[ex];
+  const over = variant ? VARIANT_DEFS[ex]?.[variant] : undefined;
+  if (!over) return base;
+  return { ...base, ...over } as ExerciseDef;
+}

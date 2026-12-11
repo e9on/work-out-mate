@@ -1,5 +1,6 @@
 import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
+import type { Variant } from '../exercises/variant';
 
 /**
  * 쪽 없는 관절 이름. 엔진이 카메라에 가까운 쪽 번호로 바꾼다.
@@ -52,6 +53,9 @@ export type CheckSpec = CheckBase &
       }
   );
 
+/** 도구·방식별 차이. checks는 남길 항목 id, labels는 항목 이름 바꾸기, tiers는 항목 강도 바꾸기. */
+export type SpecDiff = { checks?: string[]; labels?: Record<string, string>; tiers?: Record<string, Tier> };
+
 export type ExerciseSpec = {
   id: string;
   label: string;
@@ -77,6 +81,11 @@ export type ExerciseSpec = {
    * specFor(exercise, equipment)가 적용한다. 없는 도구는 그대로.
    */
   byEquipment?: Partial<Record<Equipment, { checks?: string[]; labels?: Record<string, string> }>>;
+  /**
+   * 방식별 차이(byEquipment와 같은 모양). tiers는 항목 강도 바꾸기이고, 바꾼 항목의 source는 'provisional'이 된다
+   * (그 방식에서 기준값을 확인한 연구가 없으므로). specFor(exercise, equipment, variant)가 도구 거르기 뒤에 적용한다.
+   */
+  byVariant?: Partial<Record<Variant, SpecDiff>>;
   /** 배열 길이는 reps.length, 키는 custom 항목 id. */
   computeCustom?: (frames: KpFrame[], reps: RepTiming[]) => Record<string, (number | null)[]>;
 };
@@ -97,12 +106,19 @@ export function validateSpec(spec: ExerciseSpec): string[] {
       if (!ids.has(id)) problems.push(`촬영 각도 ${v.view}가 없는 항목을 가리킴: ${id}`);
     }
   }
-  for (const [eq, diff] of Object.entries(spec.byEquipment ?? {})) {
+  const diffs: [string, SpecDiff | undefined][] = [
+    ...Object.entries(spec.byEquipment ?? {}).map(([k, d]): [string, SpecDiff | undefined] => [`도구 ${k}`, d]),
+    ...Object.entries(spec.byVariant ?? {}).map(([k, d]): [string, SpecDiff | undefined] => [`방식 ${k}`, d]),
+  ];
+  for (const [who, diff] of diffs) {
     for (const id of diff?.checks ?? []) {
-      if (!ids.has(id)) problems.push(`도구 ${eq}의 checks가 없는 항목을 가리킴: ${id}`);
+      if (!ids.has(id)) problems.push(`${who}의 checks가 없는 항목을 가리킴: ${id}`);
     }
     for (const id of Object.keys(diff?.labels ?? {})) {
-      if (!ids.has(id)) problems.push(`도구 ${eq}의 labels가 없는 항목을 가리킴: ${id}`);
+      if (!ids.has(id)) problems.push(`${who}의 labels가 없는 항목을 가리킴: ${id}`);
+    }
+    for (const id of Object.keys(diff?.tiers ?? {})) {
+      if (!ids.has(id)) problems.push(`${who}의 tiers가 없는 항목을 가리킴: ${id}`);
     }
   }
   if (!spec.views.some((v) => v.view === spec.defaultView)) {
@@ -118,20 +134,38 @@ export function registerSpec(spec: ExerciseSpec): void {
   registry.set(spec.id, spec);
 }
 
-/** 도구를 주고 그 도구에 byEquipment가 있으면 거르고 이름을 바꾼 새 객체를 낸다. 등록된 원본은 안 바꾼다. */
-export function specFor(exercise: string, equipment?: Equipment): ExerciseSpec | null {
-  const spec = registry.get(exercise) ?? null;
-  const diff = spec && equipment ? spec.byEquipment?.[equipment] : undefined;
-  if (!spec || !diff) return spec;
+/** 차이 하나를 적용한 새 객체. tier를 바꾼 항목은 source를 'provisional'로 둔다. */
+function applyDiff(spec: ExerciseSpec, diff: SpecDiff): ExerciseSpec {
   const keep = diff.checks ? new Set(diff.checks) : null;
   const labels = diff.labels ?? {};
+  const tiers = diff.tiers ?? {};
   return {
     ...spec,
     checks: spec.checks
       .filter((c) => !keep || keep.has(c.id))
-      .map((c) => (c.id in labels ? ({ ...c, label: labels[c.id]! } as CheckSpec) : c)),
+      .map((c) => {
+        let out = c;
+        if (c.id in labels) out = { ...out, label: labels[c.id]! } as CheckSpec;
+        if (c.id in tiers) out = { ...out, tier: tiers[c.id]!, source: 'provisional' } as CheckSpec;
+        return out;
+      }),
     views: spec.views.map((v) => ({ ...v, checks: keep ? v.checks.filter((id) => keep.has(id)) : [...v.checks] })),
   };
+}
+
+/**
+ * 도구를 주고 그 도구에 byEquipment가 있으면 거르고 이름을 바꾼다. 그 뒤 방식을 주고 byVariant가 있으면 같은 식으로
+ * 거르고 이름·강도를 바꾼다. 바뀌는 것이 있으면 새 객체를 내고, 등록된 원본은 안 바꾼다.
+ */
+export function specFor(exercise: string, equipment?: Equipment, variant?: Variant): ExerciseSpec | null {
+  const spec = registry.get(exercise) ?? null;
+  if (!spec) return null;
+  const eqDiff = equipment ? spec.byEquipment?.[equipment] : undefined;
+  const varDiff = variant ? spec.byVariant?.[variant] : undefined;
+  let out = spec;
+  if (eqDiff) out = applyDiff(out, eqDiff);
+  if (varDiff) out = applyDiff(out, varDiff);
+  return out;
 }
 
 export function listSpecs(): ExerciseSpec[] {

@@ -1,5 +1,6 @@
 import type { Equipment } from '../form/spec';
 import type { ExerciseId } from './definitions';
+import { nonDefaultVariant, variantLabel, type Variant } from './variant';
 
 /** 운동별 쓸 수 있는 도구. 첫째가 기본 도구다(옛 기록·도구를 모를 때 쓴다). */
 const EQUIPMENTS: Record<ExerciseId, readonly Equipment[]> = {
@@ -106,8 +107,10 @@ export function isUnilateral(ex: ExerciseId, eq: Equipment): boolean {
   return UNILATERAL_BY_TOOL[ex]?.includes(eq) ?? false;
 }
 
-/** 학습·기록에 쓰는 이름 */
-export function exerciseLabel(ex: ExerciseId, eq: Equipment): string {
+/** 학습·기록에 쓰는 이름. 기본이 아닌 방식이면 그 방식 이름(인클라인 푸시업·친업) */
+export function exerciseLabel(ex: ExerciseId, eq: Equipment, variant?: Variant): string {
+  const vl = variantLabel(ex, variant);
+  if (vl) return vl;
   if (eq === EQUIPMENTS[ex][0]) return DEFAULT_LABELS[ex];
   return LABEL_OVERRIDES[ex]?.[eq] ?? DEFAULT_LABELS[ex];
 }
@@ -125,9 +128,10 @@ export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
   return null;
 }
 
-/** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸. 2026-12-11에 더한 운동은 아니다) */
-export function coachUsesLlm(ex: ExerciseId, eq: Equipment): boolean {
+/** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸. 2026-12-11에 더한 운동과 기본 아닌 방식은 아니다) */
+export function coachUsesLlm(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
   if (NO_LLM.has(ex)) return false;
+  if (nonDefaultVariant(ex, variant)) return false;
   if (ex === 'squat') return eq === 'barbell' || eq === 'bodyweight';
   return eq === EQUIPMENTS[ex][0];
 }

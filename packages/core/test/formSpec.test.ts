@@ -135,4 +135,19 @@ describe('도구별 차이', () => {
     const problems = validateSpec(makeSpec({ byEquipment: { dumbbell: { checks: ['nope'] }, barbell: { labels: { nope2: 'x' } } } }));
     expect(problems.some((p) => p.includes('nope'))).toBe(true);
   });
+
+  it('byVariant.checks가 없는 항목 id를 가리키면 validateSpec이 문제로 알린다', () => {
+    const problems = validateSpec(
+      makeSpec({ byVariant: { incline: { checks: ['nope1'], labels: { nope2: 'x' }, tiers: { nope3: 'guide' } } } }),
+    );
+    for (const id of ['nope1', 'nope2', 'nope3']) expect(problems.some((p) => p.includes(id))).toBe(true);
+    expect(validateSpec(makeSpec({ byVariant: { incline: { checks: ['depth'], tiers: { depth: 'guide' } } } }))).toEqual([]);
+  });
+
+  it('byVariant는 도구 거르기 뒤에 적용되고 tier를 덮어쓰면 source가 provisional', () => {
+    registerSpec(makeSpec({ id: 'z', byVariant: { incline: { tiers: { depth: 'guide' }, labels: { depth: '얕음' } } } }));
+    const s = specFor('z', undefined, 'incline')!;
+    expect(s.checks[0]).toMatchObject({ tier: 'guide', source: 'provisional', label: '얕음' });
+    expect(specFor('z')!.checks[0]).toMatchObject({ tier: 'judge', source: 'paper', label: '깊이' });
+  });
 });

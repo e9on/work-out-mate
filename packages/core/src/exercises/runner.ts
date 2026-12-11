@@ -3,9 +3,10 @@ import { Ema } from '../pose/signal';
 import { RepCounter, type RepEvent } from '../counter/repCounter';
 import { AdaptiveRepCounter } from '../counter/adaptiveRepCounter';
 import { HoldTimer } from '../counter/holdTimer';
-import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, type ExerciseDef, type ExerciseId } from './definitions';
+import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, exerciseDefFor, type ExerciseDef, type ExerciseId } from './definitions';
+import type { Variant } from './variant';
 
-export { EXERCISES, UNILATERAL_EXERCISES };
+export { EXERCISES, UNILATERAL_EXERCISES, exerciseDefFor };
 export type { ExerciseId, StartMode, ExerciseDef, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef } from './definitions';
 
 /** 지금 프레임이 왜 안 세어지는지 / 어떻게 보정됐는지. 우선순위는 notVisible > notReady > calibratedByDefault. */
@@ -41,10 +42,10 @@ export type Tracker<S extends TrackerState = TrackerState> = {
   state(): S;
 };
 
-/** 프레임이 올 때마다 push()가 그 자리에서 현재 상태를 돌려준다. 시간은 frame.t만 쓴다. */
-export function createTracker<I extends ExerciseId>(id: I): Tracker<StateFor<I>>;
-export function createTracker(id: ExerciseId): Tracker {
-  const def: ExerciseDef = EXERCISES[id];
+/** 프레임이 올 때마다 push()가 그 자리에서 현재 상태를 돌려준다. 시간은 frame.t만 쓴다. 방식을 주면 그 방식의 정의(exerciseDefFor)를 쓴다. */
+export function createTracker<I extends ExerciseId>(id: I, variant?: Variant): Tracker<StateFor<I>>;
+export function createTracker(id: ExerciseId, variant?: Variant): Tracker {
+  const def: ExerciseDef = exerciseDefFor(id, variant);
 
   if (def.kind === 'hold') {
     const timer = new HoldTimer(def.hold);
@@ -102,9 +103,9 @@ export function createTracker(id: ExerciseId): Tracker {
 export type ReplayResult<S extends TrackerState = TrackerState> = S & { reps: RepEvent[] };
 
 /** 녹화된 프레임을 createTracker와 같은 경로로 흘려보낸다(테스트용). 버티기 운동의 reps는 빈 배열. */
-export function replay<I extends ExerciseId>(id: I, frames: PoseFrame[]): ReplayResult<StateFor<I>>;
-export function replay(id: ExerciseId, frames: PoseFrame[]): ReplayResult {
-  const tracker = createTracker(id);
+export function replay<I extends ExerciseId>(id: I, frames: PoseFrame[], variant?: Variant): ReplayResult<StateFor<I>>;
+export function replay(id: ExerciseId, frames: PoseFrame[], variant?: Variant): ReplayResult {
+  const tracker = createTracker(id, variant);
   const reps: RepEvent[] = [];
   let prev: RepEvent | null = null;
   for (const f of frames) {
