@@ -69,6 +69,44 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
   });
 });
 
+describe('새 운동 6개 근거(2026-12-11)', () => {
+  const NEW = [SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC, ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC];
+
+  test('guide 항목마다 근거가 하나 이상 있다(운동 표 또는 공통 근거)', () => {
+    for (const s of NEW) {
+      for (const c of s.checks.filter((x) => x.tier === 'guide')) {
+        expect(evidenceFor('guideWorse', exOf(s), [c.id]).length, `${s.id}.${c.id}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('오버헤드 트라이셉스 근거는 케이블로 한 연구임을 밝힌다', () => {
+    expect(EVIDENCE_BY_CHECK.overheadTricepsExtension.stretch).toContain('케이블');
+  });
+
+  test('근거 논문이 없는 항목(오버헤드 프레스 무릎 반동)은 출처에 논문(연도)을 걸지 않는다', () => {
+    expect(EVIDENCE_BY_CHECK_SOURCES.overheadPress.kneeDip).not.toMatch(/\d{4}/);
+    expect(EVIDENCE_BY_CHECK_SOURCES.overheadPress.kneeDip).toContain('근거 논문 없음');
+    expect(EVIDENCE_BY_CHECK.overheadPress.kneeDip).not.toMatch(/연구/);
+  });
+
+  test('근육 크기 연구가 없는 운동(숄더 프레스·원암 로우·오버헤드 프레스)은 "연구" 결과를 말하지 않는다(기준·원리 문장)', () => {
+    for (const ex of ['shoulderPress', 'oneArmRow', 'overheadPress'] as const) {
+      for (const [id, v] of Object.entries(EVIDENCE_BY_CHECK[ex])) expect(v, `${ex}.${id}`).not.toMatch(/연구|커졌|늘었/);
+    }
+  });
+
+  test('출처 표는 판정 기준 문서의 "본문 확인" 논문만 쓴다(참고만 한 자료는 쓰지 않는다)', () => {
+    const allowed = ['Aygun-Polat', 'Song', 'Escamilla', 'Wang', 'Plotkin', 'Maeo', 'Stasinaki'];
+    for (const s of NEW) {
+      for (const [id, src] of Object.entries(EVIDENCE_BY_CHECK_SOURCES[exOf(s)])) {
+        expect(src, `${s.id}.${id}`).not.toMatch(/Yin|Parmar/);
+        for (const m of src.matchAll(/([A-Z][A-Za-z-]+)(?: 외| &)? ?\d{4}/g)) expect(allowed, `${s.id}.${id}: ${src}`).toContain(m[1]);
+      }
+    }
+  });
+});
+
 describe('evidenceFor(kind, exercise, checkIds)', () => {
   test('관련 항목이 없는 결론: 23개 운동 × kind 10개 모두 근거가 하나 이상', () => {
     for (const s of SPECS) for (const k of KINDS) expect(evidenceFor(k, exOf(s), []).length, `${s.id} ${k}`).toBeGreaterThan(0);

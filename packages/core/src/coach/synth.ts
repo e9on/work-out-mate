@@ -1,6 +1,6 @@
 import type { ExerciseId } from '../exercises/definitions';
 import type { CheckResult } from '../form/engine';
-import type { CheckSpec, ExerciseSpec, Op, View } from '../form/spec';
+import type { CheckSpec, Equipment, ExerciseSpec, Op, View } from '../form/spec';
 import { buildCoachFacts, toSummaryCheck } from './buildFacts';
 import { coachUsesLlm, equipmentsOf, resolveEquipment } from '../exercises/equipment';
 import { coachExerciseLabel } from './names';
@@ -92,22 +92,68 @@ function sampleQuantile(v: { p10: number; p50: number; p90: number }, rng: Rng):
 
 // ---- 운동별 무게·세트 ----
 
-type WeightRange = { min: number; max: number; step: number; optional?: number };
-/** 무게 범위(kg). 없는 운동(푸시업·턱걸이·네거티브·매달리기·플랭크)은 늘 무게 없음. optional = 무게를 드는 확률. */
-export const WEIGHT_RANGES: Partial<Record<ExerciseId, WeightRange>> = {
-  squat: { min: 20, max: 140, step: 2.5, optional: 0.6 },
-  lunge: { min: 4, max: 24, step: 2, optional: 0.4 },
-  dumbbellBench: { min: 6, max: 40, step: 2 },
-  dumbbellFly: { min: 4, max: 20, step: 2 },
-  lateralRaise: { min: 2, max: 14, step: 1 },
-  dumbbellCurl: { min: 4, max: 22, step: 2 },
-  hammerCurl: { min: 4, max: 22, step: 2 },
-  ropePushdown: { min: 10, max: 45, step: 2.5 },
-  latPulldown: { min: 20, max: 90, step: 5 },
-  tbarRow: { min: 10, max: 80, step: 5 },
-  romanianDeadlift: { min: 30, max: 140, step: 5 },
-  deadlift: { min: 40, max: 200, step: 5 },
+export type WeightRange = { min: number; max: number; step: number; optional?: number };
+/**
+ * 무게 범위(kg), 운동·도구별. 덤벨은 앱의 무게 칸과 같게 두 손 합 기준이다(2026-12-11 사용자 결정).
+ * - 덤벨 두 개 운동: 옛 한 손 기준 범위의 2배(min·max·step 모두 2배라 뽑는 칸 수는 같고 무게만 2배가 된다).
+ * - 덤벨 하나 운동(고블릿 스쿼트·오버헤드 트라이셉스·원암 로우·덤벨 힙 쓰러스트): 덤벨 하나 무게 그대로.
+ * - 무게 없는 운동(푸시업·턱걸이·네거티브·매달리기·플랭크)과 맨몸 도구는 범위가 없다(늘 무게 없음).
+ *   예외: 런지의 기본 도구는 맨몸이지만, 도구 칸 없는 옛 기록·학습 데이터는 '런지'에 무게(덤벨 두 개 합)를 적었으므로 맨몸 칸에 둔다.
+ * - optional = 무게를 드는 확률(없으면 늘 듦).
+ * 학습 생성기(synth)는 기본 도구의 범위만 쓴다(synthWeightRange). 다른 도구 범위는 재학습 때 쓴다.
+ */
+export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment, WeightRange>>>> = {
+  squat: {
+    barbell: { min: 20, max: 140, step: 2.5, optional: 0.6 }, // 무게 없으면 맨몸 스쿼트
+    dumbbell: { min: 8, max: 40, step: 2 }, // 고블릿: 덤벨 하나
+  },
+  lunge: {
+    bodyweight: { min: 8, max: 48, step: 4, optional: 0.4 }, // 옛 기록(도구 칸 없음): 덤벨 두 개 합
+    dumbbell: { min: 8, max: 48, step: 4 },
+    barbell: { min: 20, max: 80, step: 5 },
+  },
+  dumbbellBench: {
+    dumbbell: { min: 12, max: 80, step: 4 },
+    barbell: { min: 30, max: 120, step: 2.5 },
+  },
+  dumbbellFly: { dumbbell: { min: 8, max: 40, step: 4 } },
+  lateralRaise: { dumbbell: { min: 4, max: 28, step: 2 } },
+  dumbbellCurl: {
+    dumbbell: { min: 8, max: 44, step: 4 },
+    barbell: { min: 10, max: 50, step: 2.5 },
+  },
+  hammerCurl: { dumbbell: { min: 8, max: 44, step: 4 } },
+  ropePushdown: { cable: { min: 10, max: 45, step: 2.5 } },
+  latPulldown: { cable: { min: 20, max: 90, step: 5 } },
+  tbarRow: { barbell: { min: 10, max: 80, step: 5 } },
+  romanianDeadlift: {
+    barbell: { min: 30, max: 140, step: 5 },
+    dumbbell: { min: 12, max: 60, step: 4 },
+  },
+  deadlift: { barbell: { min: 40, max: 200, step: 5 } },
+  shoulderPress: { dumbbell: { min: 8, max: 48, step: 4 } },
+  overheadPress: { barbell: { min: 20, max: 80, step: 2.5 } },
+  overheadTricepsExtension: { dumbbell: { min: 6, max: 36, step: 2 } }, // 덤벨 하나를 두 손으로
+  oneArmRow: { dumbbell: { min: 8, max: 50, step: 2 } }, // 덤벨 하나
+  bulgarianSplitSquat: {
+    dumbbell: { min: 8, max: 48, step: 4 },
+    barbell: { min: 20, max: 80, step: 5 },
+  },
+  hipThrust: {
+    barbell: { min: 40, max: 180, step: 5 },
+    dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
+  },
 };
+
+/** 운동·도구의 무게 범위. 없으면 undefined(무게 없음). */
+export function weightRange(ex: ExerciseId, eq: Equipment): WeightRange | undefined {
+  return WEIGHT_RANGES[ex]?.[eq];
+}
+
+/** 학습 생성기가 쓰는 범위: 기본 도구의 범위(학습 이름이 기본 도구 이름이라서). */
+export function synthWeightRange(ex: ExerciseId): WeightRange | undefined {
+  return weightRange(ex, equipmentsOf(ex)[0]!);
+}
 
 /** info 항목 합성 값 범위(엔진 단위). 분포가 없을 때만 쓴다. */
 const INFO_RANGE: Record<string, [number, number]> = {
@@ -200,7 +246,7 @@ function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
 function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind): boolean {
   const cs = viewChecks(spec, view);
   const hasGraded = cs.some(graded);
-  if (WEIGHT_KINDS.has(kind)) return WEIGHT_RANGES[spec.id as ExerciseId] !== undefined && hasGraded;
+  if (WEIGHT_KINDS.has(kind)) return synthWeightRange(spec.id as ExerciseId) !== undefined && hasGraded;
   switch (kind) {
     case 'judgeWorse':
       return cs.some((c) => c.tier === 'judge');
@@ -385,7 +431,7 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng
 }
 
 function weights(ex: ExerciseId, kind: ConclusionKind, rel: Plan['weight'], rng: Rng): { t: number | null; l: number | null } {
-  const w = WEIGHT_RANGES[ex];
+  const w = synthWeightRange(ex);
   if (!w) return { t: null, l: null };
   const weighted = WEIGHT_KINDS.has(kind) || w.optional === undefined || rng() < w.optional;
   if (!weighted) return { t: null, l: null };

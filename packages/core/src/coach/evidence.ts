@@ -134,25 +134,35 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     // hipsFirst(엉덩이 먼저 솟음)는 ①·②에 직접 근거가 없어 비워 둔다.
     barDistance: '바를 발 중앙 위로 수직에 가깝게 움직이는 것이 기준입니다',
   },
-  // 2026-12-11 추가 3개: 문서 "새 프리웨이트 운동 판정 기준"의 근거 한 줄만 둔다(본 문장은 Task 9).
+  // 2026-12-11 추가 6개: 문서 "새 프리웨이트 운동 판정 기준"의 "근거로 쓴 논문(모두 본문 확인)"과 운동별 설명에서 뽑았다.
+  // 근육 크기 연구가 없는 운동(숄더 프레스·원암 로우)과 근거 논문이 없는 오버헤드 프레스는 자세 기준·원리 문장만 쓴다.
   shoulderPress: {
     depth: '위팔이 바닥과 평행하고 아래팔이 설 때까지 덤벨을 내리는 것이 기준입니다',
+    lockout: '맨 위에서는 팔꿈치를 끝까지 펴 덤벨을 머리 위로 미는 것이 기준입니다',
+    symmetry: '두 팔을 같은 높이로 함께 내리고 함께 미는 것이 기준입니다',
   },
   overheadPress: {
-    kneeDip: '다리로 튕겨 밀면 어깨가 할 일을 다리가 대신합니다',
+    lockout: '맨 위에서는 팔꿈치를 끝까지 펴 바를 머리 위로 미는 것이 기준입니다',
+    // 근거 논문 없음: 원리 문장만 둔다(출처 표에도 논문을 걸지 않는다)
+    kneeDip: '무릎을 편 채 어깨 힘으로 미는 것이 기준이며, 다리로 튕겨 밀면 어깨가 할 일을 다리가 대신합니다',
   },
   overheadTricepsExtension: {
-    stretch: '팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식으로 삼두가 커졌습니다',
+    stretch: '케이블로 한 연구에서 팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식이 팔을 몸 옆에 둔 방식보다 삼두를 더 키웠습니다',
+    upperArmDrift: '위팔은 머리 옆에 세워 두고 팔꿈치만 움직이는 것이 기준입니다',
   },
-  // 2026-12-11 추가 3개(원암 로우·불가리안·힙 쓰러스트): 근거 한 줄만 둔다(본 문장은 Task 9).
   oneArmRow: {
+    pullHeight: '팔꿈치를 충분히 굽혀 덤벨을 몸 쪽으로 끝까지 당기는 것이 기준입니다',
     torsoChange: '몸을 벤치에 받치고 하므로 당기는 동안 몸통은 거의 그대로여야 합니다',
   },
   bulgarianSplitSquat: {
     depth: '뒷무릎이 바닥에 닿을 때까지 내려가면 앞무릎이 직각에 가깝게 굽습니다',
+    shortStep: '앞 정강이가 거의 수직에 가깝도록 앞발을 멀리 두는 것이 기준입니다',
+    backKnee: '연구에서는 뒷무릎이 바닥에 닿을 때까지 내려갔습니다',
+    torsoLean: '몸통을 앞으로 숙이면 엉덩이와 허벅지 뒤 근육을 더 쓰므로, 숙이는 정도는 목표에 따라 고르면 됩니다',
   },
   hipThrust: {
-    lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표입니다',
+    lockout: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표이며, 엉덩이 근육 성장은 대표적인 하체 운동과 비슷했습니다',
+    shinAngle: '맨 위에서 정강이가 거의 수직이 되도록 발 위치를 잡는 것이 기준입니다',
   },
 };
 
@@ -194,12 +204,34 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
   tbarRow: { bottomExtension: 'Wolf 2025', torsoChange: 'Fenwick 2009' },
   romanianDeadlift: { kneeBend: 'Lee 2018', depth: 'Crawford 2025', barDistance: 'Crawford 2025', descent: 'Crawford 2025' },
   deadlift: { barDistance: 'Shoji 2025' },
-  shoulderPress: { depth: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근육 크기 연구 없음)' },
-  overheadPress: { kneeDip: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근거 논문 없음)' },
-  overheadTricepsExtension: { stretch: 'Maeo 2023' },
-  oneArmRow: { torsoChange: '새 프리웨이트 운동 판정 기준 문서(임시 값, 근육 크기 연구 없음)' },
-  bulgarianSplitSquat: { depth: 'Aygun-Polat 2025' },
-  hipThrust: { lockout: '새 프리웨이트 운동 판정 기준 문서(임시 값, 데드리프트 lockout과 같은 값)' },
+  // 2026-12-11 추가 6개: 판정 기준 문서 "근거로 쓴 논문(모두 본문 확인)" 표의 논문만 건다. 논문이 없으면 그렇다고 적는다.
+  shoulderPress: {
+    depth: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명',
+    lockout: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명',
+    symmetry: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명',
+  },
+  overheadPress: {
+    lockout: '기준 문장(근거 논문 없음): 판정 기준 문서의 자세 설명',
+    kneeDip: '원리 문장(근거 논문 없음): 판정 기준 문서의 무릎 반동 설명',
+  },
+  overheadTricepsExtension: {
+    stretch: 'Maeo 2023(케이블, 운동 안 하던 사람. 반대 결과 Stasinaki 2018)',
+    upperArmDrift: '기준 문장(근거 논문 없음): 판정 기준 문서의 위팔 움직임 설명',
+  },
+  oneArmRow: {
+    pullHeight: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명',
+    torsoChange: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명',
+  },
+  bulgarianSplitSquat: {
+    depth: 'Aygun-Polat 2025, Song 2023',
+    shortStep: 'Escamilla 2025, Escamilla 2022(런지 값을 빌림)',
+    backKnee: 'Aygun-Polat 2025',
+    torsoLean: 'Aygun-Polat 2025',
+  },
+  hipThrust: {
+    lockout: '목표 자세: 판정 기준 문서(임시 값). 근육 크기: Plotkin 2023',
+    shinAngle: 'Escamilla 2025, Escamilla 2022(런지의 정강이 범위를 빌림)',
+  },
 };
 
 /**

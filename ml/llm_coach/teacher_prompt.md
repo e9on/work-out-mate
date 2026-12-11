@@ -68,8 +68,14 @@
 - `tbarRow`: 티바로우, 티바
 - `romanianDeadlift`: 루마니안, 데드리프트, 엉덩이로 접, 앉
 - `deadlift`: 데드리프트, 앉
+- `shoulderPress`: 숄더 프레스, 앉
+- `overheadPress`: 오버헤드 프레스
+- `overheadTricepsExtension`: 트라이셉스 익스텐션
+- `oneArmRow`: 원암
+- `bulgarianSplitSquat`: 불가리안, 스쿼트, 보폭, 뒷무릎, 앞무릎, 앉
+- `hipThrust`: 힙 쓰러스트
 
-'앉'(앉다, 앉은, 앉지 …)은 squat, dumbbellBench, lunge, dumbbellFly, lateralRaise, dumbbellCurl, hammerCurl, latPulldown, romanianDeadlift, deadlift 답에서만 쓸 수 있습니다. pushup, pullup, negative, deadHang, plank, ropePushdown, tbarRow 답에서는 입력에 '앉'이 없으면 쓰지 마십시오. 일상어(팔, 다리, 무릎, 허리, 어깨, 바닥, 위팔)는 괜찮습니다.
+'앉'(앉다, 앉은, 앉지 …)은 squat, dumbbellBench, lunge, dumbbellFly, lateralRaise, dumbbellCurl, hammerCurl, latPulldown, romanianDeadlift, deadlift, shoulderPress, bulgarianSplitSquat 답에서만 쓸 수 있습니다. pushup, pullup, negative, deadHang, plank, ropePushdown, tbarRow, overheadPress, overheadTricepsExtension, oneArmRow, hipThrust 답에서는 입력에 '앉'이 없으면 쓰지 마십시오. 일상어(팔, 다리, 무릎, 허리, 어깨, 바닥, 위팔)는 괜찮습니다.
 
 6. **다나까체**: 모든 문장을 "-습니다", "-입니다", "-십시오", "-니까"로 끝내십시오. "-요", "-죠", "-다", "-네요", 명사형 끝맺음을 쓰지 마십시오. "~바랍니다"처럼 "-니다"로 끝나더라도 어색하면 "-십시오"로 쓰십시오.
 7. **길이와 모양**: 3~6문장, 한 문단, 공백 포함 120~600자. 목표는 220~380자입니다(200자 아래로 짧게 끝내지 마십시오). 목록, 번호, 제목, 굵은 글씨, 표, 이모지, 괄호 설명을 쓰지 마십시오.

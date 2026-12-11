@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { COACH_EXERCISE_NAMES, coachExerciseLabel } from '../../src/coach/names';
-import { resolveEquipment } from '../../src/exercises/equipment';
+import { equipmentsOf, resolveEquipment, weightFieldLabel } from '../../src/exercises/equipment';
 import { coachUserMessage } from '../../src/coach/prompt';
 import {
-  KINDS, WEIGHT_RANGES, factsKey, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
+  KINDS, WEIGHT_RANGES, factsKey, synthWeightRange, weightRange, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
   synthPair, synthSummaries, toEvalCase, type ExerciseDist,
 } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
@@ -49,6 +49,62 @@ describe('names', () => {
   test('도구를 주면 도구 붙은 이름', () => {
     expect(coachExerciseLabel('romanianDeadlift', 'dumbbell')).toBe('덤벨 루마니안 데드리프트');
     expect(coachExerciseLabel('squat', 'dumbbell')).toBe('고블릿 스쿼트');
+  });
+});
+
+describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 합)', () => {
+  /** 2026-12-11 전 범위(한 손 기준으로 보이던 값). 운동 하나에 범위 하나였다. */
+  const OLD: Partial<Record<ExerciseId, { min: number; max: number; step: number; optional?: number }>> = {
+    squat: { min: 20, max: 140, step: 2.5, optional: 0.6 },
+    lunge: { min: 4, max: 24, step: 2, optional: 0.4 },
+    dumbbellBench: { min: 6, max: 40, step: 2 },
+    dumbbellFly: { min: 4, max: 20, step: 2 },
+    lateralRaise: { min: 2, max: 14, step: 1 },
+    dumbbellCurl: { min: 4, max: 22, step: 2 },
+    hammerCurl: { min: 4, max: 22, step: 2 },
+    ropePushdown: { min: 10, max: 45, step: 2.5 },
+    latPulldown: { min: 20, max: 90, step: 5 },
+    tbarRow: { min: 10, max: 80, step: 5 },
+    romanianDeadlift: { min: 30, max: 140, step: 5 },
+    deadlift: { min: 40, max: 200, step: 5 },
+  };
+  const ALL = Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[];
+
+  test('학습 생성기는 기본 도구의 범위를 쓴다. 덤벨 두 개 운동은 옛 범위의 2배(min·max·step 모두), 나머지는 그대로', () => {
+    for (const ex of Object.keys(OLD) as ExerciseId[]) {
+      const old = OLD[ex]!;
+      const eq = equipmentsOf(ex)[0]!;
+      // 런지의 기본 도구는 맨몸이지만, 도구 칸 없는 옛 기록의 무게는 덤벨 두 개 합으로 본다
+      const twoDumbbells = (eq === 'dumbbell' && weightFieldLabel(ex, eq) === '덤벨 합계(kg)') || ex === 'lunge';
+      const k = twoDumbbells ? 2 : 1;
+      expect(synthWeightRange(ex), ex).toEqual({ ...old, min: old.min * k, max: old.max * k, step: old.step * k });
+    }
+  });
+
+  test('무게가 없는 운동(맨몸 기본 운동)은 학습 생성기 범위가 없다', () => {
+    for (const ex of ['pushup', 'pullup', 'negative', 'deadHang', 'plank'] as const) expect(synthWeightRange(ex)).toBeUndefined();
+  });
+
+  test('무게 칸이 있는 모든 운동·도구에 범위가 있고, 맨몸 도구(런지의 옛 기록 말고)에는 없다', () => {
+    for (const ex of ALL) {
+      for (const eq of equipmentsOf(ex)) {
+        const r = weightRange(ex, eq);
+        if (weightFieldLabel(ex, eq) === null && ex !== 'lunge') expect(r, `${ex} ${eq}`).toBeUndefined();
+        if (weightFieldLabel(ex, eq) !== null) {
+          expect(r, `${ex} ${eq}`).toBeDefined();
+          expect(r!.min, `${ex} ${eq}`).toBeGreaterThan(0);
+          expect(r!.max, `${ex} ${eq}`).toBeGreaterThan(r!.min + 4 * r!.step);
+        }
+      }
+    }
+    expect(WEIGHT_RANGES.hipThrust?.barbell).toBeDefined();
+  });
+
+  test('덤벨 하나 운동(고블릿·오버헤드 트라이셉스·원암 로우·덤벨 힙 쓰러스트)은 두 개 운동보다 범위가 좁다', () => {
+    for (const [ex, eq] of [['squat', 'dumbbell'], ['overheadTricepsExtension', 'dumbbell'], ['oneArmRow', 'dumbbell'], ['hipThrust', 'dumbbell']] as const) {
+      expect(weightFieldLabel(ex, eq), ex).toBe('덤벨 무게(kg)');
+      expect(weightRange(ex, eq)!.max, ex).toBeLessThanOrEqual(50);
+    }
   });
 });
 
@@ -219,7 +275,7 @@ function checkSummary(s: ExerciseSummary, where: string) {
       expect(c.value, `${where} ${c.id} 다 못 판정`).toBeNull();
     }
   }
-  const w = WEIGHT_RANGES[s.exercise as ExerciseId];
+  const w = synthWeightRange(s.exercise as ExerciseId);
   if (s.weightKg !== null) expect(s.weightKg, `${where} 무게 상한`).toBeLessThanOrEqual(w!.max);
   if (s.weightKg !== null) expect(s.weightKg, `${where} 무게 하한`).toBeGreaterThanOrEqual(w!.min);
 }

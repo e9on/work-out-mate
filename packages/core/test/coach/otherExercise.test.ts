@@ -4,7 +4,9 @@ import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import type { CoachFacts } from '../../src/coach/types';
 import { EXERCISE_VOCAB, exerciseFromName, otherExerciseWords, vocabExport } from '../../src/coach/vocab';
-import type { ExerciseId } from '../../src/exercises/definitions';
+import { COACH_EXERCISE_NAMES } from '../../src/coach/names';
+import { EXERCISES, type ExerciseId } from '../../src/exercises/definitions';
+import { equipmentsOf, exerciseLabel } from '../../src/exercises/equipment';
 
 const VOCAB_JSON = fileURLToPath(new URL('../../../../ml/llm_coach/vocab.json', import.meta.url));
 
@@ -119,6 +121,27 @@ describe('otherExercise — 다른 운동 말 검사', () => {
     ];
     for (const [n, id] of names) expect(exerciseFromName(n), n).toBe(id);
     expect(exerciseFromName('모르는 운동')).toBeNull();
+  });
+
+  test('도구 붙은 모든 이름(equipmentsOf × exerciseLabel)이 자기 운동 id로 돌아온다', () => {
+    for (const id of Object.keys(EXERCISES) as ExerciseId[]) {
+      for (const eq of equipmentsOf(id)) {
+        const name = exerciseLabel(id, eq);
+        expect(exerciseFromName(name), `${id}/${eq} ${name}`).toBe(id);
+      }
+    }
+    expect(exerciseFromName('바벨 컬')).toBe('dumbbellCurl');
+  });
+
+  test('기존 17개 학습 이름의 매핑은 그대로다', () => {
+    for (const [id, name] of Object.entries(COACH_EXERCISE_NAMES)) expect(exerciseFromName(name), name).toBe(id);
+  });
+
+  test('불가리안·숄더 프레스(앉아서 함)는 "앉"을 자기 낱말로 둔다', () => {
+    expect(EXERCISE_VOCAB.bulgarianSplitSquat).toContain('앉');
+    expect(EXERCISE_VOCAB.shoulderPress).toContain('앉');
+    expect(otherExerciseWords('bulgarianSplitSquat', '뒤로 앉듯이 내려가십시오', '')).toEqual([]);
+    expect(otherExerciseWords('overheadPress', '앉아서 미십시오', '')).toEqual(['앉']);
   });
 
   test('ml/llm_coach/vocab.json이 core VOCAB과 같다(npm run export-vocab -w packages/core)', () => {
