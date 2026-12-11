@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
+import { safetyNote, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
-import { exerciseName, isUnilateralItem } from '../domain/format';
+import { equipmentOf, exerciseName, isUnilateralItem } from '../domain/format';
 import { leftFacing, shootFrom } from '../domain/phrases';
 import { updateSettings } from '../form/updateSettings';
 
@@ -18,11 +18,27 @@ const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'n
  */
 function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
-  const from = shootFrom(id);
+  const from = shootFrom(id, equipmentOf(ex));
   const where = from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
   const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
   if (isUnilateralItem(ex)) checks.push(leftFacing(id));
+  const extra = EXTRA_CHECKS[id];
+  if (extra) checks.push(extra);
   return checks;
+}
+
+/** 운동별로 더하는 자세·준비 안내(판정 기준 문서의 안내 문구). 안전 안내(safetyNote)는 따로 늘 보인다 */
+const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
+  shoulderPress: '등받이 있는 벤치에 앉아서 하십시오',
+  overheadPress: '랙 안에서 안전 바 높이를 맞추고 하십시오',
+  bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하십시오',
+  hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하십시오',
+};
+
+/** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */
+function safetyOf(ex: RoutineExercise | undefined): string | null {
+  const eq = ex && equipmentOf(ex);
+  return ex && eq ? safetyNote(ex.exercise, eq) : null;
 }
 const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
 
@@ -72,7 +88,11 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
     };
   }, [mediaStore]);
 
-  const visible = open && !started && !view.paused && view.phase === 'set' && !!ex && hidden !== null && !hidden.includes(ex.exercise);
+  // 안전 안내가 있는 운동은 "다시 보지 않기"로 숨겨도 안전 안내만 담은 카드를 보인다
+  const safety = safetyOf(ex);
+  const hiddenHere = !!ex && hidden !== null && hidden.includes(ex.exercise);
+  const visible = open && !started && !view.paused && view.phase === 'set' && !!ex && hidden !== null && (!hiddenHere || !!safety);
+  const onlySafety = hiddenHere && !!safety;
   const isSquat = ex?.exercise === 'squat';
 
   // 스쿼트 촬영 안내: 영상 저장이 켜져 있고 3번 미만 본 경우에만, 운동마다 한 번 보여 주며 본 횟수를 올린다
@@ -80,7 +100,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
   const counted = useRef(new Set<number>());
   const idx = view.exerciseIndex;
   useEffect(() => {
-    if (!visible || !isSquat || !mediaStore || counted.current.has(idx)) return;
+    if (!visible || onlySafety || !isSquat || !mediaStore || counted.current.has(idx)) return;
     counted.current.add(idx);
     mediaStore.getSettings().then(
       (s) => {
@@ -90,7 +110,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
       },
       () => undefined,
     ).catch(() => undefined);
-  }, [visible, isSquat, mediaStore, idx]);
+  }, [visible, onlySafety, isSquat, mediaStore, idx]);
 
   const dismissGuide = () => {
     setGuideFor(null);
@@ -127,16 +147,23 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
       <div className="placement-card panel">
         <p className="label placement-label">다음 운동</p>
         <h2 className="placement-title">{exerciseName(ex)}</h2>
-        {bar ? <BarSilhouette /> : <FloorSilhouette />}
-        <ul className="placement-checks">
-          {(bar ? BAR_CHECKS : floorChecks(ex)).map((t) => (
-            <li key={t}>
-              <span className="placement-check" aria-hidden="true">✓</span>
-              {t}
-            </li>
-          ))}
-        </ul>
-        {isSquat && guideFor === idx && (
+        {safety && (
+          <p className="placement-safety" role="note" aria-label="안전 안내">
+            {safety}
+          </p>
+        )}
+        {!onlySafety && (bar ? <BarSilhouette /> : <FloorSilhouette />)}
+        {!onlySafety && (
+          <ul className="placement-checks">
+            {(bar ? BAR_CHECKS : floorChecks(ex)).map((t) => (
+              <li key={t}>
+                <span className="placement-check" aria-hidden="true">✓</span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!onlySafety && isSquat && guideFor === idx && (
           <div className="placement-guide">
             <ul>
               <li>폰을 몸 바로 옆(측면), 허리 높이에 두십시오</li>
@@ -152,7 +179,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         <button type="button" className="btn btn-primary" onClick={confirm}>
           확인
         </button>
-        {mediaStore && (
+        {mediaStore && !onlySafety && (
           <label className="placement-never">
             <input type="checkbox" checked={neverFor === idx} onChange={(e) => setNeverFor(e.target.checked ? idx : null)} />
             <span>다시 보지 않기</span>

@@ -81,6 +81,14 @@
   font-size: 0.75rem;
   font-weight: 800;
 }
+.placement-safety {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-md);
+  text-align: left;
+  font-weight: 700;
+}
 .placement-guide {
   text-align: left;
   color: var(--muted);

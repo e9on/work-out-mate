@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EndReason, Routine, RoutineEvent, SetEvent, SetResult, WorkoutSession } from '@wom/core';
 import { koCount } from '../src/domain/koNumbers';
-import { phraseFor } from '../src/domain/phrases';
+import { leftFacing, limbOf, phraseFor, shootFrom, shootViews, sideFacing } from '../src/domain/phrases';
 
 const routine: Routine = {
   id: 'r1',
@@ -177,5 +177,29 @@ describe('phraseFor', () => {
         phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
       ).toBe('다음은 맨몸 스쿼트 2세트, 12회');
     });
+  });
+});
+
+describe('새 운동의 쪽 안내와 촬영 방향', () => {
+  it('불가리안은 limbOf가 다리가', () => {
+    expect(limbOf('bulgarianSplitSquat')).toBe('다리가');
+    expect(limbOf('lunge')).toBe('다리가');
+    expect(limbOf('oneArmRow')).toBe('팔이');
+    expect(leftFacing('bulgarianSplitSquat')).toBe('왼쪽 다리가 카메라를 향하게 서십시오');
+  });
+  it('원암 로우는 당기는 팔이 카메라 쪽에 오게 안내한다', () => {
+    expect(leftFacing('oneArmRow')).toBe('왼쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오');
+    expect(sideFacing('oneArmRow', '오른쪽')).toBe('오른쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오');
+    const rctx = { routine: { id: 'r', name: '등', order: 0, createdAt: 0, updatedAt: 0, exercises: [
+      { exercise: 'oneArmRow' as const, sets: 2, target: { kind: 'reps' as const, reps: 10 }, restSec: 60 },
+    ] } };
+    expect(phraseFor({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 }, rctx)).toBe(
+      '반대쪽으로 바꾸십시오. 오른쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오',
+    );
+  });
+  it('바벨 벤치프레스는 옆에서만 찍는다(발 쪽 촬영을 고르지 않는다)', () => {
+    expect(shootViews('dumbbellBench', 'barbell')).toEqual(['side']);
+    expect(shootViews('dumbbellBench', 'dumbbell')).toEqual(['side', 'feet']);
+    expect(shootFrom('dumbbellBench', 'barbell')).toBe('옆에서');
   });
 });

@@ -1,7 +1,7 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
 import type { Routine } from '@wom/core';
 import { setTitle, targetText } from '../domain/format';
-import { limbOf } from '../domain/phrases';
+import { sideFacing } from '../domain/phrases';
 
 export type RestProps = {
   view: EngineView;
@@ -35,7 +35,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
       {switching && (
         <div className="rest-switch">
           <p className="rest-switch-title">반대쪽으로 바꾸십시오</p>
-          <p className="rest-switch-hint">{`오른쪽 ${limbOf(next?.exercise)} 카메라를 향하게 서십시오`}</p>
+          <p className="rest-switch-hint">{sideFacing(next?.exercise, '오른쪽')}</p>
         </div>
       )}
       <div className="rest-ring">
