@@ -100,13 +100,27 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       oneArmRow: ['한 손과 무릎을 벤치에 받치고 팔꿈치를 엉덩이 쪽으로 당기십시오'],
       bulgarianSplitSquat: ['뒷발을 벤치에 올리고 뒷무릎을 바닥 가까이 내리십시오'],
       hipThrust: ['등 윗부분을 벤치에 기대고 엉덩이를 끝까지 올리십시오'],
+      invertedRow: ['몸을 곧게 편 채 가슴을 손 높이까지 당기십시오'],
+      inclineDumbbellPress: ['덤벨을 가슴 높이까지 내렸다가 끝까지 미십시오'],
+      preacherCurl: ['위팔을 받침대에 대고 아래에서 팔꿈치를 끝까지 펴십시오'],
+      hangingKneeRaise: ['몸을 흔들지 말고 무릎을 엉덩이 높이까지 올리십시오'],
+      sidePlank: ['어깨와 엉덩이와 발목을 일직선으로 유지하십시오'],
+      calfRaise: ['뒤꿈치를 끝까지 내렸다가 끝까지 드십시오'],
+      nordicCurl: ['엉덩이를 굽히지 말고 천천히 내려가십시오'],
+      gluteBridge: ['맨 위에서 엉덩이를 끝까지 올리십시오', '글루트 브리지는 바닥에 누워 합니다'],
     };
+    normal.inclineDumbbellPress.push('기운 벤치에 앉아 등을 기대십시오');
+    normal.preacherCurl.push('프리처 벤치에 앉아 위팔을 받침대에 대십시오');
+    normal.hangingKneeRaise.push('철봉에 매달려 행잉 니 레이즈를 하십시오');
+    normal.sidePlank.push('사이드 플랭크로 옆으로 누워 버티십시오');
+    normal.calfRaise.push('카프 레이즈는 종아리 운동입니다');
+    normal.nordicCurl.push('노르딕 컬은 처음에 짧은 범위로 하십시오');
     for (const [ex, sents] of Object.entries(normal)) {
       for (const t of sents) expect(otherExerciseWords(ex as ExerciseId, t, ''), `${ex}: ${t}`).toEqual([]);
     }
   });
 
-  test('운동 이름 → id(앱 화면 이름 23개와 도구 붙은 이름)', () => {
+  test('운동 이름 → id(앱 화면 이름 31개와 도구 붙은 이름)', () => {
     const names: [string, ExerciseId][] = [
       ['바벨 스쿼트', 'squat'], ['맨몸 스쿼트', 'squat'], ['푸시업', 'pushup'], ['덤벨 벤치프레스', 'dumbbellBench'],
       ['턱걸이', 'pullup'], ['네거티브', 'negative'], ['매달리기', 'deadHang'], ['플랭크', 'plank'], ['런지', 'lunge'],
@@ -118,6 +132,9 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       ['원암 덤벨 로우', 'oneArmRow'], ['불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'],
       ['덤벨 불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'], ['바벨 불가리안 스플릿 스쿼트', 'bulgarianSplitSquat'],
       ['바벨 힙 쓰러스트', 'hipThrust'], ['덤벨 힙 쓰러스트', 'hipThrust'],
+      ['인버티드 로우', 'invertedRow'], ['인클라인 덤벨 프레스', 'inclineDumbbellPress'], ['프리처 컬', 'preacherCurl'],
+      ['덤벨 프리처 컬', 'preacherCurl'], ['행잉 니 레이즈', 'hangingKneeRaise'], ['사이드 플랭크', 'sidePlank'],
+      ['카프 레이즈', 'calfRaise'], ['덤벨 카프 레이즈', 'calfRaise'], ['노르딕 햄스트링 컬', 'nordicCurl'], ['글루트 브리지', 'gluteBridge'],
     ];
     for (const [n, id] of names) expect(exerciseFromName(n), n).toBe(id);
     expect(exerciseFromName('모르는 운동')).toBeNull();
@@ -131,6 +148,39 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       }
     }
     expect(exerciseFromName('바벨 컬')).toBe('dumbbellCurl');
+  });
+
+  test('방식 이름(인클라인 푸시업·친업)은 제 운동 id로 돌아온다(인클라인 덤벨 프레스·다른 운동으로 오인하지 않는다)', () => {
+    expect(exerciseFromName('인클라인 푸시업')).toBe('pushup');
+    expect(exerciseFromName('친업')).toBe('pullup');
+    expect(exerciseFromName(exerciseLabel('pushup', 'bodyweight', 'incline'))).toBe('pushup');
+    expect(exerciseFromName(exerciseLabel('pullup', 'bodyweight', 'chinup'))).toBe('pullup');
+  });
+
+  test('새 운동 8개는 낱말이 있고, 서로·기존 운동과 겹치는 말(플랭크·버티·매달·레이즈)은 함께 쓰는 운동끼리만 허용된다', () => {
+    const NEW: ExerciseId[] = ['invertedRow', 'inclineDumbbellPress', 'preacherCurl', 'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge'];
+    for (const ex of NEW) expect(EXERCISE_VOCAB[ex].length, ex).toBeGreaterThan(0);
+    // 사이드 플랭크는 플랭크 말('플랭크'·'버티')을 같이 쓴다. 플랭크 답에 '사이드 플랭크'가 나오면 걸린다
+    expect(otherExerciseWords('sidePlank', '플랭크 자세로 끝까지 버티십시오', '')).toEqual([]);
+    expect(otherExerciseWords('plank', '사이드 플랭크처럼 옆으로 버티십시오', '')).toEqual(['사이드 플랭크']);
+    expect(otherExerciseWords('squat', '사이드 플랭크로 버티십시오', '')).toEqual(['버티', '사이드 플랭크', '플랭크']);
+    // 행잉 니 레이즈는 철봉에 매달려 한다. 매달리기 답에 '행잉'이 나오면 걸린다
+    expect(otherExerciseWords('hangingKneeRaise', '철봉에 매달린 채 무릎을 올리십시오', '')).toEqual([]);
+    expect(otherExerciseWords('deadHang', '행잉 자세로 무릎을 올리십시오', '')).toEqual(['행잉']);
+    // '레이즈'는 레터럴·행잉 니·카프 레이즈가 같이 쓴다
+    expect(otherExerciseWords('lateralRaise', '레이즈 동작에서 반동을 쓰지 마십시오', '')).toEqual([]);
+    expect(otherExerciseWords('calfRaise', '레이즈 동작을 천천히 하십시오', '')).toEqual([]);
+    // '종아리'는 일상 신체어라 카프 레이즈 낱말에 넣지 않는다(다른 운동 답 오탐 방지)
+    expect(EXERCISE_VOCAB.calfRaise).not.toContain('종아리');
+    expect(otherExerciseWords('pushup', '종아리에 힘을 주십시오', '')).toEqual([]);
+    expect(otherExerciseWords('lunge', '앞쪽 종아리가 바닥과 수직이 되게 하십시오', '')).toEqual([]);
+    // 새 운동 답이 기존 운동 말을 쓰면 걸린다
+    expect(otherExerciseWords('nordicCurl', '앉듯이 내려가십시오', '')).toEqual(['앉']);
+    expect(otherExerciseWords('gluteBridge', '힙 쓰러스트처럼 올리십시오', '')).toEqual(['힙 쓰러스트']);
+    expect(otherExerciseWords('invertedRow', '철봉에 매달리십시오', '')).toEqual(['매달', '철봉']);
+    // '인버티드' 안에 '버티'가 들어 있다. 입력의 운동 이름에 늘 있으므로 인버티드 로우 답에서는 걸리지 않는다('버티'를 낱말에 넣지 않는다)
+    expect(EXERCISE_VOCAB.invertedRow).not.toContain('버티');
+    expect(otherExerciseWords('invertedRow', '인버티드 로우는 낮은 바 아래에 누워 당깁니다', JSON.stringify({ 운동: '인버티드 로우' }))).toEqual([]);
   });
 
   test('기존 17개 학습 이름의 매핑은 그대로다', () => {

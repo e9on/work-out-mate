@@ -3,7 +3,7 @@ import { RoutineRunner, type RoutineEvent, type RoutineRunnerOptions } from '../
 import type { Routine, RoutineExercise, WorkoutSession } from '../src/session/model';
 import type { SetConfig, SetEvent } from '../src/session/setRunner';
 import { LM, type PoseFrame } from '../src/types';
-import { buildPose } from './helpers/poseBuilder';
+import { buildPose, buildSidePlank } from './helpers/poseBuilder';
 
 const DT = 33;
 
@@ -1402,6 +1402,46 @@ describe('RoutineRunner: 한쪽 운동 하위 세트(왼쪽 → 오른쪽)', () 
     expect(s.sets.map((x) => [x.exerciseIndex, x.setIndex])).toEqual([[0, 0], [0, 1], [1, 0]]);
     expect(s.sets.every((x) => !('side' in x))).toBe(true);
     expect(ofType(d.log, 'restStart').every((x) => !('side' in x.ev.next))).toBe(true);
+  });
+  it('사이드 플랭크 2세트는 왼쪽·오른쪽 하위 세트 4개로 펼쳐지고 각 쪽이 시간 세트다', () => {
+    const d = runner([{ exercise: 'sidePlank', sets: 2, target: { kind: 'seconds', seconds: 2 }, restSec: 3 }]);
+    /** 사이드 플랭크로 3초 버틴 뒤(목표 2초) 엉덩이를 내려 세트가 끝날 때까지. 버티기 세트는 자세가 풀릴 때 끝난다 */
+    const holdSet = () => {
+      for (let i = 0; i < 400; i++) {
+        const f = buildSidePlank(d.t, i * DT < 3000 ? 0 : 50);
+        d.t += DT;
+        if (d.push(f).some(isSetFinished)) return;
+      }
+      throw new Error('세트가 끝나지 않음');
+    };
+    for (let n = 0; n < 4; n++) {
+      holdSet();
+      if (n < 3) d.tickUntilRestEnd();
+    }
+    expect(flow(d.log)).toEqual([
+      'exerciseStart', 'set', 'switchSide', 'restEnd',
+      'set', 'restStart', 'restEnd',
+      'set', 'switchSide', 'restEnd',
+      'set', 'routineEnd',
+    ]);
+    const s = sessionOf(d.log);
+    expect(s.completed).toBe(true);
+    expect(s.sets.map((x) => [x.exerciseIndex, x.setIndex, x.side, x.endReason])).toEqual([
+      [0, 0, 'left', 'released'],
+      [0, 1, 'right', 'released'],
+      [0, 2, 'left', 'released'],
+      [0, 3, 'right', 'released'],
+    ]);
+    for (const x of s.sets) {
+      expect(x.target).toEqual({ kind: 'seconds', seconds: 2 });
+      expect(x.count).toBe(0);
+      expect(x.heldMs).toBeGreaterThanOrEqual(2000);
+    }
+    // 하위 세트마다 목표 시간 도달을 알린다
+    expect(ofType(d.log, 'set').filter((x) => x.ev.event.type === 'goalReached')).toHaveLength(4);
+    expect(ofType(d.log, 'restStart')[0]!.ev.next).toEqual({
+      exerciseIndex: 0, setIndex: 2, side: 'left', exercise: 'sidePlank', target: { kind: 'seconds', seconds: 2 },
+    });
   });
   it('바벨 컬은 한쪽 세트로 펼치지 않고 덤벨 컬은 펼친다', () => {
     const d = runner([{ ...curl(2, 2, 3), equipment: 'barbell' }, curl(2, 2, 3)]);

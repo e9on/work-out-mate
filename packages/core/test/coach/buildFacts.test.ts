@@ -189,3 +189,17 @@ describe('buildCoachFacts — 도구와 무게 비교', () => {
     }
   });
 });
+
+describe('buildCoachFacts — 방식', () => {
+  test('variant가 다르면 비교 결론을 내지 않는다', () => {
+    const pull = (o: Parameters<typeof sum>[0] = {}) => sum({ exercise: 'pullup', label: '턱걸이', weightKg: null, ...o });
+    // 친업 오늘 vs 오버그립 지난번: 지난번이 없는 것처럼(첫 기록) 다룬다
+    const f = buildCoachFacts(pull({ variant: 'chinup', heel: [9, 30] }), pull({ date: '11/26', variant: 'overhand' }));
+    expect(f.kind).toBe('first');
+    expect(f.지난번).toBeNull();
+    expect(f['나빠진 점']).toEqual([]);
+    // 방식 칸 없는 옛 요약은 기본 방식(오버그립)으로 본다
+    expect(buildCoachFacts(pull({ variant: 'overhand', heel: [9, 30] }), pull({ date: '11/26' })).kind).not.toBe('first');
+    expect(buildCoachFacts(pull({ variant: 'chinup', heel: [9, 30] }), pull({ date: '11/26' })).kind).toBe('first');
+  });
+});

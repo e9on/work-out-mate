@@ -1,5 +1,6 @@
 import type { CheckResult } from '../form/engine';
 import type { CheckSpec, Op } from '../form/spec';
+import { resolveVariant } from '../exercises/variant';
 import { evidenceFor } from './evidence';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
 
@@ -156,6 +157,11 @@ type Compare = {
   items: Item[]; // judge·guide 공통 항목(좋아짐·나빠짐·같음)
 };
 
+/** 두 요약의 방식이 같은가(없는 칸은 그 운동의 기본 방식으로 해석) */
+function sameVariant(t: ExerciseSummary, l: ExerciseSummary): boolean {
+  return resolveVariant(t.exercise, t.variant) === resolveVariant(l.exercise, l.variant);
+}
+
 function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   let weight: Compare['weight'] = 'unknown';
   // 도구가 다르면(바벨 60kg과 덤벨 20kg) 무게를 비교하지 않는다. 도구 칸 없는 옛 요약은 같은 도구로 본다.
@@ -192,7 +198,9 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
 /** 결론에 쓸 항목 말. perRep은 "X 반복을 줄이", set은 "X 기준을 지키". */
 const fixPhrase = (c: SummaryCheck) => (c.kind === 'perRep' ? `${c.label} 반복을 줄이` : `${c.label} 기준을 지키`);
 
-export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | null): CoachFacts {
+export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary | null): CoachFacts {
+  // 방식이 다르면(친업과 오버그립 턱걸이) 지난번이 없는 것처럼 다룬다. 방식 칸 없는 옛 요약은 기본 방식이다
+  const last = lastIn && sameVariant(today, lastIn) ? lastIn : null;
   const base = {
     운동: today.label,
     오늘: record(today),
@@ -212,7 +220,7 @@ export function buildCoachFacts(today: ExerciseSummary, last: ExerciseSummary | 
     '좋아진 점': better,
     '나빠진 점': worse,
     결론,
-    근거: evidenceFor(kind, today.exercise, checkIds, today.equipment),
+    근거: evidenceFor(kind, today.exercise, checkIds, today.equipment, today.variant),
     kind,
     mustTerms,
     forbidden,

@@ -36,7 +36,7 @@ describe('names', () => {
     expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, 60))).toBe('바벨 스쿼트');
     expect(coachExerciseLabel('squat', resolveEquipment('squat', undefined, undefined))).toBe('맨몸 스쿼트');
     expect(coachExerciseLabel('lunge', resolveEquipment('lunge', undefined, 10))).toBe(COACH_EXERCISE_NAMES.lunge);
-    expect(Object.keys(COACH_EXERCISE_NAMES)).toHaveLength(23);
+    expect(Object.keys(COACH_EXERCISE_NAMES)).toHaveLength(31);
   });
   test('도구 칸 없는 옛 기록의 label은 옛 규칙(스쿼트만 무게로 바벨·맨몸, 나머지는 이름 표)과 같다', () => {
     for (const ex of Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[]) {
@@ -98,6 +98,13 @@ describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 �
       }
     }
     expect(WEIGHT_RANGES.hipThrust?.barbell).toBeDefined();
+  });
+
+  test('맨몸 작업 새 운동의 무게 범위: 인클라인 덤벨 프레스(두 개 합)·프리처 컬(하나)·카프 레이즈 덤벨(두 개 합)만 있다', () => {
+    expect(WEIGHT_RANGES.inclineDumbbellPress).toEqual({ dumbbell: { min: 12, max: 72, step: 4 } });
+    expect(WEIGHT_RANGES.preacherCurl).toEqual({ dumbbell: { min: 4, max: 24, step: 2 } });
+    expect(WEIGHT_RANGES.calfRaise).toEqual({ dumbbell: { min: 8, max: 48, step: 4 } });
+    for (const ex of ['invertedRow', 'hangingKneeRaise', 'sidePlank', 'nordicCurl', 'gluteBridge'] as const) expect(WEIGHT_RANGES[ex], ex).toBeUndefined();
   });
 
   test('덤벨 하나 운동(고블릿·오버헤드 트라이셉스·원암 로우·덤벨 힙 쓰러스트)은 두 개 운동보다 범위가 좁다', () => {

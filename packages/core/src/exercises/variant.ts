@@ -1,0 +1,44 @@
+import type { ExerciseId } from './definitions';
+
+/**
+ * 운동 방식. 도구(Equipment)와 같은 틀이다. 방식이 하나뿐인 운동은 'standard'만 가진다.
+ * 판정 차이는 spec의 byVariant, 반복 세기 차이는 exerciseDefFor가 얹는다.
+ */
+export type Variant = 'standard' | 'incline' | 'overhand' | 'chinup';
+
+/** 방식이 여러 개인 운동. 첫째가 기본 방식이다(옛 기록·알 수 없는 값). */
+const VARIANTS: Partial<Record<ExerciseId, readonly Variant[]>> = {
+  pushup: ['standard', 'incline'],
+  pullup: ['overhand', 'chinup'],
+};
+const ONLY_STANDARD: readonly Variant[] = ['standard'];
+
+/** 기본이 아닌 방식의 이름 */
+const VARIANT_LABELS: Partial<Record<ExerciseId, Partial<Record<Variant, string>>>> = {
+  pushup: { incline: '인클라인 푸시업' },
+  pullup: { chinup: '친업' },
+};
+
+/** 운동의 방식 목록. 첫째가 기본 방식이다. */
+export function variantsOf(ex: ExerciseId): readonly Variant[] {
+  return VARIANTS[ex] ?? ONLY_STANDARD;
+}
+
+/** 저장된 방식 값을 해석한다. 그 운동의 목록에 있으면 그대로, 없거나 옛 기록이면 기본 방식. */
+export function resolveVariant(ex: ExerciseId, v: string | undefined): Variant {
+  const list = variantsOf(ex);
+  return list.find((x) => x === v) ?? list[0]!;
+}
+
+/** 기본이 아닌 방식(그 운동의 목록에 있는 것)이면 그 방식, 아니면 null */
+export function nonDefaultVariant(ex: ExerciseId, v: Variant | undefined): Variant | null {
+  if (v === undefined) return null;
+  const list = variantsOf(ex);
+  return list.includes(v) && v !== list[0] ? v : null;
+}
+
+/** 기본이 아닌 방식의 이름. 없으면 null */
+export function variantLabel(ex: ExerciseId, v: Variant | undefined): string | null {
+  const nd = nonDefaultVariant(ex, v);
+  return nd ? (VARIANT_LABELS[ex]?.[nd] ?? null) : null;
+}

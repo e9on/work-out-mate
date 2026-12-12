@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EXERCISES, registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type SetLog, type WorkoutSession } from '@wom/core';
+import { EXERCISES, registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type SetLog, type Variant, type WorkoutSession } from '@wom/core';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
 import { exerciseName, setTitle as setNameWithExercise } from '../domain/format';
 import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingText, findingLine, isAdviceNote, notePhrase, unjudgedText } from '../domain/formPhrases';
 import { setKey as makeSetKey } from '../form/types';
-import { setEquipment } from '../form/setEquipment';
+import { setEquipment, setVariant } from '../form/setEquipment';
 import { SHALLOW_LABEL, summarizeFindings, summaryHint, type FindingSummaryRow } from '../domain/findingSummary';
 import { withVerdict } from '../domain/repLabel';
 import { judgementView } from '../domain/judgementView';
@@ -133,7 +133,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
   // 기록에서 녹화 대상(판정 설정이 있는 운동) 세트도 넣는다: 녹화가 실패한 세트에 "영상 없음"을 보이려고
   registerBuiltinSpecs(); // 멱등
   for (const l of session.sets) {
-    if (specFor(l.exercise, logEquipment(l)) && (l.count >= 1 || l.heldMs > 0)) keys.add(makeSetKey(sessionId, l.exerciseIndex, l.setIndex));
+    if (specFor(l.exercise, logEquipment(l), logVariant(l)) && (l.count >= 1 || l.heldMs > 0)) keys.add(makeSetKey(sessionId, l.exerciseIndex, l.setIndex));
   }
   const logOf = (key: SetKey) => {
     const [e, i] = parseKey(key);
@@ -238,7 +238,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
         content = (
           <JudgementFindings
             analysis={a}
-            view={judgementView(a.judgement, logEquipment(log, a.judgement.exercise))}
+            view={judgementView(a.judgement, logEquipment(log, a.judgement.exercise), logVariant(log, a.judgement.exercise))}
             exercise={judgedEx}
             equipment={logEquipment(log, judgedEx)}
             log={log}
@@ -333,13 +333,19 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
 /** 판정 줄의 운동 이름(도구 붙은 이름). 알 수 없는 운동 id면 undefined(설정 이름이나 id로 대신한다) */
 function exerciseNameOf(exercise: string, log: SetLog | undefined): string | undefined {
   if (!Object.prototype.hasOwnProperty.call(EXERCISES, exercise)) return undefined;
-  return exerciseName({ exercise: exercise as ExerciseId, equipment: logEquipment(log, exercise) });
+  return exerciseName({ exercise: exercise as ExerciseId, equipment: logEquipment(log, exercise), variant: logVariant(log, exercise) });
 }
 
 /** 세트 기록의 도구. 기록이 없거나 판정 결과와 운동이 다르면 undefined(도구로 거르지 않는다) */
 function logEquipment(log: SetLog | undefined, exercise?: string): Equipment | undefined {
   if (!log || (exercise !== undefined && log.exercise !== exercise)) return undefined;
   return setEquipment(log);
+}
+
+/** 세트 기록의 방식. 기록이 없거나 판정 결과와 운동이 다르면 undefined(방식으로 바꾸지 않는다) */
+function logVariant(log: SetLog | undefined, exercise?: string): Variant | undefined {
+  if (!log || (exercise !== undefined && log.exercise !== exercise)) return undefined;
+  return setVariant(log);
 }
 
 /** 스쿼트 외 운동의 판정(judge) 항목을 "운동 이름 + 항목 이름" 줄로 묶는다. 세트 번호는 세트 키의 뒤 숫자 */
@@ -349,7 +355,7 @@ function summarizeJudgements(analyses: SetAnalysis[], logOf: (key: SetKey) => Se
   for (const a of analyses) {
     const j = a.judgement;
     if (!j) continue;
-    const spec = specFor(j.exercise, logEquipment(logOf(a.key), j.exercise));
+    const spec = specFor(j.exercise, logEquipment(logOf(a.key), j.exercise), logVariant(logOf(a.key), j.exercise));
     for (const c of j.checks) {
       if (c.tier !== 'judge' || !c.hit) continue;
       const n = Math.max(1, c.hitIndexes.length);

@@ -237,7 +237,7 @@ describe('RoutineEdit 무게', () => {
     expect(opts).toContain('바벨 데드리프트');
     expect(opts).toContain('덤벨 숄더 프레스');
     expect(opts).toContain('원암 덤벨 로우');
-    expect(opts).toHaveLength(23);
+    expect(opts).toHaveLength(31);
   });
 
   it('매달리기에는 무게 칸이 없다', () => {
@@ -393,6 +393,53 @@ describe('RoutineEdit 도구 바꾸기와 무게', () => {
     type('1번 무게(kg)', '60');
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
     expect(screen.getByLabelText('1번 덤벨 무게(kg)')).toHaveValue(null);
+  });
+});
+
+describe('RoutineEdit 방식', () => {
+  const variants = (label: string) => [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((o) => o.textContent);
+
+  it('방식이 둘 이상인 운동만 방식 선택칸이 보인다', () => {
+    setup();
+    addExercise('pushup');
+    addExercise('pullup');
+    addExercise('squat');
+    expect(variants('1번 방식')).toEqual(['기본', '인클라인']);
+    expect(variants('2번 방식')).toEqual(['오버그립', '친업']);
+    expect(screen.getByLabelText('1번 방식')).toHaveValue('standard');
+    expect(screen.getByLabelText('2번 방식')).toHaveValue('overhand');
+    expect(screen.queryByLabelText('3번 방식')).toBeNull();
+  });
+
+  it('운동을 바꾸면 방식이 기본으로 돌아간다', () => {
+    setup();
+    addExercise('pushup');
+    fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'incline' } });
+    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'pullup' } });
+    expect(screen.getByLabelText('1번 방식')).toHaveValue('overhand');
+    fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'chinup' } });
+    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'pushup' } });
+    expect(screen.getByLabelText('1번 방식')).toHaveValue('standard');
+  });
+
+  it('방식을 바꿔도 무게 값은 남는다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', 'a');
+    addExercise('pullup');
+    type('1번 무게(kg)', '10');
+    fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'chinup' } });
+    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(10);
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const e = (await storage.listRoutines())[0]!.exercises[0]!;
+    expect(e.weightKg).toBe(10);
+    expect(e.variant).toBe('chinup');
+  });
+
+  it('저장된 방식을 열면 그대로 보인다', () => {
+    const r: Routine = { ...existing, exercises: [{ exercise: 'pushup', sets: 3, target: { kind: 'reps', reps: 8 }, restSec: 60, variant: 'incline' }] };
+    setup({ routine: r });
+    expect(screen.getByLabelText('1번 방식')).toHaveValue('incline');
   });
 });
 

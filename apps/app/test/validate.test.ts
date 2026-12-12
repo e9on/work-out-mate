@@ -55,6 +55,11 @@ describe('validateRoutine', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'hammerCurl', equipment: 'barbell' })] }))).toEqual(['1번 해머 컬: 고를 수 없는 도구입니다.']);
     expect(validateRoutine(routine({ exercises: [ex({ equipment: 'cable' })] }))).toEqual(['1번 스쿼트: 고를 수 없는 도구입니다.']);
   });
+  it('고를 수 없는 방식이면 고를 수 없는 방식입니다 오류', () => {
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'pushup', variant: 'incline' })] }))).toEqual([]);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'pushup', variant: 'chinup' })] }))).toEqual(['1번 푸시업: 고를 수 없는 방식입니다.']);
+    expect(validateRoutine(routine({ exercises: [ex({ variant: 'incline' })] }))).toEqual(['1번 스쿼트: 고를 수 없는 방식입니다.']);
+  });
   it('deadHang에 reps 목표면 오류, 다른 운동에 seconds 목표도 오류', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'deadHang' })] })).length).toBeGreaterThan(0);
     expect(
@@ -75,11 +80,15 @@ describe('새 운동 연결(선택 목록 공개)', () => {
   it('모든 운동 id에 이름이 있다', () => {
     for (const id of Object.keys(EXERCISES) as ExerciseId[]) expect(EXERCISE_NAMES[id], id).toBeTruthy();
   });
-  it('EXERCISE_IDS는 23개 운동 모두이고 기존 6개가 앞에 그대로 있고 새 6개가 맨 뒤에 있다', () => {
+  it('EXERCISE_IDS는 31개 운동 모두이고 기존 6개가 앞에 그대로 있고 2026-12-11 6개, 맨몸 작업 새 운동이 차례로 뒤에 있다', () => {
     expect(EXERCISE_IDS.slice(0, 6)).toEqual(['squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang']);
-    expect(EXERCISE_IDS).toHaveLength(23);
-    expect(EXERCISE_IDS.slice(17)).toEqual([
+    expect(EXERCISE_IDS).toHaveLength(31);
+    expect(EXERCISE_IDS.slice(17, 23)).toEqual([
       'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
+    ]);
+    expect(EXERCISE_IDS.slice(23)).toEqual([
+      'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
+      'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge',
     ]);
     expect([...EXERCISE_IDS].sort()).toEqual(Object.keys(EXERCISES).sort());
   });

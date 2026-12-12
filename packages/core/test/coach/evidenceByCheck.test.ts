@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
-import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, evidenceFor } from '../../src/coach/evidence';
+import {
+  EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_BY_VARIANT, EVIDENCE_BY_VARIANT_SOURCES,
+  EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, evidenceFor,
+} from '../../src/coach/evidence';
 import type { ConclusionKind, ExerciseSummary } from '../../src/coach/types';
 import { otherExerciseWords } from '../../src/coach/vocab';
 import type { ExerciseId } from '../../src/exercises/definitions';
@@ -11,6 +14,8 @@ import {
   ROMANIAN_DEADLIFT_SPEC, ROPE_PUSHDOWN_SPEC, SQUAT_SPEC, TBAR_ROW_SPEC,
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
+  INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 } from '../../src/form/specs';
 
 const SPECS: ExerciseSpec[] = [
@@ -19,12 +24,14 @@ const SPECS: ExerciseSpec[] = [
   TBAR_ROW_SPEC, ROMANIAN_DEADLIFT_SPEC, DEADLIFT_SPEC,
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
+  INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
 ];
 const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
 const exOf = (s: ExerciseSpec) => s.id as ExerciseId;
 
 describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
-  test('23개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
+  test('31개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
     expect(Object.keys(EVIDENCE_BY_CHECK).sort()).toEqual(SPECS.map(exOf).sort());
     for (const s of SPECS) {
       const ids = new Set(s.checks.map((c) => c.id));
@@ -32,11 +39,17 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
     }
   });
 
-  test('운동마다 judge 항목(judge가 없으면 guide 항목) 하나 이상에 근거가 있다', () => {
+  test('운동마다 judge 항목(judge가 없으면 guide 항목) 하나 이상에 근거가 있다(판정 항목이 없는 운동은 항목 없는 근거 한 줄)', () => {
     for (const s of SPECS) {
       const judge = s.checks.filter((c) => c.tier === 'judge');
       const pool = judge.length > 0 ? judge : s.checks.filter((c) => c.tier === 'guide');
       const table = EVIDENCE_BY_CHECK[exOf(s)];
+      if (s.checks.length === 0) {
+        expect(EVIDENCE_NO_CHECK[exOf(s)], s.id).toBeTruthy();
+        expect(EVIDENCE_NO_CHECK_SOURCES[exOf(s)], s.id).toBeTruthy();
+        expect(otherExerciseWords(exOf(s), EVIDENCE_NO_CHECK[exOf(s)]!, ''), s.id).toEqual([]);
+        continue;
+      }
       expect(pool.some((c) => table[c.id]), s.id).toBe(true);
     }
   });
@@ -118,8 +131,97 @@ describe('새 운동 6개 근거(2026-12-11)', () => {
   });
 });
 
+describe('맨몸 작업 새 운동 8개·방식 근거(설계 6절)', () => {
+  const GROW = /키웠|커졌|늘었|두꺼워/;
+  const textsOf = (ex: ExerciseId) => [...Object.values(EVIDENCE_BY_CHECK[ex]), ...(EVIDENCE_NO_CHECK[ex] ? [EVIDENCE_NO_CHECK[ex]!] : [])];
+
+  test('근육을 키운다는 연구 문장은 네 운동(노르딕 컬·카프 레이즈·인클라인 덤벨 프레스·프리처 컬)에만 있다', () => {
+    for (const ex of ['invertedRow', 'sidePlank', 'hangingKneeRaise', 'gluteBridge'] as const) {
+      for (const v of textsOf(ex)) expect(v, ex).not.toMatch(GROW);
+    }
+    for (const ex of ['nordicCurl', 'calfRaise', 'inclineDumbbellPress', 'preacherCurl'] as const) {
+      expect(textsOf(ex).some((v) => GROW.test(v)), ex).toBe(true);
+    }
+  });
+
+  test('인버티드 로우·사이드 플랭크·행잉 니 레이즈는 근육이 일하는 정도나 원리를 말한다', () => {
+    expect(textsOf('invertedRow').some((v) => /일했습니다/.test(v))).toBe(true);
+    expect(textsOf('sidePlank').some((v) => /일했습니다/.test(v))).toBe(true);
+    expect(textsOf('hangingKneeRaise').some((v) => /반동/.test(v))).toBe(true);
+  });
+
+  test('꼭 정확히 말할 것: 노르딕 컬·카프 레이즈·행잉 니 레이즈·인클라인 덤벨 프레스·프리처 컬', () => {
+    expect(textsOf('nordicCurl').some((v) => v.includes('무릎을 굽히는 근육'))).toBe(true);
+    for (const v of textsOf('nordicCurl')) expect(v).not.toMatch(/허벅지 뒤쪽 전체를/);
+    expect(EVIDENCE_NO_CHECK.calfRaise).toMatch(/무릎을 편 채/);
+    expect(EVIDENCE_NO_CHECK.calfRaise).toMatch(/뒤꿈치를 끝까지 내/);
+    expect(EVIDENCE_BY_CHECK.hangingKneeRaise.raiseHeight).toMatch(/무릎을 굽혀.*허리 부담이 줄지 않/);
+    // 근거 연구는 레일에 고정된 기계로 했다: 덤벨로 옮긴 것은 판단이라는 단서
+    expect(EVIDENCE_BY_CHECK.inclineDumbbellPress.depth).toMatch(/기계/);
+    expect(EVIDENCE_BY_CHECK.inclineDumbbellPress.depth).toMatch(/판단/);
+    expect(EVIDENCE_BY_CHECK.inclineDumbbellPress.depth).toMatch(/위쪽 가슴/);
+    expect(EVIDENCE_BY_CHECK.preacherCurl.bottomExtension).not.toMatch(/먼 쪽/);
+    expect(EVIDENCE_BY_CHECK.preacherCurl.bottomExtension).toMatch(/팔꿈치 가까운 쪽 이두/);
+  });
+
+  test('새 운동 guide 항목마다 근거가 있다(운동 표 또는 공통 근거)', () => {
+    for (const s of [INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC, HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC]) {
+      for (const c of s.checks.filter((x) => x.tier === 'guide')) {
+        expect(evidenceFor('guideWorse', exOf(s), [c.id]).length, `${s.id}.${c.id}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('항목 없는 운동 근거(카프 레이즈)도 숫자·영어·연도가 없다', () => {
+    for (const v of Object.values(EVIDENCE_NO_CHECK)) {
+      expect(v).not.toMatch(/\p{Nd}/u);
+      expect(v).not.toMatch(/[A-Za-z]{2,}/);
+    }
+  });
+
+  test('방식 근거: 친업은 쉽다고 어깨에 편한 것이 아니라고 말하고, 인클라인 푸시업은 깊이 기준을 바닥 푸시업과 같게 말한다', () => {
+    const chin = evidenceFor('keepGoing', 'pullup', [], 'bodyweight', 'chinup');
+    expect(chin.some((v) => v.includes('어깨에 편한 것은 아닙니다'))).toBe(true);
+    expect(evidenceFor('keepGoing', 'pullup', [], 'bodyweight', 'overhand')).toEqual([EVIDENCE_BY_CHECK.pullup.hangExtension]);
+    expect(evidenceFor('keepGoing', 'pullup', [])).toEqual([EVIDENCE_BY_CHECK.pullup.hangExtension]);
+    const incline = evidenceFor('guideWorse', 'pushup', ['depth'], 'bodyweight', 'incline');
+    expect(incline).not.toContain(EVIDENCE_BY_CHECK.pushup.depth);
+    for (const v of incline) expect(v).not.toMatch(/바닥 가까이/);
+    for (const [ex, byVar] of Object.entries(EVIDENCE_BY_VARIANT)) {
+      for (const [variant, e] of Object.entries(byVar ?? {})) {
+        for (const v of [...(e!.note ? [e!.note] : []), ...Object.values(e!.checks ?? {})]) {
+          expect(v, `${ex}/${variant}`).not.toMatch(/\p{Nd}|[A-Za-z]{2,}/u);
+          expect(otherExerciseWords(ex as ExerciseId, v, ''), `${ex}/${variant}`).toEqual([]);
+        }
+        expect(EVIDENCE_BY_VARIANT_SOURCES[ex as ExerciseId]?.[variant as 'chinup'], `${ex}/${variant}`).toBeTruthy();
+      }
+    }
+  });
+
+  test('친업 요약의 코치 사실 근거에 어깨 주의 문장이 들어간다', () => {
+    const sum = (hit: number, date: string): ExerciseSummary => ({
+      exercise: 'pullup', label: '친업', date, weightKg: null, equipment: 'bodyweight', variant: 'chinup',
+      repsPerSet: [8, 8], heldSec: null, unjudged: null,
+      checks: [{ id: 'hangExtension', label: '바닥에서 덜 폄', tier: 'judge', kind: 'perRep', hit, judged: 16, value: null, unit: '' }],
+    });
+    const f = buildCoachFacts(sum(9, '12/10'), sum(1, '12/03'));
+    expect(f.근거.some((v) => v.includes('어깨에 편한 것은 아닙니다'))).toBe(true);
+  });
+
+  test('출처 표의 논문은 판정 기준 문서 "근거로 쓴 논문" 표에 있는 것만', () => {
+    const allowed = ['Kowalski', 'Prinold', 'Bull', 'Snarr', 'Esco', 'Fenwick', 'Chaves', 'Pedrosa', 'Zabaleta-Korta', 'McGill', 'Youdas', 'Kinoshita', 'Maeo'];
+    const NEW: ExerciseId[] = ['invertedRow', 'inclineDumbbellPress', 'preacherCurl', 'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge'];
+    const srcs = [
+      ...NEW.flatMap((ex) => Object.values(EVIDENCE_BY_CHECK_SOURCES[ex])),
+      ...NEW.flatMap((ex) => (EVIDENCE_NO_CHECK_SOURCES[ex] ? [EVIDENCE_NO_CHECK_SOURCES[ex]!] : [])),
+      ...Object.values(EVIDENCE_BY_VARIANT_SOURCES).flatMap((m) => Object.values(m ?? {})),
+    ];
+    for (const src of srcs) for (const m of src.matchAll(/([A-Z][A-Za-z-]+)[^A-Z\d]{0,6}\d{4}/g)) expect(allowed, src).toContain(m[1]);
+  });
+});
+
 describe('evidenceFor(kind, exercise, checkIds)', () => {
-  test('관련 항목이 없는 결론: 23개 운동 × kind 10개 모두 근거가 하나 이상', () => {
+  test('관련 항목이 없는 결론: 31개 운동 × kind 10개 모두 근거가 하나 이상', () => {
     for (const s of SPECS) for (const k of KINDS) expect(evidenceFor(k, exOf(s), []).length, `${s.id} ${k}`).toBeGreaterThan(0);
   });
 
