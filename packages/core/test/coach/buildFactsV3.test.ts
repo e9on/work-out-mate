@@ -104,6 +104,47 @@ describe('버티기 운동은 세트 단위로 말한다', () => {
   });
 });
 
+describe('판정 못 함(camera)', () => {
+  test('hold_camera_usesSets', () => {
+    const f = buildCoachFacts(plank({ unjudged: { count: 3, total: 4 } }), null);
+    expect(f.kind).toBe('camera');
+    expect(f.결론).toContain('3세트를 판정하지 못했습니다');
+    const json = JSON.stringify(f);
+    expect(json).not.toContain('반복');
+    expect(json).not.toContain('회를 판정');
+  });
+
+  test('reps_camera_unchanged', () => {
+    const f = buildCoachFacts({ ...squat(), unjudged: { count: 6, total: 10 } }, null);
+    expect(f.kind).toBe('camera');
+    expect(f.결론).toContain('6회를 판정하지 못했습니다');
+  });
+});
+
+describe('무게 내림 결론의 좋아진 항목 문구', () => {
+  test('weightDown_betterIsSet', () => {
+    const mk = (kg: number, hit: 0 | 1, v: number): ExerciseSummary => ({
+      ...squat({ weightKg: kg, depth: [kg === 55 ? 0 : 5, 10] }),
+      checks: [
+        { id: 'tempo', label: '빠른 내림', tier: 'judge', kind: 'set', hit, judged: 10, value: v, unit: '초' },
+        per('knee', '무릎 모임', 'guide', kg === 55 ? 5 : 0, 10),
+      ],
+    });
+    const f = buildCoachFacts(mk(55, 0, 2), withDate(mk(60, 1, 1)));
+    expect(f.kind).toBe('weightDownBetter');
+    expect(f.결론).toBe('이 무게에서 빠른 내림 기준을 지켰습니다. 무릎 모임 반복을 줄이고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
+  });
+
+  test('hold_weightDown_betterPerRep', () => {
+    const mk = (hip: [number, number], heldSec: number, kg: number): ExerciseSummary => {
+      const p = plank({ hip, heldSec });
+      return { ...p, weightKg: kg, checks: p.checks.map((c) => ({ ...c, tier: 'judge' as const })) };
+    };
+    const f = buildCoachFacts(mk([0, 2], 20, 5), withDate(mk([2, 2], 40, 10)));
+    expect(f.결론).toContain('엉덩이 처짐이 나온 세트가 줄었습니다');
+  });
+});
+
 describe('반복 운동은 그대로', () => {
   test('reps_unchanged', () => {
     const f = buildCoachFacts(squat({ depth: [3, 10] }), null);

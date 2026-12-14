@@ -244,7 +244,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     return finish(
       'camera',
       [],
-      `이번에는 ${u.count}회를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오`,
+      `이번에는 ${u.count}${today.heldSec !== null ? '세트' : '회'}를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오`,
       [], [], ['화면'], ['좋아졌', '나빠졌'],
     );
   }
