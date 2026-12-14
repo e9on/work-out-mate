@@ -69,4 +69,34 @@ describe('번갈아 세트 기록', () => {
     r.stop(frames[frames.length - 1]!.t);
     expect(r.result).toBeNull();
   });
+
+  it('팔 반복 3초 템포로 번갈아 3짝을 해도 쉼(idle)으로 일찍 끝나지 않는다', () => {
+    const { r } = run(armFrames(['R', 'L', 'R', 'L', 'R', 'L'], { leg: 45 }), 'alternating');
+    const res = r.result!;
+    expect(res.count).toBe(3);
+    expect(res.endReason).toBe('target');
+    expect(res.armReps).toHaveLength(6);
+  });
+
+  it('같은 팔만 계속 들어도(짝 없음) 움직이는 동안은 쉼으로 끝나지 않는다', () => {
+    const frames = armFrames(['R', 'R', 'R', 'R', 'R'], { leg: 45, tailN: 0 });
+    const r = new SetRunner({ exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 20 }, variant: 'alternating', countdownMs: 0 });
+    for (const f of frames) r.push(f);
+    expect(r.phase).toBe('active');
+    expect(r.count).toBe(0);
+  });
+
+  it('카운트다운 중 끝난 팔 반복은 첫 짝에 섞이지 않는다', () => {
+    const r = new SetRunner({ exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 9 }, variant: 'alternating', countdownMs: 3000 });
+    const frames = armFrames(['R', 'P', 'P', 'L', 'R', 'L']);
+    let startT = -1;
+    for (const f of frames) for (const e of r.push(f)) if (e.type === 'start') startT = f.t;
+    const last = frames[frames.length - 1]!.t;
+    for (let t = last + 100; t < last + 12000 && r.phase !== 'finished'; t += 100) r.tick(t);
+    const res = r.result!;
+    expect(startT).toBeGreaterThan(0);
+    expect(res.count).toBe(1);
+    expect(res.armReps![0]!.side).toBe('left');
+    expect(res.armReps![0]!.startT).toBeGreaterThanOrEqual(res.startT);
+  });
 });

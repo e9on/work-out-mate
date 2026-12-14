@@ -50,7 +50,7 @@ export {
   safetyNote,
   coachUsesLlm,
 } from './exercises/equipment';
-export { variantsOf, resolveVariant } from './exercises/variant';
+export { variantsOf, resolveVariant, isAlternatingTracker } from './exercises/variant';
 export type { Variant } from './exercises/variant';
 export { RoutineRunner } from './session/routineRunner';
 export type { RoutineEvent, RoutineRunnerOptions, RoutinePhase, NextSet, RoutineSnapshot } from './session/routineRunner';

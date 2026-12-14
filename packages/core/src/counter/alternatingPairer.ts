@@ -25,6 +25,11 @@ export class AlternatingPairer {
     return { pair: { ...ev, index: this.n, startT: first.ev.startT }, first, second: { side, ev } };
   }
 
+  /** 짝을 기다리던 팔 반복만 버린다(짝 번호는 그대로) */
+  discardWaiting(): void {
+    this.waiting = null;
+  }
+
   reset(): void {
     this.waiting = null;
     this.n = 0;

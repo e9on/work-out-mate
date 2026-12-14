@@ -11,7 +11,7 @@ import {
   type TrackerState,
 } from '../exercises/runner';
 import type { ArmRepTiming, EndReason, RepTiming, SetResult, Target } from './model';
-import type { Variant } from '../exercises/variant';
+import { isAlternatingTracker, type Variant } from '../exercises/variant';
 
 export type SetConfig = {
   exercise: ExerciseId;
@@ -106,6 +106,8 @@ export class SetRunner {
   private readonly alternating: boolean;
   /** idle·noStart 판정 기준 시각(마지막 반복 확정 또는 start). 일시정지만큼 뒤로 민다 */
   private idleFrom = 0;
+  /** 번갈아: 마지막으로 본 트래커 armRepCount. 바뀌면(팔 반복이 하나 확정되면) 쉼 기준 시각을 갱신한다 */
+  private prevArmRepCount = 0;
   private holdSecs = 0;
   private goalSent = false;
   /**
@@ -129,7 +131,7 @@ export class SetRunner {
     this.hintAfterMs = cfg.hintAfterMs ?? 1500;
     this.notReadyGraceMs = cfg.notReadyGraceMs ?? 3000;
     this.tr = createTracker(cfg.exercise, cfg.variant);
-    this.alternating = cfg.variant === 'alternating' && (cfg.exercise === 'dumbbellCurl' || cfg.exercise === 'hammerCurl');
+    this.alternating = isAlternatingTracker(cfg.exercise, cfg.variant);
   }
 
   get phase(): SetPhase {
@@ -361,6 +363,8 @@ export class SetRunner {
     this.ph = 'active';
     this.startT = t;
     this.idleFrom = t;
+    this.tr.discardPending?.();
+    this.prevArmRepCount = s.kind === 'reps' ? s.armRepCount ?? 0 : 0;
     this.prevRep = s.kind === 'reps' ? s.lastRep : null;
     this.reps = [];
     this.armReps = [];
@@ -376,6 +380,11 @@ export class SetRunner {
   private onActiveFrame(t: number, s: TrackerState, out: SetEvent[]): void {
     const target = this.cfg.target;
     if (s.kind === 'reps') {
+      // 번갈아는 짝이 팔 반복 둘이라 짝 간격이 길다: 팔 반복이 하나 확정될 때도 움직이는 중으로 본다.
+      if (s.armRepCount !== undefined && s.armRepCount !== this.prevArmRepCount) {
+        this.prevArmRepCount = s.armRepCount;
+        this.idleFrom = t;
+      }
       if (!s.lastRep || s.lastRep === this.prevRep) return;
       this.prevRep = s.lastRep;
       this.reps.push(s.lastRep);

@@ -6,7 +6,7 @@ import { HoldTimer } from '../counter/holdTimer';
 import { AlternatingPairer } from '../counter/alternatingPairer';
 import type { SetSide } from '../session/model';
 import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, armAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
-import type { Variant } from './variant';
+import { isAlternatingTracker, type Variant } from './variant';
 
 export { EXERCISES, UNILATERAL_EXERCISES, exerciseDefFor };
 export type { ExerciseId, StartMode, ExerciseDef, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef } from './definitions';
@@ -20,6 +20,8 @@ export type RepTrackerState = {
   lastRep: RepEvent | null;
   /** 번갈아 추적기만 채운다: 마지막으로 짝이 된 두 팔 반복. lastRep과 같은 때에 바뀐다 */
   lastArmPair?: { first: { side: SetSide; rep: RepEvent }; second: { side: SetSide; rep: RepEvent } } | null;
+  /** 번갈아 추적기만 채운다: 확정된 팔 반복의 누적 수(짝이 안 되어 세지 않은 반복도 포함). 쉼 판정이 움직임을 알아보는 데 쓴다 */
+  armRepCount?: number;
   /** 준비 자세 보정 중이면 'calibrating'(신호가 끊겨도 유지) */
   phase: 'calibrating' | 'rest' | 'out' | 'turned' | 'paused';
   /** 준비 자세 기준값(도). 준비 자세 기준 운동이 보정을 마친 뒤에만 숫자, 그 외 null */
@@ -44,6 +46,8 @@ export type StateFor<I extends ExerciseId> = StateOfKind<KindOf<I>>;
 export type Tracker<S extends TrackerState = TrackerState> = {
   push(f: PoseFrame): S;
   state(): S;
+  /** 번갈아 추적기만 있다: 짝을 기다리던 팔 반복을 버린다(세트 시작 전에 끝난 팔 반복이 첫 짝에 섞이지 않게) */
+  discardPending?(): void;
 };
 
 /** 프레임이 올 때마다 push()가 그 자리에서 현재 상태를 돌려준다. 시간은 frame.t만 쓴다. 방식을 주면 그 방식의 정의(exerciseDefFor)를 쓴다. */
@@ -66,7 +70,7 @@ export function createTracker(id: ExerciseId, variant?: Variant): Tracker {
     };
   }
 
-  if (variant === 'alternating' && (id === 'dumbbellCurl' || id === 'hammerCurl') && def.kind === 'reps' && def.mode === 'adaptive') {
+  if (isAlternatingTracker(id, variant) && def.kind === 'reps' && def.mode === 'adaptive') {
     return createAlternatingTracker(def);
   }
 
@@ -118,6 +122,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
   const arms = ARM_SIDES.map((side) => ({ side, ema: new Ema(EMA_ALPHA), counter: new AdaptiveRepCounter(def.adaptive) }));
   const pairer = new AlternatingPairer();
   let count = 0;
+  let armRepCount = 0;
   let lastRep: RepEvent | null = null;
   let lastArmPair: RepTrackerState['lastArmPair'] = null;
   let seen: 'visible' | 'notVisible' | 'notReady' = 'visible';
@@ -140,7 +145,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
     return bs.every((b) => b !== null) ? Math.min(...(bs as number[])) : null;
   };
   const state = (): RepTrackerState => ({
-    kind: 'reps', count, lastRep, lastArmPair, phase: phase(), baseline: baseline(), diagnosis: diagnose(),
+    kind: 'reps', count, lastRep, lastArmPair, armRepCount, phase: phase(), baseline: baseline(), diagnosis: diagnose(),
   });
   return {
     push(f) {
@@ -153,6 +158,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
         if (safe === null) anyNull = true;
         const ev = a.counter.update(f.t, a.ema.next(safe), a.counter.calibrated ? true : ready);
         if (!ev) continue;
+        armRepCount += 1;
         const r = pairer.push(a.side, ev);
         if (r) {
           count += 1;
@@ -164,6 +170,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
       return state();
     },
     state,
+    discardPending: () => pairer.discardWaiting(),
   };
 }
 

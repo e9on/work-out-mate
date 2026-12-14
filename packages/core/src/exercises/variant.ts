@@ -51,3 +51,8 @@ export function variantLabel(ex: ExerciseId, v: Variant | undefined, eq?: Equipm
   const nd = nonDefaultVariant(ex, v, eq);
   return nd ? (VARIANT_LABELS[ex]?.[nd] ?? null) : null;
 }
+
+/** 번갈아 추적기(팔 둘을 따로 보고 짝으로 센다)를 쓰는 운동·방식인가. 추적기와 SetRunner가 같은 조건을 쓴다 */
+export function isAlternatingTracker(ex: ExerciseId, variant?: Variant): boolean {
+  return variant === 'alternating' && (ex === 'dumbbellCurl' || ex === 'hammerCurl');
+}
