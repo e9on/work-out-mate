@@ -127,13 +127,15 @@ export function resolveEquipment(ex: ExerciseId, eq: string | undefined, weightK
   return list[0]!;
 }
 
-export function isUnilateral(ex: ExerciseId, eq: Equipment): boolean {
+/** 한쪽 운동인가. 번갈아 방식은 양팔을 번갈아 한 세트로 하므로 아니다(방식 해석은 부르는 쪽 책임). */
+export function isUnilateral(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
+  if (variant === 'alternating') return false;
   return UNILATERAL_BY_TOOL[ex]?.includes(eq) ?? false;
 }
 
 /** 학습·기록에 쓰는 이름. 기본이 아닌 방식이면 그 방식 이름(인클라인 푸시업·친업) */
 export function exerciseLabel(ex: ExerciseId, eq: Equipment, variant?: Variant): string {
-  const vl = variantLabel(ex, variant);
+  const vl = variantLabel(ex, variant, eq);
   if (vl) return vl;
   if (eq === EQUIPMENTS[ex][0]) return DEFAULT_LABELS[ex];
   return LABEL_OVERRIDES[ex]?.[eq] ?? DEFAULT_LABELS[ex];
@@ -158,7 +160,7 @@ export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
 /** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸. 2026-12-11에 더한 운동과 기본 아닌 방식은 아니다) */
 export function coachUsesLlm(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
   if (NO_LLM.has(ex)) return false;
-  if (nonDefaultVariant(ex, variant)) return false;
+  if (nonDefaultVariant(ex, variant, eq)) return false;
   if (ex === 'squat') return eq === 'barbell' || eq === 'bodyweight';
   return eq === EQUIPMENTS[ex][0];
 }

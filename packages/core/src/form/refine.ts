@@ -1,5 +1,6 @@
 import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
+import type { Side } from './geometry';
 import type { ExerciseSpec } from './spec';
 import { signalTrace } from './specs/common';
 
@@ -32,10 +33,10 @@ const inRange = (pts: Pt[], lo: number, hi: number): Pt[] => pts.filter((p) => p
  * 구간에 표본이 없으면 그 시각은 원래 값이고, 결과가 startT ≤ bottomT ≤ endT가 아니면 그 반복은 원래 값이다.
  * index와 그 밖의 필드는 그대로 둔다. 신호가 없거나 버티기 설정이면 reps를 그대로 돌려준다.
  */
-export function refineRepTimings(spec: ExerciseSpec, frames: KpFrame[], reps: RepTiming[]): RepTiming[] {
+export function refineRepTimings(spec: ExerciseSpec, frames: KpFrame[], reps: RepTiming[], side?: Side): RepTiming[] {
   if (!spec.signal || spec.kind === 'hold') return reps;
   const sign = spec.signal.restSide === 'high' ? 1 : -1;
-  const pts: Pt[] = signalTrace(spec.signal, frames).map((p) => ({ t: p.t, v: sign * p.deg }));
+  const pts: Pt[] = signalTrace(spec.signal, frames, side).map((p) => ({ t: p.t, v: sign * p.deg }));
   const lastT = pts.length > 0 ? pts[pts.length - 1]!.t : 0;
 
   const out: RepTiming[] = [];

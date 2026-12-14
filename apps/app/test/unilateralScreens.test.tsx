@@ -2,7 +2,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Routine, SetLog } from '@wom/core';
 import type { EngineView } from '../src/workout/engine';
-import { setName } from '../src/domain/format';
+import { isUnilateralItem, setName, setTitle, variantOf } from '../src/domain/format';
+import { setVariant } from '../src/form/setEquipment';
 import { Workout } from '../src/screens/Workout';
 import { Rest } from '../src/screens/Rest';
 import { SetTable } from '../src/screens/SetTable';
@@ -30,6 +31,24 @@ describe('한쪽 운동 세트 이름', () => {
     expect(setName('dumbbellCurl', 3, 'dumbbell')).toBe('2세트 오른쪽');
     expect(setName('lunge', 4, 'barbell')).toBe('3세트 왼쪽');
     expect(setName('squat', 3, 'barbell')).toBe('4세트');
+  });
+
+  it('번갈아 방식은 한쪽 운동이 아니라 세트 이름에 쪽이 붙지 않는다', () => {
+    expect(isUnilateralItem({ exercise: 'dumbbellCurl', variant: 'alternating' })).toBe(false);
+    expect(isUnilateralItem({ exercise: 'hammerCurl', variant: 'alternating' })).toBe(false);
+    expect(isUnilateralItem({ exercise: 'dumbbellCurl' })).toBe(true);
+    expect(isUnilateralItem({ exercise: 'dumbbellCurl', variant: 'standard' })).toBe(true);
+    expect(setName('dumbbellCurl', 1, 'dumbbell', 'alternating')).toBe('2세트');
+    expect(setName('dumbbellCurl', 1, 'dumbbell')).toBe('1세트 오른쪽');
+    expect(setTitle({ exercise: 'dumbbellCurl', variant: 'alternating' }, 1)).toBe('얼터네이트 덤벨 컬 2세트');
+  });
+
+  it('바벨인데 번갈아가 저장된 기록은 기본 방식으로 읽는다', () => {
+    expect(variantOf({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' })).toBe('standard');
+    expect(variantOf({ exercise: 'dumbbellCurl', equipment: 'dumbbell', variant: 'alternating' })).toBe('alternating');
+    expect(setVariant({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' })).toBe('standard');
+    expect(setVariant({ exercise: 'dumbbellCurl', variant: 'alternating' })).toBe('alternating');
+    expect(setTitle({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' }, 1)).toBe('바벨 컬 2세트');
   });
 
   it('바벨 컬 세트 이름에는 왼쪽·오른쪽이 붙지 않는다', async () => {

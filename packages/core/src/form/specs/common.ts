@@ -49,10 +49,10 @@ export function angleTrace(frames: KpFrame[], joints: [Joint, Joint, Joint], sid
 
 /**
  * 설정 신호의 시간순 값. signal.trace가 있으면 그것을, 없으면 joints 세 점(가까운 쪽) 각도를 쓴다.
- * refine·segment가 함께 쓴다.
+ * refine·segment가 함께 쓴다. side를 주면 가까운 쪽 대신 그 쪽을 쓴다(번갈아 방식 팔별 분석용).
  */
-export function signalTrace(signal: NonNullable<ExerciseSpec['signal']>, frames: KpFrame[]): Trace {
-  return signal.trace ? signal.trace(frames) : angleTrace(frames, signal.joints, nearSide(frames, signal.joints));
+export function signalTrace(signal: NonNullable<ExerciseSpec['signal']>, frames: KpFrame[], side?: Side): Trace {
+  return signal.trace ? signal.trace(frames) : angleTrace(frames, signal.joints, side ?? nearSide(frames, signal.joints));
 }
 
 /**

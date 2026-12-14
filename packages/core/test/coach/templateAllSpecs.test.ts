@@ -60,7 +60,7 @@ function summary(
     return toSummaryCheck(c, r);
   });
   const label = equipment ? exerciseLabel(ex, equipment, variant) : ex === 'squat' ? (weightKg !== null ? '바벨 스쿼트' : '맨몸 스쿼트') : NAMES[ex];
-  const sides = equipment ? isUnilateral(ex, equipment) : SIDES.has(ex);
+  const sides = equipment ? isUnilateral(ex, equipment, variant) : SIDES.has(ex);
   return {
     exercise: ex, label, date, weightKg, ...(equipment ? { equipment } : {}), ...(variant ? { variant } : {}),
     repsPerSet: HOLD.has(ex) ? [1, 1] : [10, 10],

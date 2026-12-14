@@ -3,7 +3,7 @@ import { safetyNote, type ExerciseId, type Routine, type RoutineExercise } from 
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
 import { equipmentOf, exerciseName, isUnilateralItem, variantOf } from '../domain/format';
-import { leftFacing, shootFrom } from '../domain/phrases';
+import { ALTERNATING_FACING, leftFacing, shootFrom } from '../domain/phrases';
 import { updateSettings } from '../form/updateSettings';
 
 export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
@@ -23,7 +23,8 @@ function floorChecks(ex: RoutineExercise): string[] {
     ? `${from} ${LOW_CAMERA[id]} 두십시오`
     : from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
   const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
-  if (isUnilateralItem(ex)) checks.push(leftFacing(id));
+  if (variantOf(ex) === 'alternating') checks.push(ALTERNATING_FACING);
+  else if (isUnilateralItem(ex)) checks.push(leftFacing(id));
   const extra = EXTRA_CHECKS[id];
   if (extra) checks.push(extra);
   return checks;

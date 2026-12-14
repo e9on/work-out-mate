@@ -75,7 +75,8 @@ function equipmentOfSets(exercise: string, sets: SetLog[], weightKg: number | nu
  */
 function variantOfSets(exercise: string, sets: SetLog[]): Variant | undefined {
   if (!isKnown(exercise)) return undefined;
-  return resolveVariant(exercise, sets.find((s) => s.variant !== undefined)?.variant);
+  const eq = resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightOf(sets) ?? undefined);
+  return resolveVariant(exercise, sets.find((s) => s.variant !== undefined)?.variant, eq);
 }
 
 /** 세션 기록과 자세 분석을 코치용 운동 요약으로 바꾼다. 알 수 없는 운동 id는 도구 없이 id를 이름으로 쓴다 */

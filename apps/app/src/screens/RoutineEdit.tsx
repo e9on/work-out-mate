@@ -31,7 +31,7 @@ type Row = {
 const EQUIPMENT_NAMES: Record<Equipment, string> = { barbell: '바벨', dumbbell: '덤벨', bodyweight: '맨몸', cable: '케이블' };
 
 /** 방식 선택칸에 보이는 이름 */
-const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '인클라인', overhand: '오버그립', chinup: '친업' };
+const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '인클라인', overhand: '오버그립', chinup: '친업', alternating: '번갈아' };
 
 /** 버티기 운동(매달리기·플랭크): 목표는 초, 무게 칸 없음 */
 const isHold = (id: ExerciseId) => EXERCISES[id]?.kind === 'hold';
@@ -40,7 +40,7 @@ const isKnown = (id: string): id is ExerciseId => Object.prototype.hasOwnPropert
 /** 운동의 도구 목록(첫째가 기본). 알 수 없는 운동 id는 맨몸 하나로 본다 */
 const toolsOf = (id: ExerciseId): readonly Equipment[] => (isKnown(id) ? equipmentsOf(id) : ['bodyweight']);
 /** 운동의 방식 목록(첫째가 기본). 알 수 없는 운동 id는 기본 하나로 본다 */
-const variantsFor = (id: ExerciseId): readonly Variant[] => (isKnown(id) ? variantsOf(id) : ['standard']);
+const variantsFor = (id: ExerciseId, eq?: Equipment): readonly Variant[] => (isKnown(id) ? variantsOf(id, eq) : ['standard']);
 /** 도구를 고를 수 있고 맨몸을 골랐다 = 무게가 없다 */
 const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment === 'bodyweight' && toolsOf(r.exercise).length > 1;
 /**
@@ -64,7 +64,7 @@ function toRows(r?: Routine): Row[] {
     return {
       exercise: e.exercise,
       equipment,
-      variant: isKnown(e.exercise) ? resolveVariant(e.exercise, e.variant) : 'standard',
+      variant: isKnown(e.exercise) ? resolveVariant(e.exercise, e.variant, equipment) : 'standard',
       ...(legacyWeight ? { legacyWeight } : {}),
       sets: String(e.sets),
       value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
@@ -148,7 +148,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
    * 옛 루틴의 무게 칸 예외(legacyWeight)도 끝난다.
    */
   const changeEquipment = (i: number, equipment: Equipment) =>
-    setRows((rs) => rs.map((r, j) => (j !== i || r.equipment === equipment ? r : { ...r, equipment, weight: '', legacyWeight: false })));
+    setRows((rs) => rs.map((r, j) => (j !== i || r.equipment === equipment ? r : { ...r, equipment, variant: resolveVariant(r.exercise, r.variant, equipment), weight: '', legacyWeight: false })));
 
   /** 진행 중 중복 실행을 막고, 실패하면 오류 문구를 보인 뒤 다시 누를 수 있게 한다. */
   const guarded = async (op: () => Promise<void>, failText: string) => {
@@ -185,7 +185,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         // 도구는 기본 도구여도 늘 저장한다(무게를 고쳐도 도구 해석이 바뀌지 않게). 알 수 없는 운동 id는 두지 않는다.
         if (isKnown(r.exercise)) ex.equipment = r.equipment;
         // 방식은 기본이 아닐 때만 저장한다(없으면 기본 방식으로 읽는다). 무게는 지우지 않는다.
-        if (isKnown(r.exercise) && r.variant !== variantsOf(r.exercise)[0]) ex.variant = r.variant;
+        if (isKnown(r.exercise) && r.variant !== variantsOf(r.exercise, r.equipment)[0]) ex.variant = r.variant;
         return ex;
       }),
     };
@@ -231,7 +231,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
           const n = i + 1;
           const hold = isHold(r.exercise);
           const tools = toolsOf(r.exercise);
-          const kinds = variantsFor(r.exercise);
+          const kinds = variantsFor(r.exercise, r.equipment);
           return (
             <li key={i} ref={(el) => (rowEls.current[i] = el)} className={dragging === i ? 'panel re-ex re-ex-dragging' : 'panel re-ex'}>
               <span

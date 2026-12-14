@@ -13,7 +13,7 @@ export function setEquipment(log: Pick<SetLog, 'exercise' | 'equipment' | 'weigh
  * 세트 기록(또는 루틴 운동)의 방식. 방식 칸 없는 옛 기록은 resolveVariant가 기본 방식으로 해석한다.
  * 알 수 없는 운동 id는 undefined(specFor가 방식으로 바꾸지 않게 한다).
  */
-export function setVariant(log: Pick<SetLog, 'exercise' | 'variant'>): Variant | undefined {
+export function setVariant(log: Pick<SetLog, 'exercise' | 'variant' | 'equipment' | 'weightKg'>): Variant | undefined {
   if (!Object.prototype.hasOwnProperty.call(EXERCISES, log.exercise)) return undefined;
-  return resolveVariant(log.exercise, log.variant);
+  return resolveVariant(log.exercise, log.variant, setEquipment(log));
 }

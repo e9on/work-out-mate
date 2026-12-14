@@ -53,8 +53,17 @@ export type CheckSpec = CheckBase &
       }
   );
 
-/** 도구·방식별 차이. checks는 남길 항목 id, labels는 항목 이름 바꾸기, tiers는 항목 강도 바꾸기. */
-export type SpecDiff = { checks?: string[]; labels?: Record<string, string>; tiers?: Record<string, Tier> };
+/**
+ * 도구·방식별 차이. checks는 남길 항목 id, labels는 항목 이름 바꾸기, tiers는 항목 강도 바꾸기.
+ * views를 주면 촬영 각도 목록을 그것으로 바꾼 뒤 checks로 거른다. defaultView는 기본 촬영 각도를 바꾼다.
+ */
+export type SpecDiff = {
+  checks?: string[];
+  labels?: Record<string, string>;
+  tiers?: Record<string, Tier>;
+  views?: { view: View; checks: string[] }[];
+  defaultView?: View;
+};
 
 export type ExerciseSpec = {
   id: string;
@@ -120,6 +129,14 @@ export function validateSpec(spec: ExerciseSpec): string[] {
     for (const id of Object.keys(diff?.tiers ?? {})) {
       if (!ids.has(id)) problems.push(`${who}의 tiers가 없는 항목을 가리킴: ${id}`);
     }
+    for (const v of diff?.views ?? []) {
+      for (const id of v.checks) {
+        if (!ids.has(id)) problems.push(`${who}의 views(${v.view})가 없는 항목을 가리킴: ${id}`);
+      }
+    }
+    if (diff?.defaultView && !(diff.views ?? spec.views).some((v) => v.view === diff.defaultView)) {
+      problems.push(`${who}의 defaultView가 views에 없음: ${diff.defaultView}`);
+    }
   }
   if (!spec.views.some((v) => v.view === spec.defaultView)) {
     problems.push(`defaultView가 views에 없음: ${spec.defaultView}`);
@@ -149,7 +166,8 @@ function applyDiff(spec: ExerciseSpec, diff: SpecDiff): ExerciseSpec {
         if (c.id in tiers) out = { ...out, tier: tiers[c.id]!, source: 'provisional' } as CheckSpec;
         return out;
       }),
-    views: spec.views.map((v) => ({ ...v, checks: keep ? v.checks.filter((id) => keep.has(id)) : [...v.checks] })),
+    views: (diff.views ?? spec.views).map((v) => ({ ...v, checks: keep ? v.checks.filter((id) => keep.has(id)) : [...v.checks] })),
+    defaultView: diff.defaultView ?? spec.defaultView,
   };
 }
 

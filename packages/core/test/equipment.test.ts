@@ -139,3 +139,12 @@ describe('equipment: 도구 모델', () => {
     }
   });
 });
+
+describe('번갈아 방식과 한쪽 판단', () => {
+  it('번갈아 방식은 한쪽 운동이 아니다', () => {
+    expect(isUnilateral('dumbbellCurl', 'dumbbell', 'alternating')).toBe(false);
+    expect(isUnilateral('hammerCurl', 'dumbbell', 'alternating')).toBe(false);
+    expect(isUnilateral('dumbbellCurl', 'dumbbell', 'standard')).toBe(true);
+    expect(isUnilateral('dumbbellCurl', 'dumbbell')).toBe(true);
+  });
+});

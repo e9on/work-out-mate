@@ -22,6 +22,9 @@ export type RepTiming = { index: number; startT: number; bottomT: number; endT: 
 /** 한쪽 운동의 하위 세트 쪽 */
 export type SetSide = 'left' | 'right';
 
+/** 번갈아 방식에서 팔 하나의 반복 시각. index는 그 팔이 속한 짝 번호(1부터, 짝의 두 팔이 같은 값) */
+export type ArmRepTiming = RepTiming & { side: SetSide };
+
 /** 세트 기록. 시각(startT·endT)은 프레임 시계(PoseFrame.t)와 같은 ms 단위다. */
 export type SetResult = {
   exercise: ExerciseId;
@@ -39,6 +42,11 @@ export type SetResult = {
   endReason: EndReason;
   /** 반복별 시각(버티기 운동은 빈 배열). 되돌려진 반복은 빠져 count === reps.length. 옛 기록엔 없을 수 있다 */
   reps?: RepTiming[];
+  /**
+   * 번갈아 방식 세트에만 있다. 짝이 된 팔 반복만 시각순으로 담아 길이는 count × 2다
+   * (같은 팔을 연달아 해 세지 않은 반복과 짝 없이 끝난 마지막 팔 반복은 없다). 되돌려진 반복은 reps와 같이 빠진다
+   */
+  armReps?: ArmRepTiming[];
   /**
    * 이 세트에서 든 무게(kg). 0 이하는 저장하지 않는다(undefined, normalizeWeightKg로 걸러 넣는다).
    * 옛 기록과 맨몸 운동에는 없다. 입력 UI는 나중 계획에서 만든다.

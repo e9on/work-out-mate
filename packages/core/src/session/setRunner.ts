@@ -10,8 +10,8 @@ import {
   type Tracker,
   type TrackerState,
 } from '../exercises/runner';
-import type { EndReason, SetResult, Target } from './model';
-import type { Variant } from '../exercises/variant';
+import type { ArmRepTiming, EndReason, RepTiming, SetResult, Target } from './model';
+import { isAlternatingTracker, type Variant } from '../exercises/variant';
 
 export type SetConfig = {
   exercise: ExerciseId;
@@ -101,8 +101,13 @@ export class SetRunner {
   private prevRep: RepEvent | null = null;
   /** start 뒤 확정된 반복. 길이 = 트래커 count - start 시점 count(baseCount) */
   private reps: RepEvent[] = [];
+  /** 번갈아 방식: reps와 같이 쌓는 팔 반복(짝마다 2개, 시각순). 길이는 항상 reps.length * 2 */
+  private armReps: ArmRepTiming[] = [];
+  private readonly alternating: boolean;
   /** idle·noStart 판정 기준 시각(마지막 반복 확정 또는 start). 일시정지만큼 뒤로 민다 */
   private idleFrom = 0;
+  /** 번갈아: 마지막으로 본 트래커 armRepCount. 바뀌면(팔 반복이 하나 확정되면) 쉼 기준 시각을 갱신한다 */
+  private prevArmRepCount = 0;
   private holdSecs = 0;
   private goalSent = false;
   /**
@@ -126,6 +131,7 @@ export class SetRunner {
     this.hintAfterMs = cfg.hintAfterMs ?? 1500;
     this.notReadyGraceMs = cfg.notReadyGraceMs ?? 3000;
     this.tr = createTracker(cfg.exercise, cfg.variant);
+    this.alternating = isAlternatingTracker(cfg.exercise, cfg.variant);
   }
 
   get phase(): SetPhase {
@@ -275,6 +281,8 @@ export class SetRunner {
     }
     // 그만하기를 누르려고 움직이다 잘못 센 반복을 되돌린다(#1).
     this.reps = this.reps.filter((r) => !(r.endT > ref - this.undoMs));
+    // 되돌린 반복은 뒤쪽이므로 reps 앞 N개에 해당하는 팔 반복만 남긴다.
+    this.armReps = this.armReps.slice(0, this.reps.length * 2);
     this.finish(now, reason, out);
     return out;
   }
@@ -355,8 +363,11 @@ export class SetRunner {
     this.ph = 'active';
     this.startT = t;
     this.idleFrom = t;
+    this.tr.discardPending?.();
+    this.prevArmRepCount = s.kind === 'reps' ? s.armRepCount ?? 0 : 0;
     this.prevRep = s.kind === 'reps' ? s.lastRep : null;
     this.reps = [];
+    this.armReps = [];
     this.holdSecs = 0;
     this.goalSent = false;
     this.pendingPauseMs = 0;
@@ -369,9 +380,18 @@ export class SetRunner {
   private onActiveFrame(t: number, s: TrackerState, out: SetEvent[]): void {
     const target = this.cfg.target;
     if (s.kind === 'reps') {
+      // 번갈아는 짝이 팔 반복 둘이라 짝 간격이 길다: 팔 반복이 하나 확정될 때도 움직이는 중으로 본다.
+      if (s.armRepCount !== undefined && s.armRepCount !== this.prevArmRepCount) {
+        this.prevArmRepCount = s.armRepCount;
+        this.idleFrom = t;
+      }
       if (!s.lastRep || s.lastRep === this.prevRep) return;
       this.prevRep = s.lastRep;
       this.reps.push(s.lastRep);
+      if (s.lastArmPair) {
+        const idx = this.reps.length;
+        for (const a of [s.lastArmPair.first, s.lastArmPair.second]) this.armReps.push(armTiming(a.rep, a.side, idx));
+      }
       this.idleFrom = t;
       const count = this.reps.length;
       out.push({ type: 'rep', count });
@@ -433,7 +453,8 @@ export class SetRunner {
       startT: this.startT,
       endT: t,
       endReason: reason,
-      reps: this.reps.map((r, i) => ({ index: i + 1, startT: r.startT, bottomT: r.valleyT, endT: r.endT, bottomSignal: r.valley })),
+      reps: this.reps.map((r, i) => repTiming(r, i + 1)),
+      ...(this.alternating ? { armReps: this.armReps.map((x) => ({ ...x })) } : {}),
     };
     this.ph = 'finished';
     out.push({ type: 'finished', reason, result: copyResult(this.res) });
@@ -448,6 +469,7 @@ export class SetRunner {
     this.ph = 'waitingReady';
     this.poseSince = null;
     this.reps = [];
+    this.armReps = [];
     this.prevRep = null;
     this.readyEnteredAt = t;
     this.diagSince = null;
@@ -474,11 +496,20 @@ export class SetRunner {
   }
 }
 
+function repTiming(r: RepEvent, index: number): RepTiming {
+  return { index, startT: r.startT, bottomT: r.valleyT, endT: r.endT, bottomSignal: r.valley };
+}
+
+function armTiming(r: RepEvent, side: ArmRepTiming['side'], index: number): ArmRepTiming {
+  return { ...repTiming(r, index), side };
+}
+
 function copyResult(r: SetResult): SetResult {
   return {
     ...r,
     target: { ...r.target },
     negativeDescentMs: [...r.negativeDescentMs],
     ...(r.reps ? { reps: r.reps.map((x) => ({ ...x })) } : {}),
+    ...(r.armReps ? { armReps: r.armReps.map((x) => ({ ...x })) } : {}),
   };
 }

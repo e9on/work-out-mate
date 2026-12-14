@@ -55,7 +55,7 @@ describe('방식 모델', () => {
   it('방식 목록과 해석', () => {
     expect(variantsOf('pushup')).toEqual(['standard', 'incline']);
     expect(variantsOf('pullup')).toEqual(['overhand', 'chinup']);
-    expect(variantsOf('hammerCurl')).toEqual(['standard']);
+    expect(variantsOf('preacherCurl')).toEqual(['standard']);
     expect(resolveVariant('pushup', undefined)).toBe('standard');
     expect(resolveVariant('pushup', 'incline')).toBe('incline');
     expect(resolveVariant('pullup', undefined)).toBe('overhand');
@@ -66,6 +66,9 @@ describe('방식 모델', () => {
   it('이름: 기본 방식이거나 없으면 지금과 같다', () => {
     expect(exerciseLabel('pushup', 'bodyweight', 'incline')).toBe('인클라인 푸시업');
     expect(exerciseLabel('pushup', 'bodyweight', 'standard')).toBe('푸시업');
+    // 번갈아는 덤벨 전용이라 도구가 바벨이면 저장돼 있어도 이름에 쓰지 않는다
+    expect(exerciseLabel('dumbbellCurl', 'barbell', 'alternating')).toBe('바벨 컬');
+    expect(exerciseLabel('dumbbellCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 덤벨 컬');
     expect(exerciseLabel('pushup', 'bodyweight')).toBe('푸시업');
     expect(exerciseLabel('pullup', 'bodyweight', 'chinup')).toBe('친업');
     expect(exerciseLabel('pullup', 'bodyweight', 'overhand')).toBe('턱걸이');
@@ -183,5 +186,22 @@ describe('루틴의 방식', () => {
     };
     expect(run('incline')).toBe(5);
     expect(run()).toBe(0);
+  });
+  it('덤벨 컬·해머 컬은 기본과 번갈아 방식을 가진다', () => {
+    expect(variantsOf('dumbbellCurl')).toEqual(['standard', 'alternating']);
+    expect(variantsOf('hammerCurl')).toEqual(['standard', 'alternating']);
+    expect(variantsOf('preacherCurl')).toEqual(['standard']);
+    expect(resolveVariant('dumbbellCurl', undefined)).toBe('standard');
+    expect(resolveVariant('preacherCurl', 'alternating')).toBe('standard');
+    expect(variantsOf('dumbbellCurl', 'barbell')).toEqual(['standard']);
+    expect(variantsOf('dumbbellCurl', 'dumbbell')).toEqual(['standard', 'alternating']);
+    expect(resolveVariant('dumbbellCurl', 'alternating', 'barbell')).toBe('standard');
+  });
+  it('번갈아 방식 이름', () => {
+    expect(exerciseLabel('dumbbellCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 덤벨 컬');
+    expect(exerciseLabel('hammerCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 해머 컬');
+    expect(exerciseLabel('dumbbellCurl', 'dumbbell')).toBe('덤벨 컬');
+    expect(coachUsesLlm('dumbbellCurl', 'dumbbell', 'alternating')).toBe(false);
+    expect(coachUsesLlm('dumbbellCurl', 'dumbbell')).toBe(true);
   });
 });

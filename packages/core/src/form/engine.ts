@@ -117,7 +117,7 @@ function angleValueOf(joints: [Joint, Joint, Joint], side: Side) {
     angle2d(k[jointIndex(joints[0], side)]!, k[jointIndex(joints[1], side)]!, k[jointIndex(joints[2], side)]!);
 }
 
-function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
+export function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
   const ids = spec.views.find((v) => v.view === view)?.checks ?? [];
   return ids.flatMap((id) => {
     const c = spec.checks.find((x) => x.id === id);
@@ -125,9 +125,16 @@ function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
   });
 }
 
-export function computeRepItems(spec: ExerciseSpec, view: View, frames: KpFrame[], reps: RepTiming[]): RepItem[] {
+/** sideOverride를 주면 가까운 쪽 대신 그 쪽으로 계산한다(번갈아 방식 팔별 분석용). */
+export function computeRepItems(
+  spec: ExerciseSpec,
+  view: View,
+  frames: KpFrame[],
+  reps: RepTiming[],
+  sideOverride?: Side,
+): RepItem[] {
   const checks = viewChecks(spec, view);
-  const side = nearSide(frames, checks.flatMap(checkJoints));
+  const side = sideOverride ?? nearSide(frames, checks.flatMap(checkJoints));
   const custom = checks.some((c) => c.kind === 'custom') ? (spec.computeCustom?.(frames, reps) ?? {}) : {};
 
   const items: RepItem[] = reps.map((r) => ({ index: r.index, bottomT: r.bottomT, values: {}, skipped: {} }));

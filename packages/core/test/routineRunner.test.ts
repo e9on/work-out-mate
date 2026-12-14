@@ -4,6 +4,7 @@ import type { Routine, RoutineExercise, WorkoutSession } from '../src/session/mo
 import type { SetConfig, SetEvent } from '../src/session/setRunner';
 import { LM, type PoseFrame } from '../src/types';
 import { buildPose, buildSidePlank } from './helpers/poseBuilder';
+import { armFrames } from './helpers/armFrames';
 
 const DT = 33;
 
@@ -1458,5 +1459,40 @@ describe('RoutineRunner: 한쪽 운동 하위 세트(왼쪽 → 오른쪽)', () 
       [1, 2, 'left'],
       [1, 3, 'right'],
     ]);
+  });
+});
+
+describe('RoutineRunner: 번갈아 방식', () => {
+  it('번갈아 컬은 하위 세트로 펼치지 않는다', () => {
+    const run = (variant?: 'alternating') => {
+      const d = runner([{ ...curl(3, 2, 3), ...(variant ? { variant } : {}) }]);
+      for (let i = 0; i < 6; i++) {
+        if (d.rr.phase === 'done') break;
+        d.doSet('curl', 2);
+        if (d.rr.phase === 'rest') d.tickUntilRestEnd();
+      }
+      return sessionOf(d.log).sets;
+    };
+    const alt = run('alternating');
+    expect(alt.map((x) => x.setIndex)).toEqual([0, 1, 2]);
+    expect(alt.every((x) => x.side === undefined)).toBe(true);
+    expect(run().map((x) => x.side)).toEqual(['left', 'right', 'left', 'right', 'left', 'right']);
+  });
+
+  it('번갈아 세트의 armReps도 toEpoch 시계로 기록하고 sessionSoFar 복사에서 깊게 복사한다', () => {
+    const E = 5000;
+    const d = runner([{ ...curl(1, 2, 30), variant: 'alternating' }], (t) => E + t);
+    for (const f of armFrames(['R', 'L', 'R', 'L'])) {
+      d.t = f.t;
+      d.push(f);
+    }
+    const fin = d.log.find((x) => isSetFinished(x.ev))!.ev;
+    const raw = fin.type === 'set' && fin.event.type === 'finished' ? fin.event.result.armReps! : [];
+    expect(raw.length).toBe(4);
+    const s = d.rr.sessionSoFar(d.t);
+    const arm = s.sets[0]!.armReps!;
+    expect(arm).toEqual(raw.map((x) => ({ ...x, startT: E + x.startT, bottomT: E + x.bottomT, endT: E + x.endT })));
+    arm[0]!.index = 99;
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.armReps![0]!.index).toBe(1);
   });
 });

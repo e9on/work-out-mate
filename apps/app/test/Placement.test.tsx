@@ -140,6 +140,20 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     expect(screen.getByText('옆에서 철봉부터 발끝까지 보이게 두십시오')).toBeInTheDocument();
   });
 
+  it('번갈아 덤벨 컬은 정면에서 양팔이 다 보이게 서라고 안내한다', () => {
+    const r = routineOf('dumbbellCurl');
+    r.exercises[0]!.variant = 'alternating';
+    render(<Placement view={waiting} routine={r} />);
+    expect(screen.getByText('정면에서 양팔이 다 보이게 서십시오. 한 팔씩 번갈아 드십시오')).toBeInTheDocument();
+    expect(screen.queryByText(/카메라를 향하게/)).toBeNull();
+  });
+
+  it('기본 방식 덤벨 컬은 왼쪽 팔 안내 그대로다', () => {
+    render(<Placement view={waiting} routine={routineOf('dumbbellCurl')} />);
+    expect(screen.getByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+    expect(screen.queryByText(/한 팔씩 번갈아/)).toBeNull();
+  });
+
   it('턱걸이 안내는 그대로다(철봉과 손 한 줄, 옆 촬영 줄 없음)', () => {
     render(<Placement view={waiting} routine={routineOf('pullup')} />);
     const items = screen.getAllByRole('listitem').map((li) => li.textContent?.replace('✓', ''));
