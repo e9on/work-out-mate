@@ -1,27 +1,41 @@
 import { EXERCISES, type ExerciseId } from '../exercises/definitions';
+import { isUnilateral } from '../exercises/equipment';
 import { specFor } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
-import { evidenceSentences } from './evidence';
+import { evidenceSentences, kindCommonEvidence } from './evidence';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import { coachTargets, targetKey, type CoachTarget, type InputRow } from './synth';
 
-export type RecheckReason = 'system' | 'user' | 'label' | 'evidence' | 'item' | 'hold' | 'weightDownWorse';
+export type RecheckReason = 'system' | 'user' | 'label' | 'evidence' | 'item' | 'hold' | 'weightDownWorse' | 'sets';
 
 /** 항목이 아닌 요약 칸 이름. '판정 못 한 반복'은 옛 줄, '판정 못 한 세트'는 버티기 운동의 지금 문구다. */
 const NON_ITEM_KEYS = new Set(['날짜', '무게', '세트', '판정 못 한 반복', '판정 못 한 세트']);
 
-const isExercise = (id: string): id is ExerciseId => id in EXERCISES;
+const isExercise = (id: string): id is ExerciseId => Object.hasOwn(EXERCISES, id);
 
-/** 그 운동 설정(모든 도구·방식·촬영 방향)의 항목 label 전부. */
-function itemLabels(exercise: ExerciseId): Set<string> {
+/** 항목 label. 대상을 주면 그 대상 설정만, 아니면 그 운동의 모든 도구·방식·촬영 방향. */
+function itemLabels(exercise: ExerciseId, target: CoachTarget | null): Set<string> {
   registerBuiltinSpecs();
   const out = new Set<string>();
-  for (const t of coachTargets('all')) {
+  for (const t of target ? [target] : coachTargets('all')) {
     if (t.exercise !== exercise) continue;
     for (const c of specFor(t.exercise, t.equipment, t.variant)?.checks ?? []) out.add(c.label);
   }
   return out;
+}
+
+/** '세트' 칸 모양: 버티기는 '버틴 시간', 한쪽 운동은 '왼 '·', 오 ', 그 밖은 'N세트 …회'. */
+function setsOk(row: InputRow, t: CoachTarget): boolean {
+  const hold = specFor(t.exercise, t.equipment, t.variant)?.kind === 'hold';
+  for (const rec of [row.facts.오늘, row.facts.지난번]) {
+    const v = rec?.['세트'];
+    if (v === undefined) continue;
+    if (hold) { if (!v.startsWith('버틴 시간 ')) return false; }
+    else if (isUnilateral(t.exercise, t.equipment, t.variant)) { if (!(v.includes('왼 ') && v.includes(', 오 '))) return false; }
+    else if (!/^\d+세트 [\d·]+회$/.test(v)) return false;
+  }
+  return true;
 }
 
 /**
@@ -40,13 +54,15 @@ export function recheckRow(row: InputRow, systemText: string, sftSystem: string)
   }
   const labels = coachTargets('trained').filter((t) => t.exercise === ex).map((t) => coachExerciseLabel(t.exercise, t.equipment, t.variant));
   if (!labels.includes(row.facts.운동)) out.push('label');
-  const known = new Set(evidenceSentences(ex));
-  if (row.facts.근거.some((s) => !known.has(s))) out.push('evidence');
-  const allowed = itemLabels(ex);
+  const target = recheckTarget(row);
+  const known = new Set(target ? evidenceSentences(ex, target.equipment, target.variant) : evidenceSentences(ex));
+  if (row.facts.근거.some((s) => !known.has(s)) || kindCommonEvidence(row.kind).some((s) => !row.facts.근거.includes(s))) out.push('evidence');
+  const allowed = itemLabels(ex, target);
   const keys = [...Object.keys(row.facts.오늘), ...Object.keys(row.facts.지난번 ?? {})];
   if (keys.some((k) => !NON_ITEM_KEYS.has(k) && !allowed.has(k))) out.push('item');
   registerBuiltinSpecs();
   if (specFor(ex)?.kind === 'hold') out.push('hold');
+  if (target && !setsOk(row, target)) out.push('sets');
   if (row.kind === 'weightDownBetter' && row.facts['나빠진 점'].length > 0) out.push('weightDownWorse');
   return out;
 }
@@ -70,9 +86,8 @@ export function recheckTarget(row: InputRow): CoachTarget | null {
 export type RecheckResult = {
   keepTrain: string[];
   keepVal: string[];
-  redo: { counts: Record<string, number>; reasons: Record<string, number>; unmatched: number };
+  redo: { counts: Record<string, number>; reasons: Record<string, number>; unmatched: number; noTarget: number };
   /** 대상을 못 고른 다시 쓸 줄 수 */
-  noTarget: number;
   skipped: number;
 };
 
@@ -84,31 +99,31 @@ export function recheckLines(
 ): RecheckResult {
   const byUser = new Map<string, InputRow>();
   let skipped = 0;
-  const parse = <T>(text: string): T[] => {
-    const rows: T[] = [];
+  const parse = <T>(text: string): { raw: string; v: T }[] => {
+    const rows: { raw: string; v: T }[] = [];
     for (const l of text.split('\n')) {
       if (!l.trim()) continue;
-      try { rows.push(JSON.parse(l) as T); } catch { skipped++; }
+      try { rows.push({ raw: l, v: JSON.parse(l) as T }); } catch { skipped++; }
     }
     return rows;
   };
-  for (const text of inputs) for (const r of parse<InputRow>(text)) if (!byUser.has(r.user)) byUser.set(r.user, r);
-  const res: RecheckResult = { keepTrain: [], keepVal: [], redo: { counts: {}, reasons: {}, unmatched: 0 }, noTarget: 0, skipped: 0 };
+  for (const text of inputs) for (const { v: r } of parse<InputRow>(text)) if (!byUser.has(r.user)) byUser.set(r.user, r);
+  const res: RecheckResult = { keepTrain: [], keepVal: [], redo: { counts: {}, reasons: {}, unmatched: 0, noTarget: 0 }, skipped: 0 };
   for (const [name, text] of [['train', sft.train], ['val', sft.val]] as const) {
-    for (const line of parse<SftLine>(text)) {
+    for (const { raw, v: line } of parse<SftLine>(text)) {
       const sys = line.messages?.find((m) => m.role === 'system')?.content ?? '';
       const user = line.messages?.find((m) => m.role === 'user')?.content ?? '';
       const row = byUser.get(user);
       if (!row) { res.redo.unmatched++; continue; }
       const reasons = recheckRow(row, systemText, sys);
       if (reasons.length === 0) {
-        (name === 'train' ? res.keepTrain : res.keepVal).push(JSON.stringify(line));
+        (name === 'train' ? res.keepTrain : res.keepVal).push(raw);
         continue;
       }
       for (const r of reasons) res.redo.reasons[r] = (res.redo.reasons[r] ?? 0) + 1;
       const t = recheckTarget(row);
       if (t) res.redo.counts[targetKey(t)] = (res.redo.counts[targetKey(t)] ?? 0) + 1;
-      else res.noTarget++;
+      else res.redo.noTarget++;
     }
   }
   res.skipped = skipped;

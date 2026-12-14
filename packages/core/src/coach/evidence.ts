@@ -417,3 +417,8 @@ export function evidenceSentences(exercise: ExerciseId, equipment?: Equipment, v
   if (noCheck) out.add(noCheck);
   return [...out];
 }
+
+/** evidenceFor가 그 결론에 늘 붙이는 고정 근거 문장(피로·모두 좋아짐의 "실패 가까이"). 없으면 빈 목록. */
+export function kindCommonEvidence(kind: ConclusionKind): string[] {
+  return [...(KIND_COMMON[kind] ?? [])];
+}

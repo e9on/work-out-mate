@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { COACH_SYSTEM, coachUserMessage } from '../../src/coach/prompt';
-import { recheckLines, recheckRow } from '../../src/coach/recheck';
+import { recheckLines, recheckRow, recheckTarget } from '../../src/coach/recheck';
 import { evidenceSentences } from '../../src/coach/evidence';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
@@ -62,9 +62,50 @@ describe('recheckRow', () => {
   });
 
   test('hold_redo', () => {
-    const rows = make('plank', 10);
-    expect(rows.length).toBeGreaterThan(0);
-    for (const r of rows) expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toContain('hold');
+    for (const id of ['plank', 'deadHang']) {
+      const rows = make(id, 10);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const r of rows) expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toContain('hold');
+    }
+  });
+
+  test('kind_common_missing', () => {
+    const r = clone(['squat', 'pushup', 'lunge', 'dumbbellCurl'].flatMap((id) => make(id, 200)).find((x) => x.kind === 'fatigue' || x.kind === 'allBetter')!);
+    expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual([]);
+    r.facts.근거 = r.facts.근거.filter((s) => !s.includes('실패 가까이'));
+    r.user = coachUserMessage(r.facts);
+    expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual(['evidence']);
+  });
+
+  test('sets_shape', () => {
+    const r = clone(squatRow());
+    r.facts.오늘['세트'] = '버틴 시간 10초';
+    r.user = coachUserMessage(r.facts);
+    expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual(['sets']);
+    const lunge = make('lunge', 30);
+    for (const l of lunge) expect(recheckRow(l, COACH_SYSTEM, COACH_SYSTEM)).not.toContain('sets');
+    const bad = clone(lunge[0]!);
+    bad.facts.오늘['세트'] = '3세트 10·10·10회';
+    bad.user = coachUserMessage(bad.facts);
+    expect(recheckRow(bad, COACH_SYSTEM, COACH_SYSTEM)).toContain('sets');
+  });
+
+  test('target_narrows_item', () => {
+    // 바벨 스쿼트(무게 있음)에서 맨몸 전용 항목은 합집합이 아니라 대상 기준으로 걸러진다
+    const r = make('squat', 60).find((x) => '무게' in x.facts.오늘)!;
+    expect(recheckTarget(r)).toEqual({ exercise: 'squat', equipment: 'barbell', variant: 'standard' });
+  });
+
+  test('recheckTarget', () => {
+    const sq = make('squat', 60);
+    for (const r of sq) {
+      expect(recheckTarget(r)!.equipment).toBe('무게' in r.facts.오늘 ? 'barbell' : 'bodyweight');
+    }
+    expect(recheckTarget(make('lunge', 5)[0]!)).toEqual({ exercise: 'lunge', equipment: 'bodyweight', variant: 'standard' });
+    const odd = clone(make('lunge', 5)[0]!);
+    odd.exercise = '없는운동';
+    expect(recheckTarget(odd)).toBeNull();
+    expect(recheckTarget({ ...odd, exercise: 'constructor' })).toBeNull();
   });
 
   test('weightDown_worse_redo', () => {
@@ -92,11 +133,12 @@ describe('evidenceSentences', () => {
 
 describe('recheckLines', () => {
   test('script_unmatched', () => {
-    const keepRow = squatRow();
-    const redoRow = clone(keepRow);
+    const squats = make('squat', 60);
+    const keepRow = squats.find((r) => !('무게' in r.facts.오늘) && r.kind !== 'weightDownBetter' && r.facts.근거.length > 0)!;
+    const redoRow = clone(squats.find((r) => '무게' in r.facts.오늘 && r.kind !== 'weightDownBetter')!);
     redoRow.user += '가'; // 입력은 있지만 지금 core와 다름
     redoRow.id = 'x';
-    const other = make('squat', 40).find((r) => r.user !== keepRow.user && !('무게' in r.facts.오늘))!;
+    const other = make('squat', 40).find((r) => r.user !== keepRow.user && r.user !== redoRow.user)!;
     const noMatch = sftLine('입력에 없는 사용자 메시지');
     const inputs = [[keepRow, redoRow].map((r) => JSON.stringify(r)).join('\n') + '\n\n{깨진'];
     const res = recheckLines(
@@ -107,8 +149,9 @@ describe('recheckLines', () => {
     expect(res.keepTrain).toEqual([sftLine(keepRow.user)]);
     expect(res.keepVal).toEqual([]);
     expect(res.redo.reasons).toEqual({ user: 1 });
-    const key = '무게' in redoRow.facts.오늘 ? 'squat/barbell/standard' : 'squat/bodyweight/standard';
+    const key = 'squat/barbell/standard';
     expect(res.redo.counts).toEqual({ [key]: 1 });
+    expect(res.redo.noTarget).toBe(0);
     expect(res.skipped).toBe(1);
   });
 });
