@@ -3,7 +3,9 @@ import { Ema } from '../pose/signal';
 import { RepCounter, type RepEvent } from '../counter/repCounter';
 import { AdaptiveRepCounter } from '../counter/adaptiveRepCounter';
 import { HoldTimer } from '../counter/holdTimer';
-import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, exerciseDefFor, type ExerciseDef, type ExerciseId } from './definitions';
+import { AlternatingPairer } from '../counter/alternatingPairer';
+import type { SetSide } from '../session/model';
+import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, armAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
 import type { Variant } from './variant';
 
 export { EXERCISES, UNILATERAL_EXERCISES, exerciseDefFor };
@@ -16,6 +18,8 @@ export type RepTrackerState = {
   kind: 'reps';
   count: number;
   lastRep: RepEvent | null;
+  /** 번갈아 추적기만 채운다: 마지막으로 짝이 된 두 팔 반복. lastRep과 같은 때에 바뀐다 */
+  lastArmPair?: { first: { side: SetSide; rep: RepEvent }; second: { side: SetSide; rep: RepEvent } } | null;
   /** 준비 자세 보정 중이면 'calibrating'(신호가 끊겨도 유지) */
   phase: 'calibrating' | 'rest' | 'out' | 'turned' | 'paused';
   /** 준비 자세 기준값(도). 준비 자세 기준 운동이 보정을 마친 뒤에만 숫자, 그 외 null */
@@ -62,6 +66,10 @@ export function createTracker(id: ExerciseId, variant?: Variant): Tracker {
     };
   }
 
+  if (variant === 'alternating' && (id === 'dumbbellCurl' || id === 'hammerCurl') && def.kind === 'reps' && def.mode === 'adaptive') {
+    return createAlternatingTracker(def);
+  }
+
   // 판정 전략에 따라 카운터를 하나만 만든다. 어느 쪽이든 count·phase는 같은 모양이다.
   const adaptive = def.mode === 'adaptive' ? new AdaptiveRepCounter(def.adaptive) : null;
   const fixed = def.mode === 'fixed' ? new RepCounter(def.rep) : null;
@@ -94,6 +102,65 @@ export function createTracker(id: ExerciseId, variant?: Variant): Tracker {
       const ev = adaptive ? adaptive.update(f.t, s, ready) : fixed?.update(f.t, s) ?? null;
       if (ev) lastRep = ev;
       seen = safe === null ? 'notVisible' : adaptive && !adaptive.calibrated && ready === false ? 'notReady' : 'visible';
+      return state();
+    },
+    state,
+  };
+}
+
+const ARM_SIDES: readonly SetSide[] = ['right', 'left'];
+
+/**
+ * 번갈아 컬: 팔마다 Ema·AdaptiveRepCounter를 하나씩 두고, 팔 반복이 확정될 때마다 AlternatingPairer에 넣는다.
+ * 짝이 나와야 count·lastRep·lastArmPair가 바뀐다. 두 팔 상태는 한 상태로 합친다.
+ */
+function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
+  const arms = ARM_SIDES.map((side) => ({ side, ema: new Ema(EMA_ALPHA), counter: new AdaptiveRepCounter(def.adaptive) }));
+  const pairer = new AlternatingPairer();
+  let count = 0;
+  let lastRep: RepEvent | null = null;
+  let lastArmPair: RepTrackerState['lastArmPair'] = null;
+  let seen: 'visible' | 'notVisible' | 'notReady' = 'visible';
+
+  const phase = (): RepTrackerState['phase'] => {
+    const ps = arms.map((a) => a.counter.phase);
+    if (ps.includes('calibrating')) return 'calibrating';
+    if (ps.includes('turned')) return 'turned';
+    if (ps.includes('out')) return 'out';
+    return ps.every((p) => p === 'paused') ? 'paused' : 'rest';
+  };
+  const diagnose = (): Diagnosis => {
+    if (seen !== 'visible') return seen;
+    return arms.some((a) => a.counter.calibrationSource === 'default' || a.counter.calibrationSource === 'observed')
+      ? 'calibratedByDefault'
+      : 'ok';
+  };
+  const baseline = (): number | null => {
+    const bs = arms.map((a) => a.counter.baseline);
+    return bs.every((b) => b !== null) ? Math.min(...(bs as number[])) : null;
+  };
+  const state = (): RepTrackerState => ({
+    kind: 'reps', count, lastRep, lastArmPair, phase: phase(), baseline: baseline(), diagnosis: diagnose(),
+  });
+  return {
+    push(f) {
+      const needReady = arms.some((a) => !a.counter.calibrated);
+      const ready = needReady ? def.ready(f) : true;
+      let anyNull = false;
+      for (const a of arms) {
+        const raw = armAngleOf(f, a.side);
+        const safe = raw !== null && Number.isFinite(raw) ? raw : null;
+        if (safe === null) anyNull = true;
+        const ev = a.counter.update(f.t, a.ema.next(safe), a.counter.calibrated ? true : ready);
+        if (!ev) continue;
+        const r = pairer.push(a.side, ev);
+        if (r) {
+          count += 1;
+          lastRep = r.pair;
+          lastArmPair = { first: { side: r.first.side, rep: r.first.ev }, second: { side: r.second.side, rep: r.second.ev } };
+        }
+      }
+      seen = anyNull ? 'notVisible' : needReady && ready === false ? 'notReady' : 'visible';
       return state();
     },
     state,

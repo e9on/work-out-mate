@@ -6,6 +6,7 @@ import type { RepConfig } from '../counter/repCounter';
 import type { AdaptiveConfig } from '../counter/adaptiveRepCounter';
 import type { HoldConfig } from '../counter/holdTimer';
 import type { Variant } from './variant';
+import type { SetSide } from '../session/model';
 
 export type ExerciseId =
   | 'squat' | 'pushup' | 'dumbbellBench' | 'pullup' | 'negative' | 'deadHang'
@@ -158,6 +159,12 @@ function betterSideAngle(f: PoseFrame, left: Triple, right: Triple): number | nu
 }
 
 const armAngle = (f: PoseFrame) => betterSideAngle(f, L_ARM, R_ARM);
+
+/** 팔 하나의 world 각도. 그 팔이 안 보이면 null(번갈아 컬이 팔마다 따로 본다). */
+export function armAngleOf(f: PoseFrame, side: SetSide): number | null {
+  const arm = side === 'left' ? L_ARM : R_ARM;
+  return visibleEnough(f, arm, MIN_VISIBILITY) ? angleOf(f, arm) : null;
+}
 
 // 엉덩이 각(어깨-엉덩이-무릎), 팔 벌림(엉덩이-어깨-팔꿈치), 플라이 벌림(반대쪽 어깨-어깨-팔꿈치)
 const L_HIPANGLE: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_KNEE];

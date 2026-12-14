@@ -33,6 +33,7 @@ export type {
   EndReason,
   SetResult,
   RepTiming,
+  ArmRepTiming,
   RoutineExercise,
   Routine,
   SetLog,
