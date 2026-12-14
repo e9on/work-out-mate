@@ -1,0 +1,18 @@
+"""교사·판정 지시서에 v3 새 이름 규칙이 들어 있는지 본다."""
+from pathlib import Path
+
+LLM_COACH = Path(__file__).resolve().parent.parent
+TEACHER = (LLM_COACH / "teacher_prompt.md").read_text(encoding="utf-8")
+JUDGE = (LLM_COACH / "judge_prompt.md").read_text(encoding="utf-8")
+
+
+def test_teacher_has_v3_rules():
+    for needle in ("얼터네이트", "양쪽 합", "덤벨 하나에", "N세트 중 M세트"):
+        assert needle in TEACHER, needle
+    # 판정 못 한 결론은 버티기 운동이면 N세트로 쓴다는 예시
+    assert "N세트를 판정하지 못했습니다" in TEACHER
+
+
+def test_judge_has_v3_rules():
+    for needle in ("얼터네이트", "양쪽 합", "덤벨 하나에"):
+        assert needle in JUDGE, needle
