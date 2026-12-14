@@ -36,3 +36,8 @@ def test_teacher_has_v3c_rules():
 def test_judge_has_v3c_rules():
     for needle in ("올린 뒤\" 뒤에 다른 항목", "가장 눈에 띕니다", "좋은 기준이 됩니다", "자세는 지켜냈습니다"):
         assert needle in JUDGE, needle
+
+
+def test_prompts_ban_comparison_basis_phrase():
+    assert "비교의 기준이 됩니다" in TEACHER
+    assert "비교의 기준이 됩니다" in JUDGE
