@@ -387,3 +387,33 @@ export function evidenceFor(
   for (const s of KIND_COMMON[kind] ?? []) if (!out.includes(s)) out.push(s);
   return out;
 }
+
+/**
+ * 그 운동에서 evidenceFor가 낼 수 있는 모든 문장(중복 없이). 지난 학습 줄을 다시 확인할 때 쓴다.
+ * - equipment·variant를 주면 그 도구·방식에서 나올 수 있는 문장만, 안 주면 모든 도구·방식의 문장을 합친다.
+ */
+export function evidenceSentences(exercise: ExerciseId, equipment?: Equipment, variant?: Variant): string[] {
+  const base = EVIDENCE_BY_CHECK[exercise] ?? {};
+  const tools = EVIDENCE_BY_CHECK_EQUIPMENT[exercise] ?? {};
+  const variants = EVIDENCE_BY_VARIANT[exercise] ?? {};
+  const out = new Set<string>();
+  if (equipment === undefined && variant === undefined) {
+    for (const s of Object.values(base)) out.add(s);
+    for (const t of Object.values(tools)) for (const s of Object.values(t ?? {})) out.add(s);
+    for (const v of Object.values(variants)) {
+      if (v?.note) out.add(v.note);
+      for (const s of Object.values(v?.checks ?? {})) out.add(s);
+    }
+  } else {
+    const byTool = equipment ? tools[equipment] : undefined;
+    const nd = nonDefaultVariant(exercise, variant, equipment);
+    const byVariant = nd ? variants[nd] : undefined;
+    for (const s of Object.values({ ...base, ...byTool, ...byVariant?.checks })) out.add(s);
+    if (byVariant?.note) out.add(byVariant.note);
+  }
+  for (const s of Object.values(COMMON_BY_CHECK)) out.add(s);
+  for (const list of Object.values(KIND_COMMON)) for (const s of list ?? []) out.add(s);
+  const noCheck = EVIDENCE_NO_CHECK[exercise];
+  if (noCheck) out.add(noCheck);
+  return [...out];
+}
