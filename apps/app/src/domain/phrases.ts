@@ -23,6 +23,9 @@ export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른�
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
 export const leftFacing = (id: ExerciseId): string => sideFacing(id, '왼쪽');
 
+/** 번갈아 방식의 촬영·시작 안내(양팔을 정면에서 본다). 쪽 전환 안내는 없다 */
+export const ALTERNATING_FACING = '정면에서 양팔이 다 보이게 서십시오. 한 팔씩 번갈아 드십시오';
+
 /** 준비 자세가 아닐 때 찍는 방향 안내. 운동 설정의 기본 보기를 따르고, 설정이 없으면 옆 */
 const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };
 
@@ -103,6 +106,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (!ex) return null;
       // 운동 이름과 한쪽 여부는 루틴의 도구를 따른다(바벨 컬은 한쪽씩 하지 않는다)
       const head = `${exerciseName(ex)}, ${ex.sets}세트`;
+      if (variantOf(ex) === 'alternating') return `${head}. ${ALTERNATING_FACING}`;
       return isUnilateralItem(ex) ? `${head}. ${leftFacing(e.exercise)}` : head;
     }
     case 'restStart':

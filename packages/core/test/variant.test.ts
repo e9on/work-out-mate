@@ -66,6 +66,9 @@ describe('방식 모델', () => {
   it('이름: 기본 방식이거나 없으면 지금과 같다', () => {
     expect(exerciseLabel('pushup', 'bodyweight', 'incline')).toBe('인클라인 푸시업');
     expect(exerciseLabel('pushup', 'bodyweight', 'standard')).toBe('푸시업');
+    // 번갈아는 덤벨 전용이라 도구가 바벨이면 저장돼 있어도 이름에 쓰지 않는다
+    expect(exerciseLabel('dumbbellCurl', 'barbell', 'alternating')).toBe('바벨 컬');
+    expect(exerciseLabel('dumbbellCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 덤벨 컬');
     expect(exerciseLabel('pushup', 'bodyweight')).toBe('푸시업');
     expect(exerciseLabel('pullup', 'bodyweight', 'chinup')).toBe('친업');
     expect(exerciseLabel('pullup', 'bodyweight', 'overhand')).toBe('턱걸이');

@@ -650,6 +650,32 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(old.judgement?.checks.map((c) => c.id)).toEqual(['elbow', 'other']);
   });
 
+  it('armReps가 있는 번갈아 세트는 팔마다 분석한 정면 결과로 저장하고, 없으면 지금 경로를 탄다', async () => {
+    const { store, storage, queue } = await setup();
+    const rep = { index: 1, startT: STARTED + 200, bottomT: STARTED + 1000, endT: STARTED + 1800, bottomSignal: 50 };
+    const base: SetLog = { ...log(0, 0), exercise: 'dumbbellCurl', variant: 'alternating', equipment: 'dumbbell' };
+    // 어느 경로를 탔는지 보이게 armReps의 번호(7)를 반복 시각의 번호(1)와 다르게 둔다
+    const alt: SetLog = { ...base, reps: [rep], armReps: [{ ...rep, index: 7, side: 'left' }, { ...rep, index: 7, bottomT: STARTED + 1200, endT: STARTED + 2000, side: 'right' }] };
+    const plain: SetLog = { ...base, setIndex: 1, reps: [rep] };
+    await storage.saveSession(session('s1', [alt, plain]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 1));
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    const b = await analysisOf(store, setKey('s1', 0, 1));
+    expect(a.status).toBe('done');
+    expect(a.view).toBe('front');
+    expect(a.items).toHaveLength(1);
+    expect(a.items![0]!.index).toBe(7);
+    expect(a.judgement?.checks.map((c) => c.id)).not.toContain('upperArmDrift');
+    // armReps가 없으면 같은 방식 설정으로 지금 경로를 탄다(반복 하나, 보기 front)
+    expect(b.status).toBe('done');
+    expect(b.view).toBe('front');
+    expect(b.items).toHaveLength(1);
+    expect(b.items![0]!.index).toBe(1);
+  });
+
   it('매달리기 세트(반복 빈 배열, heldMs 3000)는 가짜 반복 하나로 분석한다', async () => {
     const { store, storage, queue } = await setup();
     await storage.saveSession(session('s1', [{ ...log(0, 0), exercise: 'deadHang', count: 0, heldMs: 3000, reps: [], startT: STARTED, endT: STARTED + 3000 }]));

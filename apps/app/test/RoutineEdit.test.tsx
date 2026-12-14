@@ -411,6 +411,45 @@ describe('RoutineEdit 방식', () => {
     expect(screen.queryByLabelText('3번 방식')).toBeNull();
   });
 
+  it('덤벨 컬은 기본·번갈아를 고르고, 프리처 컬과 바벨 컬에는 방식 칸이 없다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', 'a');
+    addExercise('dumbbellCurl');
+    addExercise('preacherCurl');
+    expect(variants('1번 방식')).toEqual(['기본', '번갈아']);
+    expect(screen.queryByLabelText('2번 방식')).toBeNull();
+    type('1번 덤벨 합계(kg)', '12');
+    fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'alternating' } });
+    expect(screen.getByLabelText('1번 덤벨 합계(kg)')).toHaveValue(12);
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'barbell' } });
+    expect(screen.queryByLabelText('1번 방식')).toBeNull();
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
+    expect(screen.getByLabelText('1번 방식')).toHaveValue('standard');
+    addExercise('hammerCurl');
+    expect(variants('3번 방식')).toEqual(['기본', '번갈아']);
+    // 번갈아를 고른 뒤 도구를 바벨로 바꾸면 방식은 기본으로 저장된다(기본은 저장하지 않는다)
+    fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'alternating' } });
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'barbell' } });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const saved = (await storage.listRoutines())[0]!.exercises;
+    expect(saved[0]!.equipment).toBe('barbell');
+    expect(saved[0]!.variant).toBeUndefined();
+  });
+
+  it('번갈아를 고른 덤벨 컬은 번갈아로 저장하고 무게도 남는다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', 'a');
+    addExercise('dumbbellCurl');
+    type('1번 덤벨 합계(kg)', '12');
+    fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'alternating' } });
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const e = (await storage.listRoutines())[0]!.exercises[0]!;
+    expect(e.variant).toBe('alternating');
+    expect(e.weightKg).toBe(12);
+  });
+
   it('운동을 바꾸면 방식이 기본으로 돌아간다', () => {
     setup();
     addExercise('pushup');

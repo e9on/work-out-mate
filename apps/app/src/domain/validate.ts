@@ -1,4 +1,4 @@
-import { EXERCISES, equipmentsOf, variantsOf, type ExerciseId, type Routine } from '@wom/core';
+import { EXERCISES, equipmentsOf, resolveEquipment, variantsOf, type ExerciseId, type Routine } from '@wom/core';
 
 /**
  * 운동 목록에 보이는 도구 없는 기본 이름. 도구 붙은 이름(바벨 스쿼트·덤벨 컬 등)은 core exerciseLabel이 만든다
@@ -85,7 +85,7 @@ export function validateRoutine(r: Routine): string[] {
     if (e.equipment !== undefined && EXERCISES[e.exercise] && !equipmentsOf(e.exercise).includes(e.equipment)) {
       errors.push(`${label}: ${EQUIPMENT_ERROR}`);
     }
-    if (e.variant !== undefined && EXERCISES[e.exercise] && !variantsOf(e.exercise).includes(e.variant)) {
+    if (e.variant !== undefined && EXERCISES[e.exercise] && !variantsOf(e.exercise, resolveEquipment(e.exercise, e.equipment, e.weightKg)).includes(e.variant)) {
       errors.push(`${label}: ${VARIANT_ERROR}`);
     }
   });

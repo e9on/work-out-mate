@@ -39,15 +39,15 @@ export function resolveVariant(ex: ExerciseId, v: string | undefined, eq?: Equip
   return list.find((x) => x === v) ?? list[0]!;
 }
 
-/** 기본이 아닌 방식(그 운동의 목록에 있는 것)이면 그 방식, 아니면 null */
-export function nonDefaultVariant(ex: ExerciseId, v: Variant | undefined): Variant | null {
+/** 기본이 아닌 방식(그 운동의 목록에 있는 것)이면 그 방식, 아니면 null. 도구를 주면 그 도구로 할 수 있는 방식만 본다 */
+export function nonDefaultVariant(ex: ExerciseId, v: Variant | undefined, eq?: Equipment): Variant | null {
   if (v === undefined) return null;
-  const list = variantsOf(ex);
+  const list = variantsOf(ex, eq);
   return list.includes(v) && v !== list[0] ? v : null;
 }
 
 /** 기본이 아닌 방식의 이름. 없으면 null */
-export function variantLabel(ex: ExerciseId, v: Variant | undefined): string | null {
-  const nd = nonDefaultVariant(ex, v);
+export function variantLabel(ex: ExerciseId, v: Variant | undefined, eq?: Equipment): string | null {
+  const nd = nonDefaultVariant(ex, v, eq);
   return nd ? (VARIANT_LABELS[ex]?.[nd] ?? null) : null;
 }

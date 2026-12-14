@@ -444,6 +444,9 @@ export class RoutineRunner {
       ...(r.reps
         ? { reps: r.reps.map((x) => ({ ...x, startT: this.toEpoch(x.startT), bottomT: this.toEpoch(x.bottomT), endT: this.toEpoch(x.endT) })) }
         : {}),
+      ...(r.armReps
+        ? { armReps: r.armReps.map((x) => ({ ...x, startT: this.toEpoch(x.startT), bottomT: this.toEpoch(x.bottomT), endT: this.toEpoch(x.endT) })) }
+        : {}),
       ...(side ? { side } : {}),
       exerciseIndex: this.pos.exerciseIndex,
       setIndex: this.pos.setIndex,
@@ -556,6 +559,7 @@ function copyLog(s: SetLog): SetLog {
     target: { ...s.target },
     negativeDescentMs: [...s.negativeDescentMs],
     ...(s.reps ? { reps: s.reps.map((x) => ({ ...x })) } : {}),
+    ...(s.armReps ? { armReps: s.armReps.map((x) => ({ ...x })) } : {}),
   };
 }
 

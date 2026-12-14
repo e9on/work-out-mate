@@ -60,6 +60,12 @@ describe('validateRoutine', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'pushup', variant: 'chinup' })] }))).toEqual(['1번 푸시업: 고를 수 없는 방식입니다.']);
     expect(validateRoutine(routine({ exercises: [ex({ variant: 'incline' })] }))).toEqual(['1번 스쿼트: 고를 수 없는 방식입니다.']);
   });
+  it('번갈아는 덤벨 컬·해머 컬(덤벨)만 고를 수 있고 바벨 컬에는 오류다', () => {
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'dumbbellCurl', equipment: 'dumbbell', variant: 'alternating' })] }))).toEqual([]);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'hammerCurl', variant: 'alternating' })] }))).toEqual([]);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' })] })).length).toBe(1);
+    expect(validateRoutine(routine({ exercises: [ex({ exercise: 'preacherCurl', variant: 'alternating' })] })).length).toBe(1);
+  });
   it('deadHang에 reps 목표면 오류, 다른 운동에 seconds 목표도 오류', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'deadHang' })] })).length).toBeGreaterThan(0);
     expect(

@@ -21,7 +21,8 @@ export function equipmentOf(item: ExerciseItem): Equipment | undefined {
  */
 export function variantOf(item: ExerciseItem): Variant | undefined {
   if (!isKnown(item.exercise)) return undefined;
-  return resolveVariant(item.exercise, item.variant);
+  // 도구를 넘겨 바벨인데 번갈아가 저장된 기록은 기본 방식으로 읽는다
+  return resolveVariant(item.exercise, item.variant, equipmentOf(item));
 }
 
 /** 화면에 보이는 도구 붙은 이름(바벨 스쿼트·덤벨 컬). 알 수 없는 운동 id는 기본 이름이나 id 그대로 */
@@ -34,22 +35,22 @@ export function exerciseName(item: ExerciseItem): string {
 /** 운동과 도구로 한쪽씩 하는가(바벨 컬은 아니다). 알 수 없는 운동은 아니다 */
 export function isUnilateralItem(item: ExerciseItem): boolean {
   const eq = equipmentOf(item);
-  return eq !== undefined && isUnilateral(item.exercise, eq);
+  return eq !== undefined && isUnilateral(item.exercise, eq, variantOf(item));
 }
 
 /**
  * 세트 이름: "2세트". 한쪽 운동(isUnilateral: 런지·덤벨 컬·해머 컬, 바벨 컬은 아님)은 setIndex가 하위 세트 번호
- * (왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 푼다: "2세트 왼쪽".
+ * (왼쪽 짝수, 오른쪽 홀수)라 루틴 세트 번호와 쪽으로 푼다: "2세트 왼쪽". 번갈아 방식(variant)은 쪽이 없다.
  */
-export function setName(exercise: ExerciseId, setIndex: number, equipment: Equipment): string {
-  if (!isUnilateral(exercise, equipment)) return `${setIndex + 1}세트`;
+export function setName(exercise: ExerciseId, setIndex: number, equipment: Equipment, variant?: Variant): string {
+  if (!isUnilateral(exercise, equipment, variant)) return `${setIndex + 1}세트`;
   return `${Math.floor(setIndex / 2) + 1}세트 ${setIndex % 2 === 0 ? '왼쪽' : '오른쪽'}`;
 }
 
 /** "바벨 컬 2세트", "덤벨 컬 1세트 왼쪽": 도구 붙은 이름과 세트 이름 */
 export function setTitle(item: ExerciseItem, setIndex: number): string {
   const eq = equipmentOf(item);
-  const set = eq ? setName(item.exercise, setIndex, eq) : `${setIndex + 1}세트`;
+  const set = eq ? setName(item.exercise, setIndex, eq, variantOf(item)) : `${setIndex + 1}세트`;
   return `${exerciseName(item)} ${set}`;
 }
 

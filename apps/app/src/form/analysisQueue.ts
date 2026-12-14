@@ -1,4 +1,4 @@
-import { computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
+import { analyzeAlternatingSet, computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
@@ -268,6 +268,8 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
           const view = spec.defaultView;
           // 스쿼트가 아닌 반복 운동은 카운터 시각(이미 출발한 시각·반환선)을 쉬는 자세 기준으로 다듬어 판정한다.
           // 스쿼트는 결과 불변을 위해 기록된 시각 그대로다(버티기는 refineRepTimings가 그대로 돌려준다)
+          // 번갈아 세트(armReps가 있는 기록)는 팔마다 다듬고 분석해 짝 번호로 합친다
+          if (log.armReps && log.armReps.length > 0) return { ...analyzeAlternatingSet(spec, view, frames, log.armReps, reps), view };
           const judgedReps = isSquat ? reps : refineRepTimings(spec, frames, reps);
           const items = computeRepItems(spec, view, frames, judgedReps);
           return { items, judgement: judgeSet(spec, view, items, frames, judgedReps), view };

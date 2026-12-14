@@ -370,7 +370,7 @@ export function evidenceFor(
 ): string[] {
   const base = EVIDENCE_BY_CHECK[exercise] ?? {};
   const byTool = equipment ? EVIDENCE_BY_CHECK_EQUIPMENT[exercise]?.[equipment] : undefined;
-  const nd = nonDefaultVariant(exercise, variant);
+  const nd = nonDefaultVariant(exercise, variant, equipment);
   const byVariant = nd ? EVIDENCE_BY_VARIANT[exercise]?.[nd] : undefined;
   const table = { ...base, ...byTool, ...byVariant?.checks };
   const byCheck: string[] = [];

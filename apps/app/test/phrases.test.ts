@@ -172,6 +172,20 @@ describe('phraseFor', () => {
         '런지, 2세트. 왼쪽 다리가 카메라를 향하게 서십시오',
       );
     });
+    it('번갈아 컬은 정면 안내를 하고 쪽 말이 없다', () => {
+      const alt: Routine = {
+        ...routine,
+        exercises: [{ exercise: 'dumbbellCurl', variant: 'alternating', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60 }],
+      };
+      const actx = { routine: alt };
+      expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'dumbbellCurl' }, actx)).toBe(
+        '얼터네이트 덤벨 컬, 3세트. 정면에서 양팔이 다 보이게 서십시오. 한 팔씩 번갈아 드십시오',
+      );
+      const t = { kind: 'reps' as const, reps: 10 };
+      expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: t }, actx)).toBe(
+        '다음은 얼터네이트 덤벨 컬 2세트, 10회',
+      );
+    });
     it('양쪽 운동의 nextUp은 그대로다', () => {
       expect(
         phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'squat', setIndex: 1, target: { kind: 'reps', reps: 12 } }, ctx),
