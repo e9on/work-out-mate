@@ -12,7 +12,8 @@
 //   --per-target <n>  대상당 학습 개수(기본 85). --eval-per-target <n>  대상당 평가 개수(기본 10).
 //   --counts <json 파일>  { "<targetKey>": n }이면 그 대상은 그 수를 쓴다(--per-target보다 앞선다).
 //   --exclude-inputs <파일들…>  그 jsonl들의 facts로 factsKey 겹침을 막는다(다음 `--`로 시작하는 인자 앞까지).
-//   --pairs  pairs.jsonl에 { id, today, last }를 쓴다(다음 재확인을 정확히 하기 위해).
+//   --pairs  pairs.jsonl(학습)과 eval_pairs.jsonl(평가)에 { id, today, last }를 쓴다(다음 재확인을 정확히 하기 위해).
+//   (대상 모드는 공식 평가 세트 ml/llm_coach/eval_cases{,_b,_c}.jsonl의 factsKey도 학습·평가 입력에서 늘 피한다. --exclude-inputs는 facts 또는 input 줄을 받는다.)
 //   --eval-cases-c <파일>  평가 입력에서 pickEvalCasesC(…, 20, A·B의 factsKey)로 20개를 골라 toEvalCase 형식으로 쓴다.
 // 두 세트의 줄 모양 {id, input, must, forbidden, ...}은 coach-check --inputs에 그대로 쓸 수 있다.
 // 데이터 파일은 git에 넣지 않는다(eval_cases.jsonl만 커밋한다).
@@ -23,7 +24,7 @@ import type { CoachFacts } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import {
-  KINDS, coachTargets, factsKey, makeInputRows, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
+  KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
   type ExerciseDist, type InputRow,
 } from '../src/coach/synth';
 
@@ -90,6 +91,8 @@ function listArg(name: string): string[] {
   return out;
 }
 
+const OFFICIAL_SETS = ['eval_cases.jsonl', 'eval_cases_b.jsonl', 'eval_cases_c.jsonl'].map((n) => fileURLToPath(new URL(`../../../ml/llm_coach/${n}`, import.meta.url)));
+
 const readJsonl = (path: string): Record<string, unknown>[] =>
   readFileSync(path, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
 
@@ -110,10 +113,9 @@ function runTargets(which: string) {
       process.exit(1);
     }
   }
-  const exclude = new Set<string>();
-  for (const f of listArg('exclude-inputs')) {
-    for (const row of readJsonl(f)) exclude.add(factsKey(row.facts as CoachFacts));
-  }
+  // 학습·평가 입력은 공식 평가 세트 A·B·C(있는 것만)와 --exclude-inputs 파일들을 늘 피한다.
+  const official = OFFICIAL_SETS.filter((f) => existsSync(f));
+  const exclude = factsKeysOf([...official, ...listArg('exclude-inputs')].flatMap(readJsonl));
   const trainRows = makeInputRows({
     dists, seed, split: 'train', exclude,
     targets: targets.map((target) => ({ target, n: custom[targetKey(target)] ?? perTarget })),
@@ -155,8 +157,8 @@ function runTargets(which: string) {
   if (casesCPath) {
     // 세트 A·B와 factsKey가 겹치지 않게 고른다(B 파일이 없으면 A만).
     const avoid = new Set<string>();
-    for (const f of [arg('eval-cases-a', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases.jsonl', import.meta.url))), arg('eval-cases-b', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases_b.jsonl', import.meta.url)))]) {
-      if (f && existsSync(f)) for (const c of readJsonl(f)) avoid.add(factsKey(c.input as CoachFacts));
+    for (const f of [arg('eval-cases-a', OFFICIAL_SETS[0])!, arg('eval-cases-b', OFFICIAL_SETS[1])!]) {
+      if (existsSync(f)) for (const k of factsKeysOf(readJsonl(f))) avoid.add(k);
     }
     const c = pickEvalCasesC(evalRows, 20, avoid).map(toEvalCase);
     writeFileSync(casesCPath, c.map((x) => pyJson(x)).join('\n') + '\n', 'utf-8');

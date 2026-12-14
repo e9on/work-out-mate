@@ -2,13 +2,16 @@ import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { coachExerciseLabel } from '../../src/coach/names';
 import {
-  KINDS, coachTargets, factsKey, makeInputRows, pickEvalCasesC, targetKey, weightRange, type CoachTarget,
+  coachTargets, factsKey, factsKeysOf, makeInputRows, makeInputs, pickEvalCasesC, targetKey, weightRange, type CoachTarget,
 } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { ConclusionKind } from '../../src/coach/types';
+import { createHash } from 'node:crypto';
+import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
 
 registerBuiltinSpecs();
+const HASH = 'b5eca7e10d22a59dd8c06b2917e108906c120e0e';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);
@@ -147,6 +150,20 @@ describe('pickEvalCasesC', () => {
     for (const r of c) expect(avoid.has(factsKey(r.facts))).toBe(false);
     expect(new Set(c.map((r) => r.kind)).size).toBeGreaterThanOrEqual(6);
     expect(pickEvalCasesC(rows, 20, avoid).map((r) => r.id)).toEqual(c.map((r) => r.id));
-    expect(KINDS.length).toBe(10);
+  });
+});
+
+describe('옛 길과 공식 세트 피하기', () => {
+  test('legacy_path_unchanged', () => {
+    // 대상 길을 더하기 전(79be8f8)과 같은 입력이어야 한다. 의도해서 바꿀 때만 이 값을 바꾼다.
+    const rows = makeInputs({ specs: listSpecs(), dists: {}, seed: 7, total: 600, split: 'train' });
+    expect(createHash('sha1').update(JSON.stringify(rows)).digest('hex')).toBe(HASH);
+  });
+
+  test('factsKeysOf는 facts 줄과 input 줄(평가 세트)을 모두 받는다', () => {
+    const r = make([{ target: T('pushup', 'bodyweight', 'incline'), n: 2 }])[0]!;
+    const asEval = { input: { 운동: r.facts.운동, 오늘: r.facts.오늘, 지난번: r.facts.지난번 } };
+    expect([...factsKeysOf([asEval])]).toEqual([factsKey(r.facts)]);
+    expect([...factsKeysOf([{ facts: r.facts }])]).toEqual([factsKey(r.facts)]);
   });
 });

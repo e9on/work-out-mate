@@ -700,6 +700,11 @@ export function factsKey(f: CoachFacts): string {
   return JSON.stringify([f.운동, noDate(f.오늘), noDate(f.지난번)]);
 }
 
+/** jsonl 줄들(입력 줄은 facts, 평가 세트 줄은 input)에서 factsKey 집합을 만든다. 학습이 공식 평가 세트를 피하는 데 쓴다. */
+export function factsKeysOf(rows: Record<string, unknown>[]): Set<string> {
+  return new Set(rows.map((r) => factsKey((r.facts ?? r.input) as CoachFacts)));
+}
+
 /**
  * LLM 코치 학습 범위 안의 운동인가(어느 도구로든 coachUsesLlm). 2026-12-11에 더한 운동(숄더 프레스 등)은 범위 밖이라
  * 학습·평가 입력을 만들지 않는다. 운동 목록은 기존 17개 그대로지만, 덤벨 두 개 운동의 무게 범위를 두 손 합 기준(옛 한 손 범위의 2배,
