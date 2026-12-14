@@ -26,3 +26,13 @@ def test_teacher_has_v3b_rules():
 def test_judge_has_v3b_rules():
     for needle in ("짧은 보폭보다", "올라간 만큼", "모든 항목에서 좋아졌다", "메모해 두면"):
         assert needle in JUDGE, needle
+
+
+def test_teacher_has_v3c_rules():
+    for needle in ("입력이 붙인 항목에만", "가장 눈에 띕니다", "좋은 기준이 됩니다", "같은 수준으로 보는 것이 알맞습니다"):
+        assert needle in TEACHER, needle
+
+
+def test_judge_has_v3c_rules():
+    for needle in ("올린 뒤\" 뒤에 다른 항목", "가장 눈에 띕니다", "좋은 기준이 됩니다", "자세는 지켜냈습니다"):
+        assert needle in JUDGE, needle
