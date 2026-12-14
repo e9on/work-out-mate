@@ -1,0 +1,112 @@
+import { describe, expect, test } from 'vitest';
+import { buildCoachFacts } from '../../src/coach/buildFacts';
+import type { ExerciseSummary, SummaryCheck } from '../../src/coach/types';
+
+// ---- 요약 만들기 도우미 ----
+
+const per = (id: string, label: string, tier: SummaryCheck['tier'], hit: number, judged: number): SummaryCheck => ({
+  id, label, tier, kind: 'perRep', hit, judged, value: null, unit: '',
+});
+
+function squat(o: { weightKg?: number; depth?: [number, number]; heel?: [number, number]; guide?: [number, number] } = {}): ExerciseSummary {
+  const { weightKg = 60, depth = [6, 10], heel = [0, 10], guide } = o;
+  return {
+    exercise: 'squat', label: '바벨 스쿼트', date: '12/10', weightKg, repsPerSet: [10], heldSec: null,
+    checks: [
+      per('depth', '덜 앉음', 'judge', depth[0], depth[1]),
+      per('heel', '뒤꿈치 들림', 'judge', heel[0], heel[1]),
+      ...(guide ? [per('knee', '무릎 모임', 'guide', guide[0], guide[1])] : []),
+    ],
+    unjudged: null,
+  };
+}
+
+function plank(o: { hip?: [number, number]; unjudged?: { count: number; total: number } | null; heldSec?: number } = {}): ExerciseSummary {
+  const { hip = [1, 2], unjudged = null, heldSec = 35 } = o;
+  return {
+    exercise: 'plank', label: '플랭크', date: '12/10', weightKg: null, repsPerSet: [1, 1], heldSec,
+    checks: [per('hipShift', '엉덩이 처짐', 'guide', hip[0], hip[1])],
+    unjudged,
+  };
+}
+
+const withDate = (s: ExerciseSummary): ExerciseSummary => ({ ...s, date: '12/03' });
+
+describe('무게 내림 결론', () => {
+  test('weightDown_withWorse_mentionsFix', () => {
+    // 덜 앉음(judge)이 좋아지고, 나빠진 항목은 judge가 아닌 guide(무릎 모임)여야 target에서 빠져 weightDownBetter가 된다
+    const today = squat({ weightKg: 55, depth: [1, 10], guide: [4, 10] });
+    const last = withDate(squat({ weightKg: 60, depth: [6, 10], guide: [0, 10] }));
+    const f = buildCoachFacts(today, last);
+    expect(f.kind).toBe('weightDownBetter');
+    expect(f.결론).toBe('이 무게에서 덜 앉음 반복이 줄었습니다. 무릎 모임 반복을 줄이고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
+    expect(f.결론).not.toContain('자세를 지키고 있습니다');
+  });
+
+  test('weightDown_noWorse_unchanged', () => {
+    const f = buildCoachFacts(squat({ weightKg: 55, depth: [1, 10] }), withDate(squat({ weightKg: 60, depth: [6, 10] })));
+    expect(f.kind).toBe('weightDownBetter');
+    expect(f.결론).toBe('이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
+  });
+});
+
+describe('버티기 운동은 세트 단위로 말한다', () => {
+  test('hold_record_usesSets', () => {
+    const f = buildCoachFacts(plank(), null);
+    expect(f.오늘['엉덩이 처짐']).toBe('2세트 중 1세트');
+    expect(JSON.stringify(f)).not.toContain('반복');
+  });
+
+  test('hold_change_sentence', () => {
+    const f = buildCoachFacts(plank({ hip: [0, 2] }), withDate(plank({ hip: [1, 2] })));
+    expect(f['좋아진 점']).toContain('엉덩이 처짐이 나온 세트가 1세트에서 0세트로 줄었습니다');
+  });
+
+  test('hold_worse_sentence_fix', () => {
+    const f = buildCoachFacts(plank({ hip: [2, 2] }), withDate(plank({ hip: [0, 2] })));
+    expect(f['나빠진 점']).toContain('엉덩이 처짐이 나온 세트가 0세트에서 2세트로 늘었습니다');
+    expect(JSON.stringify(f)).not.toContain('반복');
+  });
+
+  test('hold_judgeWorse_fixPhrase', () => {
+    const judge = (s: ExerciseSummary): ExerciseSummary => ({ ...s, checks: s.checks.map((c) => ({ ...c, tier: 'judge' as const })) });
+    const f = buildCoachFacts(judge(plank({ hip: [2, 2] })), withDate(judge(plank({ hip: [0, 2] }))));
+    expect(f.kind).toBe('judgeWorse');
+    expect(f.결론).toBe('다음 운동은 엉덩이 처짐을 줄이는 데 집중하십시오');
+  });
+
+  test('hold_unjudged_sets', () => {
+    const f = buildCoachFacts(plank({ unjudged: { count: 1, total: 2 } }), null);
+    expect(f.오늘['판정 못 한 세트']).toBe('2세트 중 1세트');
+    expect(f.오늘).not.toHaveProperty('판정 못 한 반복');
+  });
+
+  test('hold_judgedZero_omitted', () => {
+    const f = buildCoachFacts(plank({ hip: [0, 0] }), null);
+    expect(f.오늘).not.toHaveProperty('엉덩이 처짐');
+  });
+
+  test('hold_weightDown_worseHeld_usesHeldPhrase', () => {
+    // 버틴 시간이 줄어 나빠졌고, 다른 항목이 좋아져 weightDownBetter가 되는 경우
+    // 비교 대상(target)은 judge 항목이라, 엉덩이 처짐을 judge로 두면 버틴 시간(guide)은 target 밖이다.
+    const mk = (hip: [number, number], heldSec: number, kg: number): ExerciseSummary => {
+      const p = plank({ hip, heldSec });
+      return { ...p, weightKg: kg, checks: p.checks.map((c) => ({ ...c, tier: 'judge' as const })) };
+    };
+    const f = buildCoachFacts(mk([0, 2], 20, 5), withDate(mk([2, 2], 40, 10)));
+    expect(f.kind).toBe('weightDownBetter');
+    expect(f.결론).toContain('버틴 시간을 지난번만큼 지키고');
+  });
+
+  test('sidePlank_sumLabel', () => {
+    const s: ExerciseSummary = { ...plank({ heldSec: 75 }), exercise: 'sidePlank', label: '사이드 플랭크', sides: { left: [1, 1], right: [1, 1] } };
+    expect(buildCoachFacts(s, null).오늘.세트).toBe('양쪽 버틴 시간 합 75초');
+  });
+});
+
+describe('반복 운동은 그대로', () => {
+  test('reps_unchanged', () => {
+    const f = buildCoachFacts(squat({ depth: [3, 10] }), null);
+    expect(f.오늘['덜 앉음']).toBe('10회 중 3회');
+  });
+});

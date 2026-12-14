@@ -241,7 +241,7 @@ describe('buildCoachFacts(판정 항목) — 오늘·지난번 기록', () => {
     expect(f.오늘['세트']).toBe('버틴 시간 35초');
     // 버티기는 세트 문구에 버틴 시간이 있으므로 info '버틴 시간' 항목은 뺀다(R5)
     expect(f.오늘['버틴 시간']).toBeUndefined();
-    expect(f.오늘['엉덩이 처짐·들림']).toBe('3회 중 0회');
+    expect(f.오늘['엉덩이 처짐·들림']).toBe('3세트 중 0세트');
   });
   test('스쿼트: set 항목 값과 각도', () => {
     const f = buildCoachFacts(squat({ weightKg: 62.5 }), null);

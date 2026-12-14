@@ -376,3 +376,33 @@ describe('review fixes (수정 4회차)', () => {
     expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
   });
 });
+
+describe('버티기 운동 세트 단위 문장', () => {
+  const holdFacts: CoachFacts = {
+    운동: '플랭크',
+    오늘: { 날짜: '12/10', 세트: '버틴 시간 35초', '엉덩이 처짐': '2세트 중 0세트' },
+    지난번: { 날짜: '12/03', 세트: '버틴 시간 35초', '엉덩이 처짐': '2세트 중 1세트' },
+    '좋아진 점': ['엉덩이 처짐이 나온 세트가 1세트에서 0세트로 줄었습니다'],
+    '나빠진 점': [],
+    결론: '나빠진 항목 없이 좋아졌습니다. 다음 운동은 같은 자세로 조금 더 오래 버티십시오',
+    근거: [],
+    kind: 'allBetter',
+    mustTerms: ['좋아'],
+    forbidden: [],
+  };
+  const answer = (dir: string) =>
+    '오늘 플랭크는 35초를 버텼고 지난번과 같았습니다. 엉덩이 처짐이 나온 세트가 ' + dir + ' ' +
+    '자세 기준이 좋아졌습니다. 나빠진 항목은 없었습니다. 다음 운동은 같은 자세로 조금 더 오래 버티십시오.';
+
+  test('hold_sets_correct_passes', () => {
+    const r = checkAnswer(holdFacts, answer('1세트에서 0세트로 줄었습니다.'));
+    expect(r.reasons).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  test('hold_sets_reversed_fails', () => {
+    const r = checkAnswer(holdFacts, answer('0세트에서 1세트로 늘었습니다.'));
+    expect(r.ok).toBe(false);
+    expect(r.reasons).toContain('reversedDirection');
+  });
+});

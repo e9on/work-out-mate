@@ -19,7 +19,8 @@ type Change = 'better' | 'worse' | 'same';
 type Ratio = { count: number; total: number };
 
 const fmtKg = (kg: number) => (Number.isInteger(kg) ? String(kg) : kg.toFixed(1));
-const fmtRatio = (m: Ratio) => `${m.total}회 중 ${m.count}회`;
+/** 버티기 운동은 세트 단위('2세트 중 1세트'), 반복 운동은 회 단위('10회 중 3회'). */
+const fmtRatio = (m: Ratio, hold = false) => (hold ? `${m.total}세트 중 ${m.count}세트` : `${m.total}회 중 ${m.count}회`);
 /** 소수 1자리로 반올림하고 정수면 소수점을 뺀다. */
 const fmt1 = (v: number) => {
   const r = Math.round(v * 10) / 10;
@@ -47,6 +48,7 @@ export function ro(word: string): string {
   return jong === 0 || jong === 8 ? '로' : '으로';
 }
 const iga = (word: string) => (hasFinal(word) ? '이' : '가');
+const eul = (word: string) => (hasFinal(word) ? '을' : '를');
 
 const JONG_N = 4; // 받침 ㄴ
 const JONG_M = 16; // 받침 ㅁ
@@ -94,7 +96,9 @@ const HOLD_TIME_IDS = new Set(['holdTime']);
 function record(s: ExerciseSummary): Record<string, string> {
   const r: Record<string, string> = { 날짜: s.date };
   if (s.weightKg !== null) r['무게'] = `${fmtKg(s.weightKg)}kg`;
-  if (s.heldSec !== null) r['세트'] = `버틴 시간 ${fmt1(s.heldSec)}초`;
+  const hold = s.heldSec !== null;
+  // 앱 summarize가 한쪽 버티기(사이드 플랭크)는 두 쪽 시간을 더해 heldSec에 넣는다.
+  if (s.heldSec !== null) r['세트'] = s.sides ? `양쪽 버틴 시간 합 ${fmt1(s.heldSec)}초` : `버틴 시간 ${fmt1(s.heldSec)}초`;
   else if (s.sides && (s.sides.left.length > 0 || s.sides.right.length > 0)) {
     const n = Math.max(s.sides.left.length, s.sides.right.length);
     r['세트'] = `${n}세트 왼 ${s.sides.left.join('·')}회, 오 ${s.sides.right.join('·')}회`;
@@ -106,11 +110,11 @@ function record(s: ExerciseSummary): Record<string, string> {
       // Ruling 10: info는 단위가 '초'·'배'인 것만 넣는다. 각도·단위 없는 info(스쿼트 유형·무릎 대고 함 등)는 LLM이 오해할 수 있어 뺀다.
       if (c.value !== null && INFO_UNITS_IN_RECORD.has(c.unit)) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
     } else if (c.judged > 0) {
-      if (c.kind === 'perRep') r[c.label] = fmtRatio({ count: c.hit, total: c.judged });
+      if (c.kind === 'perRep') r[c.label] = fmtRatio({ count: c.hit, total: c.judged }, hold);
       else if (c.value !== null) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
     }
   }
-  if (s.unjudged && s.unjudged.count > 0) r['판정 못 한 반복'] = fmtRatio(s.unjudged);
+  if (s.unjudged && s.unjudged.count > 0) r[hold ? '판정 못 한 세트' : '판정 못 한 반복'] = fmtRatio(s.unjudged, hold);
   return r;
 }
 
@@ -132,9 +136,14 @@ function setChange(t: SummaryCheck, l: SummaryCheck): Change {
   return th ? 'worse' : 'better';
 }
 
-function perRepSentence(label: string, t: SummaryCheck, l: SummaryCheck, ch: Change): string {
+function perRepSentence(label: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
   const verb = ch === 'worse' ? '늘었습니다' : '줄었습니다';
   const countAgrees = ch === 'worse' ? t.hit > l.hit : t.hit < l.hit;
+  // 버티기 운동은 세트 단위로 말한다("엉덩이 처짐이 나온 세트가 1세트에서 0세트로 줄었습니다").
+  if (hold) {
+    if (countAgrees) return `${label}${iga(label)} 나온 세트가 ${l.hit}세트에서 ${t.hit}세트로 ${verb}`;
+    return `${label}${iga(label)} 나온 세트 비율이 ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
+  }
   if (countAgrees) return `${label} 반복이 ${l.hit}회에서 ${t.hit}회로 ${verb}`;
   // 반복 수가 달라 횟수와 비율 방향이 어긋나면 양쪽을 모두 쓴다.
   return `${label} 반복 비율이 ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
@@ -181,7 +190,7 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
     const lc = lastById.get(tc.id);
     if (!lc || lc.kind !== tc.kind || tc.judged <= 0 || lc.judged <= 0) continue;
     const change = tc.kind === 'perRep' ? rateChange(tc, lc) : setChange(tc, lc);
-    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(tc.label, tc, lc, change) : setSentence(tc.label, tc, lc, change);
+    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(tc.label, tc, lc, change, t.heldSec !== null) : setSentence(tc.label, tc, lc, change);
     items.push({ check: tc, change, sentence });
   }
   // Ruling 9: 버티기 운동은 버틴 시간을 guide 단계 항목처럼 비교한다(10% 이상 늘면 좋아짐, 줄면 나빠짐).
@@ -196,7 +205,10 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
 }
 
 /** 결론에 쓸 항목 말. perRep은 "X 반복을 줄이", set은 "X 기준을 지키". */
-const fixPhrase = (c: SummaryCheck) => (c.kind === 'perRep' ? `${c.label} 반복을 줄이` : `${c.label} 기준을 지키`);
+const fixPhrase = (c: SummaryCheck, hold = false) =>
+  c.kind === 'perRep' ? (hold ? `${c.label}${eul(c.label)} 줄이` : `${c.label} 반복을 줄이`) : `${c.label} 기준을 지키`;
+/** perRep 항목이 늘었다는 말("X 반복이 늘었습니다" / 버티기는 "X이 나온 세트가 늘었습니다"). */
+const grewPhrase = (c: SummaryCheck, hold: boolean) => (hold ? `${c.label}${iga(c.label)} 나온 세트가 늘었습니다` : `${c.label} 반복이 늘었습니다`);
 
 export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary | null): CoachFacts {
   // 방식이 다르면(친업과 오버그립 턱걸이) 지난번이 없는 것처럼 다룬다. 방식 칸 없는 옛 요약은 기본 방식이다
@@ -241,7 +253,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   if (!last) {
     const hit = today.checks.find((c) => c.tier === 'judge' && c.kind === 'perRep' && c.judged > 0 && c.hit > 0);
     const 결론 = hit
-      ? `첫 기록입니다. 다음 운동에서는 ${hit.label} 반복을 줄이는 것을 목표로 하십시오`
+      ? `첫 기록입니다. 다음 운동에서는 ${fixPhrase(hit, today.heldSec !== null)}는 것을 목표로 하십시오`
       : '첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 쌓으십시오';
     return finish('first', hit ? [hit.id] : [], 결론, [], [], ['첫'], ['좋아졌', '나빠졌']);
   }
@@ -266,9 +278,9 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
       const cc = first.check;
       const hold = cc.id === HOLD_ID;
       const what = hold ? '버틴 시간이 줄었습니다'
-        : cc.kind === 'perRep' ? `${cc.label} 반복이 늘었습니다` : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
+        : cc.kind === 'perRep' ? grewPhrase(cc, today.heldSec !== null) : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
       const goal = hold ? `지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 먼저 목표로 하십시오`
-        : cc.kind === 'perRep' ? `${cc.label} 반복을 먼저 줄이십시오` : `${cc.label} 기준을 먼저 지키십시오`;
+        : cc.kind === 'perRep' ? `${cc.label}${today.heldSec !== null ? eul(cc.label) : ' 반복을'} 먼저 줄이십시오` : `${cc.label} 기준을 먼저 지키십시오`;
       return finish(
         'weightUpWorse',
         [cc.id],
@@ -294,13 +306,26 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   }
   // 무게 내림: 비교 대상 항목이 좋아졌고 그중 나빠진 것이 없을 때만
   if (c.weight === 'down' && targetBetter.length > 0 && targetWorse.length === 0) {
-    return finish('weightDownBetter', targetBetter.map((i) => i.check.id), '이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오', better, worse);
+    const hold = today.heldSec !== null;
+    const w = c.items.find((i) => i.change === 'worse');
+    // 나빠진 항목이 있으면 "자세를 지키고 있습니다"라고만 말하지 않고 좋아진 항목과 고칠 항목을 짚는다.
+    const 결론 = w
+      ? (() => {
+          const b = targetBetter[0]!.check;
+          const improved = b.kind === 'perRep'
+            ? (hold ? `${b.label}${iga(b.label)} 나온 세트가 줄었습니다` : `${b.label} 반복이 줄었습니다`)
+            : `${b.label} 기준을 지켰습니다`;
+          const fix = w.check.id === HOLD_ID ? '버틴 시간을 지난번만큼 지키' : fixPhrase(w.check, hold);
+          return `이 무게에서 ${improved}. ${fix}고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오`;
+        })()
+      : '이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오';
+    return finish('weightDownBetter', targetBetter.map((i) => i.check.id), 결론, better, worse);
   }
 
   // 4 judgeWorse
   if (judgeWorse[0]) {
     const cc = judgeWorse[0].check;
-    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc)}는 데 집중하십시오`, better, worse, keyTerms(cc.label));
+    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc, today.heldSec !== null)}는 데 집중하십시오`, better, worse, keyTerms(cc.label));
   }
 
   // 5 guideWorse
