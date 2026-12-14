@@ -16,3 +16,13 @@ def test_teacher_has_v3_rules():
 def test_judge_has_v3_rules():
     for needle in ("얼터네이트", "양쪽 합", "바벨 컬"):
         assert needle in JUDGE, needle
+
+
+def test_teacher_has_v3b_rules():
+    for needle in ("짧은 보폭보다", "올라간 만큼", "모든 항목에서 좋아졌습니다", "메모해 두십시오"):
+        assert needle in TEACHER, needle
+
+
+def test_judge_has_v3b_rules():
+    for needle in ("짧은 보폭보다", "올라간 만큼", "모든 항목에서 좋아졌다", "메모해 두면"):
+        assert needle in JUDGE, needle
