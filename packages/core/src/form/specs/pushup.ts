@@ -56,6 +56,11 @@ export const PUSHUP_SPEC: ExerciseSpec = {
     { id: 'knees', label: '무릎 대고 함', tier: 'info', source: 'provisional', kind: 'custom', op: null, threshold: null, aggregate: 'setMedian' },
     { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
   ],
+  // 인클라인 푸시업(손을 높은 곳에 짚음): 바닥 기준 항목(chestFloor, knees)을 빼고, depth는 인클라인에서 확인한
+  // 연구가 없고 받침대가 손을 가릴 수 있어 안내로 낮춘다(기준값은 같음, source는 provisional이 된다)
+  byVariant: {
+    incline: { checks: ['depth', 'lockout', 'bodyLine', 'descent', 'fatigue'], tiers: { depth: 'guide' } },
+  },
   computeCustom(frames, reps) {
     // 쪽은 엔진이 항목 관절로 정하는 것과 같은 기준으로 맞춘다
     const side = nearSide(frames, ['shoulder', 'elbow', 'wrist', 'hip', 'ankle']);

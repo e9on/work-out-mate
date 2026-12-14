@@ -98,3 +98,45 @@ export function series(
 ): PoseFrame[] {
   return values.map((v, i) => buildPose({ ...extra, t: i * dtMs, [key]: v }));
 }
+
+/**
+ * 사이드 플랭크 합성 몸(정면 촬영, 가슴이 카메라 쪽). 머리는 화면 왼쪽, 발은 오른쪽으로 몸이 가로로 눕는다.
+ * 받치는 쪽(왼쪽) 어깨가 아래, 반대쪽(오른쪽)이 위로 겹친다. 왼팔은 어깨 아래로 바닥을 짚는다.
+ * sagDeg만큼 엉덩이를 아래로 내려 어깨–엉덩이–발목 각도가 180 − sagDeg가 되게 한다(world·image 같은 좌표).
+ * kneeDown이면 무릎 짚은 쉬운 단계: 무릎이 발목 자리(어깨–엉덩이–무릎 일직선)에 오고, 정강이는 뒤로(카메라에서 먼 쪽, world z +0.3)
+ * 접혀 발목이 무릎 뒤에 있다. 이때 sagDeg는 어깨–엉덩이–무릎 각도가 180 − sagDeg가 되게 한다.
+ */
+export function buildSidePlank(t: number, sagDeg = 0, visibility = 1, opts: { kneeDown?: boolean } = {}): PoseFrame {
+  const pts: P[] = Array.from({ length: 33 }, () => [0.2, 0.5] as P);
+  const sag = 0.3 * Math.tan(rad(sagDeg / 2));
+  // 좌(받치는 쪽, 아래) dy = +0.02, 우(위) dy = −0.02
+  SIDES.forEach((side, i) => {
+    const dy = side === -1 ? 0.02 : -0.02;
+    const sh: P = [0.2, 0.5 + dy];
+    const hip: P = [0.5, 0.5 + dy + sag];
+    const ankle: P = [0.8, 0.5 + dy];
+    pts[11 + i] = sh;
+    pts[23 + i] = hip;
+    pts[25 + i] = opts.kneeDown ? ankle : [0.65, 0.5 + dy + sag / 2];
+    pts[27 + i] = ankle;
+    pts[29 + i] = add(ankle, [0.01, 0]);
+    pts[31 + i] = add(ankle, [0.02, -0.02]);
+    if (side === -1) {
+      // 받치는 팔: 팔꿈치가 어깨 바로 아래
+      pts[13 + i] = [0.2, 0.65];
+      pts[15 + i] = [0.3, 0.68];
+    } else {
+      // 위쪽 팔: 엉덩이 쪽으로 몸에 붙임
+      pts[13 + i] = [0.32, 0.47];
+      pts[15 + i] = [0.42, 0.47];
+    }
+  });
+  pts[0] = [0.1, 0.48];
+  const make = (): Landmark[] => pts.map(([x, y]) => ({ x, y, z: 0, visibility }));
+  const world = make();
+  if (opts.kneeDown) {
+    // 정강이가 뒤로 접혀 발목·발이 무릎 뒤(world z)에 있다. 화면(image)에서는 무릎과 겹친다
+    for (const j of [27, 28, 29, 30, 31, 32]) world[j] = { ...world[j]!, z: 0.3 };
+  }
+  return { t, image: make(), world };
+}

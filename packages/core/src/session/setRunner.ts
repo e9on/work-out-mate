@@ -2,8 +2,8 @@ import type { PoseFrame } from '../types';
 import type { RepEvent } from '../counter/repCounter';
 import { restSign } from '../counter/repEngine';
 import {
-  EXERCISES,
   createTracker,
+  exerciseDefFor,
   type Diagnosis,
   type ExerciseDef,
   type ExerciseId,
@@ -11,10 +11,13 @@ import {
   type TrackerState,
 } from '../exercises/runner';
 import type { EndReason, SetResult, Target } from './model';
+import type { Variant } from '../exercises/variant';
 
 export type SetConfig = {
   exercise: ExerciseId;
   target: Target;
+  /** 운동 방식. 없으면 기본 방식(반복 세기 정의는 exerciseDefFor로 고른다) */
+  variant?: Variant;
   /** 보정이 끝난 뒤 start까지(ms). 기본 3000. 시작 방식이 'calibrate'인 운동에만 쓴다 */
   countdownMs?: number;
   /** start 뒤 이 시간(ms) 동안 첫 반복이 없으면 준비 자세 대기로 돌아간다. 기본 20000 */
@@ -113,7 +116,7 @@ export class SetRunner {
   private pausedHoldMs = 0;
 
   constructor(cfg: SetConfig) {
-    this.def = EXERCISES[cfg.exercise];
+    this.def = exerciseDefFor(cfg.exercise, cfg.variant);
     this.cfg = cfg;
     this.countdownMs = Math.max(0, cfg.countdownMs ?? 3000);
     this.noStartMs = cfg.noStartMs ?? 20000;
@@ -122,7 +125,7 @@ export class SetRunner {
     this.hintRepeatMs = cfg.hintRepeatMs ?? 10000;
     this.hintAfterMs = cfg.hintAfterMs ?? 1500;
     this.notReadyGraceMs = cfg.notReadyGraceMs ?? 3000;
-    this.tr = createTracker(cfg.exercise);
+    this.tr = createTracker(cfg.exercise, cfg.variant);
   }
 
   get phase(): SetPhase {
@@ -240,7 +243,7 @@ export class SetRunner {
       this.breakSince = null;
       // 보정·시작 자세 판정을 처음부터 다시 한다. 일시정지 시간 때문에 보정이 타임아웃되어 기본값으로
       // 잡히거나, HoldTimer가 일시정지 전 시각부터 매달린 것으로 보는 일을 막는다.
-      this.tr = createTracker(this.cfg.exercise);
+      this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
     } else if (this.ph === 'active') {
       // active 중에는 트래커를 그대로 둔다(세던 반복·버틴 시간을 이어 간다). 그래서 반복 도중 일시정지했다가
       // resume 뒤 이어서 움직이면 그 반복이 확정될 수 있다.
@@ -441,7 +444,7 @@ export class SetRunner {
    * 다시 시작하지 않도록, 준비 자세가 한 번 흐트러질 때까지 시작 판정을 막는다(10.1(c)).
    */
   private toWaitingReady(t: number): void {
-    this.tr = createTracker(this.cfg.exercise);
+    this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
     this.ph = 'waitingReady';
     this.poseSince = null;
     this.reps = [];

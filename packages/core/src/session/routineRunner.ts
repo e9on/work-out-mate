@@ -1,6 +1,7 @@
 import type { PoseFrame } from '../types';
 import type { ExerciseId, TrackerState } from '../exercises/runner';
 import { isUnilateral, resolveEquipment } from '../exercises/equipment';
+import { resolveVariant } from '../exercises/variant';
 import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
 import type { Routine, SetLog, SetResult, SetSide, Target, WorkoutSession } from './model';
 
@@ -360,7 +361,7 @@ export class RoutineRunner {
 
   private makeRunner(p: Pos): SetRunner {
     const ex = this.routine.exercises[p.exerciseIndex]!;
-    return new SetRunner({ ...this.opts.set, exercise: ex.exercise, target: ex.target });
+    return new SetRunner({ ...this.opts.set, exercise: ex.exercise, target: ex.target, variant: resolveVariant(ex.exercise, ex.variant) });
   }
 
   private exerciseStart(i: number): RoutineEvent {

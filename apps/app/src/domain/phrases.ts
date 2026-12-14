@@ -1,20 +1,23 @@
-import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type View } from '@wom/core';
+import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
 import { koCount } from './koNumbers';
-import { equipmentOf, exerciseName, isUnilateralItem, targetText } from './format';
+import { equipmentOf, exerciseName, isUnilateralItem, targetText, variantOf } from './format';
 
 type Ctx = { routine: Routine };
 
 /** 다리로 하는 한쪽 운동(쪽 안내에서 다리가 카메라를 향한다) */
 const LEG_UNILATERAL: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'bulgarianSplitSquat']);
 
-/** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지·불가리안은 다리가, 그 밖의 한쪽 운동은 팔이) */
+/** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지·불가리안은 다리가, 그 밖의 한쪽 운동은 팔이. 사이드 플랭크는 sideFacing이 따로 말한다) */
 export const limbOf = (id: ExerciseId | undefined): string => (id && LEG_UNILATERAL.has(id) ? '다리가' : '팔이');
 /**
  * 한쪽 운동의 한 쪽 하위 세트 앞에 붙이는 카메라 방향 안내.
- * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다.
+ * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다. 프리처 컬은 앉아서 하므로 서라고 하지 않는다.
  */
 export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른쪽'): string {
+  if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오`;
   if (id === 'oneArmRow') return `${side} 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오`;
+  // 프리처 컬은 받침대에 앉아서 하고, 받침대가 일하는 팔을 가리지 않게 그 팔 쪽 옆에서 찍는다
+  if (id === 'preacherCurl') return `${side} 팔로 하십시오. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오`;
   return `${side} ${limbOf(id)} 카메라를 향하게 서십시오`;
 }
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
@@ -24,20 +27,20 @@ export const leftFacing = (id: ExerciseId): string => sideFacing(id, '왼쪽');
 const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };
 
 /**
- * 이 운동·도구로 찍을 수 있는 보기(기본 보기가 먼저). 도구로 판정 항목이 모두 빠진 보기는 뺀다
+ * 이 운동·도구·방식으로 찍을 수 있는 보기(기본 보기가 먼저). 도구로 판정 항목이 모두 빠진 보기는 뺀다
  * (바벨 벤치프레스는 발 쪽 보기의 항목이 없어 옆만 남는다). 설정이 없으면 빈 배열.
  */
-export function shootViews(id: ExerciseId, equipment?: Equipment): View[] {
+export function shootViews(id: ExerciseId, equipment?: Equipment, variant?: Variant): View[] {
   registerBuiltinSpecs(); // 멱등. 기본 보기를 알려면 운동 설정이 등록돼 있어야 한다
-  const spec = specFor(id, equipment);
+  const spec = specFor(id, equipment, variant);
   if (!spec) return [];
   const usable = spec.views.filter((v) => v.checks.length > 0).map((v) => v.view);
   return usable.includes(spec.defaultView) ? [spec.defaultView, ...usable.filter((v) => v !== spec.defaultView)] : usable;
 }
 
-export function shootFrom(id: ExerciseId | undefined, equipment?: Equipment): string {
+export function shootFrom(id: ExerciseId | undefined, equipment?: Equipment, variant?: Variant): string {
   if (!id) return VIEW_PHRASE.side!;
-  const view = shootViews(id, equipment)[0];
+  const view = shootViews(id, equipment, variant)[0];
   return (view && VIEW_PHRASE[view]) ?? VIEW_PHRASE.side!;
 }
 
@@ -70,7 +73,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
       switch (e.diagnosis) {
         case 'notReady': {
           const ex = ctx.routine.exercises[exerciseIndex];
-          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex))} 찍으십시오`;
+          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex && variantOf(ex))} 찍으십시오`;
         }
         case 'notVisible':
           return '몸이 화면에 다 보이게 하십시오';

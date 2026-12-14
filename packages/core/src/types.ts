@@ -18,4 +18,9 @@ export const LM = {
   R_KNEE: 26,
   L_ANKLE: 27,
   R_ANKLE: 28,
+  // 발 점(카프 레이즈 발목 각도): 뒤꿈치·발끝(엄지발가락 쪽)
+  L_HEEL: 29,
+  R_HEEL: 30,
+  L_FOOT_INDEX: 31,
+  R_FOOT_INDEX: 32,
 } as const;

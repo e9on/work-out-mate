@@ -5,17 +5,20 @@ import { visibleEnough } from '../pose/signal';
 import type { RepConfig } from '../counter/repCounter';
 import type { AdaptiveConfig } from '../counter/adaptiveRepCounter';
 import type { HoldConfig } from '../counter/holdTimer';
+import type { Variant } from './variant';
 
 export type ExerciseId =
   | 'squat' | 'pushup' | 'dumbbellBench' | 'pullup' | 'negative' | 'deadHang'
   | 'plank' | 'lunge' | 'dumbbellFly' | 'lateralRaise' | 'dumbbellCurl' | 'hammerCurl'
   | 'ropePushdown' | 'latPulldown' | 'tbarRow' | 'romanianDeadlift' | 'deadlift'
   | 'shoulderPress' | 'overheadPress' | 'overheadTricepsExtension'
-  | 'oneArmRow' | 'bulgarianSplitSquat' | 'hipThrust';
+  | 'oneArmRow' | 'bulgarianSplitSquat' | 'hipThrust'
+  | 'invertedRow' | 'inclineDumbbellPress' | 'preacherCurl'
+  | 'hangingKneeRaise' | 'sidePlank' | 'calfRaise' | 'nordicCurl' | 'gluteBridge';
 
 /** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
 export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
-  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat',
+  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank',
 ]);
 
 /** 시작 방식: 'calibrate' 준비 자세 보정 / 'pose' 시작 자세를 잡으면 시작 / 'visible' 몸이 보이면 바로 시작 */
@@ -30,7 +33,7 @@ type ExerciseCommon = {
 };
 
 type RepExerciseBase = ExerciseCommon & {
-  id: Exclude<ExerciseId, 'deadHang' | 'plank'>;
+  id: Exclude<ExerciseId, 'deadHang' | 'plank' | 'sidePlank'>;
   kind: 'reps';
   signal(f: PoseFrame): number | null;
 };
@@ -46,7 +49,7 @@ export type AdaptiveRepExerciseDef = RepExerciseBase & {
 /** `mode`가 'adaptive'면 준비 자세 기준, 'fixed'면 `rep` 고정 임계값. */
 export type RepExerciseDef = FixedRepExerciseDef | AdaptiveRepExerciseDef;
 export type HoldExerciseDef = ExerciseCommon & {
-  id: 'deadHang' | 'plank';
+  id: 'deadHang' | 'plank' | 'sidePlank';
   kind: 'hold';
   holding(f: PoseFrame): boolean | null;
   hold: HoldConfig;
@@ -67,6 +70,8 @@ const REP_CFG = {
   latPulldown: { restSide: 'high', enter: 140, turn: 95, exit: 155, ...COMMON },
   // 임시, 촬영으로 맞춤: 티바로우(아래 편 ~165° → 당김 ~80~100°)
   tbarRow: { restSide: 'high', enter: 140, turn: 105, exit: 155, ...COMMON },
+  // 임시, 촬영으로 맞춤: 행잉 니 레이즈(엉덩이 각, 편 매달림 ~175° → 무릎 든 ~80~100°)
+  hangingKneeRaise: { restSide: 'high', enter: 150, turn: 120, exit: 160, ...COMMON },
 } satisfies Record<string, RepConfig>;
 // 준비 자세 기준(Task 6b). 실측(S23): 푸시업 준비 166~169, 반복 사이 맨 위 155~157, 바닥 90~114.
 // 바닥 = 준비 자세 - depth, 시작 = 직전 최고점 - startDrop, 복귀 = 이번 최저점 + rebound.
@@ -105,10 +110,25 @@ const ADAPTIVE_CFG = {
   bulgarianSplitSquat: { restSide: 'high', depth: 55, rebound: 30, startDrop: 10, defaultBaseline: 170, minBaseline: 150, ...CALIBRATE, ...COMMON },
   // 힙 쓰러스트: 엉덩이 각(어깨-엉덩이-무릎), 내린 ~100° → 올린 ~175°. 'low'라 minBaseline은 상한(140°보다 편 자세는 준비 자세 아님)
   hipThrust: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 100, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 맨몸 작업 새 운동(2026-12-12), 모두 임시, 촬영으로 맞춤. 신호는 팔꿈치 각도.
+  // 인버티드 로우: 편 ~165° → 당긴 ~80°(원암 로우와 같은 값)
+  invertedRow: { restSide: 'high', depth: 50, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 인클라인 덤벨 프레스: 덤벨 벤치프레스와 같은 값
+  inclineDumbbellPress: { restSide: 'high', depth: 40, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 프리처 컬: 덤벨 컬과 같은 값(편 ~170° → ~50°)
+  preacherCurl: { restSide: 'high', depth: 70, rebound: 40, startDrop: 12, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+  // 카프 레이즈: 발목 각(무릎-발목-발끝), 내린 ~110°(계단 턱 끝 ~90°) → 든 ~140°. 'low'라 minBaseline은 상한
+  calfRaise: { restSide: 'low', depth: 20, rebound: 10, startDrop: 5, defaultBaseline: 110, minBaseline: 130, ...CALIBRATE, ...COMMON },
+  // 노르딕 햄스트링 컬: 허벅지가 수직과 이루는 각, 무릎 꿇고 선 ~5° → 내려간 ~70°. 처음엔 짧은 범위라 depth를 작게. 'low'라 minBaseline은 상한
+  nordicCurl: { restSide: 'low', depth: 25, rebound: 12, startDrop: 6, defaultBaseline: 5, minBaseline: 30, ...CALIBRATE, ...COMMON },
+  // 글루트 브리지: 엉덩이 각, 내린 ~135° → 올린 ~175°. 'low'라 minBaseline은 상한
+  gluteBridge: { restSide: 'low', depth: 25, rebound: 15, startDrop: 8, defaultBaseline: 135, minBaseline: 155, ...CALIBRATE, ...COMMON },
 } satisfies Record<string, AdaptiveConfig>;
 const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 const MIN_VISIBILITY = 0.5;
 const DEAD_HANG_MIN_ELBOW = 150;
+/** 사이드 플랭크: 어깨–엉덩이–발목(무릎 짚은 단계는 어깨–엉덩이–무릎)이 일직선(180°)에서 이 각도까지 벗어나도 버티는 중으로 본다. 임시, 촬영으로 맞춤 */
+const SIDE_PLANK_MAX_SAG_DEG = 30;
 /** 준비 자세 확인: 몸통이 수평(푸시업·벤치) 또는 수직(스쿼트)에서 이 각도 이내 */
 const READY_TORSO_TOL_DEG = 35;
 
@@ -146,6 +166,11 @@ const L_RAISE: Triple = [LM.L_HIP, LM.L_SHOULDER, LM.L_ELBOW];
 const R_RAISE: Triple = [LM.R_HIP, LM.R_SHOULDER, LM.R_ELBOW];
 const L_FLY: Triple = [LM.R_SHOULDER, LM.L_SHOULDER, LM.L_ELBOW];
 const R_FLY: Triple = [LM.L_SHOULDER, LM.R_SHOULDER, LM.R_ELBOW];
+// 발목 각(무릎-발목-발끝, 카프 레이즈), 몸 일직선(어깨-엉덩이-발목, 사이드 플랭크)
+const L_CALF: Triple = [LM.L_KNEE, LM.L_ANKLE, LM.L_FOOT_INDEX];
+const R_CALF: Triple = [LM.R_KNEE, LM.R_ANKLE, LM.R_FOOT_INDEX];
+const L_BODY: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_ANKLE];
+const R_BODY: Triple = [LM.R_SHOULDER, LM.R_HIP, LM.R_ANKLE];
 
 /** 양팔 평균. 한쪽만 보이면 그쪽, 둘 다 안 보이면 null. */
 function meanVisibleArms(f: PoseFrame): number | null {
@@ -218,6 +243,18 @@ function uprightReady(f: PoseFrame): boolean | null {
   return a === null ? null : a >= 90 - READY_TORSO_TOL_DEG;
 }
 
+/**
+ * 측면 매달림(행잉 니 레이즈 시작 자세): 보이는 쪽(가시성 높은 쪽) 어깨·팔꿈치·손목과 코가 보이고,
+ * 그쪽 손목이 코보다 위(image y가 작음)이고 그쪽 팔꿈치가 150° 이상. 측면에서는 먼 팔이 가려지므로 한쪽만 본다.
+ */
+function sideHangHolding(f: PoseFrame): boolean | null {
+  const arm = meanVisibility(f, R_ARM) > meanVisibility(f, L_ARM) ? R_ARM : L_ARM;
+  if (!visibleEnough(f, [LM.NOSE, ...arm], MIN_VISIBILITY)) return null;
+  const a = angleOf(f, arm);
+  if (a === null) return null;
+  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= DEAD_HANG_MIN_ELBOW;
+}
+
 function deadHangHolding(f: PoseFrame): boolean | null {
   const needed = [LM.NOSE, ...L_ARM, ...R_ARM];
   if (!visibleEnough(f, needed, MIN_VISIBILITY)) return null;
@@ -262,6 +299,50 @@ function plankHolding(f: PoseFrame): boolean | null {
   if (!sh || !el) return null;
   const wristOk = visibleEnough(f, [side[2]], MIN_VISIBILITY) && wr !== undefined && wr.y > sh.y;
   return lying && (el.y > sh.y || wristOk);
+}
+
+/**
+ * 사이드 플랭크 버티기(정면, 가슴이 카메라 쪽): 아래 셋을 모두 만족하면 true, 판단할 관절이 안 보이면 null.
+ * 1. 몸통이 수평에서 35° 이내(lyingReady)
+ * 2. 왼쪽 또는 오른쪽 중 하나에서 팔꿈치 또는 손목이 같은 쪽 어깨보다 아래(world y가 큼, 받치는 팔)
+ * 3. 가시성 높은 쪽 어깨–엉덩이–발목 world 각도가 180°에서 30° 이내(정면에서 처짐은 화면 안 움직임이고, 일직선인지는 투영해도 유지된다).
+ *    발목으로 실패하면 어깨–엉덩이–무릎이 30° 이내인지 본다(무릎 짚은 쉬운 단계는 정강이가 뒤로 접혀 발목이 일직선 밖에 있다)
+ * 받치는 쪽(왼쪽·오른쪽)은 루틴이 정하고 이 판정은 쪽을 가리지 않는다. 임시, 촬영으로 맞춤.
+ */
+function sidePlankHolding(f: PoseFrame): boolean | null {
+  const lying = lyingReady(f);
+  if (lying === null) return null;
+  const below = (s: number, j: number) =>
+    vis(f, s) >= MIN_VISIBILITY && vis(f, j) >= MIN_VISIBILITY && f.world[s] !== undefined && f.world[j] !== undefined
+      ? f.world[j]!.y > f.world[s]!.y
+      : null;
+  const supports = [
+    below(LM.L_SHOULDER, LM.L_ELBOW), below(LM.L_SHOULDER, LM.L_WRIST),
+    below(LM.R_SHOULDER, LM.R_ELBOW), below(LM.R_SHOULDER, LM.R_WRIST),
+  ];
+  if (supports.every((v) => v === null)) return null;
+  const straight = (a: number | null) => (a === null ? null : Math.abs(180 - a) <= SIDE_PLANK_MAX_SAG_DEG);
+  const byAnkle = straight(betterSideAngle(f, L_BODY, R_BODY));
+  const byKnee = byAnkle === true ? true : straight(betterSideAngle(f, L_HIPANGLE, R_HIPANGLE));
+  // 둘 중 하나라도 일직선이면 true, 둘 다 못 보면 null(정강이가 몸 뒤로 가려 발목만 안 보여도 무릎으로 본다)
+  const line = byAnkle === true || byKnee === true ? true : byAnkle === null && byKnee === null ? null : false;
+  if (line === null) return null;
+  return lying && supports.some((v) => v === true) && line;
+}
+
+/**
+ * 노르딕 컬 신호: 보이는 쪽 world 허벅지(무릎→엉덩이)가 수직과 이루는 각도(도, 0~90).
+ * 무릎 꿇고 선 자세 ~0~10°, 바닥 근처 ~70~80°. 발목은 쓰지 않는다(발을 걸면 가려짐). 안 보이면 null.
+ */
+function thighTiltWorld(f: PoseFrame): number | null {
+  const [, hip, knee] = meanVisibility(f, R_HIPANGLE) > meanVisibility(f, L_HIPANGLE) ? R_HIPANGLE : L_HIPANGLE;
+  if (!visibleEnough(f, [hip, knee], MIN_VISIBILITY)) return null;
+  const h = f.world[hip], k = f.world[knee];
+  if (!h || !k) return null;
+  const dy = Math.abs(h.y - k.y), dh = Math.hypot(h.x - k.x, h.z - k.z);
+  if (dy === 0 && dh === 0) return null;
+  const a = (Math.atan2(dh, dy) * 180) / Math.PI;
+  return Number.isFinite(a) ? a : null;
 }
 
 const IDLE_END_MS = 5000;
@@ -369,4 +450,59 @@ export const EXERCISES = {
     id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady, adaptive: ADAPTIVE_CFG.hipThrust,
   },
+  // 인버티드 로우는 비스듬히 누워, 인클라인 덤벨 프레스는 기운 벤치에 기대어 하므로 서 있지만 않으면 준비 자세(측면이라 잘 보이는 쪽 팔)
+  invertedRow: {
+    id: 'invertedRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: notUprightReady, adaptive: ADAPTIVE_CFG.invertedRow,
+  },
+  inclineDumbbellPress: {
+    id: 'inclineDumbbellPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: notUprightReady, adaptive: ADAPTIVE_CFG.inclineDumbbellPress,
+  },
+  // 프리처 컬은 받침대에 몸을 숙이므로 누워 있지만 않으면 준비 자세(bentReady). 카메라 쪽 팔
+  preacherCurl: {
+    id: 'preacherCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: armAngle, ready: bentReady, adaptive: ADAPTIVE_CFG.preacherCurl,
+  },
+  // 행잉 니 레이즈: 턱걸이처럼 시작 자세(매달림)를 잡으면 시작하는 고정 임계값 방식. 측면이라 한쪽 팔만 보고 매달림을 판단한다
+  hangingKneeRaise: {
+    id: 'hangingKneeRaise', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), startPose: sideHangHolding, rep: REP_CFG.hangingKneeRaise,
+  },
+  // 사이드 플랭크: 버티기(플랭크와 같은 방식, 한쪽씩). 정면 촬영
+  sidePlank: {
+    id: 'sidePlank', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
+    holding: sidePlankHolding, hold: HOLD_CFG,
+  },
+  // 카프 레이즈: 선 자세에서 발목 각도(MediaPipe 발끝 점)
+  calfRaise: {
+    id: 'calfRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_CALF, R_CALF), ready: uprightReady, adaptive: ADAPTIVE_CFG.calfRaise,
+  },
+  // 노르딕 햄스트링 컬: 무릎 꿇고 몸통을 세운 자세가 준비 자세. 신호는 허벅지 기울기(world)
+  nordicCurl: {
+    id: 'nordicCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: thighTiltWorld, ready: uprightReady, adaptive: ADAPTIVE_CFG.nordicCurl,
+  },
+  // 글루트 브리지: 바닥에 누운 자세가 준비 자세. 신호는 힙 쓰러스트와 같은 엉덩이 각
+  gluteBridge: {
+    id: 'gluteBridge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: lyingReady, adaptive: ADAPTIVE_CFG.gluteBridge,
+  },
 } satisfies Record<ExerciseId, ExerciseDef>;
+
+/** 방식별 정의 덮어쓰기. 없는 운동·방식은 EXERCISES 그대로 */
+const VARIANT_DEFS: Partial<Record<ExerciseId, Partial<Record<Variant, { ready?: AdaptiveRepExerciseDef['ready'] }>>>> = {
+  // 인클라인 푸시업은 손을 높은 곳에 짚어 몸통이 기울므로(lyingReady의 35°를 넘을 수 있음) 서 있지만 않으면,
+  // 곧 몸통이 수평에서 70° 이하(notUprightReady, NOT_UPRIGHT_MAX_DEG)면 준비 자세다.
+  // 반복 설정(ADAPTIVE_CFG.pushup)은 팔꿈치 각도 범위가 같아 그대로 쓴다(임시, 촬영으로 확인할 값)
+  pushup: { incline: { ready: notUprightReady } },
+};
+
+/** 운동 정의에 방식별 덮어쓰기를 얹은 것. 덮어쓰기가 없으면 EXERCISES[ex] 그 객체를 낸다. */
+export function exerciseDefFor(ex: ExerciseId, variant?: Variant): ExerciseDef {
+  const base: ExerciseDef = EXERCISES[ex];
+  const over = variant ? VARIANT_DEFS[ex]?.[variant] : undefined;
+  if (!over) return base;
+  return { ...base, ...over } as ExerciseDef;
+}

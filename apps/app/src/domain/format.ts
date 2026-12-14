@@ -1,8 +1,8 @@
-import { EXERCISES, exerciseLabel, isUnilateral, resolveEquipment, type Equipment, type ExerciseId, type Target } from '@wom/core';
+import { EXERCISES, exerciseLabel, isUnilateral, resolveEquipment, resolveVariant, type Equipment, type ExerciseId, type Target, type Variant } from '@wom/core';
 import { EXERCISE_NAMES } from './validate';
 
 /** 루틴 운동·세트 기록처럼 운동 id와 (선택) 도구·무게를 가진 것 */
-export type ExerciseItem = { exercise: ExerciseId; equipment?: Equipment; weightKg?: number };
+export type ExerciseItem = { exercise: ExerciseId; equipment?: Equipment; weightKg?: number; variant?: Variant };
 
 const isKnown = (id: string): id is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, id);
 
@@ -15,10 +15,19 @@ export function equipmentOf(item: ExerciseItem): Equipment | undefined {
   return resolveEquipment(item.exercise, item.equipment, item.weightKg);
 }
 
+/**
+ * 방식을 해석한다. 방식 칸 없는 옛 기록은 그 운동의 기본 방식.
+ * 알 수 없는 운동 id는 undefined(예외를 내지 않는다).
+ */
+export function variantOf(item: ExerciseItem): Variant | undefined {
+  if (!isKnown(item.exercise)) return undefined;
+  return resolveVariant(item.exercise, item.variant);
+}
+
 /** 화면에 보이는 도구 붙은 이름(바벨 스쿼트·덤벨 컬). 알 수 없는 운동 id는 기본 이름이나 id 그대로 */
 export function exerciseName(item: ExerciseItem): string {
   const eq = equipmentOf(item);
-  if (eq) return exerciseLabel(item.exercise, eq);
+  if (eq) return exerciseLabel(item.exercise, eq, variantOf(item));
   return EXERCISE_NAMES[item.exercise] ?? item.exercise;
 }
 

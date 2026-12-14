@@ -1,5 +1,5 @@
-import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, WorkoutSession } from '@wom/core';
-import { EXERCISES, coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, specFor, toSummaryCheck } from '@wom/core';
+import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, Variant, WorkoutSession } from '@wom/core';
+import { EXERCISES, coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, resolveVariant, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -69,13 +69,23 @@ function equipmentOfSets(exercise: string, sets: SetLog[], weightKg: number | nu
   return resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightKg ?? undefined);
 }
 
+/**
+ * 블록의 방식. 한 블록의 세트는 모두 같은 방식이다. 방식 칸 없는 옛 기록은 기본 방식(턱걸이는 오버그립)이다.
+ * 알 수 없는 운동 id는 undefined.
+ */
+function variantOfSets(exercise: string, sets: SetLog[]): Variant | undefined {
+  if (!isKnown(exercise)) return undefined;
+  return resolveVariant(exercise, sets.find((s) => s.variant !== undefined)?.variant);
+}
+
 /** 세션 기록과 자세 분석을 코치용 운동 요약으로 바꾼다. 알 수 없는 운동 id는 도구 없이 id를 이름으로 쓴다 */
 export function summarizeExercise(session: WorkoutSession, exerciseIndex: number, analyses: SetAnalysis[]): ExerciseSummary {
   const sets = blockSets(session, exerciseIndex);
   const exercise: ExerciseId = sets[0]?.exercise ?? 'squat';
   const weightKg = weightOf(sets);
   const equipment = equipmentOfSets(exercise, sets, weightKg);
-  const label = equipment ? coachExerciseLabel(exercise, equipment) : exercise;
+  const variant = variantOfSets(exercise, sets);
+  const label = equipment ? coachExerciseLabel(exercise, equipment, variant) : exercise;
 
   // 한쪽 운동: 하위 세트 setIndex 2n-2(왼)·2n-1(오)를 루틴 세트 하나로 묶는다. repsPerSet은 왼+오 합
   let repsPerSet = sets.map((s) => s.count);
@@ -102,6 +112,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
     date: dateOf(session.startedAt),
     weightKg,
     ...(equipment ? { equipment } : {}),
+    ...(variant ? { variant } : {}),
     repsPerSet,
     ...(sides ? { sides } : {}),
     heldSec,
@@ -117,7 +128,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   if (judgements.length === 0 || !equipment) return base;
 
   registerBuiltinSpecs(); // 멱등
-  const spec = specFor(exercise, equipment);
+  const spec = specFor(exercise, equipment, variant);
   const checks: SummaryCheck[] = [];
   if (spec) {
     for (const c of spec.checks) {
@@ -148,11 +159,18 @@ function blockEquipment(session: WorkoutSession, exerciseIndex: number): Equipme
   return sets[0] ? equipmentOfSets(sets[0].exercise, sets, weightOf(sets)) : undefined;
 }
 
+/** 블록(exerciseIndex)의 방식. summarizeExercise와 같은 해석이다 */
+function blockVariant(session: WorkoutSession, exerciseIndex: number): Variant | undefined {
+  const sets = blockSets(session, exerciseIndex);
+  return sets[0] ? variantOfSets(sets[0].exercise, sets) : undefined;
+}
+
 /**
- * 같은 운동·같은 도구의 가장 최근 이전 세션 요약. 현재 세션과 그 이후 세션은 고르지 않는다.
+ * 같은 운동·같은 도구·같은 방식의 가장 최근 이전 세션 요약. 현재 세션과 그 이후 세션은 고르지 않는다.
  * 오늘 도구는 exerciseIndex(오늘 코치가 말할 블록)의 도구다. 같은 루틴에 바벨 스쿼트·고블릿 스쿼트 블록이 함께 있어도
  * 각 블록이 자기 도구의 지난번을 찾는다. exerciseIndex를 주지 않으면 현재 세션에서 그 운동의 마지막 블록 도구다.
- * 같은 도구 기록이 없으면 null(첫 기록). 현재 세션에 그 운동이 없으면 도구를 가리지 않는다.
+ * 방식도 같은 식으로 가린다(친업과 오버그립 턱걸이는 서로의 지난번이 아니다. 방식 칸 없는 옛 기록은 기본 방식).
+ * 같은 도구·방식 기록이 없으면 null(첫 기록). 현재 세션에 그 운동이 없으면 도구·방식을 가리지 않는다.
  */
 export function findLastSummary(
   sessions: WorkoutSession[],
@@ -164,10 +182,12 @@ export function findLastSummary(
   const curIdxs = current.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex);
   const todayIdx = exerciseIndex !== undefined && curIdxs.includes(exerciseIndex) ? exerciseIndex : curIdxs.length > 0 ? Math.max(...curIdxs) : null;
   const todayEq = todayIdx !== null ? blockEquipment(current, todayIdx) : undefined;
+  const todayVar = todayIdx !== null ? blockVariant(current, todayIdx) : undefined;
   const blocksOf = (s: WorkoutSession) =>
     [...new Set(s.sets.filter((x) => x.exercise === exercise).map((x) => x.exerciseIndex))]
       .sort((x, y) => x - y)
-      .filter((i) => todayEq === undefined || blockEquipment(s, i) === todayEq);
+      .filter((i) => todayEq === undefined || blockEquipment(s, i) === todayEq)
+      .filter((i) => todayVar === undefined || blockVariant(s, i) === todayVar);
 
   const prev = sessions
     .filter((s) => s.id !== current.id && s.startedAt < current.startedAt && blocksOf(s).length > 0)
@@ -176,7 +196,7 @@ export function findLastSummary(
   const blocks = blocksOf(prev);
   const prevAnalyses = analysesOf(prev.id);
   const hasAnalysis = (i: number) => prevAnalyses.some((a) => a.status === 'done' && a.key.startsWith(`${prev.id}/${i}/`));
-  // 같은 도구 블록 중 분석이 있는 블록, 그다음 마지막 블록
+  // 같은 도구·방식 블록 중 분석이 있는 블록, 그다음 마지막 블록
   const withA = blocks.filter(hasAnalysis);
   const pick = (withA.length > 0 ? withA : blocks).at(-1)!;
   return summarizeExercise(prev, pick, prevAnalyses);

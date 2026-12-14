@@ -27,7 +27,16 @@ def test_vocab_is_read_from_core_export():
     data = json.loads(VOCAB_JSON.read_text(encoding="utf-8"))
     assert checks.VOCAB == data["vocab"]
     assert checks.NAMES == [tuple(x) for x in data["names"]]
-    assert len(checks.VOCAB) == 23
+    assert len(checks.VOCAB) == 31
+    # 맨몸 작업 새 운동 8개도 낱말이 있다(빈 목록 없음)
+    assert all(checks.VOCAB.values())
+
+
+def test_variant_names_map_to_their_exercise():
+    assert checks.exercise_from_name("인클라인 푸시업") == "pushup"
+    assert checks.exercise_from_name("친업") == "pullup"
+    assert checks.exercise_from_name("인클라인 덤벨 프레스") == "inclineDumbbellPress"
+    assert checks.exercise_from_name("사이드 플랭크") == "sidePlank"
 
 
 def test_pushup_answer_with_squat_word_is_caught():

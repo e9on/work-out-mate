@@ -1,4 +1,4 @@
-import { EXERCISES, equipmentsOf, type ExerciseId, type Routine } from '@wom/core';
+import { EXERCISES, equipmentsOf, variantsOf, type ExerciseId, type Routine } from '@wom/core';
 
 /**
  * 운동 목록에 보이는 도구 없는 기본 이름. 도구 붙은 이름(바벨 스쿼트·덤벨 컬 등)은 core exerciseLabel이 만든다
@@ -28,15 +28,25 @@ export const EXERCISE_NAMES: Record<ExerciseId, string> = {
   oneArmRow: '원암 덤벨 로우',
   bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
   hipThrust: '힙 쓰러스트',
+  invertedRow: '인버티드 로우',
+  inclineDumbbellPress: '인클라인 덤벨 프레스',
+  preacherCurl: '프리처 컬',
+  hangingKneeRaise: '행잉 니 레이즈',
+  sidePlank: '사이드 플랭크',
+  calfRaise: '카프 레이즈',
+  nordicCurl: '노르딕 햄스트링 컬',
+  gluteBridge: '글루트 브리지',
 };
 
-/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 다음 11개는 2026-12 추가, 뒤 6개는 2026-12-11 추가 */
+/** 운동 선택 목록 순서. 앞 6개는 처음부터 있던 운동, 다음 11개는 2026-12 추가, 다음 6개는 2026-12-11 추가, 뒤는 맨몸 작업 새 운동(Global Constraints 순서) */
 export const EXERCISE_IDS: ExerciseId[] = [
   'squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang',
   'plank', 'lunge', 'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl',
   'ropePushdown', 'latPulldown', 'tbarRow', 'romanianDeadlift', 'deadlift',
   'shoulderPress', 'overheadPress', 'overheadTricepsExtension',
   'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
+  'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
+  'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge',
 ];
 
 export function newRoutine(name: string, order: number, now: number, id: string): Routine {
@@ -48,6 +58,7 @@ const inIntRange = (v: number, min: number, max: number) => Number.isInteger(v) 
 
 export const WEIGHT_ERROR = '무게는 0~500 사이, 0.5kg 단위로 입력하십시오.';
 export const EQUIPMENT_ERROR = '고를 수 없는 도구입니다.';
+export const VARIANT_ERROR = '고를 수 없는 방식입니다.';
 /** 무게 입력 범위: 0~500kg, 0.5kg 단위 */
 export const isValidWeightKg = (v: number) => inRange(v, 0, 500) && Number.isInteger(v * 2);
 
@@ -73,6 +84,9 @@ export function validateRoutine(r: Routine): string[] {
     if (e.weightKg !== undefined && !isValidWeightKg(e.weightKg)) errors.push(`${label}: ${WEIGHT_ERROR}`);
     if (e.equipment !== undefined && EXERCISES[e.exercise] && !equipmentsOf(e.exercise).includes(e.equipment)) {
       errors.push(`${label}: ${EQUIPMENT_ERROR}`);
+    }
+    if (e.variant !== undefined && EXERCISES[e.exercise] && !variantsOf(e.exercise).includes(e.variant)) {
+      errors.push(`${label}: ${VARIANT_ERROR}`);
     }
   });
   return errors;
