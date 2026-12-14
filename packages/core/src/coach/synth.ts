@@ -1,8 +1,10 @@
-import type { ExerciseId } from '../exercises/definitions';
+import { EXERCISES, type ExerciseId } from '../exercises/definitions';
 import type { CheckResult } from '../form/engine';
-import type { CheckSpec, Equipment, ExerciseSpec, Op, View } from '../form/spec';
+import { specFor, type CheckSpec, type Equipment, type ExerciseSpec, type Op, type View } from '../form/spec';
+import { registerBuiltinSpecs } from '../form/specs';
 import { buildCoachFacts, toSummaryCheck } from './buildFacts';
-import { coachUsesLlm, equipmentsOf, resolveEquipment } from '../exercises/equipment';
+import { coachUsesLlm, equipmentsOf, isUnilateral, resolveEquipment } from '../exercises/equipment';
+import { variantsOf, type Variant } from '../exercises/variant';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
@@ -153,6 +155,17 @@ export function weightRange(ex: ExerciseId, eq: Equipment): WeightRange | undefi
   return WEIGHT_RANGES[ex]?.[eq];
 }
 
+/**
+ * 쌍 만들기의 대상별 설정. 옛 길(운동 단위)은 spec과 기본 도구에서, 대상 길(운동 × 도구 × 방식)은 대상에서 정한다.
+ * target이 있으면 요약에 도구·방식을 넣고 이름도 대상으로 정한다.
+ */
+export type SynthCtx = { wr: WeightRange | undefined; unilateral: boolean; target?: CoachTarget };
+
+/** 옛 길의 설정: 기본 도구의 무게 범위. 버티기는 한쪽 모양을 쓰지 않는다(옛 길에는 한쪽 버티기가 없었다). */
+function legacyCtx(spec: ExerciseSpec): SynthCtx {
+  return { wr: synthWeightRange(spec.id as ExerciseId), unilateral: spec.unilateral && spec.kind !== 'hold' };
+}
+
 /** 학습 생성기가 쓰는 범위: 기본 도구의 범위(학습 이름이 기본 도구 이름이라서). */
 export function synthWeightRange(ex: ExerciseId): WeightRange | undefined {
   return weightRange(ex, equipmentsOf(ex)[0]!);
@@ -173,16 +186,23 @@ const REPS: Partial<Record<ExerciseId, [number, number, number]>> = {
 
 type Shape = { repsPerSet: number[]; sides?: { left: number[]; right: number[] }; heldSec: number | null; reps: number };
 
+/** 한쪽 버티기 모양: 루틴 세트마다 왼·오 하위 세트 1개씩(앱 summarize와 같다). */
+function holdSides(sets: number, held: number): Shape {
+  return { repsPerSet: Array(sets).fill(2), sides: { left: Array(sets).fill(1), right: Array(sets).fill(1) }, heldSec: held, reps: sets * 2 };
+}
+
 /** 세트 모양. 버티기는 세트마다 가짜 반복 1개, 한쪽 운동은 왼·오 반복을 따로 둔다. */
-function makeShape(spec: ExerciseSpec, rng: Rng): Shape {
+function makeShape(spec: ExerciseSpec, rng: Rng, ctx: SynthCtx): Shape {
   if (spec.kind === 'hold') {
     const sets = randInt(rng, 1, 3);
     let held = 0;
     for (let i = 0; i < sets; i++) held += randInt(rng, 15, 120);
+    // 한쪽 버티기(사이드 플랭크): 세트마다 왼·오 하위 세트 하나씩, 버틴 시간은 양쪽 합
+    if (ctx.unilateral) return holdSides(sets, held);
     return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
   }
-  const sets = randInt(rng, 2, spec.unilateral ? 4 : 5);
-  if (spec.unilateral) {
+  const sets = randInt(rng, 2, ctx.unilateral ? 4 : 5);
+  if (ctx.unilateral) {
     const left: number[] = [];
     const right: number[] = [];
     let n = randInt(rng, 6, 12);
@@ -208,8 +228,8 @@ function makeShape(spec: ExerciseSpec, rng: Rng): Shape {
  * 지난번 세트 모양: 오늘을 조금 흔든다(세트 수 ±1, 세트별 반복 ±2).
  * 버틴 시간은 hold 바꿈에 맞춘다(Ruling 9: 10% 이상 늘면 좋아짐). same은 ±7% 안, better는 오늘이 15~60% 길게, worse는 15~50% 짧게.
  */
-function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, hold: Change = 'same', noDrop = false): Shape {
-  const sets = clamp(t.repsPerSet.length + randInt(rng, -1, 1), 1, spec.kind === 'hold' ? 3 : spec.unilateral ? 4 : 5);
+function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: Change = 'same', noDrop = false): Shape {
+  const sets = clamp(t.repsPerSet.length + randInt(rng, -1, 1), 1, spec.kind === 'hold' ? 3 : ctx.unilateral ? 4 : 5);
   const at = <T>(xs: T[], i: number) => xs[Math.min(i, xs.length - 1)]!;
   if (spec.kind === 'hold') {
     const th = t.heldSec ?? 30;
@@ -218,9 +238,10 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, hold: Change = 'same'
       : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
     let held = Math.max(10, Math.round(th * ratio));
     if (noDrop && held > th) held = Math.floor(th);
+    if (t.sides) return holdSides(sets, held);
     return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
   }
-  const floor = spec.unilateral ? 5 : (REPS[spec.id as ExerciseId]?.[2] ?? 5);
+  const floor = ctx.unilateral ? 5 : (REPS[spec.id as ExerciseId]?.[2] ?? 5);
   const jig = (n: number) => Math.max(floor, n + randInt(rng, -2, 2));
   if (t.sides) {
     const left = Array.from({ length: sets }, (_, i) => jig(at(t.sides!.left, i)));
@@ -246,10 +267,10 @@ function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
   const ids = spec.views.find((v) => v.view === view)?.checks ?? [];
   return spec.checks.filter((c) => ids.includes(c.id));
 }
-function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind): boolean {
+function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: SynthCtx): boolean {
   const cs = viewChecks(spec, view);
   const hasGraded = cs.some(graded);
-  if (WEIGHT_KINDS.has(kind)) return synthWeightRange(spec.id as ExerciseId) !== undefined && hasGraded;
+  if (WEIGHT_KINDS.has(kind)) return ctx.wr !== undefined && hasGraded;
   switch (kind) {
     case 'judgeWorse':
       return cs.some((c) => c.tier === 'judge');
@@ -265,8 +286,8 @@ function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind): boole
 }
 
 /** 이 운동에서 나올 수 있는 결론(촬영 각도 중 하나라도 가능하면). */
-export function feasibleKinds(spec: ExerciseSpec): ConclusionKind[] {
-  return KINDS.filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k)));
+export function feasibleKinds(spec: ExerciseSpec, ctx: SynthCtx = legacyCtx(spec)): ConclusionKind[] {
+  return KINDS.filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k, ctx)));
 }
 
 // ---- 항목 값 ----
@@ -433,10 +454,11 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng
   };
 }
 
-function weights(ex: ExerciseId, kind: ConclusionKind, rel: Plan['weight'], rng: Rng): { t: number | null; l: number | null } {
-  const w = synthWeightRange(ex);
+function weights(kind: ConclusionKind, rel: Plan['weight'], rng: Rng, ctx: SynthCtx): { t: number | null; l: number | null } {
+  const w = ctx.wr;
   if (!w) return { t: null, l: null };
-  const weighted = WEIGHT_KINDS.has(kind) || w.optional === undefined || rng() < w.optional;
+  // 대상 길은 대상이 이름을 정하므로 무게 있음·없음을 섞지 않는다(optional 무시).
+  const weighted = ctx.target !== undefined || WEIGHT_KINDS.has(kind) || w.optional === undefined || rng() < w.optional;
   if (!weighted) return { t: null, l: null };
   const n = Math.round((w.max - w.min) / w.step);
   const l = w.min + w.step * randInt(rng, 2, n - 2);
@@ -447,13 +469,15 @@ function weights(ex: ExerciseId, kind: ConclusionKind, rel: Plan['weight'], rng:
 
 function summarize(
   spec: ExerciseSpec, checks: CheckSpec[], shape: Shape, weightKg: number | null, date: string,
-  results: CheckResult[], unjudged: number,
+  results: CheckResult[], unjudged: number, ctx: SynthCtx,
 ): ExerciseSummary {
   const ex = spec.id as ExerciseId;
   const sc: SummaryCheck[] = checks.map((c, i) => toSummaryCheck(c, results[i]!));
+  const t = ctx.target;
   return {
     exercise: ex,
-    label: coachExerciseLabel(ex, resolveEquipment(ex, undefined, weightKg ?? undefined)),
+    label: t ? coachExerciseLabel(t.exercise, t.equipment, t.variant) : coachExerciseLabel(ex, resolveEquipment(ex, undefined, weightKg ?? undefined)),
+    ...(t ? { equipment: t.equipment, variant: t.variant } : {}),
     date,
     weightKg,
     repsPerSet: shape.repsPerSet,
@@ -464,21 +488,20 @@ function summarize(
   };
 }
 
-function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind) {
-  const views = spec.views.filter((v) => viewAllows(spec, v.view, kind));
+function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind, ctx: SynthCtx) {
+  const views = spec.views.filter((v) => viewAllows(spec, v.view, kind, ctx));
   if (views.length === 0) return null;
   const view = pick(rng, views).view;
   const checks = viewChecks(spec, view);
   const dist = base && base.length > 0 ? pickWeighted(base, rng) : null;
   const plan = planFor(kind, checks, spec.kind === 'hold', rng);
-  const ex = spec.id as ExerciseId;
-  const w = weights(ex, kind, plan.weight, rng);
+  const w = weights(kind, plan.weight, rng, ctx);
 
-  const ts = makeShape(spec, rng);
+  const ts = makeShape(spec, rng, ctx);
   const noDrop = kind === 'allBetter' || kind === 'fatigue'; // 버틴 시간이 줄지 않아야 하는 결론
-  let ls = nearShape(spec, ts, rng, plan.hold, noDrop);
+  let ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
   if (REPS_CLOSE_KINDS.has(kind)) {
-    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, plan.hold, noDrop);
+    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
     if (!repsClose(ts, ls)) return null;
   }
   const uT = plan.camera
@@ -533,9 +556,9 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
 
   const month = randInt(rng, 1, 12);
   const day = randInt(rng, 8, 28);
-  const today = summarize(spec, checks, ts, w.t, `${pad2(month)}/${pad2(day)}`, tRes, uT);
+  const today = summarize(spec, checks, ts, w.t, `${pad2(month)}/${pad2(day)}`, tRes, uT, ctx);
   const last = plan.hasLast
-    ? summarize(spec, checks, ls, w.l, `${pad2(month)}/${pad2(day - randInt(rng, 2, 7))}`, lRes, uL)
+    ? summarize(spec, checks, ls, w.l, `${pad2(month)}/${pad2(day - randInt(rng, 2, 7))}`, lRes, uL, ctx)
     : null;
   return { today, last };
 }
@@ -553,9 +576,9 @@ function pickWeighted(ds: ExerciseDist[], rng: Rng): ExerciseDist {
 export type SummaryPair = { today: ExerciseSummary; last: ExerciseSummary | null };
 
 /** kind가 나오는 오늘·지난번 요약 한 쌍. 여러 번 시도해도 안 되면 null. */
-export function synthPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind): SummaryPair | null {
+export function synthPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind, ctx: SynthCtx = legacyCtx(spec)): SummaryPair | null {
   for (let i = 0; i < 30; i++) {
-    const p = tryPair(spec, base, rng, kind);
+    const p = tryPair(spec, base, rng, kind, ctx);
     if (p && buildCoachFacts(p.today, p.last).kind === kind) return p;
   }
   return null;
@@ -585,10 +608,50 @@ export type InputRow = {
   mustTerms: string[];
   forbidden: string[];
   source: 'dataset' | 'synthetic';
+  /** 대상 모드에서만: targetKey(운동/도구/방식) */
+  target?: string;
 };
 
+// ---- 대상(운동 × 도구 × 방식) ----
+
+export type CoachTarget = { exercise: ExerciseId; equipment: Equipment; variant: Variant };
+
+export const targetKey = (t: CoachTarget): string => `${t.exercise}/${t.equipment}/${t.variant}`;
+
+/** 코치 대상 목록. 운동·도구·방식 목록 순서 그대로. trained/untrained는 coachUsesLlm이 true/false인 것. */
+export function coachTargets(which: 'trained' | 'untrained' | 'all'): CoachTarget[] {
+  const out: CoachTarget[] = [];
+  for (const exercise of Object.keys(EXERCISES) as ExerciseId[]) {
+    for (const equipment of equipmentsOf(exercise)) {
+      for (const variant of variantsOf(exercise, equipment)) {
+        const llm = coachUsesLlm(exercise, equipment, variant);
+        if (which === 'all' || (which === 'trained') === llm) out.push({ exercise, equipment, variant });
+      }
+    }
+  }
+  return out;
+}
+
+/** 대상의 설정과 쌍 만들기 설정. 앱 summarize와 같은 모양(항목 거르기·한쪽 여부·무게 범위)이다. */
+function targetSetup(t: CoachTarget): { spec: ExerciseSpec; ctx: SynthCtx } {
+  registerBuiltinSpecs(); // 멱등
+  const spec = specFor(t.exercise, t.equipment, t.variant);
+  if (!spec) throw new Error(`운동 설정이 없음: ${targetKey(t)}`);
+  return {
+    spec,
+    ctx: {
+      wr: t.equipment === 'bodyweight' ? undefined : weightRange(t.exercise, t.equipment),
+      unilateral: isUnilateral(t.exercise, t.equipment, t.variant),
+      target: t,
+    },
+  };
+}
+
 export type MakeInputsOptions = {
-  specs: ExerciseSpec[];
+  /** 대상 모드(targets)에서는 쓰지 않는다. */
+  specs?: ExerciseSpec[];
+  /** 주면 specs·total·perExercise를 무시하고 대상마다 n개를 만든다. */
+  targets?: { target: CoachTarget; n: number }[];
   dists: Record<string, ExerciseDist[]>;
   seed: number;
   split: 'train' | 'eval';
@@ -600,14 +663,13 @@ export type MakeInputsOptions = {
 };
 
 /** 운동마다 개수를 나누고, 운동별로 그 운동에서 가능한 결론 중 지금까지 가장 적게 나온 것을 고른다. */
-function planSlots(specs: ExerciseSpec[], counts: number[]): { spec: ExerciseSpec; kind: ConclusionKind }[] {
+function planSlots(feas: ConclusionKind[][], counts: number[]): { index: number; kind: ConclusionKind }[] {
   const kindN = new Map<ConclusionKind, number>(KINDS.map((k) => [k, 0]));
-  const feas = specs.map(feasibleKinds);
-  const exKind = specs.map(() => new Map<ConclusionKind, number>());
+  const exKind = feas.map(() => new Map<ConclusionKind, number>());
   const left = [...counts];
-  const slots: { spec: ExerciseSpec; kind: ConclusionKind }[] = [];
+  const slots: { index: number; kind: ConclusionKind }[] = [];
   while (left.some((n) => n > 0)) {
-    specs.forEach((spec, i) => {
+    feas.forEach((_, i) => {
       if (left[i]! <= 0 || feas[i]!.length === 0) return;
       // 운동 안에서 한 결론이 그 운동 평균의 2배를 넘지 않게 한다(넘으면 남은 결론 중에서 고른다).
       const cap = Math.ceil((2 * counts[i]!) / feas[i]!.length);
@@ -622,7 +684,7 @@ function planSlots(specs: ExerciseSpec[], counts: number[]): { spec: ExerciseSpe
       kindN.set(best, kindN.get(best)! + 1);
       exKind[i]!.set(best, (exKind[i]!.get(best) ?? 0) + 1);
       left[i]!--;
-      slots.push({ spec, kind: best });
+      slots.push({ index: i, kind: best });
     });
   }
   return slots;
@@ -656,18 +718,31 @@ export function makeInputs(o: MakeInputsOptions): InputRow[] {
 /** makeInputs와 같고, 줄마다 만든 요약 쌍(pair)을 함께 돌려준다(검사·테스트용). */
 export function makeInputRows(o: MakeInputsOptions): (InputRow & { pair: SummaryPair })[] {
   const rng = mulberry32(o.seed);
-  const specs = o.specs.filter(usesLlm);
-  const counts = specs.map((_, i) => {
-    if (o.perExercise !== undefined) return o.perExercise;
-    const total = o.total ?? 0;
-    return Math.floor(total / specs.length) + (i < total % specs.length ? 1 : 0);
-  });
+  // 한 칸 = 운동 하나(옛 길) 또는 대상 하나(대상 길). 칸마다 spec·설정·개수가 정해진다.
+  type Cell = { spec: ExerciseSpec; ctx: SynthCtx; count: number };
+  let cells: Cell[];
+  if (o.targets) {
+    cells = o.targets.map(({ target, n }) => ({ ...targetSetup(target), count: n }));
+  } else {
+    const specs = (o.specs ?? []).filter(usesLlm);
+    cells = specs.map((spec, i) => {
+      let count: number;
+      if (o.perExercise !== undefined) count = o.perExercise;
+      else {
+        const total = o.total ?? 0;
+        count = Math.floor(total / specs.length) + (i < total % specs.length ? 1 : 0);
+      }
+      return { spec, ctx: legacyCtx(spec), count };
+    });
+  }
   const seen = new Set<string>(o.exclude ?? []);
   const rows: (Omit<InputRow, 'id'> & { pair: SummaryPair })[] = [];
-  for (const { spec, kind } of planSlots(specs, counts)) {
+  const slots = planSlots(cells.map((c) => feasibleKinds(c.spec, c.ctx)), cells.map((c) => c.count));
+  for (const { index, kind } of slots) {
+    const { spec, ctx } = cells[index]!;
     const base = o.dists[spec.id] ?? null;
     for (let attempt = 0; attempt < 10; attempt++) {
-      const p = synthPair(spec, base, rng, kind);
+      const p = synthPair(spec, base, rng, kind, ctx);
       if (!p) break;
       const facts = buildCoachFacts(p.today, p.last);
       const key = factsKey(facts);
@@ -676,6 +751,7 @@ export function makeInputRows(o: MakeInputsOptions): (InputRow & { pair: Summary
       rows.push({
         exercise: spec.id, kind, user: coachUserMessage(facts), facts, mustTerms: facts.mustTerms, forbidden: facts.forbidden,
         source: base && base.length > 0 ? 'dataset' : 'synthetic', pair: p,
+        ...(ctx.target ? { target: targetKey(ctx.target) } : {}),
       });
       break;
     }
@@ -732,6 +808,33 @@ export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; inp
   const ids = new Set(a.map((c) => c.id));
   const keys = new Set(a.map((c) => factsKey(c.input as CoachFacts)));
   return pickEvalCases(rows.filter((r) => !ids.has(toEvalCase(r).id) && !keys.has(factsKey(r.facts))), n);
+}
+
+/**
+ * 평가 세트 C용: 결론을 돌아가며 n개를 고른다. 한 대상은 한 번만 쓰고(운동 다양성), factsKey가 avoid(세트 A·B)에 있으면 건너뛴다.
+ * 같은 결론 안에서는 아직 안 쓴 운동을 먼저 고르고, 같은 입력이면 같은 결과다.
+ */
+export function pickEvalCasesC(rows: InputRow[], n: number, avoid: Set<string>): InputRow[] {
+  const usedTargets = new Set<string>();
+  const usedEx = new Map<string, number>();
+  const out: InputRow[] = [];
+  const pool = rows.filter((r) => !avoid.has(factsKey(r.facts)));
+  // 결론 한 바퀴에 하나씩, 한 바퀴 동안 하나도 못 고르면 끝낸다.
+  for (let progress = true; out.length < n && progress; ) {
+    progress = false;
+    for (const kind of KINDS) {
+      if (out.length >= n) break;
+      const cands = pool.filter((r) => r.kind === kind && !usedTargets.has(r.target ?? r.id));
+      if (cands.length === 0) continue;
+      let best = cands[0]!;
+      for (const r of cands) if ((usedEx.get(r.exercise) ?? 0) < (usedEx.get(best.exercise) ?? 0)) best = r;
+      usedTargets.add(best.target ?? best.id);
+      usedEx.set(best.exercise, (usedEx.get(best.exercise) ?? 0) + 1);
+      out.push(best);
+      progress = true;
+    }
+  }
+  return out;
 }
 
 export function toEvalCase(r: InputRow): EvalCaseRow {

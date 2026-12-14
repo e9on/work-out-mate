@@ -7,14 +7,25 @@
 //   --eval-cases <파일>  평가 세트 A 20개(ml/llm_coach/eval_cases.jsonl 형식)도 쓴다.
 //   --eval-cases-b <파일>  평가 세트 B 20개(ml/llm_coach/eval_cases_b.jsonl): 평가 입력에서 A와 id·factsKey가 겹치지 않게 고른다.
 //   --eval-cases-a <파일>  B가 피할 세트 A(기본 ml/llm_coach/eval_cases.jsonl).
+// 대상 모드(운동 × 도구 × 방식 단위, --targets가 없으면 위의 지금 동작 그대로):
+//   --targets untrained|trained  그 대상들의 입력을 만든다(앞의 --train·--eval-per는 쓰지 않는다).
+//   --per-target <n>  대상당 학습 개수(기본 85). --eval-per-target <n>  대상당 평가 개수(기본 10).
+//   --counts <json 파일>  { "<targetKey>": n }이면 그 대상은 그 수를 쓴다(--per-target보다 앞선다).
+//   --exclude-inputs <파일들…>  그 jsonl들의 facts로 factsKey 겹침을 막는다(다음 `--`로 시작하는 인자 앞까지).
+//   --pairs  pairs.jsonl에 { id, today, last }를 쓴다(다음 재확인을 정확히 하기 위해).
+//   --eval-cases-c <파일>  평가 입력에서 pickEvalCasesC(…, 20, A·B의 factsKey)로 20개를 골라 toEvalCase 형식으로 쓴다.
 // 두 세트의 줄 모양 {id, input, must, forbidden, ...}은 coach-check --inputs에 그대로 쓸 수 있다.
 // 데이터 파일은 git에 넣지 않는다(eval_cases.jsonl만 커밋한다).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CoachFacts } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
-import { KINDS, factsKey, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, toEvalCase, type ExerciseDist, type InputRow } from '../src/coach/synth';
+import {
+  KINDS, coachTargets, factsKey, makeInputRows, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
+  type ExerciseDist, type InputRow,
+} from '../src/coach/synth';
 
 function arg(name: string, def?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -67,41 +78,133 @@ const trainN = numArg('train', '1400', 1);
 const evalPer = numArg('eval-per', '10', 1);
 mkdirSync(outDir, { recursive: true });
 
-const train = makeInputs({ specs, dists, seed, total: trainN, split: 'train' });
-const evalRows = makeInputs({
-  specs, dists, seed: seed + 1000, perExercise: evalPer, split: 'eval', exclude: new Set(train.map((r) => factsKey(r.facts))),
-});
-writeJsonl(join(outDir, 'train_inputs.jsonl'), train);
-writeJsonl(join(outDir, 'eval_inputs.jsonl'), evalRows);
-// 결론 틀 겹침: 평가 입력의 결론 문장이 학습에도 그대로 있는 비율(결론은 정해진 틀이라 겹치는 것이 정상이다).
-const trainConcl = new Set(train.map((r) => r.facts.결론));
-const conclOverlap = evalRows.filter((r) => trainConcl.has(r.facts.결론)).length / Math.max(1, evalRows.length);
-console.log(`결론 틀 겹침: 평가 ${evalRows.length}개 중 ${(conclOverlap * 100).toFixed(1)}%`);
-const counts = { seed, conclusionOverlap: conclOverlap, train: { n: train.length, byExerciseKind: table(train) }, eval: { n: evalRows.length, byExerciseKind: table(evalRows) } };
-writeFileSync(join(outDir, 'counts.json'), JSON.stringify(counts, null, 1) + '\n', 'utf-8');
-console.log(`학습 ${train.length}개, 평가 ${evalRows.length}개 → ${outDir}`);
-for (const [name, rows] of [['학습', train], ['평가', evalRows]] as const) {
-  const byKind = Object.fromEntries(KINDS.map((k) => [k, rows.filter((r) => r.kind === k).length]));
-  const bySource = { dataset: rows.filter((r) => r.source === 'dataset').length, synthetic: rows.filter((r) => r.source === 'synthetic').length };
-  console.log(name, JSON.stringify(byKind), JSON.stringify(bySource));
+/** `--name` 뒤 `--`로 시작하지 않는 인자들(파일 목록). */
+function listArg(name: string): string[] {
+  const i = process.argv.indexOf(`--${name}`);
+  if (i < 0) return [];
+  const out: string[] = [];
+  for (const a of process.argv.slice(i + 1)) {
+    if (a.startsWith('--')) break;
+    out.push(a);
+  }
+  return out;
 }
 
-const evalCasesPath = arg('eval-cases');
-if (evalCasesPath) {
-  const cases = pickEvalCases(evalRows, 20).map(toEvalCase);
-  // 파이썬 json.dumps(ensure_ascii=False)와 같은 한 줄 모양(키 뒤 공백)으로 쓴다.
-  writeFileSync(evalCasesPath, cases.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
-  console.log(`평가 세트 ${cases.length}개 → ${evalCasesPath}`);
+const readJsonl = (path: string): Record<string, unknown>[] =>
+  readFileSync(path, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+
+/** 대상 모드: 운동 × 도구 × 방식 단위로 학습·평가 입력을 만든다. */
+function runTargets(which: string) {
+  if (which !== 'untrained' && which !== 'trained') {
+    console.error(`--targets 값은 untrained 또는 trained입니다: ${which}`);
+    process.exit(1);
+  }
+  const targets = coachTargets(which);
+  const perTarget = numArg('per-target', '85', 1);
+  const evalPerTarget = numArg('eval-per-target', '10', 1);
+  const countsPath = arg('counts');
+  const custom: Record<string, number> = countsPath ? JSON.parse(readFileSync(countsPath, 'utf-8')) : {};
+  for (const [k, n] of Object.entries(custom)) {
+    if (!targets.some((t) => targetKey(t) === k) || !Number.isInteger(n) || n < 0) {
+      console.error(`--counts의 ${k}: ${n} 는 ${which} 대상이 아니거나 0 이상의 정수가 아닙니다`);
+      process.exit(1);
+    }
+  }
+  const exclude = new Set<string>();
+  for (const f of listArg('exclude-inputs')) {
+    for (const row of readJsonl(f)) exclude.add(factsKey(row.facts as CoachFacts));
+  }
+  const trainRows = makeInputRows({
+    dists, seed, split: 'train', exclude,
+    targets: targets.map((target) => ({ target, n: custom[targetKey(target)] ?? perTarget })),
+  });
+  const train = trainRows.map(({ pair: _p, ...r }) => r);
+  const evalAll = makeInputRows({
+    dists, seed: seed + 1000, split: 'eval', targets: targets.map((target) => ({ target, n: evalPerTarget })),
+    exclude: new Set([...exclude, ...train.map((r) => factsKey(r.facts))]),
+  });
+  const evalRows = evalAll.map(({ pair: _p, ...r }) => r);
+  writeJsonl(join(outDir, 'train_inputs.jsonl'), train);
+  writeJsonl(join(outDir, 'eval_inputs.jsonl'), evalRows);
+  if (process.argv.includes('--pairs')) {
+    writeJsonl(join(outDir, 'pairs.jsonl'), trainRows.map((r) => ({ id: r.id, today: r.pair.today, last: r.pair.last })));
+    writeJsonl(join(outDir, 'eval_pairs.jsonl'), evalAll.map((r) => ({ id: r.id, today: r.pair.today, last: r.pair.last })));
+  }
+  const byTarget = (rows: InputRow[]) => {
+    const t: Record<string, Record<string, number>> = {};
+    for (const r of rows) {
+      t[r.target!] ??= {};
+      t[r.target!]![r.kind] = (t[r.target!]![r.kind] ?? 0) + 1;
+    }
+    return t;
+  };
+  const count = (rows: InputRow[]) => Object.fromEntries(targets.map((t) => [targetKey(t), rows.filter((r) => r.target === targetKey(t)).length]));
+  const counts = {
+    seed, targets: which, train: { n: train.length, byTarget: count(train), byTargetKind: byTarget(train) },
+    eval: { n: evalRows.length, byTarget: count(evalRows), byTargetKind: byTarget(evalRows) },
+  };
+  writeFileSync(join(outDir, 'counts.json'), JSON.stringify(counts, null, 1) + '\n', 'utf-8');
+  console.log(`대상 ${targets.length}개: 학습 ${train.length}개, 평가 ${evalRows.length}개 → ${outDir}`);
+  for (const [name, rows] of [['학습', train], ['평가', evalRows]] as const) {
+    console.log(name, JSON.stringify(Object.fromEntries(KINDS.map((k) => [k, rows.filter((r) => r.kind === k).length]))));
+  }
+  const short = targets.filter((t) => count(train)[targetKey(t)]! < (custom[targetKey(t)] ?? perTarget));
+  for (const t of short) console.warn(`부족: ${targetKey(t)} 학습 ${count(train)[targetKey(t)]}개 (원하는 ${custom[targetKey(t)] ?? perTarget}개)`);
+
+  const casesCPath = arg('eval-cases-c');
+  if (casesCPath) {
+    // 세트 A·B와 factsKey가 겹치지 않게 고른다(B 파일이 없으면 A만).
+    const avoid = new Set<string>();
+    for (const f of [arg('eval-cases-a', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases.jsonl', import.meta.url))), arg('eval-cases-b', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases_b.jsonl', import.meta.url)))]) {
+      if (f && existsSync(f)) for (const c of readJsonl(f)) avoid.add(factsKey(c.input as CoachFacts));
+    }
+    const c = pickEvalCasesC(evalRows, 20, avoid).map(toEvalCase);
+    writeFileSync(casesCPath, c.map((x) => pyJson(x)).join('\n') + '\n', 'utf-8');
+    console.log(`평가 세트 C ${c.length}개(대상 ${new Set(c.map((x) => x.exercise + x.input.운동)).size}종, A·B와 겹치지 않음) → ${casesCPath}`);
+  }
 }
 
-const evalCasesBPath = arg('eval-cases-b');
-if (evalCasesBPath) {
-  const aPath = arg('eval-cases-a', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases.jsonl', import.meta.url)))!;
-  const a = readFileSync(aPath, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
-  const b = pickEvalCasesB(evalRows, 20, a).map(toEvalCase);
-  writeFileSync(evalCasesBPath, b.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
-  console.log(`평가 세트 B ${b.length}개(A ${a.length}개와 겹치지 않음) → ${evalCasesBPath}`);
+function runLegacy() {
+  const train = makeInputs({ specs, dists, seed, total: trainN, split: 'train' });
+  const evalRows = makeInputs({
+    specs, dists, seed: seed + 1000, perExercise: evalPer, split: 'eval', exclude: new Set(train.map((r) => factsKey(r.facts))),
+  });
+  writeJsonl(join(outDir, 'train_inputs.jsonl'), train);
+  writeJsonl(join(outDir, 'eval_inputs.jsonl'), evalRows);
+  // 결론 틀 겹침: 평가 입력의 결론 문장이 학습에도 그대로 있는 비율(결론은 정해진 틀이라 겹치는 것이 정상이다).
+  const trainConcl = new Set(train.map((r) => r.facts.결론));
+  const conclOverlap = evalRows.filter((r) => trainConcl.has(r.facts.결론)).length / Math.max(1, evalRows.length);
+  console.log(`결론 틀 겹침: 평가 ${evalRows.length}개 중 ${(conclOverlap * 100).toFixed(1)}%`);
+  const counts = { seed, conclusionOverlap: conclOverlap, train: { n: train.length, byExerciseKind: table(train) }, eval: { n: evalRows.length, byExerciseKind: table(evalRows) } };
+  writeFileSync(join(outDir, 'counts.json'), JSON.stringify(counts, null, 1) + '\n', 'utf-8');
+  console.log(`학습 ${train.length}개, 평가 ${evalRows.length}개 → ${outDir}`);
+  for (const [name, rows] of [['학습', train], ['평가', evalRows]] as const) {
+    const byKind = Object.fromEntries(KINDS.map((k) => [k, rows.filter((r) => r.kind === k).length]));
+    const bySource = { dataset: rows.filter((r) => r.source === 'dataset').length, synthetic: rows.filter((r) => r.source === 'synthetic').length };
+    console.log(name, JSON.stringify(byKind), JSON.stringify(bySource));
+  }
+
+  const evalCasesPath = arg('eval-cases');
+  if (evalCasesPath) {
+    const cases = pickEvalCases(evalRows, 20).map(toEvalCase);
+    // 파이썬 json.dumps(ensure_ascii=False)와 같은 한 줄 모양(키 뒤 공백)으로 쓴다.
+    writeFileSync(evalCasesPath, cases.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
+    console.log(`평가 세트 ${cases.length}개 → ${evalCasesPath}`);
+  }
+
+  const evalCasesBPath = arg('eval-cases-b');
+  if (evalCasesBPath) {
+    const aPath = arg('eval-cases-a', fileURLToPath(new URL('../../../ml/llm_coach/eval_cases.jsonl', import.meta.url)))!;
+    const a = readFileSync(aPath, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+    const b = pickEvalCasesB(evalRows, 20, a).map(toEvalCase);
+    writeFileSync(evalCasesBPath, b.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
+    console.log(`평가 세트 B ${b.length}개(A ${a.length}개와 겹치지 않음) → ${evalCasesBPath}`);
+  }
 }
+
+const targetsArg = arg('targets');
+if (targetsArg !== undefined) runTargets(targetsArg);
+else runLegacy();
 
 /** 파이썬 json.dumps(obj, ensure_ascii=False) 기본 모양(", "·": " 구분자). 값은 문자열·배열·객체·null뿐이다. */
 function pyJson(v: unknown): string {
