@@ -25,6 +25,15 @@ function makeCurlSpec(id: string, label: string): ExerciseSpec {
       { id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'tempo', joints: ELBOW, phase: 'ascent', startDropDeg: 15, op: 'lt', thresholdMs: 700, aggregate: 'perRep' },
       { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
     ],
+    // 번갈아: 정면에서는 위팔 움직임을 믿을 수 없어 빼고, 덜 폄은 안내로 낮춘다(기준값은 확인된 적 없음)
+    byVariant: {
+      alternating: {
+        views: [{ view: 'front', checks: ['bottomExtension', 'topFlexion', 'torsoSwing', 'descent', 'fatigue'] }],
+        defaultView: 'front',
+        checks: ['bottomExtension', 'topFlexion', 'torsoSwing', 'descent', 'fatigue'],
+        tiers: { bottomExtension: 'guide' },
+      },
+    },
     computeCustom(frames, reps) {
       const side = nearSide(frames, ELBOW);
       const arm = upperArmTorsoTrace(frames, side);

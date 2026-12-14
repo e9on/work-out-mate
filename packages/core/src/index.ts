@@ -141,6 +141,7 @@ export { calibrateCheck, isCalibratable } from './form/calibrate';
 export type { CalibRow, CalibResult, Rates } from './form/calibrate';
 export { segmentReps } from './form/segment';
 export { refineRepTimings } from './form/refine';
+export { analyzeAlternatingSet } from './form/alternating';
 export { reviewClips } from './form/review';
 export type { ReviewClip, ReviewReport, ReviewCheck, SkipCounts, LabelRate } from './form/review';
 export type { SummaryCheck, ExerciseSummary, ConclusionKind, CoachFacts } from './coach/types';
