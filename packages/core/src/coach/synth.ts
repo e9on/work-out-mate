@@ -702,7 +702,16 @@ export function factsKey(f: CoachFacts): string {
 
 /** jsonl 줄들(입력 줄은 facts, 평가 세트 줄은 input)에서 factsKey 집합을 만든다. 학습이 공식 평가 세트를 피하는 데 쓴다. */
 export function factsKeysOf(rows: Record<string, unknown>[]): Set<string> {
-  return new Set(rows.map((r) => factsKey((r.facts ?? r.input) as CoachFacts)));
+  return new Set(rows.map((r, i) => {
+    const f = r.facts ?? r.input;
+    if (!f) throw new Error(`facts도 input도 없는 줄입니다(${i + 1}번째 줄)`);
+    return factsKey(f as CoachFacts);
+  }));
+}
+
+/** 평가 세트 파일을 새로 쓰려는데 이미 있으면 오류 문장, 아니면 null. 공식 세트는 한 번 정하면 바꾸지 않는다. */
+export function overwriteEvalSetError(path: string, exists: boolean): string | null {
+  return exists ? `${path}가 이미 있습니다. 공식 평가 세트는 바꾸지 않습니다. 다른 경로를 주거나 직접 지우십시오.` : null;
 }
 
 /**

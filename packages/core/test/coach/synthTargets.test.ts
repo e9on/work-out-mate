@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { coachExerciseLabel } from '../../src/coach/names';
 import {
-  coachTargets, factsKey, factsKeysOf, makeInputRows, makeInputs, pickEvalCasesC, targetKey, weightRange, type CoachTarget,
+  coachTargets, factsKey, factsKeysOf, makeInputRows, overwriteEvalSetError, makeInputs, pickEvalCasesC, targetKey, weightRange, type CoachTarget,
 } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { ConclusionKind } from '../../src/coach/types';
@@ -165,5 +165,14 @@ describe('옛 길과 공식 세트 피하기', () => {
     const asEval = { input: { 운동: r.facts.운동, 오늘: r.facts.오늘, 지난번: r.facts.지난번 } };
     expect([...factsKeysOf([asEval])]).toEqual([factsKey(r.facts)]);
     expect([...factsKeysOf([{ facts: r.facts }])]).toEqual([factsKey(r.facts)]);
+  });
+
+  test('factsKeysOf는 facts도 input도 없는 줄이면 몇 번째 줄인지 알려 준다', () => {
+    expect(() => factsKeysOf([{ facts: { 운동: 'x', 오늘: {}, 지난번: null } }, { id: 'a' }])).toThrow('2번째 줄');
+  });
+
+  test('overwrite_refused: 이미 있는 평가 세트 파일은 덮어쓰지 않는다', () => {
+    expect(overwriteEvalSetError('c.jsonl', true)).toMatch(/바꾸지 않습니다/);
+    expect(overwriteEvalSetError('c.jsonl', false)).toBeNull();
   });
 });

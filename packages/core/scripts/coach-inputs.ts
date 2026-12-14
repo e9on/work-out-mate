@@ -24,7 +24,7 @@ import type { CoachFacts } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import {
-  KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
+  KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, overwriteEvalSetError, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
   type ExerciseDist, type InputRow,
 } from '../src/coach/synth';
 
@@ -103,6 +103,14 @@ function runTargets(which: string) {
     process.exit(1);
   }
   const targets = coachTargets(which);
+  const casesCPath = arg('eval-cases-c');
+  if (casesCPath) {
+    const err = overwriteEvalSetError(casesCPath, existsSync(casesCPath));
+    if (err) {
+      console.error(err);
+      process.exit(1);
+    }
+  }
   const perTarget = numArg('per-target', '85', 1);
   const evalPerTarget = numArg('eval-per-target', '10', 1);
   const countsPath = arg('counts');
@@ -153,7 +161,6 @@ function runTargets(which: string) {
   const short = targets.filter((t) => count(train)[targetKey(t)]! < (custom[targetKey(t)] ?? perTarget));
   for (const t of short) console.warn(`부족: ${targetKey(t)} 학습 ${count(train)[targetKey(t)]}개 (원하는 ${custom[targetKey(t)] ?? perTarget}개)`);
 
-  const casesCPath = arg('eval-cases-c');
   if (casesCPath) {
     // 세트 A·B와 factsKey가 겹치지 않게 고른다(B 파일이 없으면 A만).
     const avoid = new Set<string>();
