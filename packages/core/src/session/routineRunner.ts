@@ -361,7 +361,7 @@ export class RoutineRunner {
 
   private makeRunner(p: Pos): SetRunner {
     const ex = this.routine.exercises[p.exerciseIndex]!;
-    return new SetRunner({ ...this.opts.set, exercise: ex.exercise, target: ex.target, variant: resolveVariant(ex.exercise, ex.variant) });
+    return new SetRunner({ ...this.opts.set, exercise: ex.exercise, target: ex.target, variant: resolveVariant(ex.exercise, ex.variant, resolveEquipment(ex.exercise, ex.equipment, ex.weightKg)) });
   }
 
   private exerciseStart(i: number): RoutineEvent {
@@ -377,7 +377,8 @@ export class RoutineRunner {
   /** i번 운동이 한쪽 운동인지(하위 세트로 펼친다) */
   private unilateral(i: number): boolean {
     const ex = this.routine.exercises[i]!;
-    return isUnilateral(ex.exercise, resolveEquipment(ex.exercise, ex.equipment, ex.weightKg));
+    const eq = resolveEquipment(ex.exercise, ex.equipment, ex.weightKg);
+    return isUnilateral(ex.exercise, eq, resolveVariant(ex.exercise, ex.variant, eq));
   }
 
   /** i번 운동의 실제 진행 세트 수(한쪽 운동은 루틴 세트 × 2개의 하위 세트) */

@@ -159,7 +159,7 @@ type Compare = {
 
 /** 두 요약의 방식이 같은가(없는 칸은 그 운동의 기본 방식으로 해석) */
 function sameVariant(t: ExerciseSummary, l: ExerciseSummary): boolean {
-  return resolveVariant(t.exercise, t.variant) === resolveVariant(l.exercise, l.variant);
+  return resolveVariant(t.exercise, t.variant, t.equipment) === resolveVariant(l.exercise, l.variant, l.equipment);
 }
 
 function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {

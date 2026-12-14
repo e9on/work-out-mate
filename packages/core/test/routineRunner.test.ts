@@ -1460,3 +1460,21 @@ describe('RoutineRunner: 한쪽 운동 하위 세트(왼쪽 → 오른쪽)', () 
     ]);
   });
 });
+
+describe('RoutineRunner: 번갈아 방식', () => {
+  it('번갈아 컬은 하위 세트로 펼치지 않는다', () => {
+    const run = (variant?: 'alternating') => {
+      const d = runner([{ ...curl(3, 2, 3), ...(variant ? { variant } : {}) }]);
+      for (let i = 0; i < 6; i++) {
+        if (d.rr.phase === 'done') break;
+        d.doSet('curl', 2);
+        if (d.rr.phase === 'rest') d.tickUntilRestEnd();
+      }
+      return sessionOf(d.log).sets;
+    };
+    const alt = run('alternating');
+    expect(alt.map((x) => x.setIndex)).toEqual([0, 1, 2]);
+    expect(alt.every((x) => x.side === undefined)).toBe(true);
+    expect(run().map((x) => x.side)).toEqual(['left', 'right', 'left', 'right', 'left', 'right']);
+  });
+});

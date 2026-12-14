@@ -127,7 +127,9 @@ export function resolveEquipment(ex: ExerciseId, eq: string | undefined, weightK
   return list[0]!;
 }
 
-export function isUnilateral(ex: ExerciseId, eq: Equipment): boolean {
+/** 한쪽 운동인가. 번갈아 방식은 양팔을 번갈아 한 세트로 하므로 아니다(방식 해석은 부르는 쪽 책임). */
+export function isUnilateral(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
+  if (variant === 'alternating') return false;
   return UNILATERAL_BY_TOOL[ex]?.includes(eq) ?? false;
 }
 

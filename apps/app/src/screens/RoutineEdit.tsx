@@ -31,7 +31,7 @@ type Row = {
 const EQUIPMENT_NAMES: Record<Equipment, string> = { barbell: '바벨', dumbbell: '덤벨', bodyweight: '맨몸', cable: '케이블' };
 
 /** 방식 선택칸에 보이는 이름 */
-const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '인클라인', overhand: '오버그립', chinup: '친업' };
+const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '인클라인', overhand: '오버그립', chinup: '친업', alternating: '번갈아' };
 
 /** 버티기 운동(매달리기·플랭크): 목표는 초, 무게 칸 없음 */
 const isHold = (id: ExerciseId) => EXERCISES[id]?.kind === 'hold';

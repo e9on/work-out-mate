@@ -55,7 +55,7 @@ describe('방식 모델', () => {
   it('방식 목록과 해석', () => {
     expect(variantsOf('pushup')).toEqual(['standard', 'incline']);
     expect(variantsOf('pullup')).toEqual(['overhand', 'chinup']);
-    expect(variantsOf('hammerCurl')).toEqual(['standard']);
+    expect(variantsOf('preacherCurl')).toEqual(['standard']);
     expect(resolveVariant('pushup', undefined)).toBe('standard');
     expect(resolveVariant('pushup', 'incline')).toBe('incline');
     expect(resolveVariant('pullup', undefined)).toBe('overhand');
@@ -183,5 +183,22 @@ describe('루틴의 방식', () => {
     };
     expect(run('incline')).toBe(5);
     expect(run()).toBe(0);
+  });
+  it('덤벨 컬·해머 컬은 기본과 번갈아 방식을 가진다', () => {
+    expect(variantsOf('dumbbellCurl')).toEqual(['standard', 'alternating']);
+    expect(variantsOf('hammerCurl')).toEqual(['standard', 'alternating']);
+    expect(variantsOf('preacherCurl')).toEqual(['standard']);
+    expect(resolveVariant('dumbbellCurl', undefined)).toBe('standard');
+    expect(resolveVariant('preacherCurl', 'alternating')).toBe('standard');
+    expect(variantsOf('dumbbellCurl', 'barbell')).toEqual(['standard']);
+    expect(variantsOf('dumbbellCurl', 'dumbbell')).toEqual(['standard', 'alternating']);
+    expect(resolveVariant('dumbbellCurl', 'alternating', 'barbell')).toBe('standard');
+  });
+  it('번갈아 방식 이름', () => {
+    expect(exerciseLabel('dumbbellCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 덤벨 컬');
+    expect(exerciseLabel('hammerCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 해머 컬');
+    expect(exerciseLabel('dumbbellCurl', 'dumbbell')).toBe('덤벨 컬');
+    expect(coachUsesLlm('dumbbellCurl', 'dumbbell', 'alternating')).toBe(false);
+    expect(coachUsesLlm('dumbbellCurl', 'dumbbell')).toBe(true);
   });
 });
