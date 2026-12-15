@@ -41,3 +41,10 @@ def test_judge_has_v3c_rules():
 def test_prompts_ban_comparison_basis_phrase():
     assert "비교의 기준이 됩니다" in TEACHER
     assert "비교의 기준이 됩니다" in JUDGE
+
+
+def test_prompts_ban_filler_and_weight_down_sequence():
+    for needle in ("채움 문장", "감각을 잊지 않고", "낮추고 나서"):
+        assert needle in TEACHER, needle
+    for needle in ("감각을 잊지 않고", "낮추고 나서", "올렸는데도"):
+        assert needle in JUDGE, needle
