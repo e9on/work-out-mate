@@ -306,7 +306,8 @@ export function judgeSquat(
   const ds = metrics.flatMap((m) => (!m.skipped && m.descentMs !== null ? [m.descentMs] : []));
   if (ds.length > 0) {
     const avg = ds.reduce((a, b) => a + b, 0) / ds.length;
-    if (avg < R.fastDescentMs) notes.push({ kind: 'fastDescent', avgDescentMs: avg });
+    // M6: 화면은 0.1초로 반올림해 찍으므로 걸림도 찍히는 값으로 본다(1.97초가 "2.0초 만에… 2초 이상"으로 나오지 않게)
+    if (Math.round(avg / 100) * 100 < R.fastDescentMs) notes.push({ kind: 'fastDescent', avgDescentMs: avg });
   }
   // 덜 앉은 반복 조언: 2D로 skipped인 반복도 depth3d가 있으면 센다
   const depths = metrics.flatMap((m) => (m.depth3d != null ? [m.depth3d] : []));

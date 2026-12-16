@@ -653,5 +653,17 @@ export function toSummaryCheck(spec: CheckSpec, r: CheckResult): SummaryCheck {
   if (value !== null && ms) value = Math.round(value / 100) / 10;
   let hit = r.hit;
   if (spec.kind === 'fatigue') hit = r.value !== null && passes(r.value, spec.op, spec.threshold);
+  else if (spec.kind === 'custom' || spec.kind === 'tempo') {
+    // I1: 세트 평균 항목은 저장된 hit(분석할 때의 문턱)를 쓰지 않고 지금 설정의 문턱으로 다시 판정한다.
+    // 문턱을 바꾼 뒤(스쿼트 빠른 내림 1초 → 2초) 옛 세션이 옛 기준의 걸림을 그대로 들고 오지 않게.
+    // M6: 비교는 찍히는 값(fmtValue로 반올림한 값)으로 한다. 1.97초가 "2초로 기준에 걸렸습니다"로 나오지 않게.
+    const op = spec.op;
+    const th = spec.kind === 'tempo' ? spec.thresholdMs : spec.threshold;
+    if (op === null || th === null) hit = false;
+    else {
+      const shown = value === null ? null : Number(fmtValue(value, unit));
+      hit = shown !== null && spec.tier !== 'info' && passes(shown, op, ms ? th / 1000 : th);
+    }
+  }
   return { ...base, kind: 'set', hit: hit ? 1 : 0, value, unit };
 }

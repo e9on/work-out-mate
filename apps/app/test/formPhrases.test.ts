@@ -10,6 +10,10 @@ describe('formPhrases', () => {
     expect(isAdviceNote({ kind: 'shallow', count: 1, total: 2 })).toBe(true);
   });
 
+  it('fastDescent 값은 0.1초 반올림(1450ms → 1.5초, toFixed의 부동소수 내림 없이)', () => {
+    expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 1450 })).toBe('이번 세트는 평균 1.5초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다');
+  });
+
   it('fastDescent 600ms는 "0.6초"로 소수 한 자리', () => {
     expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 600 })).toBe('이번 세트는 평균 0.6초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다');
   });

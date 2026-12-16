@@ -338,6 +338,13 @@ describe('judgeSquat', () => {
     expect(judgeSquat(slow, []).notes).toEqual([]);
   });
 
+  it('M6: 평균 1970ms는 2.0초로 찍히므로 fastDescent가 없고, 1940ms는 있다', () => {
+    const near = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1970 }));
+    expect(judgeSquat(near, []).notes).toEqual([]);
+    const under = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1940 }));
+    expect(judgeSquat(under, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 1940 }]);
+  });
+
   it('SQUAT_ENABLED.heel을 false로 주입하면 heel 지적이 없다', () => {
     const m = [metric({ index: 1, heelRise: 0.3 })];
     expect(judgeSquat(m, []).findings.map((f) => f.kind)).toEqual(['heel']);
