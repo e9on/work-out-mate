@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { weeklyVolumeKg, type WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { clockText, durationText, kgText, monthCount, monthTitle, streakDays, weekRange } from '../domain/historyStats';
+import { clockText, durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../domain/historyStats';
 
 export type HistoryProps = {
   storage: Storage;
@@ -59,12 +59,38 @@ export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps
           <span className="label">연속 일수</span>
         </div>
       </div>
-      <div className="panel history-volume">
-        <span className="label">이번 주 든 무게</span>
-        <b className="history-volume-value">
-          <span className="num history-stat-num">{kgText(weeklyVolumeKg(all, ...weekRange(now)))}</span>kg
-        </b>
-      </div>
+      <section className="panel history-volume" aria-labelledby="history-volume-title">
+        <h2 id="history-volume-title" className="label history-volume-title">
+          든 무게
+        </h2>
+        <div className="history-volume-cells">
+          {(
+            [
+              ['이번 주', weekRange(now)],
+              ['이번 달', monthRange(now)],
+            ] as const
+          ).map(([label, range]) => (
+            <div key={label} className="history-volume-cell">
+              <span className="label">{label}</span>
+              <b className="history-volume-value">
+                <span className="num history-stat-num">{kgText(weeklyVolumeKg(all, ...range))}</span>kg
+              </b>
+            </div>
+          ))}
+        </div>
+        {all.length > 0 && (
+          <ul className="history-years" aria-label="연도별 든 무게">
+            {yearlyVolumes(all).map((y) => (
+              <li key={y.year} className="history-year">
+                <span className="history-year-name">{`${y.year}년`}</span>
+                <b className="history-year-value">
+                  <span className="num">{kgText(y.kg)}</span>kg
+                </b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {error && (
         <p role="alert" className="error-text">
           {error}

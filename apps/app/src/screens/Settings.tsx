@@ -182,9 +182,9 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
           {coachModelExists && coachModel !== undefined && (
             <>
               <p className="label settings-group">코치</p>
-              <div className="list-item settings-row">
+              <div className="list-item settings-row settings-row-static">
                 <span className="settings-name">코치 모델</span>
-                <span className="label">{coachModel ? '준비됨' : '없음 — 정해진 문장으로 말합니다'}</span>
+                <span className="label settings-value">{coachModel ? '준비됨' : '없음 — 정해진 문장으로 말합니다'}</span>
               </div>
             </>
           )}
