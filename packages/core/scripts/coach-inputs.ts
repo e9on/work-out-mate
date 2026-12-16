@@ -13,8 +13,14 @@
 //   --counts <json 파일>  { "<targetKey>": n }이면 그 대상은 그 수를 쓴다(--per-target보다 앞선다).
 //   --exclude-inputs <파일들…>  그 jsonl들의 facts로 factsKey 겹침을 막는다(다음 `--`로 시작하는 인자 앞까지).
 //   --pairs  pairs.jsonl(학습)과 eval_pairs.jsonl(평가)에 { id, today, last }를 쓴다(다음 재확인을 정확히 하기 위해).
-//   (대상 모드는 공식 평가 세트 ml/llm_coach/eval_cases{,_b,_c}.jsonl의 factsKey도 학습·평가 입력에서 늘 피한다. --exclude-inputs는 facts 또는 input 줄을 받는다.)
+//   --val  평가 몫을 학습 검증(val) 몫으로 쓴다: eval_inputs.jsonl·eval_pairs.jsonl 대신 val_inputs.jsonl·val_pairs.jsonl(id val-NNNN).
+//          build_sft.py --val-inputs에 그 파일을 주면 그 id들이 sft_val로 간다(coach-v4 T4).
+//   (대상 모드는 공식 평가 세트 ml/llm_coach/eval_cases{,_b,_c,_v4a,_v4b,_v4c,_v4d}.jsonl의 factsKey도 학습·평가 입력에서 늘 피한다. --exclude-inputs는 facts 또는 input 줄을 받는다.)
 //   --eval-cases-c <파일>  평가 입력에서 pickEvalCasesC(…, 20, A·B의 factsKey)로 20개를 골라 toEvalCase 형식으로 쓴다.
+// v4 평가 세트(coach-v4 T4, 다른 파일은 쓰지 않는다):
+//   --v4-eval-sets <폴더> [--seed 4001] [--eval-per-target 12]  대상 46개 × n개의 평가 입력 더미(옛 세트 A·B·C와 factsKey가 겹치지 않음)에서
+//     세트 A4(pickEvalCases)·B4(pickEvalCasesB, A4를 피함)·C4(pickEvalCasesC, A4·B4를 피함)를 20개씩 고르고, 세트 D 40개(makeEvalSetD, seed + 1)를
+//     A·B·C·A4·B4·C4를 피해 만든다. eval_cases_v4{a,b,c,d}.jsonl과 쌍 파일 eval_cases_v4_pairs.jsonl({ id, set, today, last })을 쓴다. 이미 있으면 멈춘다.
 // stillHit 평가 입력(학습 입력·KINDS와 따로, 다른 파일은 쓰지 않는다):
 //   --stillhit-eval <파일> [--n 20] [--seed 7]  makeStillHitRows로 stillHit 입력 n개를 toEvalCase 형식으로 쓴다(공식 세트 A·B·C와 factsKey가 겹치지 않음).
 // 두 세트의 줄 모양 {id, input, must, forbidden, ...}은 coach-check --inputs에 그대로 쓸 수 있다.
@@ -23,6 +29,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoachFacts } from '../src/coach/types';
+import { makeEvalSetD, type DRow } from '../src/coach/evalSetD';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import {
@@ -93,7 +100,14 @@ function listArg(name: string): string[] {
   return out;
 }
 
-const OFFICIAL_SETS = ['eval_cases.jsonl', 'eval_cases_b.jsonl', 'eval_cases_c.jsonl'].map((n) => fileURLToPath(new URL(`../../../ml/llm_coach/${n}`, import.meta.url)));
+const ML_DIR = fileURLToPath(new URL('../../../ml/llm_coach/', import.meta.url));
+/** 옛 공식 세트(동결, 비교용) */
+const OLD_SETS = ['eval_cases.jsonl', 'eval_cases_b.jsonl', 'eval_cases_c.jsonl'].map((n) => join(ML_DIR, n));
+/** v4 공식 세트(coach-v4 T4) */
+const V4_SET_NAMES = { a: 'eval_cases_v4a.jsonl', b: 'eval_cases_v4b.jsonl', c: 'eval_cases_v4c.jsonl', d: 'eval_cases_v4d.jsonl' } as const;
+const V4_PAIRS_NAME = 'eval_cases_v4_pairs.jsonl';
+/** 학습·평가 입력이 늘 피하는 공식 세트(있는 것만 읽는다) */
+const OFFICIAL_SETS = [...OLD_SETS, ...Object.values(V4_SET_NAMES).map((n) => join(ML_DIR, n))];
 
 const readJsonl = (path: string): Record<string, unknown>[] =>
   readFileSync(path, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
@@ -131,16 +145,17 @@ function runTargets(which: string) {
     targets: targets.map((target) => ({ target, n: custom[targetKey(target)] ?? perTarget })),
   });
   const train = trainRows.map(({ pair: _p, ...r }) => r);
+  const val = process.argv.includes('--val');
   const evalAll = makeInputRows({
-    dists, seed: seed + 1000, split: 'eval', targets: targets.map((target) => ({ target, n: evalPerTarget })),
+    dists, seed: seed + 1000, split: val ? 'val' : 'eval', targets: targets.map((target) => ({ target, n: evalPerTarget })),
     exclude: new Set([...exclude, ...train.map((r) => factsKey(r.facts))]),
   });
   const evalRows = evalAll.map(({ pair: _p, ...r }) => r);
   writeJsonl(join(outDir, 'train_inputs.jsonl'), train);
-  writeJsonl(join(outDir, 'eval_inputs.jsonl'), evalRows);
+  writeJsonl(join(outDir, val ? 'val_inputs.jsonl' : 'eval_inputs.jsonl'), evalRows);
   if (process.argv.includes('--pairs')) {
     writeJsonl(join(outDir, 'pairs.jsonl'), trainRows.map((r) => ({ id: r.id, today: r.pair.today, last: r.pair.last })));
-    writeJsonl(join(outDir, 'eval_pairs.jsonl'), evalAll.map((r) => ({ id: r.id, today: r.pair.today, last: r.pair.last })));
+    writeJsonl(join(outDir, val ? 'val_pairs.jsonl' : 'eval_pairs.jsonl'), evalAll.map((r) => ({ id: r.id, today: r.pair.today, last: r.pair.last })));
   }
   const byTarget = (rows: InputRow[]) => {
     const t: Record<string, Record<string, number>> = {};
@@ -153,11 +168,11 @@ function runTargets(which: string) {
   const count = (rows: InputRow[]) => Object.fromEntries(targets.map((t) => [targetKey(t), rows.filter((r) => r.target === targetKey(t)).length]));
   const counts = {
     seed, targets: which, train: { n: train.length, byTarget: count(train), byTargetKind: byTarget(train) },
-    eval: { n: evalRows.length, byTarget: count(evalRows), byTargetKind: byTarget(evalRows) },
+    [val ? 'val' : 'eval']: { n: evalRows.length, byTarget: count(evalRows), byTargetKind: byTarget(evalRows) },
   };
   writeFileSync(join(outDir, 'counts.json'), JSON.stringify(counts, null, 1) + '\n', 'utf-8');
-  console.log(`대상 ${targets.length}개: 학습 ${train.length}개, 평가 ${evalRows.length}개 → ${outDir}`);
-  for (const [name, rows] of [['학습', train], ['평가', evalRows]] as const) {
+  console.log(`대상 ${targets.length}개: 학습 ${train.length}개, ${val ? '검증(val)' : '평가'} ${evalRows.length}개 → ${outDir}`);
+  for (const [name, rows] of [['학습', train], [val ? '검증(val)' : '평가', evalRows]] as const) {
     console.log(name, JSON.stringify(Object.fromEntries(KINDS.map((k) => [k, rows.filter((r) => r.kind === k).length]))));
   }
   const short = targets.filter((t) => count(train)[targetKey(t)]! < (custom[targetKey(t)] ?? perTarget));
@@ -227,9 +242,49 @@ function runStillHit(path: string) {
   if (cases.length < n) process.exit(1);
 }
 
+/** v4 평가 세트 A4·B4·C4·D를 만든다(위 사용법). */
+function runV4EvalSets(dir: string) {
+  const paths = { ...Object.fromEntries(Object.entries(V4_SET_NAMES).map(([k, n]) => [k, join(dir, n)])), pairs: join(dir, V4_PAIRS_NAME) } as Record<'a' | 'b' | 'c' | 'd' | 'pairs', string>;
+  for (const p of Object.values(paths)) {
+    const err = overwriteEvalSetError(p, existsSync(p));
+    if (err) {
+      console.error(err);
+      process.exit(1);
+    }
+  }
+  mkdirSync(dir, { recursive: true });
+  const s = numArg('seed', '4001', 0);
+  const per = numArg('eval-per-target', '12', 1);
+  const old = factsKeysOf(OLD_SETS.filter((f) => existsSync(f)).flatMap(readJsonl));
+  const pool = makeInputRows({ dists, seed: s, split: 'eval', targets: coachTargets('all').map((target) => ({ target, n: per })), exclude: old });
+  const a = pickEvalCases(pool, 20);
+  const aCases = a.map(toEvalCase);
+  const b = pickEvalCasesB(pool, 20, aCases);
+  const c = pickEvalCasesC(pool, 20, new Set([...a, ...b].map((r) => factsKey(r.facts))));
+  const d = makeEvalSetD({ dists, seed: s + 1, exclude: new Set([...old, ...[...a, ...b, ...c].map((r) => factsKey(r.facts))]) });
+  const sets = { a, b, c, d } as const;
+  const keys = new Set<string>();
+  for (const [name, rows] of Object.entries(sets)) {
+    const cases = rows.map((r) => ({ ...toEvalCase(r), ...('cond' in r ? { cond: (r as DRow).cond, group: (r as DRow).group } : {}) }));
+    for (const x of cases) {
+      const k = factsKey(x.input as CoachFacts);
+      if (keys.has(k)) throw new Error(`세트끼리 factsKey가 겹칩니다: ${name} ${x.id}`);
+      keys.add(k);
+    }
+    writeFileSync(paths[name as 'a'], cases.map((x) => pyJson(x)).join('\n') + '\n', 'utf-8');
+    const byKind = Object.fromEntries(KINDS.map((k) => [k, rows.filter((r) => r.kind === k).length]).filter(([, n]) => n));
+    console.log(`세트 ${name.toUpperCase()}4 ${rows.length}개(대상 ${new Set(rows.map((r) => r.target)).size}종) ${JSON.stringify(byKind)} → ${paths[name as 'a']}`);
+  }
+  const pairRows = Object.entries(sets).flatMap(([name, rows]) => rows.map((r) => ({ id: toEvalCase(r).id, set: `v4${name}`, today: r.pair.today, last: r.pair.last })));
+  writeJsonl(paths.pairs, pairRows);
+  console.log(`쌍 ${pairRows.length}개 → ${paths.pairs}`);
+}
+
 const stillHitPath = arg('stillhit-eval');
 const targetsArg = arg('targets');
-if (stillHitPath !== undefined) runStillHit(stillHitPath);
+const v4Dir = arg('v4-eval-sets');
+if (v4Dir !== undefined) runV4EvalSets(v4Dir);
+else if (stillHitPath !== undefined) runStillHit(stillHitPath);
 else if (targetsArg !== undefined) runTargets(targetsArg);
 else runLegacy();
 

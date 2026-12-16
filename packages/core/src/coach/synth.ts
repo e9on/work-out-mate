@@ -676,7 +676,7 @@ export function coachTargets(which: 'trained' | 'untrained' | 'all'): CoachTarge
 }
 
 /** 대상의 설정과 쌍 만들기 설정. 앱 summarize와 같은 모양(항목 거르기·한쪽 여부·무게 범위)이다. */
-function targetSetup(t: CoachTarget): { spec: ExerciseSpec; ctx: SynthCtx } {
+export function targetSetup(t: CoachTarget): { spec: ExerciseSpec; ctx: SynthCtx } {
   registerBuiltinSpecs(); // 멱등
   const spec = specFor(t.exercise, t.equipment, t.variant);
   if (!spec) throw new Error(`운동 설정이 없음: ${targetKey(t)}`);
@@ -697,7 +697,8 @@ export type MakeInputsOptions = {
   targets?: { target: CoachTarget; n: number }[];
   dists: Record<string, ExerciseDist[]>;
   seed: number;
-  split: 'train' | 'eval';
+  /** id 앞머리. val은 coach-inputs --val(학습 검증 몫, coach-v4 T4). */
+  split: 'train' | 'eval' | 'val';
   /** 전체 개수(운동마다 고르게 나눈다). perExercise가 있으면 그것을 쓴다. */
   total?: number;
   perExercise?: number;
@@ -843,10 +844,10 @@ export type EvalCaseRow = {
 };
 
 /** 평가 입력에서 n개를 고른다: 결론을 돌아가며, 아직 안 쓴 운동을 먼저. */
-export function pickEvalCases(rows: InputRow[], n: number): InputRow[] {
+export function pickEvalCases<T extends InputRow>(rows: T[], n: number): T[] {
   const used = new Map<string, number>();
   const taken = new Set<string>();
-  const out: InputRow[] = [];
+  const out: T[] = [];
   for (let i = 0; out.length < n && i < n * 4; i++) {
     const kind = KINDS[i % KINDS.length]!;
     const cands = rows.filter((r) => r.kind === kind && !taken.has(r.id));
@@ -861,7 +862,7 @@ export function pickEvalCases(rows: InputRow[], n: number): InputRow[] {
 }
 
 /** 평가 세트 B용: 세트 A(a)와 id(toEvalCase 기준)·factsKey가 겹치는 입력을 빼고 n개를 고른다. 같은 입력이면 같은 결과다. */
-export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; input: Pick<CoachFacts, '운동' | '오늘' | '지난번'> }[]): InputRow[] {
+export function pickEvalCasesB<T extends InputRow>(rows: T[], n: number, a: { id: string; input: Pick<CoachFacts, '운동' | '오늘' | '지난번'> }[]): T[] {
   const ids = new Set(a.map((c) => c.id));
   const keys = new Set(a.map((c) => factsKey(c.input as CoachFacts)));
   return pickEvalCases(rows.filter((r) => !ids.has(toEvalCase(r).id) && !keys.has(factsKey(r.facts))), n);
@@ -871,10 +872,10 @@ export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; inp
  * 평가 세트 C용: 결론을 돌아가며 n개를 고른다. 한 대상은 한 번만 쓰고(운동 다양성), factsKey가 avoid(세트 A·B)에 있으면 건너뛴다.
  * 같은 결론 안에서는 아직 안 쓴 운동을 먼저 고르고, 같은 입력이면 같은 결과다.
  */
-export function pickEvalCasesC(rows: InputRow[], n: number, avoid: Set<string>): InputRow[] {
+export function pickEvalCasesC<T extends InputRow>(rows: T[], n: number, avoid: Set<string>): T[] {
   const usedTargets = new Set<string>();
   const usedEx = new Map<string, number>();
-  const out: InputRow[] = [];
+  const out: T[] = [];
   const pool = rows.filter((r) => !avoid.has(factsKey(r.facts)));
   // 결론 한 바퀴에 하나씩, 한 바퀴 동안 하나도 못 고르면 끝낸다.
   for (let progress = true; out.length < n && progress; ) {

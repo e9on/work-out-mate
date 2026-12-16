@@ -286,6 +286,19 @@ function pickFix(s: ExerciseSummary, changeOf: (id: string) => Change | undefine
   return top ? { check: top.c, improved: top.better } : null;
 }
 
+/** 평가 세트 만들기·시험용: 오늘 "의미 있게" 걸린 항목인가(stillHits와 같다). */
+export function meaningfulHit(s: ExerciseSummary, c: SummaryCheck): boolean {
+  return stillHits(c, s.heldSec !== null);
+}
+
+/** 평가 세트 만들기·시험용: buildCoachFacts가 고칠 항목으로 고르는 항목 id(첫 기록은 비교 없이, 나머지는 지난번과 견주어). 없으면 null. */
+export function coachFixId(today: ExerciseSummary, lastIn: ExerciseSummary | null): string | null {
+  const last = lastIn && sameVariant(today, lastIn) ? lastIn : null;
+  if (!last) return pickFix(today, () => undefined)?.check.id ?? null;
+  const c = compare(today, last);
+  return pickFix(today, (id) => c.items.find((i) => i.check.id === id)?.change)?.check.id ?? null;
+}
+
 /** 고칠 항목이 오늘 몇 회(세트) 나왔는지의 사실 문장(A9·평가 세트 검사 1-5의 1: stillHit 결론에 이유를 넣는다). */
 function hitFact(ex: string, f: Fix, hold: boolean): string {
   const c = f.check;

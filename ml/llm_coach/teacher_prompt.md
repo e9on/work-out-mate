@@ -137,7 +137,7 @@
 
 **예시 3: 지난번 기록이 없는 첫 기록** (맨몸 스쿼트: 오늘 3세트 15·15·12회, 덜 앉음 42회 중 5회, 뒤꿈치 들림 42회 중 0회, 평균 내려가는 시간 1.5초. mustTerms ["첫"], forbidden ["좋아졌", "나빠졌", "같은 자세", "지금 자세를 지키", "잘 적응", "무게를 더하", "무게를 올려 보"]. 결론 "첫 기록입니다. 평균 내려가는 시간이 오늘 1.5초로 기준에 걸렸습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다". 근거: 연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다)
 
-> 첫 기록입니다. 지난번 기록이 없어 비교는 하지 않고 오늘 기록만 말씀드리며, 앞으로 이 기록이 비교의 기준이 됩니다. 오늘 맨몸 스쿼트는 3세트 15·15·12회를 했고, 덜 앉은 반복은 42회 중 5회, 뒤꿈치 들림은 42회 중 0회였습니다. 평균 내려가는 시간은 1.5초로 기준에 걸렸습니다. 연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다.
+> 첫 기록입니다. 지난번 기록이 없어 비교는 하지 않고 오늘 기록만 말씀드립니다. 오늘 맨몸 스쿼트는 3세트 15·15·12회를 했고, 덜 앉은 반복은 42회 중 5회, 뒤꿈치 들림은 42회 중 0회였습니다. 평균 내려가는 시간은 1.5초로 기준에 걸렸습니다. 연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다.
 
 ## 6. 다양성 (중요)
 
@@ -164,13 +164,13 @@
 출력 파일을 다 쓴 뒤 저장소 루트(C:/Coding/work-out-mate)에서 실행합니다.
 
 ```
-npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/train_inputs.jsonl --answers <출력 파일의 절대 경로> --out <점검 결과 파일의 절대 경로>
+npm run coach-check -w packages/core -- --inputs <입력 파일의 절대 경로> --answers <출력 파일의 절대 경로> --out <점검 결과 파일의 절대 경로>
 ```
 
-- `--inputs`는 항상 전체 입력 파일 `C:/llmtrain/data/train_inputs.jsonl`의 절대 경로를 쓰십시오(묶음 파일이 아닙니다). 답 파일과 결과 파일도 절대 경로를 쓰십시오.
+- `--inputs`는 작업 지시서가 정한 입력 파일(facts가 든 파일, 예: v4는 `C:/llmtrain/data/v4/batches/inputs_NN.jsonl`)의 절대 경로를 쓰십시오. 작업 지시서에 따로 없으면 전체 입력 파일 `C:/llmtrain/data/train_inputs.jsonl`입니다. 답 파일과 결과 파일도 절대 경로를 쓰십시오.
 - 출력의 "검사한 답"이 0개이면(종료 코드도 0이 아닙니다) 경로나 파일 내용이 틀린 것이므로 경로를 확인하십시오.
 
-점검 결과 파일의 `ok`가 false인 줄은 `reasons`(madeUpNumber, forbidden, missingMust, danakka, han, latin, length, markdown, reversedDirection, reversedJudgement, citation, otherExercise)를 보고 해당 줄의 답만 고쳐 쓰십시오. 최대 두 번 고친 뒤 끝내십시오. 점검 결과 파일은 지정된 출력 파일이 아니므로 출력 파일에 섞지 마십시오.
+점검 결과 파일의 `ok`가 false인 줄은 `reasons`(madeUpNumber, forbidden, missingMust, danakka, han, latin, length, markdown, reversedDirection, reversedJudgement, citation, otherExercise와 지어낸 말 검사 16가지 impliedPrevious, reversedNoPair, swappedPair, pairArithmetic, zeroHit, zeroSet, madeUpCriterion, madeUpEval, madeUpCause, unjudgedExcuse, bodyweightLoad, extraAdvice, missedConclusion, connective, spacing, shortName)를 보고 해당 줄의 답만 고쳐 쓰십시오. 최대 두 번 고친 뒤 끝내십시오. 점검 결과 파일은 지정된 출력 파일이 아니므로 출력 파일에 섞지 마십시오.
 명령을 실행할 수 없으면 3번의 규칙을 하나씩 떠올리며 직접 확인하십시오.
 
 ## 9. 끝낸 뒤 보고

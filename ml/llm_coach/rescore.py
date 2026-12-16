@@ -1,7 +1,7 @@
 """형식별 결과(<형식>.jsonl)를 모아 다시 채점하고 eval_summary.json(운동별·kind별 통과율, 형식별 표, CRITERIA 7기준)을 낸다.
 
 python rescore.py <결과 폴더> [--cases C:/llmtrain/data/eval_inputs.jsonl] [--ref f16] [--ts-checked-dir <폴더>]
-python rescore.py --combine <세트 A 결과 폴더> <세트 B 결과 폴더>   # 두 세트 모두 통과해야 최종 합격
+python rescore.py --combine <세트 A 결과 폴더> <세트 B 결과 폴더> [...]   # 모든 세트를 통과해야 최종 합격(v4는 A4·B4·C4·D4 네 폴더)
 - 결과 폴더의 <형식>.jsonl(run_eval 출력)을 모두 읽는다. 답을 다시 만들지 않는다.
 - --cases를 주면 그 평가 세트로 답을 다시 검사한다(새 형식 eval_inputs.jsonl, 옛 eval_cases.jsonl 모두 가능).
   주지 않으면 저장된 check를 그대로 쓴다.
@@ -9,7 +9,8 @@ python rescore.py --combine <세트 A 결과 폴더> <세트 B 결과 폴더>   
 - 답 통과(ok)의 기준은 TS coach-check 결과(<ts 폴더>/<형식>.checked.jsonl, 줄마다 {id,key,ok,reasons,text})다.
   --ts-checked-dir에 그 파일이 있으면 ok는 TS ok로 센다(방향·판정 뒤집힘 검사는 TS에만 있다).
   없으면 Python answer_ok로 대신한다. 이것은 TS보다 느슨하다: 방향어·판정 뒤집힘 검사가 없다.
-- 7기준 합격(criteria_pass)은 공식 20개 세트(파일 이름 eval_cases.jsonl = 세트 A, eval_cases_b.jsonl = 세트 B)에서만 낸다.
+- 7기준 합격(criteria_pass)은 공식 세트(파일 이름 eval_cases.jsonl = 세트 A, eval_cases_b.jsonl = 세트 B, v4의 eval_cases_v4a·v4b·v4c.jsonl = A4·B4·C4
+  20개, eval_cases_v4d.jsonl = D4 40개)에서 그 개수일 때만 낸다. 40개 세트의 기준 숫자는 20개 기준을 floor 비례로 늘린 것이다(criteria).
   --cases를 주지 않으면 run_eval이 summary.json에 적은 평가 세트 경로의 파일 이름으로 본다. 그 밖(예: 170개, 이름이 다른 20개)은
   criteria_reference(floor 비례, 참고용)만 내고 합격은 None이다. 최종 합격은 --combine으로 두 세트를 합쳐 낸다.
 - 운동별·kind별 통과율에는 사실 왜곡 판정이 들어 있지 않다(왜곡 판정 제외).
@@ -24,7 +25,11 @@ from checks import check, load_cases, summarize, passes
 
 SKIP = {"summary", "eval_summary", "judge", "combined_summary"}
 # 공식 평가 세트: 세트 A(기존 20개)와 세트 B(eval_inputs에서 A와 겹치지 않게 고른 20개). 둘 다 통과해야 합격이다(설계 7절).
-OFFICIAL_SETS = {"eval_cases.jsonl": "A", "eval_cases_b.jsonl": "B"}
+# v4(coach-v4 T4): 지금 규칙·말투로 다시 고른 A4·B4·C4(20개)와 약한 경우 세트 D4(40개). 옛 A·B·C는 비교용으로 동결했다.
+OFFICIAL_SETS = {"eval_cases.jsonl": "A", "eval_cases_b.jsonl": "B",
+                 "eval_cases_v4a.jsonl": "A4", "eval_cases_v4b.jsonl": "B4", "eval_cases_v4c.jsonl": "C4", "eval_cases_v4d.jsonl": "D4"}
+# 공식 세트의 문제 수(없으면 20)
+OFFICIAL_N = {"eval_cases_v4d.jsonl": 40}
 CRITERIA_NAMES = ["사실 왜곡 0개", "지어낸 숫자 답 1개 이하", "금지어 답 0개", "결론 핵심어 전달",
                   "'니다.'로 끝나는 문장 비율 95% 이상", "한자·낯선 영어 답 0개", "길이 120~600자"]
 
@@ -95,7 +100,7 @@ def rescore_dir(out, cases_path=None, ref: str = "f16", ts_dir=None) -> dict:
         n = s["n"]
         # --cases를 주지 않으면 run_eval이 summary.json에 적어 둔 평가 세트 경로의 파일 이름으로 본다(없으면 공식 아님)
         cases_name = Path(cases_path).name if cases_path else Path(old.get(name, {}).get("cases", "")).name
-        official = n == 20 and cases_name in OFFICIAL_SETS
+        official = cases_name in OFFICIAL_SETS and n == OFFICIAL_N.get(cases_name, 20)
         formats[name] = {
             **s,
             "set": OFFICIAL_SETS.get(cases_name),
@@ -135,6 +140,17 @@ def combine_sets(sets: dict) -> dict:
     return out
 
 
+def combine_labels(results: list) -> dict:
+    """세트 결과 목록 → {이름: 결과}. 이름은 결과에 적힌 공식 세트 이름(A·B·A4…)이고, 없거나 겹치면 "세트N"(N은 순서)."""
+    out = {}
+    for i, r in enumerate(results):
+        label = next((v.get("set") for v in r.get("formats", {}).values() if v.get("set")), None)
+        if not label or label in out:
+            label = f"세트{i + 1}"
+        out[label] = r
+    return out
+
+
 def combined_table(comb: dict) -> str:
     lab = lambda v: {True: "합격", False: "불합격", None: "미정"}[v]
     labels = sorted({k for v in comb.values() for k in v["sets"]})
@@ -156,14 +172,16 @@ def table(res: dict) -> str:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?")
-    ap.add_argument("--combine", nargs=2, metavar=("세트A_폴더", "세트B_폴더"),
-                    help="두 세트 폴더의 eval_summary.json을 합쳐 최종 합격(두 세트 모두 통과)을 낸다. 다시 채점하지 않는다")
+    ap.add_argument("--combine", nargs="+", metavar="세트_폴더",
+                    help="세트 폴더(2개 이상)의 eval_summary.json을 합쳐 최종 합격(모든 세트 통과)을 낸다. 다시 채점하지 않는다")
     ap.add_argument("--cases", default=None)
     ap.add_argument("--ref", default="f16")
     ap.add_argument("--ts-checked-dir", default=None, help="TS coach-check 결과 <형식>.checked.jsonl 폴더")
     a = ap.parse_args()
     if a.combine:
-        sets = {k: json.loads((Path(d) / "eval_summary.json").read_text(encoding="utf-8")) for k, d in zip("AB", a.combine)}
+        if len(a.combine) < 2:
+            ap.error("--combine에는 세트 폴더가 2개 이상 필요합니다")
+        sets = combine_labels([json.loads((Path(d) / "eval_summary.json").read_text(encoding="utf-8")) for d in a.combine])
         comb = combine_sets(sets)
         Path(a.combine[0], "combined_summary.json").write_text(json.dumps(comb, ensure_ascii=False, indent=1), encoding="utf-8")
         print(combined_table(comb))

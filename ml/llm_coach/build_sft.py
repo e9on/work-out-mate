@@ -10,6 +10,10 @@
 - 한 입력에 답이 여러 개(재생성)면 검사를 통과한 것 중 마지막 하나만 쓴다.
 - 빈 줄, 깨진 JSON, 모양이 틀린 줄, 입력에 없는 id는 건너뛰고 사유별 개수를 출력한다.
 - val 5%: (운동, id) 순으로 정렬해 20번째마다 val로 보낸다. 결정적이고 운동이 고르게 섞인다.
+- --val-inputs(v4): 따로 만든 검증 몫 입력(coach-inputs --val의 val_inputs.jsonl). 주면 그 id만 val로, 나머지는 모두 train으로 보낸다
+  (20번째 규칙은 쓰지 않는다). 그 파일의 줄도 입력으로 읽으므로 --inputs에 다시 줄 필요가 없다. --inputs는 파일을 여러 개 받는다.
+v4 예: python -I ml/llm_coach/build_sft.py --inputs C:/llmtrain/data/v4/train_inputs.jsonl --val-inputs C:/llmtrain/data/v4/val_inputs.jsonl \
+        --checked C:/llmtrain/data/v4/checked.jsonl --judge C:/llmtrain/data/v4/audit.jsonl --out C:/llmtrain/data/v4/sft
 """
 import argparse
 import hashlib
@@ -58,11 +62,23 @@ def new_counts(with_unknown):
     return c
 
 
-def build(inputs_path, checked_path, judge_path, out_dir):
+def build(inputs_path, checked_path, judge_path, out_dir, val_inputs_path=None):
+    """inputs_path는 경로 하나 또는 경로 목록. val_inputs_path를 주면 그 파일의 id가 val이다(그 줄도 입력으로 읽는다)."""
     skipped = {"inputs": new_counts(False), "checked": new_counts(True), "judge": new_counts(True)}
     inputs = {}
-    for o in read_jsonl(inputs_path, skipped["inputs"], lambda o: isinstance(o.get("id"), str) and isinstance(o.get("user"), str)):
-        inputs[o["id"]] = o
+    paths = [inputs_path] if isinstance(inputs_path, (str, Path)) else list(inputs_path)
+    input_shape = lambda o: isinstance(o.get("id"), str) and isinstance(o.get("user"), str)
+    for p in paths:
+        for o in read_jsonl(p, skipped["inputs"], input_shape):
+            inputs[o["id"]] = o
+    val_ids = None
+    if val_inputs_path is not None:
+        val_ids = set()
+        for o in read_jsonl(val_inputs_path, skipped["inputs"], input_shape):
+            if o["id"] in inputs and o["id"] not in val_ids:
+                raise ValueError(f"검증 몫 id가 학습 입력에도 있습니다: {o['id']}")
+            inputs[o["id"]] = o
+            val_ids.add(o["id"])
     checked = read_jsonl(
         checked_path, skipped["checked"],
         lambda o: isinstance(o.get("id"), str) and isinstance(o.get("ok"), bool) and isinstance(o.get("text"), str),
@@ -104,7 +120,8 @@ def build(inputs_path, checked_path, judge_path, out_dir):
             {"role": "user", "content": inputs[id_]["user"]},
             {"role": "assistant", "content": last_ok[id_]},
         ]}
-        (val if n % VAL_EVERY == VAL_EVERY - 1 else train).append(row)
+        is_val = (id_ in val_ids) if val_ids is not None else (n % VAL_EVERY == VAL_EVERY - 1)
+        (val if is_val else train).append(row)
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -121,13 +138,14 @@ def build(inputs_path, checked_path, judge_path, out_dir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--inputs", required=True)
+    ap.add_argument("--inputs", required=True, nargs="+")
+    ap.add_argument("--val-inputs", default=None, help="따로 둔 검증 몫 입력(그 id가 sft_val로 간다)")
     ap.add_argument("--checked", required=True)
     ap.add_argument("--judge", required=True)
     ap.add_argument("--out", default="C:/llmtrain/data")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    s = build(a.inputs, a.checked, a.judge, a.out)
+    s = build(a.inputs, a.checked, a.judge, a.out, a.val_inputs)
     print(f"입력 {s['inputs']}개, 답이 있는 입력 {s['answered']}개, 통과 {s['pass']}개 (train {s['train']}, val {s['val']})")
     print("제외 사유:", json.dumps(s["excluded"], ensure_ascii=False))
     for k, v in s["skipped"].items():
