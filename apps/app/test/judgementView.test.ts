@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { registerBuiltinSpecs, specFor, type CheckResult, type SetJudgement } from '@wom/core';
+import { formGuideFor, registerBuiltinSpecs, specFor, type CheckResult, type SetJudgement } from '@wom/core';
+import { EXERCISE_IDS } from '../src/domain/validate';
 import { judgementView, skippedLine } from '../src/domain/judgementView';
 import { CHECK_ADVICE, adviceFor } from '../src/domain/checkAdvice';
 
@@ -69,6 +70,27 @@ describe('CHECK_ADVICE', () => {
   it('문장표에 논문 표기(연도·et al.)가 없다', () => {
     const all = Object.values(CHECK_ADVICE).flatMap((m) => Object.values(m)).join(' ');
     expect(all).not.toMatch(/\b(19|20)\d{2}\b|et al/);
+  });
+  it('5개 운동 밖은 "올바른 자세" 데이터에서 그 항목에 연결된 문장을 쓴다(흔한 실수 → 요령 → 준비 순)', () => {
+    expect(adviceFor('lateralRaise', 'height')).toBe('팔을 몸 옆으로 들어 위팔이 바닥과 수평이 될 때까지 올리시길 바랍니다.');
+    expect(adviceFor('plank', 'elbowUnder')).toBe('팔꿈치를 어깨 바로 아래에 두고 아래팔과 발끝으로 몸을 받치시길 바랍니다.');
+  });
+  it('문장표가 있는 5개 운동은 문장표를 먼저 쓴다', () => {
+    expect(adviceFor('pushup', 'bodyLine')).toBe(CHECK_ADVICE.pushup!.bodyLine);
+  });
+  it('스쿼트 외 모든 운동에서, 연결 문장이 있는 판정·안내 항목은 조언이 빠지지 않는다', () => {
+    registerBuiltinSpecs();
+    let covered = 0;
+    for (const ex of EXERCISE_IDS.filter((x) => x !== 'squat')) {
+      const g = formGuideFor(ex);
+      const linked = new Set(g.sections.flatMap((s) => s.items.flatMap((i) => (i.camera ?? []).map((c) => c.id))));
+      for (const c of specFor(ex)?.checks ?? []) {
+        if (c.tier === 'info' || !linked.has(c.id)) continue;
+        expect(adviceFor(ex, c.id), `${ex}.${c.id}`).toMatch(/(다|오)\.$/);
+        covered++;
+      }
+    }
+    expect(covered).toBeGreaterThan(40);
   });
   it('없는 항목은 undefined', () => {
     expect(adviceFor('pushup', 'nope')).toBeUndefined();

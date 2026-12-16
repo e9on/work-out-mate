@@ -79,24 +79,24 @@ describe('Settings', () => {
     await waitFor(async () => {
       const s = await store.getSettings();
       expect(s.videoEnabled).toBe(true);
-      expect(s.consent).toMatchObject({ agreed: false, version: 'v1' });
+      expect(s.consent).toMatchObject({ agreed: false, version: 'v2' });
     });
   });
 
-  it('동의를 체크하고 확인하면 consent {agreed:true, version:v1}', async () => {
+  it('동의를 체크하고 확인하면 consent {agreed:true, version:v2}', async () => {
     const store = createMemoryMediaStore();
     render(<Settings mediaStore={store} />);
     fireEvent.click(await screen.findByRole('switch', { name: '영상 저장' }));
     const dlg = await screen.findByRole('dialog');
     fireEvent.click(within(dlg).getByRole('checkbox'));
     fireEvent.click(within(dlg).getByRole('button', { name: '확인' }));
-    await waitFor(async () => expect((await store.getSettings()).consent).toMatchObject({ agreed: true, version: 'v1' }));
+    await waitFor(async () => expect((await store.getSettings()).consent).toMatchObject({ agreed: true, version: 'v2' }));
     expect((await store.getSettings()).videoEnabled).toBe(true);
   });
 
   it('동의를 끄면 "이미 내보낸 파일은 지울 수 없습니다" 안내가 보이고 저장된다. 영상 저장을 끄면 videoEnabled false', async () => {
     const store = createMemoryMediaStore();
-    await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+    await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v2', at: 1 }, guideSeen: 0 });
     render(<Settings mediaStore={store} />);
     expect(screen.queryByText('이미 내보낸 파일은 지울 수 없습니다.')).toBeNull();
     fireEvent.click(await screen.findByRole('switch', { name: 'AI 개선에 데이터 제공' }));
@@ -267,7 +267,7 @@ describe('Settings 카메라 배치 안내 다시 보기', () => {
 describe('Settings 저장은 바꾼 값만 합친다', () => {
   it('화면을 연 뒤 다른 곳에서 바뀐 설정(guideSeen)을 영상 저장 토글이 덮어쓰지 않는다', async () => {
     const store = createMemoryMediaStore();
-    await store.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v1', at: 1 }, guideSeen: 0 });
+    await store.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v2', at: 1 }, guideSeen: 0 });
     render(<Settings mediaStore={store} />);
     const sw = await screen.findByRole('switch', { name: '영상 저장' });
     await store.putSettings({ ...(await store.getSettings()), guideSeen: 3 });

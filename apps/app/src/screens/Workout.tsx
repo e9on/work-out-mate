@@ -80,6 +80,10 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   // 데드리프트는 바닥 자세에서 보정이 시작된다(선 자세로 기다리면 시작되지 않는다)
   else if (set?.setPhase === 'waitingReady') status = ex?.exercise === 'deadlift' ? '바를 잡고 바닥 자세를 잡으십시오' : '준비 자세를 잡으십시오';
 
+  // 화면 읽기: "8/12"는 "목표 12회 중 8회", 초 운동은 "N초 버팀"으로 읽힌다
+  const shown = seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0);
+  const countLabel = seconds ? `${shown}초 버팀` : ex?.target.kind === 'reps' ? `목표 ${ex.target.reps}회 중 ${shown}회` : `${shown}회`;
+
   return (
     <section className="workout" aria-label="운동">
       {showPose && <PoseOverlay pose={pose} getVideo={getVideo} />}
@@ -99,8 +103,8 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
             <span>{showPose ? '관절선 ON' : '관절선 OFF'}</span>
           </button>
         </div>
-        <p className="hud-count">
-          <span className="num hud-num">{seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0)}</span>
+        <p className="hud-count" role="img" aria-label={countLabel}>
+          <span className="num hud-num">{shown}</span>
           {seconds ? <span className="hud-goal">초</span> : ex?.target.kind === 'reps' && <span className="num hud-goal">{`/${ex.target.reps}`}</span>}
         </p>
       </div>
