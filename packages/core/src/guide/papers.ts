@@ -813,6 +813,15 @@ export const GUIDE_PAPERS = {
     file: '운동별 근성장 수행 방법/PMC13640259.xml',
     peerReviewed: true,
   },
+  maeo2023: {
+    cite: 'Maeo 외 2023',
+    title: 'Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position',
+    journal: 'European Journal of Sport Science',
+    year: 2023,
+    doi: '10.1080/17461391.2022.2100279',
+    file: '올바른 자세 보기 근거/Maeo_2023_overhead_vs_neutral_triceps_hypertrophy.txt',
+    peerReviewed: true,
+  },
 } as const satisfies Record<string, GuidePaper>;
 
 export type PaperId = keyof typeof GUIDE_PAPERS;

@@ -89,7 +89,7 @@ export const EXERCISE_MUSCLES: Record<ExerciseId, ExerciseMuscles> = {
     synergist: [],
   },
   ropePushdown: {
-    primary: [{ name: '팔 뒤쪽', refs: ['augustin2025'] }],
+    primary: [{ name: '팔 뒤쪽', refs: ['augustin2025', 'maeo2023'] }],
     synergist: [],
   },
   latPulldown: {
@@ -135,7 +135,10 @@ export const EXERCISE_MUSCLES: Record<ExerciseId, ExerciseMuscles> = {
       { name: '승모근 윗부분', refs: ['padovan2025'] },
     ],
   },
-  overheadTricepsExtension: { primary: [], synergist: [] },
+  overheadTricepsExtension: {
+    primary: [{ name: '팔 뒤쪽', refs: ['maeo2023'] }],
+    synergist: [],
+  },
   oneArmRow: { primary: [], synergist: [] },
   bulgarianSplitSquat: {
     primary: [{ name: '허벅지 앞', refs: ['aygunpolat2025', 'wang2026'] }],
@@ -205,8 +208,6 @@ export const MUSCLE_GAPS: Partial<Record<ExerciseId, string>> = {
     '철봉 매달리기의 근육 활동 크기를 잰 논문을 찾지 못했다. 가진 논문은 손끝으로 모서리에 매달린 클라이머 연구이고 근육끼리 신호가 맞물리는 정도만 봤다.',
   oneArmRow:
     '벤치에 한 손·한 무릎을 받친 덤벨 로우를 잰 논문을 찾지 못했다. 가진 논문은 서서 하는 한 손 케이블 로우이고 당기는 쪽 근육 값을 운동별로 내지 않았다.',
-  overheadTricepsExtension:
-    '이 운동만 따로 잰 근전도·근육 크기 논문을 찾지 못했다. 가진 논문은 푸시다운과 섞은 프로그램이라 이 운동의 몫을 가를 수 없다.',
   hangingKneeRaise:
     '매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다.',
 };
