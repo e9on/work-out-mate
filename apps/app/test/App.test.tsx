@@ -165,7 +165,7 @@ describe('App', () => {
 
     it('이미 동의 여부를 정한 사용자에게는 안내가 뜨지 않는다', async () => {
       const media = createMemoryMediaStore();
-      await media.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v1', at: 1 } });
+      await media.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: false, version: 'v2', at: 1 } });
       await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       await new Promise((r) => setTimeout(r, 20));
@@ -180,14 +180,14 @@ describe('App', () => {
       await waitFor(async () => expect((await media.getSettings()).firstRunPrompted).toBe(true));
       const s = await media.getSettings();
       expect(s.videoEnabled).toBe(true);
-      expect(s.consent).toMatchObject({ agreed: false, version: 'v1' });
+      expect(s.consent).toMatchObject({ agreed: false, version: 'v2' });
     });
 
     it('안내가 떠 있는 동안 다른 곳에서 동의 여부가 정해졌으면 그 설정을 덮어쓰지 않는다', async () => {
       const media = createMemoryMediaStore();
       await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       const dlg = await screen.findByRole('dialog', { name: '영상 저장 안내' });
-      const decided = { ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: true, version: 'v1', at: 5 } };
+      const decided = { ...DEFAULT_SETTINGS, videoEnabled: true, consent: { agreed: true, version: 'v2', at: 5 } };
       await media.putSettings(decided);
       fireEvent.click(within(dlg).getByRole('button', { name: '영상 없이 쓰기' }));
       await waitFor(async () => expect((await media.getSettings()).firstRunPrompted).toBe(true));
