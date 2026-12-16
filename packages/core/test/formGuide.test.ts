@@ -41,7 +41,7 @@ describe('올바른 자세 보기 데이터', () => {
         }
       }
     }
-    expect(Object.keys(GUIDE_GAPS)).toEqual(['hangingKneeRaise']);
+    expect(Object.keys(GUIDE_GAPS)).toEqual([]);
   });
 
   it('모든 문장은 "다."로 끝나고, 금지한 말투·저자·연도·영어가 없다', () => {
