@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vitest';
+import { checkAnswer } from '../../src/coach/checkAnswer';
+import { FABRICATION_REASONS, fabricationReasons, type FactsInput } from '../../src/coach/fabrication';
+import { KINDS, coachTargets, makeInputRows, targetKey } from '../../src/coach/synth';
+import { renderTemplate } from '../../src/coach/template';
+import type { CoachFacts, ConclusionKind } from '../../src/coach/types';
+
+// T3(2026-12-16): 지어낸 말을 거르는 검사. 예문은 파이썬 ml/llm_coach/tests/test_fabrication.py와 같은 파일을 읽는다.
+type Fixture = {
+  bases: Record<string, FactsInput>;
+  cases: { name: string; base: string; text: string; expect: string[] }[];
+};
+const fx: Fixture = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../fixtures/coach_fabrication_cases.json', import.meta.url)), 'utf-8'),
+);
+const facts = (b: FactsInput): CoachFacts => ({ ...b, kind: 'keepGoing', mustTerms: [], forbidden: [] });
+
+describe('fabricationReasons: 예문(파이썬과 같은 판정)', () => {
+  test.each(fx.cases.map((c) => [c.name, c] as const))('%s', (_n, c) => {
+    expect(fabricationReasons(fx.bases[c.base]!, c.text)).toEqual(c.expect);
+  });
+
+  test('검사마다 잡아야 하는 예문과 잡으면 안 되는 예문이 있다', () => {
+    for (const r of FABRICATION_REASONS) {
+      expect(fx.cases.some((c) => c.expect.includes(r)), `${r} 잡는 예문`).toBe(true);
+      expect(fx.cases.some((c) => c.name.startsWith(`${r}_`) && !c.expect.includes(r)), `${r} 통과 예문`).toBe(true);
+    }
+  });
+});
+
+describe('checkAnswer에 들어간다', () => {
+  test('예문 사유가 checkAnswer 사유에 그대로 있다', () => {
+    for (const c of fx.cases) {
+      const r = checkAnswer(facts(fx.bases[c.base]!), c.text);
+      const got = r.reasons.filter((x) => (FABRICATION_REASONS as readonly string[]).includes(x));
+      expect(got, c.name).toEqual(c.expect);
+    }
+  });
+});
+
+describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 결론 갈래)', () => {
+  test('46개 대상 × 대상마다 120줄(두 시드)의 renderTemplate 답이 0줄 걸린다', () => {
+    const bad: string[] = [];
+    const kinds = new Set<ConclusionKind>();
+    let n = 0;
+    for (const seed of [21, 33]) {
+      for (const target of coachTargets('all')) {
+        for (const r of makeInputRows({ dists: {}, seed, split: 'train', targets: [{ target, n: 60 }] })) {
+          n++;
+          kinds.add(r.kind);
+          const got = fabricationReasons(r.facts, renderTemplate(r.facts));
+          if (got.length > 0) bad.push(`${targetKey(target)} ${r.kind}: ${got.join(',')}`);
+        }
+      }
+    }
+    expect(n).toBe(46 * 120);
+    expect([...kinds].sort()).toEqual([...KINDS].sort());
+    expect(bad).toEqual([]);
+  });
+});

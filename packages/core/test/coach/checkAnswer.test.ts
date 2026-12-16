@@ -444,17 +444,21 @@ describe('지난번 기록이 없는데 지난번을 말함 (impliedPrevious)', 
   ])('첫 기록에 지난번을 있는 듯 말하면 거른다: %s', (mid) => {
     const r = checkAnswer(firstFacts, answer(mid));
     expect(r.ok).toBe(false);
-    expect(r.reasons).toEqual(['impliedPrevious']);
+    // T3: 판정 못 함 결론에 붙인 "비교하지 않고/견주어 말씀드리지 않겠습니다"는 입력에 없는 까닭이라 unjudgedExcuse도 걸린다
+    expect(r.reasons).toEqual(['impliedPrevious', 'unjudgedExcuse']);
   });
 
   test.each([
     '지난번 기록이 없어 비교는 하지 않고 오늘 기록만 말씀드립니다.',
     '첫 기록이라 지난번과 비교하지 않고 오늘 기록만 말씀드립니다.',
     '비교할 지난번이 없어 오늘 기록만 말씀드립니다.',
-    '앞으로 이 기록이 다음 운동과 비교하는 기준이 됩니다.',
     '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다.',
   ])('없다·첫 기록이라고 하거나 앞일을 말하면 통과: %s', (mid) => {
     expect(checkAnswer(firstFacts, answer(mid)).reasons).toEqual([]);
+  });
+
+  test('앞일 문장은 impliedPrevious가 아니지만, "기준이 됩니다"는 입력에 없는 평가라 T3 madeUpEval에 걸린다', () => {
+    expect(checkAnswer(firstFacts, answer('앞으로 이 기록이 다음 운동과 비교하는 기준이 됩니다.')).reasons).toEqual(['madeUpEval']);
   });
 
   test('지난번 기록이 있으면 이 검사는 하지 않는다', () => {

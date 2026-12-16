@@ -31,16 +31,25 @@ function S(exercise: ExerciseId, label: string, checks: SummaryCheck[], o: Parti
 }
 const prev = (s: ExerciseSummary, o: Partial<ExerciseSummary> = {}): ExerciseSummary => ({ ...s, date: '12/03', ...o });
 
-const squat = (depth: number, heel: number, descent: [number, 0 | 1] = [2.5, 0], o: Partial<ExerciseSummary> = {}) => S('squat', '바벨 스쿼트', [
-  per('depth', '덜 앉음', 'judge', depth, 30),
-  per('heel', '뒤꿈치 들림', 'judge', heel, 30),
-  setc('descent', '빠른 내림', 'guide', descent[0], descent[1], '초', 30),
-], { weightKg: 60, equipment: 'barbell', ...o });
+/** 판정한 반복 수 = 세트 반복 합(T3: 시험 입력의 반복 수와 판정 수를 맞춘다). */
+const total = (reps: number[]) => reps.reduce((a, b) => a + b, 0);
 
-const pushup = (depth: number, line: number, o: Partial<ExerciseSummary> = {}) => S('pushup', '푸시업', [
-  per('depth', '덜 내려감', 'judge', depth, 20),
-  per('bodyLine', '몸 일직선', 'guide', line, 20),
-], { repsPerSet: [10, 10], equipment: 'bodyweight', ...o });
+const squat = (depth: number, heel: number, descent: [number, 0 | 1] = [2.5, 0], o: Partial<ExerciseSummary> = {}) => {
+  const n = total(o.repsPerSet ?? [10, 10, 10]);
+  return S('squat', '바벨 스쿼트', [
+    per('depth', '덜 앉음', 'judge', depth, n),
+    per('heel', '뒤꿈치 들림', 'judge', heel, n),
+    setc('descent', '빠른 내림', 'guide', descent[0], descent[1], '초', n),
+  ], { weightKg: 60, equipment: 'barbell', ...o });
+};
+
+const pushup = (depth: number, line: number, o: Partial<ExerciseSummary> = {}) => {
+  const n = total(o.repsPerSet ?? [10, 10]);
+  return S('pushup', '푸시업', [
+    per('depth', '덜 내려감', 'judge', depth, n),
+    per('bodyLine', '몸 일직선', 'guide', line, n),
+  ], { repsPerSet: [10, 10], equipment: 'bodyweight', ...o });
+};
 
 const plank = (hip: number, held: number, o: Partial<ExerciseSummary> = {}) => S('plank', '플랭크', [
   per('hipShift', '엉덩이 처짐·들림', 'guide', hip, 3),
@@ -116,7 +125,7 @@ describe('1. 걸린 항목이 있는데 "같은 자세를 지키라"고 하지 �
 
   test('A5 판정 단계 항목이 많이 걸려 있으면 안내 항목 하나가 나빠져도 판정 항목을 고치라고 한다(guideWorse 대신 stillHit)', () => {
     const f = buildCoachFacts(squat(14, 0, [1.2, 1], { repsPerSet: [10, 10] }), prev(squat(14, 0, [2.4, 0], { repsPerSet: [10, 10] })));
-    // 덜 앉음 30회 중 14회(지난번과 같음) + 빠른 내림 새로 걸림
+    // 덜 앉음 20회 중 14회(지난번과 같음) + 빠른 내림 새로 걸림
     expect(f.kind).toBe('stillHit');
     expect(f.결론).toContain('더 깊이 앉는 데 집중');
     expect(f['나빠진 점'].join(' ')).toContain('평균 내려가는 시간');
@@ -488,7 +497,7 @@ describe('수정 1회차', () => {
     expect(keep.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 같은 방식으로 기록을 이어 가시길 바랍니다');
     const up = buildCoachFacts(sq(65, 1), prev(sq(60, 1)));
     expect(up.kind).toBe('weightUpOk');
-    expect(up.결론).toBe('무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동도 65kg으로 같은 방식으로 기록을 이어 가시길 바랍니다');
+    expect(up.결론).toBe('무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동도 65kg으로 지금처럼 기록을 이어 가시길 바랍니다');
     const down = buildCoachFacts(sq(50, 1), prev(sq(60, 8)));
     expect(down.kind).toBe('weightDownBetter');
     expect(down.결론).toBe('무게를 60kg에서 50kg으로 내린 뒤 나빠진 항목은 없습니다. 이 무게로 두 번 더 기록한 뒤 무게를 다시 올려 보시길 바랍니다');

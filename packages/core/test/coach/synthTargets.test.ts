@@ -29,7 +29,9 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 2026-12-16 T2 수정 1회차(87fe481 → e6a0491): 600줄이 모두 바뀌었다(같은 자리 같은 줄 0줄, 같은 오늘·지난번 기록 0줄).
 // 까닭: 판정 6회 이하에서 1회 걸림도 문턱을 넘게 되어(1세트 3~6회 줄) 결론이 바라는 kind와 달라진 쌍을 다시 뽑으므로 첫 줄부터 난수 순서가 밀렸다.
 // 그 밖에 코치 이름(뒷무릎 덜 내림·가슴 덜 내림 등) 바꿈, 버티기 걸린 사실 문장 꼴, 문턱 아래 걸림의 중립 권유, 무게 내림의 판정 항목 우선이 바뀌었다.
-const HASH = 'e6a0491ec775c8beb6da0d6a7d432eafbf1a0b81';
+// 2026-12-16 T3(e6a0491 → dbc12b7): 무게를 바꾼 weightUpOk·keepGoing(무게 내림) 결론의 "~kg으로 같은 방식으로"를 "~kg으로 지금처럼"으로 바꿔
+// 그 52줄의 결론·user만 바뀌었다. 줄 순서·kind·기록 칸은 그대로다.
+const HASH = 'dbc12b753624665b7c1b6d4a64566868eae2d639';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

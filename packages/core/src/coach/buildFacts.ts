@@ -488,7 +488,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
       }
       if (anyHit) {
         return finish('weightUpOk', target.map((i) => i.check.id),
-          `무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동도 ${tk}으로 같은 방식으로 기록을 이어 가시길 바랍니다`,
+          `무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동도 ${tk}으로 지금처럼 기록을 이어 가시길 바랍니다`,
           raised, worse, [tk], ['잘 적응', ...NO_MORE_UP, ...praiseBan]);
       }
       return finish('weightUpOk', target.map((i) => i.check.id), `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키시길 바랍니다`, raised, worse, [tk]);
@@ -577,7 +577,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   const next = hold
     ? (keep ? '다음 운동도 같은 자세로 같은 시간을 버텨 보시길 바랍니다' : '다음 운동도 같은 시간을 버텨 보시길 바랍니다')
     : anyHit
-      ? (c.weight === 'down' ? `다음 운동도 ${tk}으로 같은 방식으로 기록을 이어 가시길 바랍니다` : '다음 운동도 같은 방식으로 기록을 이어 가시길 바랍니다')
+      ? (c.weight === 'down' ? `다음 운동도 ${tk}으로 지금처럼 기록을 이어 가시길 바랍니다` : '다음 운동도 같은 방식으로 기록을 이어 가시길 바랍니다')
       : !keep
         ? '다음 운동도 기록을 이어 가시길 바랍니다'
         : c.weight === 'down'

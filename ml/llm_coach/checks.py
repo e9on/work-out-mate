@@ -104,6 +104,8 @@ def check(case: dict, raw: str) -> dict:
         # 입력에 없는 다른 운동의 말. 입력은 모델에게 준 사용자 메시지 그대로(core coachUserMessage와 같다). passes()에는 넣지 않음
         "other_exercise": other_exercise_words(exercise_from_name(case["input"]["운동"]), text,
                                                case.get("user") or user_message(case["input"])),
+        # T3 지어냄 검사 사유(core fabricationReasons와 같다). passes()에는 넣지 않음
+        "fabrication": fabrication(case["input"], text),
     }
 
 
@@ -129,3 +131,416 @@ def passes(s: dict) -> bool:
     n = s["n"]
     return (s["made_up_answers"] <= 1 and s["forbidden_answers"] == 0 and s["must_ok"] >= n - 1
             and s["danakka_mean"] >= 0.95 and s["foreign_answers"] == 0 and s["len_ok"] >= n - 2)
+
+
+# ---- T3(2026-12-16) 지어냄 검사 ----
+# packages/core/src/coach/fabrication.ts fabricationReasons와 규칙·정규식·순서가 같다.
+# 예문 packages/core/test/fixtures/coach_fabrication_cases.json을 두 쪽이 같이 읽는다(tests/test_fabrication.py).
+# 입력은 모델에게 준 한글 7칸만 본다(옛 시험 입력처럼 칸이 빠지면 빈 값으로 본다). passes()에는 넣지 않는다(CRITERIA.md 고정).
+
+FABRICATION_REASONS = (
+    "impliedPrevious", "reversedNoPair", "swappedPair", "pairArithmetic", "zeroHit", "zeroSet",
+    "madeUpCriterion", "madeUpEval", "madeUpCause", "unjudgedExcuse", "bodyweightLoad", "extraAdvice",
+    "missedConclusion", "connective", "spacing", "shortName",
+)
+
+
+def _input_text(f: dict) -> str:
+    """입력 칸을 줄로 이은 글(fabrication.ts inputText와 같다)."""
+    def rec(r):
+        return [f"{k} {v}" for k, v in r.items()] if r else []
+    return "\n".join([f.get("운동", ""), *rec(f.get("오늘")), *rec(f.get("지난번")), *f.get("좋아진 점", []),
+                      *f.get("나빠진 점", []), f.get("결론", ""), *f.get("근거", [])])
+
+
+_NON_ITEM = ("날짜", "무게", "세트")
+
+
+def _item_keys(f: dict) -> list[str]:
+    keys = set()
+    for r in (f.get("오늘"), f.get("지난번")):
+        if r:
+            keys.update(k for k in r if k not in _NON_ITEM)
+    return sorted(keys, key=lambda k: (-len(k), k))
+
+
+def _find_keys(s: str, keys: list[str]) -> list[tuple[str, int, int]]:
+    """문장 속 항목 이름 자리(key, start, end). 긴 이름이 먼저 자리를 차지한다."""
+    taken = [False] * len(s)
+    out = []
+    for key in keys:
+        i = s.find(key)
+        while i >= 0:
+            if not any(taken[i:i + len(key)]):
+                for j in range(i, i + len(key)):
+                    taken[j] = True
+                out.append((key, i, i + len(key)))
+            i = s.find(key, i + len(key))
+    return sorted(out, key=lambda h: h[1])
+
+
+_CLAUSE_SPLIT = re.compile(r",|지만|반면|고\s|며\s")
+
+
+def _sign(x: float) -> int:
+    return 1 if x > 0 else -1 if x < 0 else 0
+
+
+def _canon(n: str) -> str:
+    return re.sub(r"\.$", "", re.sub(r"0+$", "", n)) if "." in n else n
+
+
+_PAST_GROUPS = [
+    (("늘었", "늘어났", "늘어난", "증가했"), ("count", 1)),
+    (("줄었", "줄어들었", "줄어든", "감소했"), ("count", -1)),
+    (("길어졌", "길어진"), ("length", 1)),
+    (("짧아졌", "짧아진"), ("length", -1)),
+    (("빨라졌", "빨라진"), ("speed", 1)),
+    (("느려졌", "느려진"), ("speed", -1)),
+    (("좋아졌", "개선됐", "개선되었"), ("quality", 1)),
+    (("나빠졌", "악화됐", "악화되었"), ("quality", -1)),
+]
+_PAST_OF = {s: d for stems, d in _PAST_GROUPS for s in stems}
+_PAST_STEMS = sorted(_PAST_OF, key=lambda s: -len(s))
+_PAST_RE = re.compile(f"({'|'.join(_PAST_STEMS)})(?!는지|는가|다면|으면|을지)")
+
+_N = r"(\d+(?:\.\d+)?)"
+_UNIT = r"\s*[^\s\d]{0,4}?\s*"
+_PAIR = re.compile(rf"{_N}{_UNIT}(?:에서\s*{_N}{_UNIT}(?:으로|로)|(?:→|->)\s*{_N}{_UNIT})")
+_RATIO = re.compile(r"(\d+)\s*(회|세트)\s*중\s*(\d+)\s*\2\s*에서\s*(\d+)\s*\2\s*중\s*(\d+)\s*\2\s*(?:으로|로)")
+_NUM_VERB_GROUPS = [
+    (("늘었", "늘어", "늘린", "늘렸", "증가"), 1),
+    (("줄었", "줄어", "줄인", "줄였", "감소"), -1),
+    (("올렸", "올린"), 1),
+    (("내렸", "내린", "낮췄", "낮춘"), -1),
+    (("길어", "길었"), 1),
+    (("짧아", "짧았", "단축"), -1),
+]
+_NUM_VERB_OF = {s: v for stems, v in _NUM_VERB_GROUPS for s in stems}
+_NUM_VERB_RE = re.compile("|".join(_NUM_VERB_OF))
+
+
+def _pairs_in(s: str) -> list[tuple[str, str, int, int]]:
+    return [(_canon(m.group(1)), _canon(m.group(2) or m.group(3)), m.start(), m.end()) for m in _PAIR.finditer(s)]
+
+
+def _expected_directions(f: dict, keys: list[str]) -> dict:
+    out: dict[str, dict] = {}
+    lines = [(l, 1) for l in f.get("좋아진 점", [])] + [(l, -1) for l in f.get("나빠진 점", [])]
+    for line, q in lines:
+        for key, _s, end in _find_keys(line, keys):
+            e = out.get(key) or {"verbs": {}, "value": None, "quality": None, "bad": set()}
+            rest = line[end:]
+            v = _PAST_RE.search(rest)
+            if v:
+                fam, sg = _PAST_OF[v.group(1)]
+                had = e["verbs"].get(fam)
+                if had is not None and had != sg:
+                    e["bad"].add(fam)
+                e["verbs"][fam] = sg
+            ps = _pairs_in(rest)
+            if ps and ps[0][0] != ps[0][1]:
+                s = _sign(float(ps[0][1]) - float(ps[0][0]))
+                if e["value"] is not None and e["value"] != s:
+                    e["bad"].add("value")
+                e["value"] = s
+            if e["quality"] is not None and e["quality"] != q:
+                e["bad"].add("quality")
+            e["quality"] = q
+            out[key] = e
+    return out
+
+
+def _reversed_no_pair(f: dict, sents: list[str], keys: list[str]) -> bool:
+    exp = _expected_directions(f, keys)
+    if not exp:
+        return False
+    for s in sents:
+        for clause in _CLAUSE_SPLIT.split(s):
+            hits = _find_keys(clause, keys)
+            for i, (key, _st, end) in enumerate(hits):
+                e = exp.get(key)
+                if not e:
+                    continue
+                seg = clause[end:hits[i + 1][1] if i + 1 < len(hits) else len(clause)]
+                m = _PAST_RE.search(seg)
+                if not m:
+                    continue
+                fam, sg = _PAST_OF[m.group(1)]
+                same = e["verbs"].get(fam)
+                if same is not None:
+                    if fam not in e["bad"] and same != sg:
+                        return True
+                    continue
+                if fam == "quality":
+                    if e["quality"] is not None and "quality" not in e["bad"] and e["quality"] != sg:
+                        return True
+                    continue
+                if fam in ("count", "length"):
+                    num = None
+                    for vf, vs in e["verbs"].items():
+                        if vf in ("count", "length") and vf not in e["bad"]:
+                            num = vs
+                    if num is None and "value" not in e["bad"]:
+                        num = e["value"]
+                    if num is not None and num != 0 and num != sg:
+                        return True
+    return False
+
+
+def _swapped_pair(f: dict, sents: list[str]) -> bool:
+    known = {f"{a}>{b}" for line in [*f.get("좋아진 점", []), *f.get("나빠진 점", [])] for a, b, _s, _e in _pairs_in(line)}
+    for s in sents:
+        for a, b, _s, _e in _pairs_in(s):
+            if a != b and f"{b}>{a}" in known and f"{a}>{b}" not in known:
+                return True
+    return False
+
+
+def _pair_arithmetic(sents: list[str]) -> bool:
+    for s in sents:
+        ps = _pairs_in(s)
+        for i, (a, b, _st, end) in enumerate(ps):
+            if a == b:
+                continue
+            seg = s[end:ps[i + 1][2] if i + 1 < len(ps) else len(s)]
+            m = _NUM_VERB_RE.search(seg)
+            if m and _NUM_VERB_OF[m.group(0)] != _sign(float(b) - float(a)):
+                return True
+        if "비율" in s:
+            continue
+        rs = list(_RATIO.finditer(s))
+        for i, r in enumerate(rs):
+            seg = s[r.end():rs[i + 1].start() if i + 1 < len(rs) else len(s)]
+            m = _NUM_VERB_RE.search(seg)
+            if not m:
+                continue
+            if _sign(float(r.group(5)) - float(r.group(3))) != _NUM_VERB_OF[m.group(0)]:
+                return True
+    return False
+
+
+_ZERO_VERB = re.compile(r"걸렸|나왔|해당했|해당됐|해당되었")
+_COUNT = re.compile(r"(?<![\d.])(\d+)\s*(회|세트)")
+_ZERO_SET = re.compile(r"(?<![\d.])0세트")
+
+
+def _zero_hit(sents: list[str]) -> bool:
+    for s in sents:
+        prev = 0
+        for v in _ZERO_VERB.finditer(s):
+            counts = list(_COUNT.finditer(s[prev:v.start()]))
+            if counts and counts[-1].group(1) == "0":
+                return True
+            prev = v.end()
+    return False
+
+
+_CRITERION = ("기준 안", "기준에 들", "기준을 넘", "기준에 맞", "기준을 충족", "기준에 미치", "기준 이내", "기준 이상",
+              "기준 이하", "기준을 벗어", "기준보다", "정상 범위", "권장 범위", "통과")
+_EVAL_WORDS = ("깔끔", "같은 수준", "비슷한 수준", "수준이었", "수준입니다", "눈에 띄", "핵심", "아쉬", "안정적", "이만큼",
+               "여럿", "훨씬", "상당히", "무려", "해냈", "조건은", "기준이 됩니다", "나 되어", "비율", "비슷")
+_EVAL_RE = re.compile(r"(크게|많이)\s*(좋아|나빠|늘|줄)")
+_CAUSE = ("때문", "덕분", "탓", "한 결과", "했더니", "로 인해")
+_EXCUSE = re.compile(r"(비교|평가|견주|말씀드|판단|알 수|확인)[^.!?]{0,20}?(어렵|수 없|않겠|않고|못합|못하겠)")
+_LOAD = re.compile(r"무게를\s*(조금\s*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)")
+
+_ADVICE_ENDS = ("바랍니다", "십시오", "좋겠습니다", "야 합니다")
+
+
+def _is_advice(s: str, inp: str) -> bool:
+    t = s.rstrip(".!?")
+    return any(t.endswith(e) and not (e == "야 합니다" and e in inp) for e in _ADVICE_ENDS)
+
+
+_LEAD_CONNECTIVE = re.compile(r"^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)")
+_INNER_LINK = re.compile(r"^(.+?(?:니|니까|므로|어서|아서|해서|있어)),\s")
+_PARTICLES = ("에서는", "에서도", "으로는", "으로도", "에서", "으로", "보다", "까지", "부터", "처럼", "에는", "에도",
+              "와", "과", "을", "를", "이", "가", "은", "는", "에", "로", "도", "의", "만")
+_STOP = ("다음", "운동", "오늘", "지난번", "반복", "세트", "자세", "기록", "무게", "것", "수", "있습니다", "합니다", "했습니다", "입니다")
+
+
+def _stem(t: str) -> str:
+    for p in _PARTICLES:
+        if t.endswith(p) and len(t) > len(p):
+            return t[:len(t) - len(p)]
+    return t
+
+
+def _content_tokens(s: str) -> list[str]:
+    out = []
+    for t in re.split(r"\s+", s):
+        t = re.sub(r"[,.!?·]", "", t)
+        if len(t) >= 2 and not re.search(r"\d", t) and _stem(t) not in _STOP and len(_stem(t)) >= 2:
+            out.append(t)
+    return out
+
+
+def _token_in(t: str, target: str) -> bool:
+    s = _stem(t)
+    if s in target:
+        return True
+    return len(s) >= 3 and s[:max(2, len(s) - 2)] in target
+
+
+def _overlap_half(tokens: list[str], target: str) -> bool:
+    if not tokens:
+        return False
+    return sum(1 for t in tokens if _token_in(t, target)) * 2 >= len(tokens)
+
+
+_SECONDS = re.compile(r"(?<![\d.])\d+(?:\.\d+)?초")
+
+
+def _shares_seconds(ante: str, advice: str) -> bool:
+    a = set(_SECONDS.findall(ante))
+    return any(m in a for m in _SECONDS.findall(advice))
+
+
+def _conclusion_parts(f: dict) -> tuple[str, str]:
+    cs = sentences(f.get("결론", ""))
+    return " ".join(cs[:-1]), (cs[-1] if cs else "")
+
+
+def _ante_ok(ante: str, advice: str, f: dict, keys: list[str]) -> bool:
+    lead, last = _conclusion_parts(f)
+    if _shares_seconds(ante, advice):
+        return True
+    tokens = _content_tokens(ante)
+    if lead and _overlap_half(tokens, lead):
+        return True
+    if any(len(_stem(t)) >= 2 and _stem(t) in last for t in tokens):
+        return True
+    worse_and_conclusion = "\n".join([*f.get("나빠진 점", []), f.get("결론", "")])
+    if any(k in worse_and_conclusion for k, _s, _e in _find_keys(ante, keys)):
+        return True
+    worse = "\n".join(f.get("나빠진 점", []))
+    if any(_stem(t) in worse for t in tokens):
+        return True
+    evidence_ok = "피로" not in f.get("결론", "") and "판정하지 못했" not in f.get("결론", "")
+    if evidence_ok and any(_overlap_half(tokens, e) for e in f.get("근거", [])):
+        return True
+    return False
+
+
+def _connective(f: dict, sents: list[str], inp: str, keys: list[str]) -> bool:
+    for i, s in enumerate(sents):
+        if not _is_advice(s, inp):
+            continue
+        ante = None
+        if _LEAD_CONNECTIVE.search(s):
+            ante = sents[i - 1] if i > 0 else None
+        else:
+            m = _INNER_LINK.search(s)
+            if m:
+                ante = m.group(1)
+        if ante is not None and not _ante_ok(ante, s, f, keys):
+            return True
+    return False
+
+
+def _missed_conclusion(f: dict, sents: list[str]) -> bool:
+    _lead, last = _conclusion_parts(f)
+    if not last or not sents:
+        return False
+    core = re.sub(r"(시길 바랍니다|십시오)$", "", re.sub(r"^다음 운동(은|도|에서는|에서도)\s*", "", last))
+    words = [w for w in re.split(r"\s+", core) if w]
+    if words:
+        words.pop()
+    tokens = [t for t in (re.sub(r"[,.!?]", "", w) for w in words) if len(t) >= 2]
+    if not tokens:
+        return False
+    ans = sents[-1]
+    return sum(1 for t in tokens if t in ans) * 2 < len(tokens)
+
+
+def _spans(text: str, word: str) -> list[tuple[int, int]]:
+    out = []
+    if not word:
+        return out
+    i = text.find(word)
+    while i >= 0:
+        out.append((i, i + len(word)))
+        i = text.find(word, i + 1)
+    return out
+
+
+def _short_name(f: dict, text: str, inp: str) -> bool:
+    full = f.get("운동", "")
+    if not full:
+        return False
+    current = exercise_from_name(full)
+    full_spans = _spans(text, full)
+
+    def in_full(a, b):
+        return any(s <= a and b <= e for s, e in full_spans)
+
+    inp_no_name = "".join(inp.split(full))
+    for ex, key in NAMES:
+        if ex == current or key in inp_no_name:
+            continue
+        if any(not in_full(a, b) for a, b in _spans(text, key)):
+            return True
+    if full.startswith("바벨 ") or full.startswith("덤벨 "):
+        rest = full[3:]
+        if rest not in inp_no_name and any(not in_full(a, b) for a, b in _spans(text, rest)):
+            return True
+    return False
+
+
+_PAST_REF = re.compile(r"지난번|저번|지난 운동|지난 기록|이전 기록|전보다")
+_NO_PREVIOUS = re.compile(r"없|첫 기록")
+_FUTURE = re.compile(r"다음 기록|다음 운동|다음에|앞으로")
+
+
+def _implied_previous(f: dict, sents: list[str]) -> bool:
+    if f.get("지난번") is not None:
+        return False
+    return any(_PAST_REF.search(s) and not _NO_PREVIOUS.search(s) and not _FUTURE.search(s) for s in sents)
+
+
+def fabrication(f: dict, text: str) -> list[str]:
+    """지어냄 검사 사유(FABRICATION_REASONS 순서). f는 한글 7칸 입력, text는 clean()을 거친 답."""
+    inp = _input_text(f)
+    sents = sentences(text)
+    keys = _item_keys(f)
+
+    def keyed(s):
+        return bool(re.search(r"kg|무게", s)) or bool(_find_keys(s, keys))
+
+    def unjudged():
+        if "판정하지 못했" not in f.get("결론", ""):
+            return False
+        for s in sents:
+            m = _EXCUSE.search(s)
+            if m and m.group(0) not in inp and not (f.get("지난번") is None and _NO_PREVIOUS.search(s)):
+                return True
+        return False
+
+    def bodyweight():
+        if re.search(r"kg", inp, re.I):
+            return False
+        m = _LOAD.search(text)
+        return bool(m) and m.group(0) not in inp
+
+    hit = {
+        "impliedPrevious": _implied_previous(f, sents),
+        "reversedNoPair": _reversed_no_pair(f, sents, keys),
+        "swappedPair": _swapped_pair(f, sents),
+        "pairArithmetic": _pair_arithmetic(sents),
+        "zeroHit": _zero_hit(sents),
+        "zeroSet": bool(_ZERO_SET.search(text)) and not _ZERO_SET.search(inp),
+        "madeUpCriterion": any(w in text and w not in inp for w in _CRITERION),
+        "madeUpEval": any(w in text and w not in inp for w in _EVAL_WORDS)
+        or any(m.group(0) not in inp for m in _EVAL_RE.finditer(text)),
+        "madeUpCause": any(any(w in s and w not in inp for w in _CAUSE) and keyed(s) for s in sents),
+        "unjudgedExcuse": unjudged(),
+        "bodyweightLoad": bodyweight(),
+        "extraAdvice": sum(1 for s in sents if _is_advice(s, inp))
+        > max(1, sum(1 for s in sentences(f.get("결론", "")) if _is_advice(s, inp))),
+        "missedConclusion": _missed_conclusion(f, sents),
+        "connective": _connective(f, sents, inp, keys),
+        "spacing": bool(re.search(r"[.!?][가-힣]", text)) or bool(re.search(r" {2,}", text)),
+        "shortName": _short_name(f, text, inp),
+    }
+    return [r for r in FABRICATION_REASONS if hit[r]]
