@@ -1,0 +1,77 @@
+/* 운동 동작 그림(직접 그린 SVG). 몸은 강조색, 도구는 흐린 회색 */
+.exercise-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.exercise-figure line,
+.exercise-figure polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig-limb {
+  stroke: var(--accent);
+  stroke-width: 6;
+}
+.fig-torso {
+  stroke: var(--accent);
+  stroke-width: 9;
+}
+.fig-torso-wide {
+  stroke-width: 14;
+}
+.fig-head {
+  fill: var(--accent);
+}
+.fig-far {
+  opacity: 0.45;
+}
+.fig-ground {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.fig-gear {
+  stroke: var(--muted);
+  stroke-width: 3;
+  fill: none;
+}
+.fig-gear-fill,
+.fig-plate-front {
+  fill: var(--muted);
+}
+.fig-plate {
+  fill: var(--s2);
+  stroke: var(--muted);
+  stroke-width: 2.5;
+}
+.fig-hub {
+  fill: var(--muted);
+}
+.fig-bar {
+  stroke: var(--muted);
+  stroke-width: 4;
+}
+.fig-cable {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.fig-post {
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.fig-bench {
+  fill: var(--line);
+}
+.fig-pad {
+  stroke: var(--line);
+  stroke-width: 6;
+}
+.fig-arrow {
+  stroke: var(--muted);
+  stroke-width: 2.5;
+}
+.fig-caption {
+  fill: var(--muted);
+  font-size: 7px;
+}

@@ -76,3 +76,11 @@
   margin: 4px 0 0;
   color: var(--muted);
 }
+/* 다음 운동의 동작 그림: "다음" 줄과 버튼 사이 빈 자리를 쓰되, 작은 화면에서 버튼을 밀어내지 않게 높이를 묶는다 */
+.rest-figure {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 34vh;
+  padding: 8px 4px;
+  box-sizing: border-box;
+}

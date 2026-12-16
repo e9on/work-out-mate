@@ -26,33 +26,77 @@
   font-size: 1.5rem;
   font-weight: 800;
 }
-.silhouette {
+/* 카메라 위치 그림(위에서 본 바닥): 사람은 강조색, 폰은 흰색, 카메라 시야는 옅은 강조색 */
+.placement-map {
+  display: block;
   width: 100%;
   height: auto;
 }
-.silhouette line,
-.silhouette circle,
-.silhouette rect {
-  fill: none;
+.pm-floor {
+  fill: var(--s2);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.pm-caption {
+  fill: var(--muted);
+  font-size: 9px;
+}
+.pm-caption-near {
+  font-size: 8px;
+}
+.pm-body-fill,
+.pm-head {
+  fill: var(--accent);
+}
+.pm-body-fill {
+  opacity: 0.7;
+}
+.pm-limb {
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.pm-bench {
+  fill: var(--muted);
+  opacity: 0.35;
+}
+.pm-bar {
+  stroke: var(--muted);
+  stroke-width: 4;
   stroke-linecap: round;
 }
-.sil-body {
+.pm-facing line,
+.pm-facing polyline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pm-facing-label {
+  fill: var(--text);
+  font-size: 9px;
+  font-weight: 700;
+}
+.pm-cone {
+  fill: var(--accent);
+  fill-opacity: 0.14;
   stroke: var(--accent);
-  stroke-width: 4;
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
 }
-.sil-ground,
-.sil-bar {
-  stroke: var(--line);
-  stroke-width: 3;
+.pm-phone {
+  fill: var(--text);
 }
-.sil-phone {
-  stroke: var(--muted);
-  stroke-width: 3;
+.pm-lens {
+  fill: var(--bg);
 }
-.sil-sight {
-  stroke: var(--muted);
-  stroke-width: 2;
-  stroke-dasharray: 4 4;
+.pm-phone-label {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 700;
 }
 .placement-checks {
   display: flex;

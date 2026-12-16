@@ -1,7 +1,8 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
 import type { Routine } from '@wom/core';
-import { setTitle, targetText } from '../domain/format';
+import { equipmentOf, exerciseName, setTitle, targetText } from '../domain/format';
 import { sideFacing } from '../domain/phrases';
+import { ExerciseFigure } from './ExerciseFigure';
 
 export type RestProps = {
   view: EngineView;
@@ -18,7 +19,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
- * 다음 세트, 바로 시작, +30초(남은 시간 10분까지), 일시정지.
+ * 다음 세트와 그 운동의 동작 그림, 바로 시작, +30초(남은 시간 10분까지), 일시정지.
  */
 export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest }: RestProps) {
   const rest = view.rest;
@@ -59,6 +60,9 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
           <span className="label rest-next-label">다음</span>
           <span className="rest-next-text">{`${setTitle(nextItem!, next.setIndex)} · ${targetText(next.target)}`}</span>
         </div>
+      )}
+      {nextItem && (
+        <ExerciseFigure className="rest-figure" exercise={nextItem.exercise} equipment={equipmentOf(nextItem)} label={exerciseName(nextItem)} />
       )}
       <div className="rest-actions">
         <button type="button" className="btn btn-primary" onClick={onSkipRest}>

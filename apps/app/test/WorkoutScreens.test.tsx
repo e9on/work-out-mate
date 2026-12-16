@@ -286,6 +286,23 @@ describe('Rest 화면', () => {
     expect(screen.getByText('맨몸 스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
+  it('"다음" 줄 아래에 다음 운동의 동작 그림을 보여 준다(루틴의 도구를 따른다)', () => {
+    const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    const img = screen.getByRole('img', { name: '맨몸 스쿼트 동작 그림' });
+    expect(img).toHaveAttribute('data-exercise', 'squat');
+    const next = container.querySelector('.rest-next')!;
+    expect(next.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('.fig-plate')).toBeNull();
+
+    const routine: Routine = {
+      id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
+      exercises: [{ exercise: 'squat', equipment: 'barbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
+    };
+    rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByRole('img', { name: '바벨 스쿼트 동작 그림' })).toBeInTheDocument();
+    expect(container.querySelector('.fig-plate')).not.toBeNull();
+  });
+
   it('매달리기 목표는 초로 쓴다', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'deadHang', target: { kind: 'seconds', seconds: 30 } } },
