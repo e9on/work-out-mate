@@ -3,7 +3,9 @@ import json
 
 import rescore
 
-GOOD = "무게를 올린 날 덜 굽힘이 늘었습니다. 다음에는 32.5kg으로 돌아가 천천히 굽히시길 바랍니다. 팔꿈치를 충분히 굽혀 주시길 바랍니다. 가슴이 바닥 가까이 가도록 내려가면 효과가 더 좋습니다. 호흡도 일정하게 유지하시길 바랍니다. 반복 사이에 잠시 멈추고 자세를 확인하시길 바랍니다."
+# 최종 검토 M8: answer_ok가 지어낸 말 검사도 보므로, 입력에 없는 권유를 덧붙이지 않은 답이어야 통과다
+GOOD = ("오늘 운동은 32.5kg 무게로 기록되어 있습니다. 오늘 기록에는 무게 하나만 적혀 있습니다. 세트와 반복 수는 이번 기록에 들어 있지 않습니다. "
+        "그래서 오늘은 무게 기록만 확인했습니다. 지난번 기록도 이번 입력에는 없습니다. 다음 기록이 쌓이면 더 자세히 비교할 수 있습니다.")
 
 
 def case(i, ex, kind, name="푸시업"):
@@ -189,3 +191,12 @@ def test_limit_run_does_not_overwrite_and_is_not_a_format(tmp_path):
     cp = twenty(tmp_path, {"f16": GOOD})
     (tmp_path / "f16.limit.jsonl").write_text(json.dumps({"id": "c0", "raw": GOOD, "text": GOOD}) + "\n", encoding="utf-8")
     assert set(rescore.rescore_dir(tmp_path, cp)["formats"]) == {"f16"}
+
+
+def test_fabrication_fails_answer_ok(tmp_path):
+    """최종 검토 M8: 지어낸 말(입력에 없는 권유 = extraAdvice)이 든 답은 Python 채점에서도 통과가 아니다."""
+    extra = GOOD + " 다음에는 32.5kg으로 돌아가 천천히 굽히시길 바랍니다. 팔꿈치를 충분히 굽혀 주시길 바랍니다."
+    assert "extraAdvice" in rescore.check(CASES[0], extra)["fabrication"]
+    cp = write(tmp_path, CASES[:2], {"f16": [extra, GOOD]})
+    f = rescore.rescore_dir(tmp_path, cp)["formats"]["f16"]
+    assert f["ok_rate"] == 0.5

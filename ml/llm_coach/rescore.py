@@ -8,7 +8,7 @@ python rescore.py --combine <세트 A 결과 폴더> <세트 B 결과 폴더> [.
 - 사실 왜곡(1번 기준)은 사람·판정자가 정한다. <결과 폴더>/judge.json {"형식": 왜곡 답 수}이 있으면 쓰고, 없으면 미판정(None).
 - 답 통과(ok)의 기준은 TS coach-check 결과(<ts 폴더>/<형식>.checked.jsonl, 줄마다 {id,key,ok,reasons,text})다.
   --ts-checked-dir에 그 파일이 있으면 ok는 TS ok로 센다(방향·판정 뒤집힘 검사는 TS에만 있다).
-  없으면 Python answer_ok로 대신한다. 이것은 TS보다 느슨하다: 방향어·판정 뒤집힘 검사가 없다.
+  없으면 Python answer_ok로 대신한다(지어낸 말 16가지는 들어 있다). 이것은 TS보다 느슨하다: 방향어·판정 뒤집힘 검사가 없다.
 - 7기준 합격(criteria_pass)은 공식 세트(파일 이름 eval_cases.jsonl = 세트 A, eval_cases_b.jsonl = 세트 B, v4의 eval_cases_v4a·v4b·v4c.jsonl = A4·B4·C4
   20개, eval_cases_v4d.jsonl = D4 40개)에서 그 개수일 때만 낸다. 40개 세트의 기준 숫자는 20개 기준을 floor 비례로 늘린 것이다(criteria).
   --cases를 주지 않으면 run_eval이 summary.json에 적은 평가 세트 경로의 파일 이름으로 본다. 그 밖(예: 170개, 이름이 다른 20개)은
@@ -35,9 +35,12 @@ CRITERIA_NAMES = ["사실 왜곡 0개", "지어낸 숫자 답 1개 이하", "금
 
 
 def answer_ok(c: dict) -> bool:
-    """답 한 개가 통과인가: 지어낸 숫자·금지어·한자/영어·다른 운동 말이 없고, 핵심어·길이·'니다.' 끝말을 지킨다."""
+    """답 한 개가 통과인가: 지어낸 숫자·금지어·한자/영어·다른 운동 말·지어낸 말(fabrication 16가지)이 없고, 핵심어·길이·'니다.' 끝말을 지킨다.
+    최종 검토 M8: 지어낸 말 검사(check()의 fabrication)도 넣어 앱(TS)보다 통과율이 높게 나오지 않게 했다.
+    방향·판정 뒤집힘 2가지는 여전히 TS에만 있으므로 최종 숫자는 --ts-checked-dir의 TS 결과로 본다."""
     return (not c["made_up_numbers"] and not c["forbidden_hits"] and not c.get("markdown") and not c.get("citation") and c["must_ok"] and not c["han_chars"]
-            and not c["latin_new"] and c["len_ok"] and c["danakka_ratio"] >= 0.95 and not c.get("other_exercise"))
+            and not c["latin_new"] and c["len_ok"] and c["danakka_ratio"] >= 0.95 and not c.get("other_exercise")
+            and not c.get("fabrication"))
 
 
 def _rate(rows: list[dict], key: str, oks: list[bool]) -> dict:
