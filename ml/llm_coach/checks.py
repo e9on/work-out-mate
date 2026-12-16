@@ -50,11 +50,19 @@ def clean(text: str) -> str:
     return t.strip()
 
 
+# 공백은 core sentences.ts WS_CHARS와 같은 글자로 못박는다(파이썬 \s와 JS \s는 U+0085·U+FEFF에서 다르다)
+WS_CHARS = "\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+WS = f"[{WS_CHARS}]"
+_WS_TRIM = re.compile(f"^{WS}+|{WS}+$")
+_SPLIT = re.compile(f"(?<=[.!?]){WS}+|\n+")
+
+
 def sentences(text: str) -> list[str]:
-    parts = re.split(r"(?<=[.!?])\s+|\n+", text)
+    """core sentences.ts splitSentences와 같다."""
+    parts = _SPLIT.split(text)
     out = []
     for p in parts:
-        p = p.strip().rstrip("\"'”’)」』 ")
+        p = _WS_TRIM.sub("", p).rstrip("\"'”’)」』 ")
         if len(p) >= 4:
             out.append(p)
     return out
@@ -145,6 +153,17 @@ FABRICATION_REASONS = (
 )
 
 
+def _is_camera(f: dict) -> bool:
+    """판정 못 함(촬영) 결론인가. kind가 있으면 먼저 쓰고, 없으면 결론 문구로 본다(fabrication.ts isCameraConclusion)."""
+    k = f.get("kind")
+    return k == "camera" if k else "판정하지 못했" in f.get("결론", "")
+
+
+def _is_fatigue(f: dict) -> bool:
+    k = f.get("kind")
+    return k == "fatigue" if k else "피로" in f.get("결론", "")
+
+
 def _input_text(f: dict) -> str:
     """입력 칸을 줄로 이은 글(fabrication.ts inputText와 같다)."""
     def rec(r):
@@ -164,22 +183,28 @@ def _item_keys(f: dict) -> list[str]:
     return sorted(keys, key=lambda k: (-len(k), k))
 
 
+def _key_re(key: str):
+    """항목 이름 찾기 정규식. 공백은 무시한다("덜앉음"도 "덜 앉음"으로 찾는다)."""
+    chars = [c for c in key if not re.fullmatch(WS, c)]
+    return re.compile(f"{WS}*".join(re.escape(c) for c in chars))
+
+
 def _find_keys(s: str, keys: list[str]) -> list[tuple[str, int, int]]:
     """문장 속 항목 이름 자리(key, start, end). 긴 이름이 먼저 자리를 차지한다."""
     taken = [False] * len(s)
     out = []
     for key in keys:
-        i = s.find(key)
-        while i >= 0:
-            if not any(taken[i:i + len(key)]):
-                for j in range(i, i + len(key)):
+        for m in _key_re(key).finditer(s):
+            i, e = m.start(), m.end()
+            if not any(taken[i:e]):
+                for j in range(i, e):
                     taken[j] = True
-                out.append((key, i, i + len(key)))
-            i = s.find(key, i + len(key))
+                out.append((key, i, e))
     return sorted(out, key=lambda h: h[1])
 
 
-_CLAUSE_SPLIT = re.compile(r",|지만|반면|고\s|며\s")
+# "줄었다고 보기는"의 "다고"(인용)는 구절 마디가 아니다
+_CLAUSE_SPLIT = re.compile(f",|지만|반면|(?<!다)고{WS}|며{WS}")
 
 
 def _sign(x: float) -> int:
@@ -190,9 +215,14 @@ def _canon(n: str) -> str:
     return re.sub(r"\.$", "", re.sub(r"0+$", "", n)) if "." in n else n
 
 
+def _num(n: str):
+    """ASCII 숫자만 값으로 본다(전각 숫자 등은 None: fabrication.ts num과 같다)."""
+    return float(n) if re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", n) else None
+
+
 _PAST_GROUPS = [
-    (("늘었", "늘어났", "늘어난", "증가했"), ("count", 1)),
-    (("줄었", "줄어들었", "줄어든", "감소했"), ("count", -1)),
+    (("늘었", "늘어났", "늘어난", "증가했", "많아졌", "많아진", "잦아졌", "잦아진", "더 자주"), ("count", 1)),
+    (("줄었", "줄어들었", "줄어든", "감소했", "적어졌", "적어진"), ("count", -1)),
     (("길어졌", "길어진"), ("length", 1)),
     (("짧아졌", "짧아진"), ("length", -1)),
     (("빨라졌", "빨라진"), ("speed", 1)),
@@ -202,12 +232,12 @@ _PAST_GROUPS = [
 ]
 _PAST_OF = {s: d for stems, d in _PAST_GROUPS for s in stems}
 _PAST_STEMS = sorted(_PAST_OF, key=lambda s: -len(s))
-_PAST_RE = re.compile(f"({'|'.join(_PAST_STEMS)})(?!는지|는가|다면|으면|을지)")
+_PAST_RE = re.compile(f"({'|'.join(_PAST_STEMS)})(?!는지|는가|다면|으면|을지|다고|다는)")
 
 _N = r"(\d+(?:\.\d+)?)"
-_UNIT = r"\s*[^\s\d]{0,4}?\s*"
-_PAIR = re.compile(rf"{_N}{_UNIT}(?:에서\s*{_N}{_UNIT}(?:으로|로)|(?:→|->)\s*{_N}{_UNIT})")
-_RATIO = re.compile(r"(\d+)\s*(회|세트)\s*중\s*(\d+)\s*\2\s*에서\s*(\d+)\s*\2\s*중\s*(\d+)\s*\2\s*(?:으로|로)")
+_UNIT = f"{WS}*[^{WS_CHARS}\\d]{{0,4}}?{WS}*"
+_PAIR = re.compile(f"{_N}{_UNIT}(?:에서{WS}*{_N}{_UNIT}(?:으로|로)|(?:→|->){WS}*{_N}{_UNIT})")
+_RATIO = re.compile(r"(\d+)W(회|세트)W중W(\d+)W\2W에서W(\d+)W\2W중W(\d+)W\2W(?:으로|로)".replace("W", f"{WS}*"))
 _NUM_VERB_GROUPS = [
     (("늘었", "늘어", "늘린", "늘렸", "증가"), 1),
     (("줄었", "줄어", "줄인", "줄였", "감소"), -1),
@@ -239,8 +269,10 @@ def _expected_directions(f: dict, keys: list[str]) -> dict:
                     e["bad"].add(fam)
                 e["verbs"][fam] = sg
             ps = _pairs_in(rest)
-            if ps and ps[0][0] != ps[0][1]:
-                s = _sign(float(ps[0][1]) - float(ps[0][0]))
+            pa = _num(ps[0][0]) if ps else None
+            pb = _num(ps[0][1]) if ps else None
+            if ps and ps[0][0] != ps[0][1] and pa is not None and pb is not None:
+                s = _sign(pb - pa)
                 if e["value"] is not None and e["value"] != s:
                     e["bad"].add("value")
                 e["value"] = s
@@ -301,27 +333,30 @@ def _pair_arithmetic(sents: list[str]) -> bool:
     for s in sents:
         ps = _pairs_in(s)
         for i, (a, b, _st, end) in enumerate(ps):
-            if a == b:
+            av, bv = _num(a), _num(b)
+            if a == b or av is None or bv is None:
                 continue
-            seg = s[end:ps[i + 1][2] if i + 1 < len(ps) else len(s)]
+            # 숫자 쌍과 같은 구절 안의 동사만 본다
+            seg = _CLAUSE_SPLIT.split(s[end:ps[i + 1][2] if i + 1 < len(ps) else len(s)])[0]
             m = _NUM_VERB_RE.search(seg)
-            if m and _NUM_VERB_OF[m.group(0)] != _sign(float(b) - float(a)):
+            if m and _NUM_VERB_OF[m.group(0)] != _sign(bv - av):
                 return True
         if "비율" in s:
             continue
         rs = list(_RATIO.finditer(s))
         for i, r in enumerate(rs):
-            seg = s[r.end():rs[i + 1].start() if i + 1 < len(rs) else len(s)]
+            seg = _CLAUSE_SPLIT.split(s[r.end():rs[i + 1].start() if i + 1 < len(rs) else len(s)])[0]
             m = _NUM_VERB_RE.search(seg)
-            if not m:
+            b0, d0 = _num(r.group(3)), _num(r.group(5))
+            if not m or b0 is None or d0 is None:
                 continue
-            if _sign(float(r.group(5)) - float(r.group(3))) != _NUM_VERB_OF[m.group(0)]:
+            if _sign(d0 - b0) != _NUM_VERB_OF[m.group(0)]:
                 return True
     return False
 
 
 _ZERO_VERB = re.compile(r"걸렸|나왔|해당했|해당됐|해당되었")
-_COUNT = re.compile(r"(?<![\d.])(\d+)\s*(회|세트)")
+_COUNT = re.compile(f"(?<![\\d.])(\\d+){WS}*(회|세트)")
 _ZERO_SET = re.compile(r"(?<![\d.])0세트")
 
 
@@ -329,8 +364,10 @@ def _zero_hit(sents: list[str]) -> bool:
     for s in sents:
         prev = 0
         for v in _ZERO_VERB.finditer(s):
-            counts = list(_COUNT.finditer(s[prev:v.start()]))
-            if counts and counts[-1].group(1) == "0":
+            before = s[prev:v.start()]
+            counts = list(_COUNT.finditer(before))
+            # 숫자와 동사 사이에 구절 마디가 있으면 잇지 않는다
+            if counts and counts[-1].group(1) == "0" and not _CLAUSE_SPLIT.search(before[counts[-1].end():]):
                 return True
             prev = v.end()
     return False
@@ -340,10 +377,11 @@ _CRITERION = ("기준 안", "기준에 들", "기준을 넘", "기준에 맞", "
               "기준 이하", "기준을 벗어", "기준보다", "정상 범위", "권장 범위", "통과")
 _EVAL_WORDS = ("깔끔", "같은 수준", "비슷한 수준", "수준이었", "수준입니다", "눈에 띄", "핵심", "아쉬", "안정적", "이만큼",
                "여럿", "훨씬", "상당히", "무려", "해냈", "조건은", "기준이 됩니다", "나 되어", "비율", "비슷")
-_EVAL_RE = re.compile(r"(크게|많이)\s*(좋아|나빠|늘|줄)")
+_EVAL_RE = re.compile(f"(크게|많이){WS}*(좋아|나빠|늘|줄)")
 _CAUSE = ("때문", "덕분", "탓", "한 결과", "했더니", "로 인해")
 _EXCUSE = re.compile(r"(비교|평가|견주|말씀드|판단|알 수|확인)[^.!?]{0,20}?(어렵|수 없|않겠|않고|못합|못하겠)")
-_LOAD = re.compile(r"무게를\s*(조금\s*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)")
+_LOAD = re.compile(f"무게를{WS}*(조금{WS}*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)")
+_LOAD_NEG = re.compile(f"^(?:지{WS}*(?:말|마|않)|면{WS}*안)")
 
 _ADVICE_ENDS = ("바랍니다", "십시오", "좋겠습니다", "야 합니다")
 
@@ -354,7 +392,8 @@ def _is_advice(s: str, inp: str) -> bool:
 
 
 _LEAD_CONNECTIVE = re.compile(r"^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)")
-_INNER_LINK = re.compile(r"^(.+?(?:니|니까|므로|어서|아서|해서|있어)),\s")
+# "~어서·~아서"는 앞 구절이 서술일 때만 까닭 잇기로 본다
+_INNER_LINK = re.compile(f"^(.+?(?:니|니까|므로|었어서|았어서|였어서|했어서|많아서|적어서|없어서|있어서|있어)),{WS}")
 _PARTICLES = ("에서는", "에서도", "으로는", "으로도", "에서", "으로", "보다", "까지", "부터", "처럼", "에는", "에도",
               "와", "과", "을", "를", "이", "가", "은", "는", "에", "로", "도", "의", "만")
 _STOP = ("다음", "운동", "오늘", "지난번", "반복", "세트", "자세", "기록", "무게", "것", "수", "있습니다", "합니다", "했습니다", "입니다")
@@ -369,7 +408,7 @@ def _stem(t: str) -> str:
 
 def _content_tokens(s: str) -> list[str]:
     out = []
-    for t in re.split(r"\s+", s):
+    for t in re.split(f"{WS}+", s):
         t = re.sub(r"[,.!?·]", "", t)
         if len(t) >= 2 and not re.search(r"\d", t) and _stem(t) not in _STOP and len(_stem(t)) >= 2:
             out.append(t)
@@ -417,7 +456,7 @@ def _ante_ok(ante: str, advice: str, f: dict, keys: list[str]) -> bool:
     worse = "\n".join(f.get("나빠진 점", []))
     if any(_stem(t) in worse for t in tokens):
         return True
-    evidence_ok = "피로" not in f.get("결론", "") and "판정하지 못했" not in f.get("결론", "")
+    evidence_ok = not _is_fatigue(f) and not _is_camera(f)
     if evidence_ok and any(_overlap_half(tokens, e) for e in f.get("근거", [])):
         return True
     return False
@@ -443,8 +482,8 @@ def _missed_conclusion(f: dict, sents: list[str]) -> bool:
     _lead, last = _conclusion_parts(f)
     if not last or not sents:
         return False
-    core = re.sub(r"(시길 바랍니다|십시오)$", "", re.sub(r"^다음 운동(은|도|에서는|에서도)\s*", "", last))
-    words = [w for w in re.split(r"\s+", core) if w]
+    core = re.sub(f"(시길{WS}바랍니다|십시오)$", "", re.sub(f"^다음{WS}운동(은|도|에서는|에서도){WS}*", "", last))
+    words = [w for w in re.split(f"{WS}+", core) if w]
     if words:
         words.pop()
     tokens = [t for t in (re.sub(r"[,.!?]", "", w) for w in words) if len(t) >= 2]
@@ -504,12 +543,14 @@ def fabrication(f: dict, text: str) -> list[str]:
     inp = _input_text(f)
     sents = sentences(text)
     keys = _item_keys(f)
+    lead, _last = _conclusion_parts(f)
+    cause_context = "\n".join([*f.get("나빠진 점", []), lead])
 
     def keyed(s):
         return bool(re.search(r"kg|무게", s)) or bool(_find_keys(s, keys))
 
     def unjudged():
-        if "판정하지 못했" not in f.get("결론", ""):
+        if not _is_camera(f):
             return False
         for s in sents:
             m = _EXCUSE.search(s)
@@ -520,8 +561,7 @@ def fabrication(f: dict, text: str) -> list[str]:
     def bodyweight():
         if re.search(r"kg", inp, re.I):
             return False
-        m = _LOAD.search(text)
-        return bool(m) and m.group(0) not in inp
+        return any(not _LOAD_NEG.search(text[m.end():]) and m.group(0) not in inp for m in _LOAD.finditer(text))
 
     hit = {
         "impliedPrevious": _implied_previous(f, sents),
@@ -533,7 +573,11 @@ def fabrication(f: dict, text: str) -> list[str]:
         "madeUpCriterion": any(w in text and w not in inp for w in _CRITERION),
         "madeUpEval": any(w in text and w not in inp for w in _EVAL_WORDS)
         or any(m.group(0) not in inp for m in _EVAL_RE.finditer(text)),
-        "madeUpCause": any(any(w in s and w not in inp for w in _CAUSE) and keyed(s) for s in sents),
+        # 원인 앞 구절이 나빠진 점·결론 앞 문장과 겹치면 입력의 사실을 까닭으로 든 것이다
+        "madeUpCause": any(
+            keyed(s) and any(w in s and w not in inp and not _overlap_half(_content_tokens(s[:s.index(w)]), cause_context)
+                             for w in _CAUSE)
+            for s in sents),
         "unjudgedExcuse": unjudged(),
         "bodyweightLoad": bodyweight(),
         "extraAdvice": sum(1 for s in sents if _is_advice(s, inp))

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
-import { FABRICATION_REASONS, fabricationReasons, type FactsInput } from '../../src/coach/fabrication';
+import { FABRICATION_REASONS, fabricationReasons, isCameraConclusion, isFatigueConclusion, type FactsInput } from '../../src/coach/fabrication';
 import { KINDS, coachTargets, makeInputRows, targetKey } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ConclusionKind } from '../../src/coach/types';
@@ -15,7 +15,7 @@ type Fixture = {
 const fx: Fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../fixtures/coach_fabrication_cases.json', import.meta.url)), 'utf-8'),
 );
-const facts = (b: FactsInput): CoachFacts => ({ ...b, kind: 'keepGoing', mustTerms: [], forbidden: [] });
+const facts = (b: FactsInput): CoachFacts => ({ kind: 'keepGoing', ...b, mustTerms: [], forbidden: [] }) as CoachFacts;
 
 describe('fabricationReasons: 예문(파이썬과 같은 판정)', () => {
   test.each(fx.cases.map((c) => [c.name, c] as const))('%s', (_n, c) => {
@@ -41,7 +41,7 @@ describe('checkAnswer에 들어간다', () => {
 });
 
 describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 결론 갈래)', () => {
-  test('46개 대상 × 대상마다 120줄(두 시드)의 renderTemplate 답이 0줄 걸린다', () => {
+  test('46개 대상 × 대상마다 120줄(두 시드)의 renderTemplate 답이 0줄 걸리고, 결론 문구가 kind와 맞는다', () => {
     const bad: string[] = [];
     const kinds = new Set<ConclusionKind>();
     let n = 0;
@@ -52,6 +52,11 @@ describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 
           kinds.add(r.kind);
           const got = fabricationReasons(r.facts, renderTemplate(r.facts));
           if (got.length > 0) bad.push(`${targetKey(target)} ${r.kind}: ${got.join(',')}`);
+          // kind가 없는 학습 데이터는 결론 문구로 촬영·피로 결론을 가른다. 문구가 바뀌면 여기서 깨진다.
+          const noKind = { ...r.facts, kind: undefined };
+          if (isCameraConclusion(noKind) !== (r.kind === 'camera')) bad.push(`${r.id} 촬영 문구: ${r.facts.결론}`);
+          if (isFatigueConclusion(noKind) !== (r.kind === 'fatigue')) bad.push(`${r.id} 피로 문구: ${r.facts.결론}`);
+          if (!/(시길 바랍니다|십시오)$/u.test(r.facts.결론)) bad.push(`${r.id} 권유 끝말: ${r.facts.결론}`);
         }
       }
     }

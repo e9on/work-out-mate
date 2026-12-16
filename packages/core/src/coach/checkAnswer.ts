@@ -1,4 +1,5 @@
 import { fabricationReasons, type FabricationReason } from './fabrication';
+import { rstrip, splitSentences } from './sentences';
 import { coachUserMessage } from './prompt';
 import type { CoachFacts } from './types';
 import { exerciseFromName, otherExerciseWords } from './vocab';
@@ -47,21 +48,8 @@ export function cleanAnswer(raw: string): string {
   return raw.replace(THINK, '').replaceAll('<think>', '').replaceAll('</think>', '').replace(END_TOKEN, '').trim();
 }
 
-/** checks.py sentences()와 같다. */
-export function splitSentences(text: string): string[] {
-  const out: string[] = [];
-  for (const part of text.split(/(?<=[.!?])\s+|\n+/)) {
-    const p = rstrip(part.trim(), '"\'”’)」』 ');
-    if ([...p].length >= 4) out.push(p);
-  }
-  return out;
-}
-
-function rstrip(s: string, chars: string): string {
-  let end = s.length;
-  while (end > 0 && chars.includes(s[end - 1]!)) end--;
-  return s.slice(0, end);
-}
+/** checks.py sentences()와 같다(공통 파일 sentences.ts). */
+export { splitSentences };
 
 /** 모델에게 준 입력(한글 키만). checks.py의 json.dumps(case["input"])와 같은 내용이다. */
 function inputJson(f: CoachFacts): string {

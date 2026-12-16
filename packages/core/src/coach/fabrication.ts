@@ -1,4 +1,5 @@
-import type { CoachFacts } from './types';
+import { WS, WS_CHARS, rstrip, splitSentences } from './sentences';
+import type { CoachFacts, ConclusionKind } from './types';
 import { EXERCISE_NAME_KEYS, exerciseFromName } from './vocab';
 
 /**
@@ -29,25 +30,30 @@ export const FABRICATION_REASONS = [
 ] as const;
 export type FabricationReason = (typeof FABRICATION_REASONS)[number];
 
-/** 모델에게 준 입력 칸. */
-export type FactsInput = Pick<CoachFacts, '운동' | '오늘' | '지난번' | '좋아진 점' | '나빠진 점' | '결론' | '근거'>;
+/** 모델에게 준 입력 칸. kind가 있으면(앱·합성 facts) 결론 문구보다 먼저 쓴다. 없으면(옛 학습 데이터) 결론 문구로 본다. */
+export type FactsInput = Pick<CoachFacts, '운동' | '오늘' | '지난번' | '좋아진 점' | '나빠진 점' | '결론' | '근거'> & { kind?: ConclusionKind };
+
+/** 빠진 칸을 빈 값으로(파이썬 f.get(…)과 같게). 지난번 undefined는 null과 같다. */
+function normalize(f: FactsInput): FactsInput {
+  return {
+    ...f,
+    운동: f.운동 ?? '',
+    지난번: f.지난번 ?? null,
+    '좋아진 점': f['좋아진 점'] ?? [],
+    '나빠진 점': f['나빠진 점'] ?? [],
+    결론: f.결론 ?? '',
+    근거: f.근거 ?? [],
+  };
+}
+/** 판정 못 함(촬영) 결론인가. kind가 없으면 결론 문구로 본다(문구가 바뀌면 fabrication.test의 문구 시험이 깨진다). */
+export const isCameraConclusion = (f: FactsInput): boolean => (f.kind ? f.kind === 'camera' : f.결론.includes('판정하지 못했'));
+/** 피로 결론인가. */
+export const isFatigueConclusion = (f: FactsInput): boolean => (f.kind ? f.kind === 'fatigue' : f.결론.includes('피로'));
 
 // ---- 공통 ----
 
-/** checkAnswer.splitSentences와 같다(checks.py sentences). */
-function sentences(text: string): string[] {
-  const out: string[] = [];
-  for (const part of text.split(/(?<=[.!?])\s+|\n+/)) {
-    const p = rstrip(part.trim(), '"\'”’)」』 ');
-    if ([...p].length >= 4) out.push(p);
-  }
-  return out;
-}
-function rstrip(s: string, chars: string): string {
-  let end = s.length;
-  while (end > 0 && chars.includes(s[end - 1]!)) end--;
-  return s.slice(0, end);
-}
+/** 공통 문장 나누기(sentences.ts, checks.py sentences). */
+const sentences = splitSentences;
 
 /** 입력 칸을 줄로 이은 글(키도 넣는다). 두 언어가 같은 글을 만들도록 JSON 대신 이것을 쓴다. */
 function inputText(f: FactsInput): string {
@@ -64,30 +70,41 @@ function itemKeys(f: FactsInput): string[] {
 }
 
 type KeyHit = { key: string; start: number; end: number };
+const escapeRe = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** 항목 이름 찾기 정규식. 공백은 무시한다("덜앉음"도 "덜 앉음"으로 찾는다). */
+function keyRe(key: string): RegExp {
+  const chars = [...key].filter((c) => !new RegExp(WS, 'u').test(c));
+  return new RegExp(chars.map(escapeRe).join(`${WS}*`), 'gu');
+}
 /** 문장 속 항목 이름 자리. 긴 이름이 먼저 자리를 차지한다("아래에서 덜 폄" 안의 "덜 폄"은 따로 세지 않는다). */
 function findKeys(s: string, keys: string[]): KeyHit[] {
   const taken = new Array<boolean>(s.length).fill(false);
   const out: KeyHit[] = [];
   for (const key of keys) {
-    let i = s.indexOf(key);
-    while (i >= 0) {
+    for (const m of s.matchAll(keyRe(key))) {
+      const i = m.index!;
+      const e = i + m[0].length;
       let free = true;
-      for (let j = i; j < i + key.length; j++) if (taken[j]) free = false;
+      for (let j = i; j < e; j++) if (taken[j]) free = false;
       if (free) {
-        for (let j = i; j < i + key.length; j++) taken[j] = true;
-        out.push({ key, start: i, end: i + key.length });
+        for (let j = i; j < e; j++) taken[j] = true;
+        out.push({ key, start: i, end: e });
       }
-      i = s.indexOf(key, i + key.length);
     }
   }
   return out.sort((a, b) => a.start - b.start);
 }
 
-const CLAUSE_SPLIT = /,|지만|반면|고\s|며\s/;
+// "줄었다고 보기는"의 "다고"(인용)는 구절 마디가 아니다
+const CLAUSE_SPLIT = new RegExp(`,|지만|반면|(?<!다)고${WS}|며${WS}`, 'u');
 const sign = (x: number): number => (x > 0 ? 1 : x < 0 ? -1 : 0);
 /** 숫자 글자를 같은 꼴로(60 = 60.0, 1.40 = 1.4). */
 function canon(n: string): string {
   return n.includes('.') ? n.replace(/0+$/, '').replace(/\.$/, '') : n;
+}
+/** ASCII 숫자만 값으로 본다(전각 숫자 등은 null: 두 언어가 같게 건너뛴다). */
+function num(n: string): number | null {
+  return /^[0-9]+(?:\.[0-9]+)?$/.test(n) ? parseFloat(n) : null;
 }
 
 // ---- 방향 ----
@@ -95,8 +112,8 @@ function canon(n: string): string {
 type Dir = { family: 'count' | 'length' | 'speed' | 'quality'; sign: 1 | -1 };
 /** 지난 일 꼴의 방향 동사(권유 꼴 "줄이는·줄여"는 넣지 않는다). 뒤에 "는지·다면"이 오면 사실 서술이 아니다. */
 const PAST_GROUPS: [string[], Dir][] = [
-  [['늘었', '늘어났', '늘어난', '증가했'], { family: 'count', sign: 1 }],
-  [['줄었', '줄어들었', '줄어든', '감소했'], { family: 'count', sign: -1 }],
+  [['늘었', '늘어났', '늘어난', '증가했', '많아졌', '많아진', '잦아졌', '잦아진', '더 자주'], { family: 'count', sign: 1 }],
+  [['줄었', '줄어들었', '줄어든', '감소했', '적어졌', '적어진'], { family: 'count', sign: -1 }],
   [['길어졌', '길어진'], { family: 'length', sign: 1 }],
   [['짧아졌', '짧아진'], { family: 'length', sign: -1 }],
   [['빨라졌', '빨라진'], { family: 'speed', sign: 1 }],
@@ -106,16 +123,16 @@ const PAST_GROUPS: [string[], Dir][] = [
 ];
 const PAST_OF = new Map(PAST_GROUPS.flatMap(([stems, d]) => stems.map((s) => [s, d] as const)));
 const PAST_STEMS = [...PAST_OF.keys()].sort((a, b) => b.length - a.length);
-const PAST_RE = new RegExp(`(${PAST_STEMS.join('|')})(?!는지|는가|다면|으면|을지)`, 'u');
+const PAST_RE = new RegExp(`(${PAST_STEMS.join('|')})(?!는지|는가|다면|으면|을지|다고|다는)`, 'u');
 const isNumericFamily = (d: Dir) => d.family === 'count' || d.family === 'length';
 
 const N = String.raw`(\p{Nd}+(?:\.\p{Nd}+)?)`;
-const UNIT = String.raw`\s*[^\s\p{Nd}]{0,4}?\s*`;
+const UNIT = `${WS}*[^${WS_CHARS}\\p{Nd}]{0,4}?${WS}*`;
 /** checkAnswer PAIR와 같은 "A에서 B로" / "A → B". */
-const PAIR = new RegExp(String.raw`${N}${UNIT}(?:에서\s*${N}${UNIT}(?:으로|로)|(?:→|->)\s*${N}${UNIT})`, 'gu');
+const PAIR = new RegExp(`${N}${UNIT}(?:에서${WS}*${N}${UNIT}(?:으로|로)|(?:→|->)${WS}*${N}${UNIT})`, 'gu');
 /** "9회 중 4회에서 18회 중 4회로"(비율 꼴). 단위는 앞과 같다. */
 const RATIO = new RegExp(
-  String.raw`(\p{Nd}+)\s*(회|세트)\s*중\s*(\p{Nd}+)\s*\2\s*에서\s*(\p{Nd}+)\s*\2\s*중\s*(\p{Nd}+)\s*\2\s*(?:으로|로)`,
+  String.raw`(\p{Nd}+)W(회|세트)W중W(\p{Nd}+)W\2W에서W(\p{Nd}+)W\2W중W(\p{Nd}+)W\2W(?:으로|로)`.replaceAll('W', `${WS}*`),
   'gu',
 );
 /** 숫자 쌍 바로 뒤의 방향 동사(산수 방향과 견줄 것만). */
@@ -155,8 +172,10 @@ function expectedDirections(f: FactsInput, keys: string[]): Map<string, Expect> 
         e.verbs.set(d.family, d.sign);
       }
       const p = pairsIn(rest)[0];
-      if (p && p.a !== p.b) {
-        const s = sign(parseFloat(p.b) - parseFloat(p.a));
+      const pa = p ? num(p.a) : null;
+      const pb = p ? num(p.b) : null;
+      if (p && p.a !== p.b && pa !== null && pb !== null) {
+        const s = sign(pb - pa);
         if (e.value !== null && e.value !== s) e.bad.add('value');
         e.value = s;
       }
@@ -224,21 +243,26 @@ function hasPairArithmetic(sents: string[]): boolean {
     const ps = pairsIn(s);
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i]!;
-      if (p.a === p.b) continue;
-      const seg = s.slice(p.end, i + 1 < ps.length ? ps[i + 1]!.start : s.length);
+      const a = num(p.a);
+      const b = num(p.b);
+      if (p.a === p.b || a === null || b === null) continue;
+      // 숫자 쌍과 같은 구절 안의 동사만 본다("1회에서 7회로 바뀌었고 뒤꿈치 들림 반복은 감소했습니다")
+      const seg = s.slice(p.end, i + 1 < ps.length ? ps[i + 1]!.start : s.length).split(CLAUSE_SPLIT)[0]!;
       const m = NUM_VERB_RE.exec(seg);
-      if (m && NUM_VERB_OF.get(m[0]) !== sign(parseFloat(p.b) - parseFloat(p.a))) return true;
+      if (m && NUM_VERB_OF.get(m[0]) !== sign(b - a)) return true;
     }
     if (s.includes('비율')) continue;
     const rs = [...s.matchAll(RATIO)];
     for (let i = 0; i < rs.length; i++) {
       const r = rs[i]!;
       const end = r.index! + r[0].length;
-      const seg = s.slice(end, i + 1 < rs.length ? rs[i + 1]!.index! : s.length);
+      const seg = s.slice(end, i + 1 < rs.length ? rs[i + 1]!.index! : s.length).split(CLAUSE_SPLIT)[0]!;
       const m = NUM_VERB_RE.exec(seg);
-      if (!m) continue;
+      const b0 = num(r[3]!);
+      const d0 = num(r[5]!);
+      if (!m || b0 === null || d0 === null) continue;
       const v = NUM_VERB_OF.get(m[0])!;
-      if (sign(parseFloat(r[5]!) - parseFloat(r[3]!)) !== v) return true;
+      if (sign(d0 - b0) !== v) return true;
     }
   }
   return false;
@@ -247,16 +271,18 @@ function hasPairArithmetic(sents: string[]): boolean {
 // ---- 0 ----
 
 const ZERO_VERB = /걸렸|나왔|해당했|해당됐|해당되었/gu;
-const COUNT = /(?<![\p{Nd}.])(\p{Nd}+)\s*(회|세트)/gu;
+const COUNT = new RegExp(`(?<![\\p{Nd}.])(\\p{Nd}+)${WS}*(회|세트)`, 'gu');
 const ZERO_SET = /(?<![\p{Nd}.])0세트/u;
 
 function hasZeroHit(sents: string[]): boolean {
   for (const s of sents) {
     let prev = 0;
     for (const v of s.matchAll(ZERO_VERB)) {
-      const counts = [...s.slice(prev, v.index!).matchAll(COUNT)];
+      const before = s.slice(prev, v.index!);
+      const counts = [...before.matchAll(COUNT)];
       const last = counts.at(-1);
-      if (last && last[1] === '0') return true;
+      // 숫자와 동사 사이에 구절 마디(",", "고 ")가 있으면 그 숫자를 동사에 잇지 않는다
+      if (last && last[1] === '0' && !CLAUSE_SPLIT.test(before.slice(last.index! + last[0].length))) return true;
       prev = v.index! + v[0].length;
     }
   }
@@ -267,10 +293,12 @@ function hasZeroHit(sents: string[]): boolean {
 
 const CRITERION = ['기준 안', '기준에 들', '기준을 넘', '기준에 맞', '기준을 충족', '기준에 미치', '기준 이내', '기준 이상', '기준 이하', '기준을 벗어', '기준보다', '정상 범위', '권장 범위', '통과'];
 const EVAL_WORDS = ['깔끔', '같은 수준', '비슷한 수준', '수준이었', '수준입니다', '눈에 띄', '핵심', '아쉬', '안정적', '이만큼', '여럿', '훨씬', '상당히', '무려', '해냈', '조건은', '기준이 됩니다', '나 되어', '비율', '비슷'];
-const EVAL_RE = /(크게|많이)\s*(좋아|나빠|늘|줄)/gu;
+const EVAL_RE = new RegExp(`(크게|많이)${WS}*(좋아|나빠|늘|줄)`, 'gu');
 const CAUSE = ['때문', '덕분', '탓', '한 결과', '했더니', '로 인해'];
 const EXCUSE = /(비교|평가|견주|말씀드|판단|알 수|확인)[^.!?]{0,20}?(어렵|수 없|않겠|않고|못합|못하겠)/u;
-const LOAD = /무게를\s*(조금\s*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)/u;
+const LOAD = new RegExp(`무게를${WS}*(조금${WS}*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)`, 'gu');
+/** 무게 권고 바로 뒤의 부정("무게를 더하지 말고"). */
+const LOAD_NEG = new RegExp(`^(?:지${WS}*(?:말|마|않)|면${WS}*안)`, 'u');
 
 // ---- 권유 ----
 
@@ -281,7 +309,8 @@ function isAdvice(s: string, inp: string): boolean {
 }
 
 const LEAD_CONNECTIVE = /^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)/u;
-const INNER_LINK = /^(.+?(?:니|니까|므로|어서|아서|해서|있어)),\s/u;
+// "~어서·~아서"는 앞 구절이 서술일 때만 까닭 잇기로 본다("천천히 앉아서,"는 권유의 방법이다).
+const INNER_LINK = new RegExp(`^(.+?(?:니|니까|므로|었어서|았어서|였어서|했어서|많아서|적어서|없어서|있어서|있어)),${WS}`, 'u');
 const PARTICLES = ['에서는', '에서도', '으로는', '으로도', '에서', '으로', '보다', '까지', '부터', '처럼', '에는', '에도', '와', '과', '을', '를', '이', '가', '은', '는', '에', '로', '도', '의', '만'];
 const STOP = ['다음', '운동', '오늘', '지난번', '반복', '세트', '자세', '기록', '무게', '것', '수', '있습니다', '합니다', '했습니다', '입니다'];
 
@@ -292,7 +321,7 @@ function stem(t: string): string {
 /** 내용 낱말: 2글자 이상, 숫자 없음, 흔한 말 아님. 쉼표·마침표는 뗀다. */
 function contentTokens(s: string): string[] {
   return s
-    .split(/\s+/)
+    .split(new RegExp(`${WS}+`, 'u'))
     .map((t) => t.replace(/[,.!?·]/gu, ''))
     .filter((t) => [...t].length >= 2 && !/\p{Nd}/u.test(t) && !STOP.includes(stem(t)) && [...stem(t)].length >= 2);
 }
@@ -333,7 +362,7 @@ function anteOk(ante: string, advice: string, f: FactsInput, keys: string[]): bo
   // "나빠진 점은 버틴 시간뿐입니다"처럼 나빠진 점의 낱말(조사를 뗀 꼴)을 까닭으로 들면 결론과 이어진다.
   const worse = f['나빠진 점'].join('\n');
   if (tokens.some((t) => worse.includes(stem(t)))) return true;
-  const evidenceOk = !f.결론.includes('피로') && !f.결론.includes('판정하지 못했');
+  const evidenceOk = !isFatigueConclusion(f) && !isCameraConclusion(f);
   if (evidenceOk && f.근거.some((e) => overlapHalf(tokens, e))) return true;
   return false;
 }
@@ -356,8 +385,8 @@ function hasConnective(f: FactsInput, sents: string[], inp: string, keys: string
 function hasMissedConclusion(f: FactsInput, sents: string[]): boolean {
   const { last } = conclusionParts(f);
   if (!last || sents.length === 0) return false;
-  const core = last.replace(/^다음 운동(은|도|에서는|에서도)\s*/u, '').replace(/(시길 바랍니다|십시오)$/u, '');
-  const words = core.split(/\s+/).filter((w) => w.length > 0);
+  const core = last.replace(new RegExp(`^다음${WS}운동(은|도|에서는|에서도)${WS}*`, 'u'), '').replace(new RegExp(`(시길${WS}바랍니다|십시오)$`, 'u'), '');
+  const words = core.split(new RegExp(`${WS}+`, 'u')).filter((w) => w.length > 0);
   words.pop();
   const tokens = words.map((t) => t.replace(/[,.!?]/gu, '')).filter((t) => [...t].length >= 2);
   if (tokens.length === 0) return false;
@@ -380,6 +409,7 @@ function spans(text: string, word: string): [number, number][] {
 
 function hasShortName(f: FactsInput, text: string, inp: string): boolean {
   const full = f.운동;
+  if (!full) return false;
   const current = exerciseFromName(full);
   const fullSpans = spans(text, full);
   const inFull = (a: number, b: number) => fullSpans.some(([s, e]) => s <= a && b <= e);
@@ -409,15 +439,18 @@ const FUTURE = /다음 기록|다음 운동|다음에|앞으로/u;
  * 보강 4 모델이 첫 기록에 "그래서 오늘은 자세를 지난번과 견주어 말씀드리지 않겠습니다"라고 했다(평가 세트 C calfRaise_camera_0008).
  */
 function hasImpliedPrevious(f: FactsInput, sents: string[]): boolean {
-  if (f.지난번 !== null) return false;
+  if (f.지난번 != null) return false;
   return sents.some((s) => PAST_REF.test(s) && !NO_PREVIOUS.test(s) && !FUTURE.test(s));
 }
 
 // ---- 모음 ----
 
 /** 지어냄 검사 사유(FABRICATION_REASONS 순서). text는 cleanAnswer를 거친 답이다. */
-export function fabricationReasons(f: FactsInput, text: string): FabricationReason[] {
+export function fabricationReasons(f0: FactsInput, text: string): FabricationReason[] {
+  const f = normalize(f0);
   const inp = inputText(f);
+  const { lead } = conclusionParts(f);
+  const causeContext = [...f['나빠진 점'], lead].join('\n');
   const sents = sentences(text);
   const keys = itemKeys(f);
   const keyed = (s: string) => /kg|무게/u.test(s) || findKeys(s, keys).length > 0;
@@ -431,18 +464,22 @@ export function fabricationReasons(f: FactsInput, text: string): FabricationReas
     madeUpCriterion: CRITERION.some((w) => text.includes(w) && !inp.includes(w)),
     madeUpEval:
       EVAL_WORDS.some((w) => text.includes(w) && !inp.includes(w)) || [...text.matchAll(EVAL_RE)].some((m) => !inp.includes(m[0])),
-    madeUpCause: sents.some((s) => CAUSE.some((w) => s.includes(w) && !inp.includes(w)) && keyed(s)),
+    // "덜 앉음 반복이 늘었기 때문에 …"처럼 원인 앞 구절이 나빠진 점·결론 앞 문장과 겹치면 입력의 사실을 까닭으로 든 것이다
+    madeUpCause: sents.some(
+      (s) =>
+        keyed(s) &&
+        CAUSE.some((w) => s.includes(w) && !inp.includes(w) && !overlapHalf(contentTokens(s.slice(0, s.indexOf(w))), causeContext)),
+    ),
     // 첫 기록에서 "지난번 기록이 없어 비교하지 않고"는 사실이라 걸지 않는다.
     unjudgedExcuse:
-      f.결론.includes('판정하지 못했') &&
+      isCameraConclusion(f) &&
       sents.some((s) => {
         const m = EXCUSE.exec(s);
         return m !== null && !inp.includes(m[0]) && !(f.지난번 === null && NO_PREVIOUS.test(s));
       }),
     bodyweightLoad: (() => {
       if (/kg/iu.test(inp)) return false;
-      const m = LOAD.exec(text);
-      return m !== null && !inp.includes(m[0]);
+      return [...text.matchAll(LOAD)].some((m) => !LOAD_NEG.test(text.slice(m.index! + m[0].length)) && !inp.includes(m[0]));
     })(),
     extraAdvice: sents.filter((s) => isAdvice(s, inp)).length > Math.max(1, sentences(f.결론).filter((s) => isAdvice(s, inp)).length),
     missedConclusion: hasMissedConclusion(f, sents),
