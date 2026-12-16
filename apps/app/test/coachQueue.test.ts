@@ -4,7 +4,7 @@ import { COACH_SYSTEM, buildCoachFacts, coachPrompt, coachUserMessage, factsKey,
 import { COACH_MODEL_PATH } from '../src/coach/coachModel';
 import { createCoachQueue, type CoachQueue } from '../src/coach/coachQueue';
 import { findLastSummary, summarizeExercise } from '../src/coach/summarize';
-import type { AnalysisQueue } from '../src/form/analysisQueue';
+import { createAnalysisQueue, type AnalysisQueue } from '../src/form/analysisQueue';
 import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
 import type { LlmEngine, LlmTimings } from '../src/platform/llm';
 import type { Storage } from '../src/ports/storage';
@@ -262,13 +262,25 @@ describe('createCoachQueue', () => {
     await t.addSession(oneBlock());
     await t.store.putVideo(video('s1', 0, 0));
     const listKeys = vi.spyOn(t.store, 'listVideoKeys');
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
     await t.queue.ensure('s1');
     await vi.waitFor(() => expect(listKeys).toHaveBeenCalled());
+    // 넣기 알림 1번뿐이고 저장 알림은 없다. 분석 알림 없이 다른 깨움(재확인)이 와도 그대로 기다린다
+    await vi.waitFor(() => {
+      t.analysis.emit('other');
+      expect(listKeys.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+    expect(seen).toEqual(['s1']);
     expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.fileExists).not.toHaveBeenCalled();
     expect(t.engine.generateRaw).not.toHaveBeenCalled();
     await t.store.putAnalysis(doneAnalysis('s1', 0, 0));
-    t.analysis.emit('s1');
-    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    // 위에서 깨운 확인이 아직 도는 중일 수 있어, 저장 뒤 알림이 닿을 때까지 알린다(재확인 간격은 60초라 알림으로만 깨어난다)
+    await vi.waitFor(async () => {
+      t.analysis.emit('s1');
+      expect(await t.notes()).toHaveLength(1);
+    });
   });
 
   it('분석이 쉬지 않으면 기다리고, 알림이 없어도 짧은 재확인으로 깨어난다', async () => {
@@ -317,8 +329,11 @@ describe('createCoachQueue', () => {
     await t.queue.ensure('s1');
     await vi.waitFor(async () => expect((await t.notes())[0]?.source).toBe('llm'));
     expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
-    await t.queue.ensure('s1');
     await vi.waitFor(() => expect(t.engine.unload).toHaveBeenCalled());
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
+    await t.queue.ensure('s1');
+    expect(seen).toEqual([]); // enqueue는 notify를 동기로 부르므로 넣었다면 여기서 보인다
     expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
     expect(await t.notes()).toHaveLength(1);
   });
@@ -326,10 +341,19 @@ describe('createCoachQueue', () => {
   it('dedupes_same_block: ensure를 연달아 불러도 블록마다 한 번만 만든다', async () => {
     const t = await setup();
     await t.addSession(twoBlocks());
+    const queued: string[] = [];
+    const off = t.queue.onProgress((id) => queued.push(id));
     await Promise.all([t.queue.ensure('s1'), t.queue.ensure('s1')]);
     await vi.waitFor(async () => expect(await t.notes()).toHaveLength(2));
-    await t.queue.ensure('s1');
+    off();
+    expect(queued).toHaveLength(4); // 블록 둘 × (넣기 1 + 저장 1)
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(2));
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(2);
     await vi.waitFor(() => expect(t.engine.unload).toHaveBeenCalled());
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
+    await t.queue.ensure('s1');
+    expect(seen).toEqual([]);
     expect(t.engine.generateRaw).toHaveBeenCalledTimes(2);
   });
 
@@ -410,6 +434,70 @@ describe('createCoachQueue', () => {
     expect((await t.store.getSettings()).coachSince).toBe(at(15));
     await vi.waitFor(async () => expect(await t.notes('after')).toHaveLength(1));
     expect(await t.notes('before')).toHaveLength(0);
+  });
+
+  it('releaseModel과 불러오기 사이에 분석이 일을 받으면 불러오지 않고, 다시 쉬면 이어서 만든다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    t.analysis.releaseModel.mockImplementationOnce(async () => {
+      t.log.push('releaseModel');
+      t.analysis.setIdle(false); // 확인 뒤에 새 세트가 분석에 들어갔다(일하는 중이라 내리지 못함)
+    });
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.analysis.releaseModel).toHaveBeenCalledTimes(1));
+    t.analysis.emit('other'); // 깨워도 idle이 아니면 다시 기다린다
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.engine.load).not.toHaveBeenCalled();
+    expect(await t.notes()).toHaveLength(0);
+    t.analysis.setIdle(true);
+    t.analysis.emit('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect((await t.notes())[0]!.source).toBe('llm');
+    expect(t.log).toEqual(['releaseModel', 'releaseModel', 'load', 'generateRaw', 'save:0', 'unload']);
+  });
+
+  it('세트 진행 중(busy)인 동안 불러오기·생성을 하지 않는다(실제 분석 대기열)', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemoryMediaStore();
+    const analysis = createAnalysisQueue({
+      store,
+      storage,
+      model: async () => ({ estimate: async () => [], dispose() {}, backend: 'wasm' as const }),
+      reader: { open: async () => { throw new Error('unused'); } },
+      now: () => 0,
+    });
+    const log: string[] = [];
+    const answers = new Map<string, string>();
+    const engine = fakeEngine(log, async (p) => ({ text: answers.get(p) ?? '?', timings: TIMINGS }));
+    const queue = createCoachQueue({ storage, store, analysis, engine: () => engine, now: () => 1, recheckMs: 5 });
+    queues.push(queue);
+    try {
+      await storage.saveSession(oneBlock());
+      const f = await factsFor(storage, 's1', 0);
+      answers.set(promptOf(f), renderTemplate(f));
+      analysis.setBusy(true);
+      const listSessions = vi.spyOn(storage, 'listSessions');
+      await queue.ensure('s1');
+      await new Promise((r) => setTimeout(r, 30)); // 재확인(5ms)이 여러 번 돌 시간
+      expect(engine.load).not.toHaveBeenCalled();
+      expect(engine.generateRaw).not.toHaveBeenCalled();
+      expect(listSessions).not.toHaveBeenCalled();
+      analysis.setBusy(false);
+      await vi.waitFor(async () => expect(await store.listCoachNotes('s1')).toHaveLength(1));
+      expect(engine.generateRaw).toHaveBeenCalledTimes(1);
+    } finally {
+      analysis.dispose();
+    }
+  });
+
+  it('입력 만들기가 실패하면 빈 말을 factsError로 저장한다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    vi.spyOn(t.store, 'listAnalyses').mockRejectedValue(new Error('db broken'));
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect((await t.notes())[0]).toMatchObject({ key: 's1/0', text: '', source: 'template', reasons: ['factsError'], model: null });
+    expect(t.engine.generateRaw).not.toHaveBeenCalled();
   });
 
   it('dispose 뒤에는 저장하지 않는다', async () => {

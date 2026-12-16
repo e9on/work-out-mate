@@ -162,8 +162,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     notify(b.sessionId);
   };
 
-  /** 모델 답을 만들어 검사한다. 통과하지 못하면 템플릿을 저장한다 */
-  const speak = async (b: Block, facts: CoachFacts): Promise<void> => {
+  /** 모델 답을 만들어 검사한다. 통과하지 못하면 템플릿을 저장한다. 'retry'면 분석이 일을 받아 불러오지 않았다(나중에 다시) */
+  const speak = async (b: Block, facts: CoachFacts): Promise<void | 'retry'> => {
     const template = (reasons: string[]) => save(b, facts, renderTemplate(facts), 'template', reasons);
     const engine = deps.engine();
     let exists = false;
@@ -177,6 +177,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       // 코치 모델과 자세 모델은 동시에 메모리에 오르지 않는다
       await analysis.releaseModel();
       if (disposed) return;
+      // 확인과 releaseModel 사이에 분석이 일을 받았으면 자세 모델이 그대로 있으므로 불러오지 않고 양보한다
+      if (!analysis.isIdle()) return 'retry';
       try {
         // NPU 실패 시 CPU로 다시 시도하지 않는다(2.2GB 모델은 CPU에서 너무 느리다)
         await engine.load(COACH_MODEL_PATH, 'npu');
@@ -210,10 +212,30 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     return template(checked.reasons);
   };
 
-  const processOne = async (b: Block): Promise<void> => {
+  const processOne = async (b: Block): Promise<void | 'retry'> => {
     const session = await storage.getSession(b.sessionId);
     if (!session) return;
-    const input = await factsOf(session, b.exerciseIndex);
+    let input: Awaited<ReturnType<typeof factsOf>>;
+    try {
+      input = await factsOf(session, b.exerciseIndex);
+    } catch (e) {
+      warn('코치 입력 만들기 실패', e);
+      // 화면이 "살펴보는 중"에 머물지 않게 빈 말을 남긴다(화면은 text가 빈 블록을 그리지 않는다)
+      if (disposed) return;
+      await store.putCoachNote({
+        key: blockKey(b),
+        sessionId: b.sessionId,
+        exerciseIndex: b.exerciseIndex,
+        factsKey: '',
+        text: '',
+        source: 'template',
+        reasons: ['factsError'],
+        model: null,
+        createdAt: now(),
+      });
+      notify(b.sessionId);
+      return;
+    }
     if (!input) return;
     const { facts, route } = input;
     // 운동 id를 모르는 블록도 coachRoute가 template으로 보낸다
@@ -230,10 +252,15 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         await waitReady(b.sessionId);
         if (disposed) break;
         pending.shift();
+        let result: void | 'retry' = undefined;
         try {
-          await processOne(b);
+          result = await processOne(b);
         } catch (e) {
           warn('코치 대기열 처리 실패', e);
+        }
+        if (result === 'retry' && !disposed) {
+          pending.unshift(b); // 대기열 앞으로 되돌려 분석이 쉴 때까지 다시 기다린다
+          continue;
         }
         known.delete(blockKey(b));
         // 대기열이 비었거나 분석이 일을 받았으면 지금 블록을 마친 뒤 모델을 내리고 양보한다
@@ -271,7 +298,13 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       if (known.has(blockKey(b))) continue;
       const note = notes.find((n) => n.exerciseIndex === exerciseIndex);
       if (note) {
-        const input = await factsOf(session, exerciseIndex);
+        let input: Awaited<ReturnType<typeof factsOf>>;
+        try {
+          input = await factsOf(session, exerciseIndex);
+        } catch (e) {
+          warn('코치 입력 만들기 실패', e);
+          continue; // 지금 입력을 만들 수 없으면 저장된 말을 그대로 둔다
+        }
         if (input && factsKey(input.facts) === note.factsKey) continue;
         await store.deleteCoachNote(note.key);
       }

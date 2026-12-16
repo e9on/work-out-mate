@@ -811,6 +811,15 @@ describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
     expect(queue.isIdle()).toBe(false);
   });
 
+  it('busy면 할 일이 없어도 idle이 아니고, setBusy(false) 뒤 할 일이 없으면 idle이다', async () => {
+    const { queue } = await setup();
+    expect(queue.isIdle()).toBe(true);
+    queue.setBusy(true);
+    expect(queue.isIdle()).toBe(false);
+    queue.setBusy(false);
+    expect(queue.isIdle()).toBe(true);
+  });
+
   it('session_pending_ignores_failed_final', async () => {
     const store = createMemoryMediaStore();
     const k = (i: number) => setKey('s1', 0, i);
