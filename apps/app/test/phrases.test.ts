@@ -119,15 +119,15 @@ describe('phraseFor', () => {
       ],
     };
     const hint = (i: number) => phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }, i), { routine: r });
-    expect(hint(0)).toBe('정면에서 찍으십시오');
-    expect(hint(1)).toBe('발 쪽에서 찍으십시오');
-    expect(hint(2)).toBe('옆에서 찍으십시오');
+    expect(hint(0)).toBe('정면에서 찍으시길 바랍니다');
+    expect(hint(1)).toBe('발 쪽에서 찍으시길 바랍니다');
+    expect(hint(2)).toBe('옆에서 찍으시길 바랍니다');
   });
   it('hint, backToReady', () => {
-    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }), ctx)).toBe('옆에서 찍으십시오');
-    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notVisible' }), ctx)).toBe('몸이 화면에 다 보이게 하십시오');
+    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }), ctx)).toBe('옆에서 찍으시길 바랍니다');
+    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notVisible' }), ctx)).toBe('몸이 화면에 다 보이게 하시길 바랍니다');
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('준비 자세를 잡지 못해 기본값으로 셉니다');
-    expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으십시오');
+    expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으시길 바랍니다');
   });
   it('nextUp: 루틴 항목의 운동이 다르면 그 항목의 도구를 쓰지 않는다', () => {
     const r: Routine = { ...routine, exercises: [{ exercise: 'squat', sets: 1, target: { kind: 'reps', reps: 5 }, restSec: 60, equipment: 'dumbbell' }] };
@@ -155,32 +155,32 @@ describe('phraseFor', () => {
     const uctx = { routine: uni };
     it('switchSide: 다나까체로 반대쪽 전환을 안내한다(컬은 팔, 런지는 다리)', () => {
       expect(phraseFor({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 }, uctx)).toBe(
-        '반대쪽으로 바꾸십시오. 오른쪽 팔이 카메라를 향하게 서십시오',
+        '반대쪽으로 바꾸시길 바랍니다. 오른쪽 팔이 카메라를 향하게 서시길 바랍니다',
       );
       expect(phraseFor({ type: 'switchSide', exerciseIndex: 1, setIndex: 3, side: 'right', seconds: 5 }, uctx)).toBe(
-        '반대쪽으로 바꾸십시오. 오른쪽 다리가 카메라를 향하게 서십시오',
+        '반대쪽으로 바꾸시길 바랍니다. 오른쪽 다리가 카메라를 향하게 서시길 바랍니다',
       );
     });
     it('nextUp: 하위 세트 번호 대신 루틴 세트 번호와 왼쪽·오른쪽을 말하고, 왼쪽이면 카메라 방향을 안내한다', () => {
       const t = { kind: 'reps' as const, reps: 10 };
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 0, target: t }, uctx)).toBe(
-        '다음은 덤벨 컬 1세트 왼쪽, 10회. 왼쪽 팔이 카메라를 향하게 서십시오',
+        '다음은 덤벨 컬 1세트 왼쪽, 10회. 왼쪽 팔이 카메라를 향하게 서시길 바랍니다',
       );
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: t }, uctx)).toBe('다음은 덤벨 컬 1세트 오른쪽, 10회');
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 2, target: t }, uctx)).toBe(
-        '다음은 덤벨 컬 2세트 왼쪽, 10회. 왼쪽 팔이 카메라를 향하게 서십시오',
+        '다음은 덤벨 컬 2세트 왼쪽, 10회. 왼쪽 팔이 카메라를 향하게 서시길 바랍니다',
       );
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 3, target: t }, uctx)).toBe('다음은 덤벨 컬 2세트 오른쪽, 10회');
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 1, exercise: 'lunge', setIndex: 2, target: { kind: 'reps', reps: 8 } }, uctx)).toBe(
-        '다음은 런지 2세트 왼쪽, 8회. 왼쪽 다리가 카메라를 향하게 서십시오',
+        '다음은 런지 2세트 왼쪽, 8회. 왼쪽 다리가 카메라를 향하게 서시길 바랍니다',
       );
     });
     it('exerciseStart: 한쪽 운동은 왼쪽 팔·다리를 카메라 쪽으로 안내한다', () => {
       expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'dumbbellCurl' }, uctx)).toBe(
-        '덤벨 컬, 2세트. 왼쪽 팔이 카메라를 향하게 서십시오',
+        '덤벨 컬, 2세트. 왼쪽 팔이 카메라를 향하게 서시길 바랍니다',
       );
       expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 1, exercise: 'lunge' }, uctx)).toBe(
-        '런지, 2세트. 왼쪽 다리가 카메라를 향하게 서십시오',
+        '런지, 2세트. 왼쪽 다리가 카메라를 향하게 서시길 바랍니다',
       );
     });
     it('번갈아 컬은 정면 안내를 하고 쪽 말이 없다', () => {
@@ -190,7 +190,7 @@ describe('phraseFor', () => {
       };
       const actx = { routine: alt };
       expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'dumbbellCurl' }, actx)).toBe(
-        '얼터네이트 덤벨 컬, 3세트. 정면에서 양팔이 다 보이게 서십시오. 한 팔씩 번갈아 드십시오',
+        '얼터네이트 덤벨 컬, 3세트. 정면에서 양팔이 다 보이게 서시길 바랍니다. 한 팔씩 번갈아 들어 올리시길 바랍니다',
       );
       const t = { kind: 'reps' as const, reps: 10 };
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: t }, actx)).toBe(
@@ -210,16 +210,16 @@ describe('새 운동의 쪽 안내와 촬영 방향', () => {
     expect(limbOf('bulgarianSplitSquat')).toBe('다리가');
     expect(limbOf('lunge')).toBe('다리가');
     expect(limbOf('oneArmRow')).toBe('팔이');
-    expect(leftFacing('bulgarianSplitSquat')).toBe('왼쪽 다리가 카메라를 향하게 서십시오');
+    expect(leftFacing('bulgarianSplitSquat')).toBe('왼쪽 다리가 카메라를 향하게 서시길 바랍니다');
   });
   it('원암 로우는 당기는 팔이 카메라 쪽에 오게 안내한다', () => {
-    expect(leftFacing('oneArmRow')).toBe('왼쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오');
-    expect(sideFacing('oneArmRow', '오른쪽')).toBe('오른쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오');
+    expect(leftFacing('oneArmRow')).toBe('왼쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다');
+    expect(sideFacing('oneArmRow', '오른쪽')).toBe('오른쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다');
     const rctx = { routine: { id: 'r', name: '등', order: 0, createdAt: 0, updatedAt: 0, exercises: [
       { exercise: 'oneArmRow' as const, sets: 2, target: { kind: 'reps' as const, reps: 10 }, restSec: 60 },
     ] } };
     expect(phraseFor({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 }, rctx)).toBe(
-      '반대쪽으로 바꾸십시오. 오른쪽 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오',
+      '반대쪽으로 바꾸시길 바랍니다. 오른쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다',
     );
   });
   it('바벨 벤치프레스는 옆에서만 찍는다(발 쪽 촬영을 고르지 않는다)', () => {
@@ -232,13 +232,13 @@ describe('새 운동의 쪽 안내와 촬영 방향', () => {
 describe('새 맨몸·기구 운동의 쪽 안내', () => {
   it('프리처 컬은 limbOf가 팔이', () => {
     expect(limbOf('preacherCurl')).toBe('팔이');
-    // 앉아서 하므로 '서십시오'가 아니라 일하는 팔과 촬영 쪽을 말한다
-    expect(leftFacing('preacherCurl')).toBe('왼쪽 팔로 하십시오. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오');
-    expect(sideFacing('preacherCurl', '오른쪽')).toBe('오른쪽 팔로 하십시오. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오');
+    // 앉아서 하므로 '서시길 바랍니다'가 아니라 일하는 팔과 촬영 쪽을 말한다
+    expect(leftFacing('preacherCurl')).toBe('왼쪽 팔로 하시길 바랍니다. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다');
+    expect(sideFacing('preacherCurl', '오른쪽')).toBe('오른쪽 팔로 하시길 바랍니다. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다');
   });
   it('사이드 플랭크는 받치는 팔꿈치와 가슴 방향으로 안내한다', () => {
-    expect(leftFacing('sidePlank')).toBe('왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오');
-    expect(sideFacing('sidePlank', '오른쪽')).toBe('오른쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오');
+    expect(leftFacing('sidePlank')).toBe('왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다');
+    expect(sideFacing('sidePlank', '오른쪽')).toBe('오른쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다');
   });
   it('사이드 플랭크와 노르딕 컬·글루트 브리지의 촬영 방향', () => {
     expect(shootFrom('sidePlank')).toBe('정면에서');

@@ -340,7 +340,7 @@ describe('불변식: 생성한 모든 줄', () => {
     }
     expect(holds.some((r) => r.facts['나빠진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
     // 버틴 시간이 결론인 사례(지난번 버틴 시간을 목표로)가 학습에 충분히 있다
-    expect(rows.filter((r) => r.facts.결론.includes('초를 버티는 것을')).length).toBeGreaterThanOrEqual(5);
+    expect(rows.filter((r) => r.facts.결론.includes('초를 버텨 보시길')).length).toBeGreaterThanOrEqual(5);
     expect(holds.some((r) => r.facts['좋아진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
   });
 });

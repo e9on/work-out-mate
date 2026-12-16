@@ -20,9 +20,9 @@ function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
   const from = shootFrom(id, equipmentOf(ex), variantOf(ex));
   const where = LOW_CAMERA[id]
-    ? `${from} ${LOW_CAMERA[id]} 두십시오`
-    : from === '발 쪽에서' ? `${from} 벤치 높이에 두십시오` : `${from} 허리 높이에 두십시오`;
-  const checks = [where, '머리부터 발끝까지 보이게 하십시오'];
+    ? `${from} ${LOW_CAMERA[id]} 두시길 바랍니다`
+    : from === '발 쪽에서' ? `${from} 벤치 높이에 두시길 바랍니다` : `${from} 허리 높이에 두시길 바랍니다`;
+  const checks = [where, '머리부터 발끝까지 보이게 하시길 바랍니다'];
   if (variantOf(ex) === 'alternating') checks.push(ALTERNATING_FACING);
   else if (isUnilateralItem(ex)) checks.push(leftFacing(id));
   const extra = EXTRA_CHECKS[id];
@@ -35,13 +35,13 @@ const LOW_CAMERA: Partial<Record<ExerciseId, string>> = { calfRaise: '낮게', n
 
 /** 운동별로 더하는 자세·준비 안내(판정 기준 문서의 안내 문구). 안전 안내(safetyNote)는 따로 늘 보인다 */
 const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
-  shoulderPress: '등받이 있는 벤치에 앉아서 하십시오',
-  overheadPress: '랙 안에서 안전 바 높이를 맞추고 하십시오',
-  bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하십시오',
-  hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하십시오',
-  invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하십시오',
-  calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으십시오',
-  sidePlank: '어려우면 무릎을 굽혀 바닥에 대고 하십시오',
+  shoulderPress: '등받이 있는 벤치에 앉아서 하시길 바랍니다',
+  overheadPress: '랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다',
+  bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다',
+  hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다',
+  invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다',
+  calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다',
+  sidePlank: '어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다',
 };
 
 /** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */
@@ -49,7 +49,7 @@ function safetyOf(ex: RoutineExercise | undefined): string | null {
   const eq = ex && equipmentOf(ex);
   return ex && eq ? safetyNote(ex.exercise, eq) : null;
 }
-const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
+const BAR_CHECKS = ['철봉과 손이 보이게 하시길 바랍니다'];
 
 /**
  * 철봉 운동의 확인 항목. 턱걸이·네거티브·매달리기는 정면이라 철봉과 손만 말하고,
@@ -57,7 +57,7 @@ const BAR_CHECKS = ['철봉과 손이 보이게 하십시오'];
  */
 function barChecks(ex: RoutineExercise): string[] {
   if (ex.exercise !== 'hangingKneeRaise') return BAR_CHECKS;
-  return [...BAR_CHECKS, `${shootFrom(ex.exercise, equipmentOf(ex), variantOf(ex))} 철봉부터 발끝까지 보이게 두십시오`];
+  return [...BAR_CHECKS, `${shootFrom(ex.exercise, equipmentOf(ex), variantOf(ex))} 철봉부터 발끝까지 보이게 두시길 바랍니다`];
 }
 
 export const isBarExercise = (id: ExerciseId) => BAR_EXERCISES.has(id);
@@ -184,10 +184,10 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         {!onlySafety && isSquat && guideFor === idx && (
           <div className="placement-guide">
             <ul>
-              <li>폰을 몸 바로 옆(측면), 허리 높이에 두십시오</li>
+              <li>폰을 몸 바로 옆(측면), 허리 높이에 두시길 바랍니다</li>
               <li>머리부터 발끝까지 여유 있게</li>
               <li>무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로</li>
-              <li>팔은 앞으로 뻗거나 가슴 앞에 모으십시오</li>
+              <li>팔은 앞으로 뻗거나 가슴 앞에 모으시길 바랍니다</li>
             </ul>
             <button type="button" className="btn btn-ghost btn-sm" onClick={dismissGuide}>
               이 설명 닫기

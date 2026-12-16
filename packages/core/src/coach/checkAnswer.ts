@@ -18,7 +18,7 @@ export type CheckReason =
   | 'madeUpNumber' // 입력에 없는 숫자
   | 'forbidden' // 금지어
   | 'missingMust' // mustTerms 하나도 없음
-  | 'danakka' // 다나까체 문장 비율 0.95 미만
+  | 'danakka' // '니다'로 끝나는 문장 비율 0.95 미만(2026-12-16부터 '시오'·'니까' 끝은 걸린다)
   | 'han' // 한자
   | 'latin' // 입력에 없는 영어 단어(2글자 이상)
   | 'length' // 120~600자 밖
@@ -36,7 +36,8 @@ const THINK = /<think>[\s\S]*?<\/think>/g;
 const END_TOKEN = /<\|(eot_id|end_of_text|endofturn|im_end|endoftext)\|>/g;
 const YEAR = /(?<!\p{Nd})(?:19|20)\p{Nd}{2}(?!\p{Nd})/gu;
 const MARKDOWN = /^\s*([-*#]|\p{Nd}+\.)\s/mu;
-const DANAKKA = ['니다', '시오', '니까'];
+/** 통과하는 문장 끝말. 2026-12-16 사용자 결정: 앱 문장은 모두 '다.'로 끝낸다('~하십시오' 대신 '~하시길 바랍니다'). */
+const DANAKKA = ['니다'];
 const DANAKKA_MIN = 0.95;
 const LEN_MIN = 120;
 const LEN_MAX = 600;
@@ -153,7 +154,7 @@ export const POSITIVE_WORDS = ['긍정', '개선', '향상', '좋아졌', '좋�
 export const NEGATIVE_WORDS = ['악화', '나빠졌', '부정적', '문제가 있', '떨어졌'];
 const NEGATION_AFTER = /^[^\s.,!?]{0,4}지\s*(않|못)/;
 /** 긍정 평가어 바로 뒤에 이것이 오면 평가가 아니라 조언·조건이다. */
-const ADVICE_AFTER = /^\s*(하려면|하면|되면|시키|이 필요|할 수|될 수|되도록|하십시오|하기 위해)/;
+const ADVICE_AFTER = /^\s*(하려면|하면|되면|시키|이 필요|할 수|될 수|되도록|하십시오|하시길|하시기|해 보시|하는 데|에 집중|하기 위해)/;
 /**
  * 동작 명사(개선·향상·발전)는 기본으로 긍정 평가로 세되, 같은 절 바로 앞에 "사용자가 할 행동" 조건("줄이면 ")이 있으면
  * 조언으로 보고 세지 않는다. 조건과 평가어 사이는 쉼표·마침표 없이 CONDITION_MAX_GAP자 이내여야 한다.

@@ -3,9 +3,9 @@ import type { EngineView } from '../workout/engine';
 export type CameraErrorViewProps = { kind: NonNullable<EngineView['cameraError']>; onRetry: () => void; onHome: () => void };
 
 const MESSAGE: Record<CameraErrorViewProps['kind'], { title: string; desc: string }> = {
-  denied: { title: '카메라 권한이 필요합니다', desc: '설정에서 카메라를 허용한 뒤 다시 시도하십시오' },
-  notFound: { title: '카메라를 찾을 수 없습니다', desc: '카메라가 연결되어 있는지 확인하십시오' },
-  other: { title: '카메라를 켜지 못했습니다', desc: '잠시 뒤 다시 시도하십시오' },
+  denied: { title: '카메라 권한이 필요합니다', desc: '설정에서 카메라를 허용한 뒤 다시 시도하시길 바랍니다' },
+  notFound: { title: '카메라를 찾을 수 없습니다', desc: '카메라가 연결되어 있는지 확인하시길 바랍니다' },
+  other: { title: '카메라를 켜지 못했습니다', desc: '잠시 뒤 다시 시도하시길 바랍니다' },
 };
 
 /** 카메라를 켜지 못했을 때: 이유별 문구, 다시 시도, 홈으로 */

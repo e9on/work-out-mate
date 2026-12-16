@@ -38,9 +38,9 @@ export const isAdviceNote = (n: SetNote): boolean => n.kind !== 'squatBias';
 export function notePhrase(n: SetNote): string {
   switch (n.kind) {
     case 'fastDescent':
-      return `이번 세트는 평균 ${(n.avgDescentMs / 1000).toFixed(1)}초 만에 내려갔습니다. 2초 이상 천천히 내려가십시오`;
+      return `이번 세트는 평균 ${(n.avgDescentMs / 1000).toFixed(1)}초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다`;
     case 'shallow':
-      return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으십시오`;
+      return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으시길 바랍니다`;
     case 'squatBias': {
       const d = Math.round(Math.abs(n.medianDeg));
       if (n.bias === 'hip') return `이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 ${d}° 더 기울었습니다(오류 아님)`;

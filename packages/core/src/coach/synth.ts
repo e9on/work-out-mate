@@ -947,7 +947,7 @@ export function makeStillHitRows(o: StillHitOptions): (InputRow & { pair: Summar
       target: { exercise: 'squat', equipment: 'bodyweight', variant: 'standard' as Variant }, id: 'descent', want: '천천히',
       shape: (p) => {
         if (!p.last) return null;
-        const v = (lo: number) => Math.round((lo + 0.4 * rng()) * 10) / 10; // 기준(1초)보다 빠른 내림
+        const v = (lo: number) => Math.round((lo + 0.4 * rng()) * 10) / 10; // 기준(2초)보다 빠른 내림
         const slow = (s: ExerciseSummary, value: number) => withHit(clearOthers(s, 'descent'), 'descent', (c) => (c.judged > 0 ? { ...c, hit: 1, value } : c));
         return { today: slow(p.today, v(0.5)), last: slow(p.last, v(0.5)) };
       },

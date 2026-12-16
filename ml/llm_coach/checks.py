@@ -11,7 +11,8 @@ LATIN = re.compile(r"[A-Za-z]{2,}")
 THINK = re.compile(r"<think>.*?</think>", re.S)
 # 논문 출처(저자 연도) 흔적 — 입력에 없는 4자리 연도. 영문 저자명은 latin_new가 잡는다.
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
-DANAKKA = ("니다", "시오", "니까")
+# 통과하는 문장 끝말. 2026-12-16 사용자 결정: 모든 문장은 '다.'로 끝낸다('시오'·'니까' 끝은 걸린다). checkAnswer.ts와 같다
+DANAKKA = ("니다",)
 
 # 다른 운동 말 검사용 VOCAB. core(packages/core/src/coach/vocab.ts)에서 내보낸 파일만 읽는다
 # (npm run export-vocab -w packages/core, 같은지는 core 테스트가 확인한다).

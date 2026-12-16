@@ -99,7 +99,7 @@ describe('App', () => {
   it('홈 제목 "오늘도 시작합니다"가 보인다', async () => {
     await renderApp({ storage: createMemoryStorage() });
     expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
-    await screen.findByText('루틴을 먼저 만드십시오');
+    await screen.findByText('루틴을 먼저 만드시길 바랍니다');
   });
 
   it('홈 → 루틴 만들기 → 저장 → 홈 목록에 보인다', async () => {

@@ -15,13 +15,13 @@ import { buildHalpe, squatRep, type BottomSpec } from './helpers/halpeBuilder';
 
 const GOOD: BottomSpec = { kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05 };
 
-/** 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 800ms·상승 800ms) */
-function makeSet(specs: BottomSpec[]) {
+/** 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 descentMs(기본 1600ms)·상승 800ms) */
+function makeSet(specs: BottomSpec[], descentMs = 1600) {
   const frames: KpFrame[] = [];
   const reps: RepTiming[] = [];
   specs.forEach((bottom, i) => {
     const bottomT = 2000 + i * 4000;
-    const startT = bottomT - 1600;
+    const startT = bottomT - descentMs;
     const endT = bottomT + 800;
     frames.push(...squatRep({ startT, bottomT, endT, bottom }));
     reps.push({ index: i + 1, startT, bottomT, endT });
@@ -29,8 +29,8 @@ function makeSet(specs: BottomSpec[]) {
   return { frames, reps };
 }
 
-function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_ENABLED) {
-  const { frames, reps } = makeSet(specs);
+function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_ENABLED, descentMs?: number) {
+  const { frames, reps } = makeSet(specs, descentMs);
   const metrics = computeSquatRepMetrics(frames, reps);
   return { metrics, judge: judgeSquat(metrics, [], enabled) };
 }
@@ -39,7 +39,7 @@ function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_
 const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true };
 
 function metric(p: Partial<SquatRepMetrics> & { index: number }): SquatRepMetrics {
-  return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 1500, skipped: null, ...p };
+  return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 2500, skipped: null, ...p };
 }
 
 describe('computeSquatRepMetrics', () => {
@@ -214,8 +214,9 @@ describe('computeSquatRepMetrics', () => {
 });
 
 describe('judgeSquat', () => {
+  // 빠른 내림 기준이 2초라(2026-12-16) 바른 반복은 3초에 걸쳐 내려간다
   it('바른 반복은 지적이 없다', () => {
-    expect(run([GOOD]).judge).toEqual({ findings: [], notes: [], uncertain: [] });
+    expect(run([GOOD], SQUAT_ENABLED, 3000).judge).toEqual({ findings: [], notes: [], uncertain: [] });
   });
 
   // 깊이는 반복별 지적(depth finding)에서 세트 조언(shallow note)으로 옮겼다. 옛 '110도면 depth finding' 시험을 새 동작으로 바꿈.
@@ -325,10 +326,12 @@ describe('judgeSquat', () => {
     expect(run([{ ...GOOD, heelRise: 0.2 }]).judge.findings).toEqual([]);
   });
 
-  it('세트 평균 descentMs 600이면 fastDescent note, 1500이면 없음', () => {
+  it('세트 평균 descentMs 600·1500이면 fastDescent note(기준 2초 미만), 2000이면 없음', () => {
     const fast = [1, 2, 3].map((i) => metric({ index: i, descentMs: 600 }));
     expect(judgeSquat(fast, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 600 }]);
-    const slow = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1500 }));
+    const mid = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1500 }));
+    expect(judgeSquat(mid, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 1500 }]);
+    const slow = [1, 2, 3].map((i) => metric({ index: i, descentMs: 2000 }));
     expect(judgeSquat(slow, []).notes).toEqual([]);
   });
 

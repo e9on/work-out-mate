@@ -3,7 +3,7 @@ import json
 
 import rescore
 
-GOOD = "무게를 올린 날 덜 굽힘이 늘었습니다. 다음에는 32.5kg으로 돌아가 천천히 굽히십시오. 팔꿈치를 충분히 굽혀 주십시오. 가슴이 바닥 가까이 가도록 내려가면 효과가 더 좋습니다. 호흡도 일정하게 유지하십시오. 반복 사이에 잠시 멈추고 자세를 확인하십시오."
+GOOD = "무게를 올린 날 덜 굽힘이 늘었습니다. 다음에는 32.5kg으로 돌아가 천천히 굽히시길 바랍니다. 팔꿈치를 충분히 굽혀 주시길 바랍니다. 가슴이 바닥 가까이 가도록 내려가면 효과가 더 좋습니다. 호흡도 일정하게 유지하시길 바랍니다. 반복 사이에 잠시 멈추고 자세를 확인하시길 바랍니다."
 
 
 def case(i, ex, kind, name="푸시업"):
@@ -48,7 +48,7 @@ def test_per_exercise_kind_and_format_table(tmp_path):
 
 
 def test_other_exercise_ratio(tmp_path):
-    mixed = GOOD + " 스쿼트 자세로 앉으십시오."  # 푸시업 답에 스쿼트 말
+    mixed = GOOD + " 스쿼트 자세로 앉으시길 바랍니다."  # 푸시업 답에 스쿼트 말
     cp = write(tmp_path, CASES[:2], {"f16": [mixed, GOOD]})
     f = rescore.rescore_dir(tmp_path, cp)["formats"]["f16"]
     assert f["other_exercise_rate"] == 0.5

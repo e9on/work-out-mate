@@ -40,13 +40,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.8333333333333334,
+   "danakka_ratio": 0.6666666666666666,
    "n_sent": 6,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -91,13 +92,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.6,
+   "danakka_ratio": 0.4,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -142,13 +144,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.6666666666666666,
    "n_sent": 3,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -193,13 +196,14 @@
    ],
    "forbidden_hits": [],
    "must_ok": false,
-   "danakka_ratio": 0.6666666666666666,
+   "danakka_ratio": 0.4444444444444444,
    "n_sent": 18,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -246,13 +250,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.2631578947368421,
+   "danakka_ratio": 0.15789473684210525,
    "n_sent": 19,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -307,7 +312,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -360,7 +366,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -407,7 +414,7 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.6666666666666666,
    "n_sent": 6,
    "han_chars": 0,
    "latin_new": [
@@ -415,7 +422,8 @@
    ],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -462,13 +470,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.4,
+   "danakka_ratio": 0.3333333333333333,
    "n_sent": 15,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -517,7 +526,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -569,13 +579,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.5,
+   "danakka_ratio": 0.25,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -622,13 +633,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.6666666666666666,
    "n_sent": 6,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -687,7 +699,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -737,13 +750,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8888888888888888,
    "n_sent": 9,
    "han_chars": 3,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -792,7 +806,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -835,13 +850,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.75,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": false,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -884,13 +900,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.6666666666666666,
    "n_sent": 9,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -936,13 +953,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.75,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -995,7 +1013,8 @@
    ],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1049,7 +1068,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1102,13 +1122,14 @@
    ],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.75,
+   "danakka_ratio": 0.5,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1153,13 +1174,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1212,7 +1234,8 @@
    ],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1260,13 +1283,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.625,
+   "danakka_ratio": 0.5,
    "n_sent": 8,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1317,7 +1341,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1370,7 +1395,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1426,7 +1452,8 @@
    ],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1480,13 +1507,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.75,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1529,13 +1557,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8333333333333334,
    "n_sent": 6,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1580,13 +1609,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.3225806451612903,
+   "danakka_ratio": 0.25806451612903225,
    "n_sent": 31,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": false,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1644,7 +1674,8 @@
    ],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1704,7 +1735,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1761,7 +1793,8 @@
    ],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1818,7 +1851,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1871,7 +1905,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -1916,13 +1951,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.3333333333333333,
    "n_sent": 3,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": false,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -1967,13 +2003,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2027,7 +2064,7 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.75,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [
@@ -2035,7 +2072,8 @@
    ],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2081,13 +2119,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.125,
+   "danakka_ratio": 0.0625,
    "n_sent": 16,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -2136,7 +2175,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2185,13 +2225,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.75,
+   "danakka_ratio": 0.5,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -2240,7 +2281,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -2292,13 +2334,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2349,13 +2392,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.875,
+   "danakka_ratio": 0.75,
    "n_sent": 8,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -2398,13 +2442,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.5454545454545454,
+   "danakka_ratio": 0.45454545454545453,
    "n_sent": 11,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2457,7 +2502,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2510,13 +2556,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.7142857142857143,
+   "danakka_ratio": 0.5714285714285714,
    "n_sent": 7,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -2563,13 +2610,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.75,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2614,13 +2662,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.17647058823529413,
+   "danakka_ratio": 0.11764705882352941,
    "n_sent": 17,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -2663,7 +2712,7 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.6153846153846154,
+   "danakka_ratio": 0.5384615384615384,
    "n_sent": 13,
    "han_chars": 0,
    "latin_new": [
@@ -2672,7 +2721,8 @@
    ],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2717,13 +2767,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.5,
    "n_sent": 6,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2768,13 +2819,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2829,13 +2881,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8333333333333334,
    "n_sent": 6,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": false,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2886,7 +2939,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2937,7 +2991,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -2985,13 +3040,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -3045,7 +3101,8 @@
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,
@@ -3096,13 +3153,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.8,
    "n_sent": 5,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -3145,13 +3203,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 1.0,
+   "danakka_ratio": 0.6666666666666666,
    "n_sent": 3,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": false,
    "markdown": false,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": false,
@@ -3203,13 +3262,14 @@
    "made_up_numbers": [],
    "forbidden_hits": [],
    "must_ok": true,
-   "danakka_ratio": 0.75,
+   "danakka_ratio": 0.5,
    "n_sent": 4,
    "han_chars": 0,
    "latin_new": [],
    "len_ok": true,
    "markdown": true,
-   "citation": []
+   "citation": [],
+   "other_exercise": []
   },
   "judge": {
    "distortion": true,

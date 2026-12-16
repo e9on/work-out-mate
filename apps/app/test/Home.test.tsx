@@ -40,7 +40,7 @@ describe('Home', () => {
     const h = handlers();
     render(<Home storage={createMemoryStorage()} {...h} />);
     expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
-    expect(await screen.findByText('루틴을 먼저 만드십시오')).toBeInTheDocument();
+    expect(await screen.findByText('루틴을 먼저 만드시길 바랍니다')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '루틴 만들기' }));
     expect(h.onEdit).toHaveBeenCalledWith();
   });

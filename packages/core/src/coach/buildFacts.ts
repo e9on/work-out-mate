@@ -12,8 +12,8 @@ const EPS = 1e-9;
 const HOLD_STEP = 0.1; // 앱 기준: 버틴 시간 10%(Ruling 9)
 /** 버틴 시간 비교 항목 id(요약 checks에는 없고 비교 때만 만든다). */
 const HOLD_ID = 'heldSec';
-/** 버틴 시간 결론의 핵심어. '시간' 단독은 "쉬는 시간" 같은 말에도 걸려 넣지 않는다. */
-const HOLD_TERMS = ['버틴 시간', '버틴', '버티'];
+/** 버틴 시간 결론의 핵심어('버텨'는 결론 "버텨 보시길 바랍니다"에 맞춘다). '시간' 단독은 "쉬는 시간" 같은 말에도 걸려 넣지 않는다. */
+const HOLD_TERMS = ['버틴 시간', '버틴', '버티', '버텨'];
 
 type Change = 'better' | 'worse' | 'same';
 type Ratio = { count: number; total: number };
@@ -255,7 +255,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     return finish(
       'camera',
       [],
-      `이번에는 ${u.count}${today.heldSec !== null ? '세트' : '회'}를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오`,
+      `이번에는 ${u.count}${today.heldSec !== null ? '세트' : '회'}를 판정하지 못했습니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다`,
       [], [], ['화면'], ['좋아졌', '나빠졌'],
     );
   }
@@ -264,8 +264,8 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   if (!last) {
     const hit = today.checks.find((c) => c.tier === 'judge' && c.kind === 'perRep' && c.judged > 0 && c.hit > 0);
     const 결론 = hit
-      ? `첫 기록입니다. 다음 운동에서는 ${fixPhrase(hit, today.heldSec !== null)}는 것을 목표로 하십시오`
-      : '첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 쌓으십시오';
+      ? `첫 기록입니다. 다음 운동은 ${fixPhrase(hit, today.heldSec !== null)}는 데 집중하시길 바랍니다`
+      : '첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다';
     return finish('first', hit ? [hit.id] : [], 결론, [], [], ['첫'], ['좋아졌', '나빠졌']);
   }
 
@@ -285,7 +285,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   const todayHit = (x: SummaryCheck) => (x.kind === 'perRep' ? x.judged > 0 && x.hit > 0 : x.hit > 0);
   const still = today.checks.find((x) => x.tier === 'judge' && todayHit(x)) ?? today.checks.find((x) => x.tier === 'guide' && todayHit(x));
   const stillHit = (lead: string, goodPoints: string[], forbidden: string[] = []) =>
-    finish('stillHit', [still!.id], `${lead} 다음 운동은 ${fixPhrase(still!, today.heldSec !== null)}는 데 집중하십시오`, goodPoints, worse, fixTerms(still!), forbidden);
+    finish('stillHit', [still!.id], `${lead} 다음 운동은 ${fixPhrase(still!, today.heldSec !== null)}는 데 집중하시길 바랍니다`, goodPoints, worse, fixTerms(still!), forbidden);
 
   // 3 무게 비교(올림이면 오늘·지난번 무게 모두 있음)
   if (c.weight === 'up') {
@@ -297,9 +297,9 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
       const hold = cc.id === HOLD_ID;
       const what = hold ? '버틴 시간이 줄었습니다'
         : cc.kind === 'perRep' ? grewPhrase(cc, today.heldSec !== null) : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
-      const goal = hold ? `지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 먼저 목표로 하십시오`
-        : cc.kind === 'perRep' ? `${cc.label}${today.heldSec !== null ? eul(cc.label) : ' 반복을'} 먼저 줄이십시오`
-        : setAction(cc) ? `${setAction(cc)!.phrase}는 것을 먼저 목표로 하십시오` : `${cc.label} 기준을 먼저 지키십시오`;
+      const goal = hold ? `먼저 지난번처럼 ${fmt1(last.heldSec!)}초를 버텨 보시길 바랍니다`
+        : cc.kind === 'perRep' ? `${cc.label}${today.heldSec !== null ? eul(cc.label) : ' 반복을'} 먼저 줄이시길 바랍니다`
+        : setAction(cc) ? `먼저 ${setAction(cc)!.phrase} 보시길 바랍니다` : `${cc.label} 기준을 먼저 지키시길 바랍니다`;
       return finish(
         'weightUpWorse',
         [cc.id],
@@ -319,7 +319,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
       return finish(
         'weightUpOk',
         target.map((i) => i.check.id),
-        `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키십시오`,
+        `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키시길 바랍니다`,
         raised,
         worse,
         [tk],
@@ -338,16 +338,16 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
             ? (hold ? `${b.label}${iga(b.label)} 나온 세트가 줄었습니다` : `${b.label} 반복이 줄었습니다`)
             : `${b.label} 기준을 지켰습니다`;
           const fix = w.check.id === HOLD_ID ? '버틴 시간을 지난번만큼 지키' : fixPhrase(w.check, hold);
-          return `이 무게에서 ${improved}. ${fix}고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오`;
+          return `이 무게에서 ${improved}. ${fix}고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보시길 바랍니다`;
         })()
-      : '이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오';
+      : '이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보시길 바랍니다';
     return finish('weightDownBetter', targetBetter.map((i) => i.check.id), 결론, better, worse);
   }
 
   // 4 judgeWorse
   if (judgeWorse[0]) {
     const cc = judgeWorse[0].check;
-    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc, today.heldSec !== null)}는 데 집중하십시오`, better, worse, fixTerms(cc));
+    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc, today.heldSec !== null)}는 데 집중하시길 바랍니다`, better, worse, fixTerms(cc));
   }
 
   // 5 guideWorse
@@ -355,9 +355,9 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     const cc = guideWorse[0].check;
     // 버틴 시간이 줄었으면 할 일을 분명히: 지난번 버틴 시간(기록과 같은 숫자 형식)을 목표로 한다.
     if (cc.id === HOLD_ID) {
-      return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 목표로 하십시오`, better, worse, HOLD_TERMS);
+      return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 지난번처럼 ${fmt1(last.heldSec!)}초를 버텨 보시길 바랍니다`, better, worse, HOLD_TERMS);
     }
-    return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 ${cc.label}에 주의하며 지금 자세를 지키십시오`, better, worse, keyTerms(cc.label));
+    return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 ${cc.label}에 주의하며 지금 자세를 지키시길 바랍니다`, better, worse, keyTerms(cc.label));
   }
 
   // 6 stillHit: 지난번과 비교해 나빠지지 않았어도 오늘 기준에 걸린 judge·guide 항목이 있으면 그 항목을 고치라고 한다.
@@ -372,7 +372,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     return finish(
       'fatigue',
       [fat.id],
-      '세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 마지막 세트는 자세가 무너지기 전에 멈추고, 충분히 쉬고 운동하십시오',
+      '세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 마지막 세트는 자세가 무너지기 전에 멈추고, 충분히 쉬면서 운동하시길 바랍니다',
       better, worse, ['피로'],
     );
   }
@@ -381,15 +381,15 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   if (better.length > 0 && worse.length === 0 && c.weight !== 'down') {
     // 맨몸(오늘 무게 없음)은 무게를 더할 수 없으므로 횟수를 말한다.
     const next = today.heldSec !== null
-      ? '다음 운동은 같은 자세로 조금 더 오래 버티십시오'
+      ? '다음 운동은 같은 자세로 조금 더 오래 버텨 보시길 바랍니다'
       : today.weightKg === null
-        ? '다음 운동은 횟수를 늘리거나 실패 가까이까지 반복하십시오'
-        : '다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오';
+        ? '다음 운동은 횟수를 늘리거나 실패 가까이까지 반복해 보시길 바랍니다'
+        : '다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다';
     return finish('allBetter', c.items.filter((i) => i.change === 'better').map((i) => i.check.id), `나빠진 항목 없이 좋아졌습니다. ${next}`, better, worse, ['좋아']);
   }
 
   // 9 keepGoing
-  return finish('keepGoing', [], '지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키십시오', better, worse);
+  return finish('keepGoing', [], '지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키시길 바랍니다', better, worse);
 }
 
 // ---- 판정 결과 → 요약 항목 ----

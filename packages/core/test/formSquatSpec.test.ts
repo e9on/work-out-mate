@@ -97,7 +97,7 @@ describe('SQUAT_SPEC', () => {
 
 describe('스쿼트 회귀(합성 프레임)', () => {
   it('6회(얕음 2·뒤꿈치 1·사람 없음 1) 결과가 기존 판정과 같다', () => {
-    const { frames, reps } = makeSet(SIX, 1400);
+    const { frames, reps } = makeSet(SIX, 2400);
     const { j, legacy } = expectSameAsLegacy(frames, reps);
     // 합성이 실제로 의미 있는 경우를 만드는지 확인한다
     const by = (id: string) => j.checks.find((c) => c.id === id)!;
@@ -109,7 +109,7 @@ describe('스쿼트 회귀(합성 프레임)', () => {
     expect(legacy.findings.map((f) => f.kind)).toEqual(['heel']);
   });
 
-  it('빠른 내림(평균 1초 미만)이면 descent가 걸리고 기존 판정과 같다', () => {
+  it('빠른 내림(평균 2초 미만)이면 descent가 걸리고 기존 판정과 같다', () => {
     const { frames, reps } = makeSet(SIX, 800);
     const { j, legacy } = expectSameAsLegacy(frames, reps);
     expect(legacy.notes.some((n) => n.kind === 'fastDescent')).toBe(true);
@@ -117,7 +117,7 @@ describe('스쿼트 회귀(합성 프레임)', () => {
   });
 
   it('얕은 반복이 하나도 없으면 기존은 shallow 메모가 없고 엔진 judged는 3D 최저점이 있는 반복 수다', () => {
-    const { frames, reps } = makeSet([GOOD, GOOD, GOOD, GOOD], 1400);
+    const { frames, reps } = makeSet([GOOD, GOOD, GOOD, GOOD], 2400);
     const { j, legacy } = expectSameAsLegacy(frames, reps);
     expect(legacy.notes.some((n) => n.kind === 'shallow')).toBe(false);
     const depth = j.checks.find((c) => c.id === 'depth')!;
@@ -126,7 +126,7 @@ describe('스쿼트 회귀(합성 프레임)', () => {
   });
 
   it('어깨가 안 보여 스쿼트 유형이 없으면 기존(squatBias 없음)과 엔진 모두 null이다', () => {
-    const { frames, reps } = makeSet(SIX, 1400, false);
+    const { frames, reps } = makeSet(SIX, 2400, false);
     const { j, legacy } = expectSameAsLegacy(frames, reps);
     expect(legacy.notes.some((n) => n.kind === 'squatBias')).toBe(false);
     expect(j.checks.find((c) => c.id === 'trunkTibia')!.value).toBeNull();

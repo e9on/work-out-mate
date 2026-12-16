@@ -39,14 +39,14 @@ describe('무게 내림 결론', () => {
     const last = withDate(squat({ weightKg: 60, depth: [6, 10], guide: [0, 10] }));
     const f = buildCoachFacts(today, last);
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('이 무게에서 덜 앉음 반복이 줄었습니다. 무릎 모임 반복을 줄이고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
+    expect(f.결론).toBe('이 무게에서 덜 앉음 반복이 줄었습니다. 무릎 모임 반복을 줄이고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보시길 바랍니다');
     expect(f.결론).not.toContain('자세를 지키고 있습니다');
   });
 
   test('weightDown_noWorse_unchanged', () => {
     const f = buildCoachFacts(squat({ weightKg: 55, depth: [1, 10] }), withDate(squat({ weightKg: 60, depth: [6, 10] })));
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
+    expect(f.결론).toBe('이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보시길 바랍니다');
   });
 });
 
@@ -72,7 +72,7 @@ describe('버티기 운동은 세트 단위로 말한다', () => {
     const judge = (s: ExerciseSummary): ExerciseSummary => ({ ...s, checks: s.checks.map((c) => ({ ...c, tier: 'judge' as const })) });
     const f = buildCoachFacts(judge(plank({ hip: [2, 2] })), withDate(judge(plank({ hip: [0, 2] }))));
     expect(f.kind).toBe('judgeWorse');
-    expect(f.결론).toBe('다음 운동은 엉덩이 처짐을 줄이는 데 집중하십시오');
+    expect(f.결론).toBe('다음 운동은 엉덩이 처짐을 줄이는 데 집중하시길 바랍니다');
   });
 
   test('hold_unjudged_sets', () => {
@@ -132,7 +132,7 @@ describe('무게 내림 결론의 좋아진 항목 문구', () => {
     });
     const f = buildCoachFacts(mk(55, 0, 2), withDate(mk(60, 1, 1)));
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('이 무게에서 빠른 내림 기준을 지켰습니다. 무릎 모임 반복을 줄이고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
+    expect(f.결론).toBe('이 무게에서 빠른 내림 기준을 지켰습니다. 무릎 모임 반복을 줄이고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보시길 바랍니다');
   });
 
   test('hold_weightDown_betterPerRep', () => {

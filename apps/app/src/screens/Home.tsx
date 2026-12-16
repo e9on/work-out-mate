@@ -33,7 +33,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       const [routines, sessions] = await Promise.all([storage.listRoutines(), storage.listSessions()]);
       if (alive.current) setData(sorted({ routines, sessions }));
     } catch {
-      if (alive.current) setError('불러오지 못했습니다. 다시 시도하십시오.');
+      if (alive.current) setError('불러오지 못했습니다. 다시 시도하시길 바랍니다.');
     }
   }, [storage]);
 
@@ -65,7 +65,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       }
       setError('');
     } catch {
-      setError('순서를 바꾸지 못했습니다. 다시 시도하십시오.');
+      setError('순서를 바꾸지 못했습니다. 다시 시도하시길 바랍니다.');
     }
     await load();
     movingRef.current = false;
@@ -90,7 +90,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
 
       {data && data.routines.length === 0 && (
         <section className="panel home-empty">
-          <p className="home-empty-text">루틴을 먼저 만드십시오</p>
+          <p className="home-empty-text">루틴을 먼저 만드시길 바랍니다</p>
           <button type="button" className="btn btn-primary" onClick={() => onEdit()}>
             루틴 만들기
           </button>

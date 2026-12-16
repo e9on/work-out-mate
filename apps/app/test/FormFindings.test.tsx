@@ -211,7 +211,7 @@ describe('FormFindings', () => {
   it('shallow 세트 조언은 ⓘ 줄로 보이고 "자세 지적 없음"은 보이지 않는다', async () => {
     const store = await setup({ analyses: [analysis(0, { notes: [{ kind: 'shallow', count: 4, total: 10 }] })] });
     render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
-    expect(await screen.findByText(/이번 세트는 10회 중 4회를 덜 앉았습니다\. 허벅지가 바닥과 평행해질 때까지 앉으십시오/)).toBeInTheDocument();
+    expect(await screen.findByText(/이번 세트는 10회 중 4회를 덜 앉았습니다\. 허벅지가 바닥과 평행해질 때까지 앉으시길 바랍니다/)).toBeInTheDocument();
     expect(screen.getAllByText('ⓘ')).toHaveLength(1);
     expect(screen.queryByText('자세 지적 없음')).toBeNull();
   });

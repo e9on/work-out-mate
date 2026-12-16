@@ -13,14 +13,14 @@ PUSHUP = {
         "지난번": {"날짜": "12/03", "세트": "3세트 12·12·10회", "덜 내려감": "34회 중 1회"},
         "좋아진 점": [],
         "나빠진 점": ["덜 내려감 반복이 1회에서 6회로 늘었습니다"],
-        "결론": "다음 운동은 덜 내려감 반복을 줄이는 데 집중하십시오",
+        "결론": "다음 운동은 덜 내려감 반복을 줄이는 데 집중하시길 바랍니다",
         "근거": ["효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다"],
     },
     "forbidden": [],
     "must": ["덜 내려감"],
 }
 OK = ("덜 내려감 반복이 1회에서 6회로 늘었습니다. 효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다. "
-      "가슴이 바닥 가까이 가도록 팔꿈치를 충분히 굽히는 것이 중요합니다. 다음 운동은 덜 내려감 반복을 줄이는 데 집중하십시오.")
+      "가슴이 바닥 가까이 가도록 팔꿈치를 충분히 굽히는 것이 중요합니다. 다음 운동은 덜 내려감 반복을 줄이는 데 집중하시길 바랍니다.")
 
 
 def test_vocab_is_read_from_core_export():
@@ -40,7 +40,7 @@ def test_variant_names_map_to_their_exercise():
 
 
 def test_pushup_answer_with_squat_word_is_caught():
-    bad = OK.replace("다음 운동은", "힘들면 무릎을 굽혀 앉으십시오. 다음 운동은")
+    bad = OK.replace("다음 운동은", "힘들면 무릎을 굽혀 앉으시길 바랍니다. 다음 운동은")
     assert checks.check(PUSHUP, bad)["other_exercise"] == ["앉"]
     assert checks.check(PUSHUP, OK)["other_exercise"] == []
 
@@ -70,3 +70,12 @@ def test_exercise_from_name():
     assert checks.exercise_from_name("바벨 데드리프트") == "deadlift"
     assert checks.exercise_from_name("해머 컬") == "hammerCurl"
     assert checks.exercise_from_name("모르는 운동") is None
+
+
+def test_only_nida_endings_pass_danakka():
+    """2026-12-16: 모든 문장은 '다.'로 끝낸다. '~십시오'·'~니까'로 끝난 문장은 끝말 비율을 낮춘다(checkAnswer.ts와 같다)."""
+    assert checks.check(PUSHUP, OK)["danakka_ratio"] == 1.0
+    old = OK.replace("집중하시길 바랍니다.", "집중하십시오.")
+    assert checks.check(PUSHUP, old)["danakka_ratio"] == 0.75
+    ask = OK.replace("집중하시길 바랍니다.", "집중하시겠습니까?")
+    assert checks.check(PUSHUP, ask)["danakka_ratio"] == 0.75

@@ -111,9 +111,9 @@ describe('Workout 화면', () => {
     expect(segs.map((e) => e.className)).toEqual(['seg seg-done', 'seg seg-current', 'seg seg-todo']);
   });
 
-  it('준비 대기 중이면 "준비 자세를 잡으십시오", 카운트다운이면 올림한 숫자를 보여 준다', () => {
+  it('준비 대기 중이면 "준비 자세를 잡으시길 바랍니다", 카운트다운이면 올림한 숫자를 보여 준다', () => {
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }));
-    expect(status(container)).toBe('준비 자세를 잡으십시오');
+    expect(status(container)).toBe('준비 자세를 잡으시길 바랍니다');
     rerender(view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2100 }) }));
     expect(status(container)).toBe('3');
   });
@@ -124,33 +124,33 @@ describe('Workout 화면', () => {
     // 카운트다운 숫자가 우선
     expect(status(container)).toBe('1');
     rerender(view({ set: setPart({ setPhase: 'finished' }), lastEvents: [] }));
-    expect(status(container)).toBe('몸이 화면에 다 보이게 하십시오');
+    expect(status(container)).toBe('몸이 화면에 다 보이게 하시길 바랍니다');
     rerender(view({ set: setPart({ setPhase: 'active' }), lastEvents: [] }));
     rerender(view({ set: setPart({ setPhase: 'finished' }), lastEvents: [] }));
     expect(status(container)).toBe('');
   });
 
-  it('준비 대기 중 waitingForBreak면 "자세를 풀었다가 다시 잡으십시오"를 보여 주고, 진단 문구보다 먼저다', () => {
+  it('준비 대기 중 waitingForBreak면 "자세를 풀었다가 다시 잡으시길 바랍니다"를 보여 주고, 진단 문구보다 먼저다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notReady' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }) }));
-    expect(status(container)).toBe('자세를 풀었다가 다시 잡으십시오');
+    expect(status(container)).toBe('자세를 풀었다가 다시 잡으시길 바랍니다');
     rerender(view({ set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }), lastEvents: [hint] }));
-    expect(status(container)).toBe('자세를 풀었다가 다시 잡으십시오');
+    expect(status(container)).toBe('자세를 풀었다가 다시 잡으시길 바랍니다');
     rerender(view({ paused: true, set: setPart({ setPhase: 'waitingReady', waitingForBreak: true }), lastEvents: [] }));
     expect(status(container)).toBe('일시정지');
   });
 
-  it('준비 대기 중 마지막 hint 진단 문구가 있으면 "준비 자세를 잡으십시오"보다 먼저 보여 준다', () => {
+  it('준비 대기 중 마지막 hint 진단 문구가 있으면 "준비 자세를 잡으시길 바랍니다"보다 먼저 보여 준다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notReady' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [hint] }));
-    expect(status(container)).toBe('옆에서 찍으십시오');
+    expect(status(container)).toBe('옆에서 찍으시길 바랍니다');
     // 다음 렌더(이벤트 없음)에도 기억한다
     rerender(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [] }));
-    expect(status(container)).toBe('옆에서 찍으십시오');
+    expect(status(container)).toBe('옆에서 찍으시길 바랍니다');
     // active가 되면 지우고, 다시 대기로 오면 기본 문구
     rerender(view({ set: setPart({ setPhase: 'active' }), lastEvents: [] }));
     rerender(view({ set: setPart({ setPhase: 'waitingReady' }), lastEvents: [] }));
-    expect(status(container)).toBe('준비 자세를 잡으십시오');
+    expect(status(container)).toBe('준비 자세를 잡으시길 바랍니다');
   });
 
   it('일시정지 버튼 문구가 바뀌고 각각 pause·resume을 부른다', () => {
@@ -397,9 +397,9 @@ describe('카메라 오류', () => {
   });
 
   it.each([
-    ['denied', '카메라 권한이 필요합니다', '설정에서 카메라를 허용한 뒤 다시 시도하십시오'],
-    ['notFound', '카메라를 찾을 수 없습니다', '카메라가 연결되어 있는지 확인하십시오'],
-    ['other', '카메라를 켜지 못했습니다', '잠시 뒤 다시 시도하십시오'],
+    ['denied', '카메라 권한이 필요합니다', '설정에서 카메라를 허용한 뒤 다시 시도하시길 바랍니다'],
+    ['notFound', '카메라를 찾을 수 없습니다', '카메라가 연결되어 있는지 확인하시길 바랍니다'],
+    ['other', '카메라를 켜지 못했습니다', '잠시 뒤 다시 시도하시길 바랍니다'],
   ] as const)('%s: 제목·설명과 다시 시도', (kind, text, desc) => {
     const onRetry = vi.fn();
     render(<CameraErrorView kind={kind} onRetry={onRetry} onHome={vi.fn()} />);
@@ -414,28 +414,28 @@ describe('카메라 오류', () => {
 describe('Placement', () => {
   it('paused인 view에서는 배치 안내를 그리지 않는다', () => {
     render(<Placement view={view({ paused: true, set: setPart({ setPhase: 'waitingReady' }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두시길 바랍니다')).toBeNull();
   });
 
   it('운동이 시작되면 배치 안내를 보여 주고, countdown·active가 되면 닫힌다. 다음 운동에서 다시 열린다', () => {
     const r = render(<Placement view={view({ set: setPart({ setPhase: 'waitingReady' }) })} routine={ROUTINE} />);
-    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
     r.rerender(<Placement view={view({ set: setPart({ setPhase: 'active' }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두시길 바랍니다')).toBeNull();
     // 같은 운동의 다음 세트에서는 다시 열지 않는다
     r.rerender(<Placement view={view({ setIndex: 1, set: setPart({ setPhase: 'waitingReady' }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두시길 바랍니다')).toBeNull();
     // 철봉 운동으로 바뀌면 다시 연다
     const start: RoutineEvent = { type: 'exerciseStart', exerciseIndex: 1, exercise: 'deadHang' };
     r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'waitingReady' }), lastEvents: [start] })} routine={ROUTINE} />);
-    expect(screen.getByText('철봉과 손이 보이게 하십시오')).toBeInTheDocument();
+    expect(screen.getByText('철봉과 손이 보이게 하시길 바랍니다')).toBeInTheDocument();
     r.rerender(<Placement view={view({ exerciseIndex: 1, set: setPart({ setPhase: 'countdown', countdownRemainingMs: 2000 }) })} routine={ROUTINE} />);
-    expect(screen.queryByText('철봉과 손이 보이게 하십시오')).toBeNull();
+    expect(screen.queryByText('철봉과 손이 보이게 하시길 바랍니다')).toBeNull();
   });
 
   describe('다시 보지 않기(운동별)', () => {
     const waiting = () => view({ set: setPart({ setPhase: 'waitingReady' }) });
-    const SQUAT_LINE = '옆에서 허리 높이에 두십시오';
+    const SQUAT_LINE = '옆에서 허리 높이에 두시길 바랍니다';
     // 설정 읽기(마이크로태스크·타이머)가 끝나 숨김 판정이 반영될 때까지 비운다. 그 뒤의 부정 단언만 의미가 있다.
     const settle = () => act(async () => { await new Promise((res) => setTimeout(res, 0)); });
 
@@ -572,23 +572,23 @@ describe('WorkoutFlow: 화면 선택', () => {
     expect(fw.pose.videos).toHaveLength(1);
     expect(fw.pose.videos[0]).toBeInstanceOf(HTMLVideoElement);
     expect(screen.getByText('맨몸 스쿼트 1/2세트')).toBeInTheDocument();
-    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
   });
 
   it('일시정지 중에는 배치 안내를 그리지 않아 "다시 시작" 버튼이 보이고, 다시 시작하면 안내가 돌아온다', async () => {
     const fw = makeFakeWorkout();
     render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
-    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
     act(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
     expect(screen.getByRole('button', { name: '다시 시작' })).toBeInTheDocument();
-    expect(screen.queryByText('옆에서 허리 높이에 두십시오')).toBeNull();
+    expect(screen.queryByText('옆에서 허리 높이에 두시길 바랍니다')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '다시 시작' }));
-    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
   });
 
   it('카메라 오류면 오류 화면, 다시 시도하면 start를 다시 부른다', async () => {

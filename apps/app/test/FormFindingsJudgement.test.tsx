@@ -68,9 +68,9 @@ describe('FormFindings: 스쿼트 외 운동 판정', () => {
     const set = (await screen.findByRole('heading', { name: /푸시업 1세트/ })).parentElement!;
     const lines = within(set).getAllByText(/번째/).map((e) => e.textContent);
     expect(lines).toEqual(['2번째 (0:03)  덜 내려감', '5번째 (0:12)  덜 내려감']);
-    expect(within(set).getAllByText('팔꿈치가 직각보다 더 굽을 때까지 가슴을 내리십시오.')).toHaveLength(2);
+    expect(within(set).getAllByText('팔꿈치가 직각보다 더 굽을 때까지 가슴을 내리시길 바랍니다.')).toHaveLength(2);
     expect(within(set).getByText('덜 폄: 8회 중 3회')).toBeInTheDocument();
-    expect(within(set).getByText('올라올 때 팔을 끝까지 펴십시오.')).toBeInTheDocument();
+    expect(within(set).getByText('올라올 때 팔을 끝까지 펴시길 바랍니다.')).toBeInTheDocument();
     expect(within(set).getByText('반복 속도 저하')).toBeInTheDocument();
     expect(within(set).queryByText(/무릎 대고 함/)).toBeNull();
     expect(within(set).getByText('몸 일직선은 관절이 잘 보이지 않아 판정하지 못했습니다')).toBeInTheDocument();
@@ -88,8 +88,8 @@ describe('FormFindings: 스쿼트 외 운동 판정', () => {
     const store = await setup([analysis(0, 'dumbbellBench', BENCH)], [0]);
     render(<FormFindings store={store} sessionId={SID} session={session([log('dumbbellBench', 0, 8, { equipment: 'barbell', weightKg: 60 })])} />);
     const set = (await screen.findByRole('heading', { name: /바벨 벤치프레스 1세트/ })).parentElement!;
-    expect(within(set).getByText('팔꿈치가 직각보다 더 굽을 때까지 바를 내리십시오.')).toBeInTheDocument();
-    expect(within(set).getByText('1초 이상 걸려 바를 천천히 내리십시오.')).toBeInTheDocument();
+    expect(within(set).getByText('팔꿈치가 직각보다 더 굽을 때까지 바를 내리시길 바랍니다.')).toBeInTheDocument();
+    expect(within(set).getByText('1초 이상 걸려 바를 천천히 내리시길 바랍니다.')).toBeInTheDocument();
     expect(set.textContent).not.toMatch(/덤벨/);
   });
 
@@ -97,7 +97,7 @@ describe('FormFindings: 스쿼트 외 운동 판정', () => {
     const store = await setup([analysis(0, 'dumbbellBench', [cr({ id: 'depth', tier: 'judge', hit: true, hitIndexes: [2] })])], [0]);
     render(<FormFindings store={store} sessionId={SID} session={session([log('dumbbellBench', 0, 8, { equipment: 'dumbbell', weightKg: 20 })])} />);
     const set = (await screen.findByRole('heading', { name: /덤벨 벤치프레스 1세트/ })).parentElement!;
-    expect(within(set).getByText('팔꿈치가 직각보다 더 굽을 때까지 덤벨을 내리십시오.')).toBeInTheDocument();
+    expect(within(set).getByText('팔꿈치가 직각보다 더 굽을 때까지 덤벨을 내리시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('맞음을 누르면 항목 id로 라벨을 저장한다', async () => {
@@ -125,7 +125,7 @@ describe('FormFindings: 스쿼트 외 운동 판정', () => {
     expect(title.textContent).not.toContain('회');
     const set = title.parentElement!;
     expect(within(set).getByText('몸 흔들림')).toBeInTheDocument();
-    expect(within(set).getByText('배에 힘을 주어 몸이 흔들리지 않게 하십시오.')).toBeInTheDocument();
+    expect(within(set).getByText('배에 힘을 주어 몸이 흔들리지 않게 하시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('요약 판에 판정 항목을 "운동 이름 + 항목"으로 합치고 보기는 그 세트의 첫 걸린 반복을 연다', async () => {

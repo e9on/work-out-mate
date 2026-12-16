@@ -25,7 +25,8 @@ export const SQUAT_RULES = {
   relativeMinPeers: 5,
   relativeDepthWindowDeg: 10,
   heelRise: 0.25,
-  fastDescentMs: 1000,
+  /** 세트 평균 내린 시간이 이보다 짧으면 빠른 내림(2026-12-16 사용자 결정: 화면 문구 "2초 이상"에 맞춰 1초에서 2초로) */
+  fastDescentMs: 2000,
   medianWindowMs: 150,
   standingKneeDeg: 160,
   descentStartDropDeg: 15,
