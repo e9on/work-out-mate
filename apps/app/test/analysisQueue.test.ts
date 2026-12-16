@@ -5,7 +5,7 @@ import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
-import { createAnalysisQueue, sessionAnalysisPending, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
+import { createAnalysisQueue, sessionAnalysisMissing, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
 import type { FormPoseModel } from '../src/ports/formPose';
 import type { MediaStore } from '../src/ports/mediaStore';
@@ -820,7 +820,7 @@ describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
     expect(queue.isIdle()).toBe(true);
   });
 
-  it('session_pending_ignores_failed_final', async () => {
+  it('session_missing_ignores_any_failed', async () => {
     const store = createMemoryMediaStore();
     const k = (i: number) => setKey('s1', 0, i);
     for (const i of [0, 1, 2]) await store.putVideo(video('s1', 0, i));
@@ -828,10 +828,12 @@ describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
     const base = { sessionId: 's1', metrics: [], findings: [], notes: [], uncertain: [], frames: [], model: 'rtmpose-m-halpe26' as const, analyzedAt: 1 };
     await store.putAnalysis({ ...base, key: k(0), status: 'done', reason: null });
     await store.putAnalysis({ ...base, key: k(1), status: 'failed', reason: 'noPerson' });
-    expect(await sessionAnalysisPending(store, 's1')).toBe(true); // 2번은 분석 없음
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(true); // 2번은 분석 없음
     await store.putAnalysis({ ...base, key: k(2), status: 'done', reason: null });
-    expect(await sessionAnalysisPending(store, 's1')).toBe(false);
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
     await store.putAnalysis({ ...base, key: k(2), status: 'failed', reason: 'error', attempts: 3 });
-    expect(await sessionAnalysisPending(store, 's1')).toBe(false);
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
+    await store.putAnalysis({ ...base, key: k(2), status: 'failed', reason: 'error', attempts: 1 }); // 시도가 남아도 기다리지 않는다
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
   });
 });

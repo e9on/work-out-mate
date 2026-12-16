@@ -1,5 +1,5 @@
 import { COACH_SYSTEM, buildCoachFacts, checkAnswer, coachPrompt, coachRoute, coachUserMessage, factsKey, renderTemplate, type CoachFacts, type CoachRoute, type WorkoutSession } from '@wom/core';
-import { sessionAnalysisPending, type AnalysisQueue } from '../form/analysisQueue';
+import { sessionAnalysisMissing, type AnalysisQueue } from '../form/analysisQueue';
 import type { CoachNote, SetAnalysis } from '../form/types';
 import { updateSettings } from '../form/updateSettings';
 import type { LlmEngine } from '../platform/llm';
@@ -100,13 +100,13 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       waiters.push(done);
     });
 
-  /** 화면이 보이고, 분석 대기열이 쉬고, 그 세션의 분석이 다 끝날 때까지 기다린다. 기다려야 하면 코치 모델은 먼저 내린다 */
+  /** 화면이 보이고, 분석 대기열이 쉬고, 그 세션의 분석이 빠진 영상이 없을 때까지 기다린다. 기다려야 하면 코치 모델은 먼저 내린다 */
   const waitReady = async (sessionId: string): Promise<void> => {
     while (!disposed) {
       let blocked = pageHidden() || !analysis.isIdle();
       if (!blocked) {
         try {
-          blocked = await sessionAnalysisPending(store, sessionId);
+          blocked = await sessionAnalysisMissing(store, sessionId);
         } catch (e) {
           warn('세션 분석 상태 읽기 실패', e);
         }

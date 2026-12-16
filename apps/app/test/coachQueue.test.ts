@@ -283,6 +283,25 @@ describe('createCoachQueue', () => {
     });
   });
 
+  it('failed_video_does_not_block: 영상 하나가 error(attempts 1)로 실패해도 기다리지 않고 저장하며, 나중에 done이 되면 사실이 달라져 다시 만든다', async () => {
+    const t = await setup();
+    await t.addSession(session('s1', at(10), [setLog(0, 0), setLog(0, 1)]));
+    await t.store.putVideo(video('s1', 0, 0));
+    await t.store.putVideo(video('s1', 0, 1));
+    await t.store.putAnalysis(doneAnalysis('s1', 0, 0));
+    await t.store.putAnalysis({ ...doneAnalysis('s1', 0, 1), status: 'failed', reason: 'error', attempts: 1 });
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    const first = (await t.notes())[0]!;
+    // 나중에 재시도가 성공해 판정이 생긴다
+    const cr = { id: 'depth', tier: 'judge' as const, value: null, hit: true, hitIndexes: [1], judged: 5, total: 5, skipped: null };
+    await t.store.putAnalysis({ ...doneAnalysis('s1', 0, 0), judgement: { exercise: 'squat', view: 'side', checks: [cr] } });
+    await t.store.putAnalysis({ ...doneAnalysis('s1', 0, 1), judgement: { exercise: 'squat', view: 'side', checks: [cr] } });
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]!.factsKey).not.toBe(first.factsKey));
+    expect(await t.notes()).toHaveLength(1);
+  });
+
   it('분석이 쉬지 않으면 기다리고, 알림이 없어도 짧은 재확인으로 깨어난다', async () => {
     const t = await setup({ recheckMs: 5 });
     await t.addSession(oneBlock());

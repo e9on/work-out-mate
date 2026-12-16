@@ -92,11 +92,14 @@ const usableBox = (b: Box): boolean => {
 
 const sessionIdOf = (key: SetKey): string => key.split('/')[0] ?? key;
 
-/** 그 세션에 아직 분석해야 할 영상이 하나라도 있나(영구 실패한 것은 세지 않는다) */
-export async function sessionAnalysisPending(store: MediaStore, sessionId: string): Promise<boolean> {
+/**
+ * 그 세션에 분석이 아직 없는(null) 영상이 하나라도 있나. 실패한 분석은 시도 횟수와 상관없이 세지 않는다
+ * (실패한 것은 다음 앱 시작 때만 다시 분석하므로, 기다리면 이번 실행 내내 멈춘다)
+ */
+export async function sessionAnalysisMissing(store: MediaStore, sessionId: string): Promise<boolean> {
   const prefix = `${sessionId}/`;
   for (const key of await store.listVideoKeys()) {
-    if (key.startsWith(prefix) && needsAnalysis(await store.getAnalysis(key))) return true;
+    if (key.startsWith(prefix) && !(await store.getAnalysis(key))) return true;
   }
   return false;
 }
