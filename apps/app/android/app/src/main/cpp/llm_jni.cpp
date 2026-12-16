@@ -184,7 +184,9 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeGenerate(JNIEnv *env, jclass, jstri
     }
     const llama_vocab *vocab = llama_model_get_vocab(g_model);
 
-    std::string system = to_std(env, jsystem);
+    // jsystem이 null이면 raw 경로: user가 이미 조립된 대화 문자열이므로 템플릿을 적용하지 않는다.
+    const bool raw = (jsystem == nullptr);
+    std::string system = raw ? std::string() : to_std(env, jsystem);
     std::string user = to_std(env, juser);
     std::vector<std::string> stops;
     if (jstop) {
@@ -197,20 +199,25 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeGenerate(JNIEnv *env, jclass, jstri
         }
     }
 
-    // 1) chat template 적용
-    const char *tmpl = llama_model_chat_template(g_model, nullptr);
-    llama_chat_message msgs[2] = {{"system", system.c_str()}, {"user", user.c_str()}};
-    std::vector<char> buf(2 * (system.size() + user.size()) + 1024);
-    int32_t n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), (int32_t) buf.size());
-    if (n > (int32_t) buf.size()) {
-        buf.resize((size_t) n + 1);
-        n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), (int32_t) buf.size());
+    // 1) chat template 적용(raw면 건너뛰고 조립된 문자열을 그대로 쓴다)
+    std::string prompt;
+    if (raw) {
+        prompt = user;
+    } else {
+        const char *tmpl = llama_model_chat_template(g_model, nullptr);
+        llama_chat_message msgs[2] = {{"system", system.c_str()}, {"user", user.c_str()}};
+        std::vector<char> buf(2 * (system.size() + user.size()) + 1024);
+        int32_t n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), (int32_t) buf.size());
+        if (n > (int32_t) buf.size()) {
+            buf.resize((size_t) n + 1);
+            n = llama_chat_apply_template(tmpl, msgs, 2, true, buf.data(), (int32_t) buf.size());
+        }
+        if (n < 0) {
+            throw_java(env, "chat template을 적용하지 못했습니다");
+            return nullptr;
+        }
+        prompt.assign(buf.data(), (size_t) n);
     }
-    if (n < 0) {
-        throw_java(env, "chat template을 적용하지 못했습니다");
-        return nullptr;
-    }
-    std::string prompt(buf.data(), (size_t) n);
 
     // 2) 토큰화. 템플릿이 BOS를 이미 넣었으면 다시 넣지 않는다.
     bool add_bos = llama_vocab_get_add_bos(vocab);
