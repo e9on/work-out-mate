@@ -1,4 +1,4 @@
-import { COACH_SYSTEM, buildCoachFacts, checkAnswer, coachPrompt, coachRoute, coachUserMessage, factsKey, renderTemplate, type CoachFacts, type CoachRoute, type WorkoutSession } from '@wom/core';
+import { COACH_SYSTEM, buildCoachFacts, checkAnswer, coachPrompt, coachRoute, coachUserMessage, renderTemplate, type CoachFacts, type CoachRoute, type WorkoutSession } from '@wom/core';
 import { sessionAnalysisMissing, type AnalysisQueue } from '../form/analysisQueue';
 import type { CoachNote, SetAnalysis } from '../form/types';
 import { updateSettings } from '../form/updateSettings';
@@ -39,6 +39,20 @@ const pageHidden = (): boolean => typeof document !== 'undefined' && document.vi
 const warn = (what: string, e: unknown) => console.warn(what, e);
 
 const TIMEOUT = Symbol('timeout');
+
+/**
+ * 저장된 말이 지금 입력과 맞는지 가르는 열쇠. core의 factsKey는 학습 데이터 중복을 막으려고
+ * 운동·오늘·지난번 기록만 보므로, 규칙이 바뀌어 결론·근거·좋아진 점이 달라져도 같게 나온다.
+ * 앱은 말 전체가 입력을 따르므로 날짜만 빼고 facts 전체를 본다.
+ */
+export function noteKey(f: CoachFacts): string {
+  const noDate = (r: Record<string, string> | null) => {
+    if (!r) return null;
+    const { 날짜: _d, ...rest } = r;
+    return rest;
+  };
+  return JSON.stringify({ ...f, 오늘: noDate(f.오늘), 지난번: noDate(f.지난번) });
+}
 
 type Block = { sessionId: string; exerciseIndex: number };
 const blockKey = (b: Block): string => `${b.sessionId}/${b.exerciseIndex}`;
@@ -174,7 +188,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       key: blockKey(b),
       sessionId: b.sessionId,
       exerciseIndex: b.exerciseIndex,
-      factsKey: factsKey(facts),
+      factsKey: noteKey(facts),
       text,
       source,
       reasons,
@@ -350,7 +364,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           warn('코치 입력 만들기 실패', e);
           continue; // 지금 입력을 만들 수 없으면 저장된 말을 그대로 둔다
         }
-        if (input && factsKey(input.facts) === note.factsKey) continue;
+        if (input && noteKey(input.facts) === note.factsKey) continue;
         await store.deleteCoachNote(note.key);
       }
       if (disposed) return;

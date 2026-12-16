@@ -2,7 +2,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COACH_SYSTEM, buildCoachFacts, coachPrompt, coachUserMessage, factsKey, renderTemplate, type CoachFacts, type SetLog, type WorkoutSession } from '@wom/core';
 import { COACH_MODEL_PATH } from '../src/coach/coachModel';
-import { createCoachQueue, type CoachQueue } from '../src/coach/coachQueue';
+import { createCoachQueue, noteKey, type CoachQueue } from '../src/coach/coachQueue';
 import { findLastSummary, summarizeExercise } from '../src/coach/summarize';
 import { createAnalysisQueue, type AnalysisQueue } from '../src/form/analysisQueue';
 import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
@@ -202,7 +202,7 @@ describe('createCoachQueue', () => {
     await t.queue.ensure('s1');
     await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
     const [n] = await t.notes();
-    expect(n).toMatchObject({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, source: 'llm', model: 'lora_v3e-Q4_K_M.gguf', reasons: [], factsKey: factsKey(facts), createdAt: 7777 });
+    expect(n).toMatchObject({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, source: 'llm', model: 'lora_v3e-Q4_K_M.gguf', reasons: [], factsKey: noteKey(facts), createdAt: 7777 });
     expect(n!.text).toBe(renderTemplate(facts));
     expect(t.engine.generateRaw.mock.calls[0]![0]).toBe(coachPrompt(COACH_SYSTEM, coachUserMessage(facts)));
     expect(t.engine.generateRaw.mock.calls[0]![1]).toEqual({ temperature: 0.3, maxTokens: 500, stop: ['<|eot_id|>'] });
@@ -367,6 +367,23 @@ describe('createCoachQueue', () => {
     expect(seen).toEqual([]); // enqueue는 notify를 동기로 부르므로 넣었다면 여기서 보인다
     expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
     expect(await t.notes()).toHaveLength(1);
+  });
+
+  it('rule_change_regenerates: 기록이 같아도 결론이 달라졌으면(규칙 바뀜) 다시 만든다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]?.source).toBe('llm'));
+    await vi.waitFor(() => expect(t.engine.unload).toHaveBeenCalled());
+    const first = (await t.notes())[0]!;
+    const facts = JSON.parse(first.factsKey) as CoachFacts;
+    // 옛 규칙이 만든 말: 기록(core factsKey)은 같고 결론만 다르다
+    const old = noteKey({ ...facts, 결론: '지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키십시오' });
+    expect(factsKey(JSON.parse(old) as CoachFacts)).toBe(factsKey(facts));
+    await t.store.putCoachNote({ ...first, factsKey: old, text: '옛 말' });
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]?.factsKey).toBe(first.factsKey));
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(2);
   });
 
   it('dedupes_same_block: ensure를 연달아 불러도 블록마다 한 번만 만든다', async () => {
