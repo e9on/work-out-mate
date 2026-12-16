@@ -9,7 +9,8 @@ import { FORM_GUIDES } from '../src/guide/data';
 import { GUIDE_GAPS } from '../src/guide/gaps';
 import { GUIDE_PAPERS } from '../src/guide/papers';
 import { formGuideFor, guideViews, lineApplies } from '../src/guide/guide';
-import { GUIDE_SECTIONS, type GuideLine } from '../src/guide/types';
+import { EXERCISE_MUSCLES, MUSCLE_GAPS } from '../src/guide/muscles';
+import { GUIDE_SECTIONS, MUSCLE_ROLES, type GuideLine, type MuscleLine, type MuscleRole } from '../src/guide/types';
 
 registerBuiltinSpecs();
 
@@ -18,6 +19,10 @@ const combos = (ex: ExerciseId): [Equipment, Variant][] =>
   equipmentsOf(ex).flatMap((eq) => variantsOf(ex, eq).map((v): [Equipment, Variant] => [eq, v]));
 const linesOf = (ex: ExerciseId): GuideLine[] => GUIDE_SECTIONS.flatMap((s) => [...FORM_GUIDES[ex][s]]);
 const allLines = ids.flatMap((ex) => linesOf(ex).map((line) => ({ ex, line })));
+
+const musclesOf = (ex: ExerciseId): { role: MuscleRole; m: MuscleLine }[] =>
+  MUSCLE_ROLES.flatMap((role) => (EXERCISE_MUSCLES[ex]?.[role] ?? []).map((m) => ({ role, m })));
+const allMuscles = ids.flatMap((ex) => musclesOf(ex).map((x) => ({ ex, ...x })));
 
 /** 사람이 읽을 수 있는 실패 메시지용 */
 const where = (ex: string, line: GuideLine) => `${ex}: ${line.text}`;
@@ -93,7 +98,7 @@ describe('올바른 자세 보기 데이터', () => {
   });
 
   it('논문 목록에 쓰이지 않는 논문이 없고, 원문 경로가 있다', () => {
-    const used = new Set(allLines.flatMap(({ line }) => line.refs));
+    const used = new Set([...allLines.flatMap(({ line }) => line.refs), ...allMuscles.flatMap(({ m }) => m.refs)]);
     for (const [key, p] of Object.entries(GUIDE_PAPERS)) {
       expect(used.has(key as keyof typeof GUIDE_PAPERS), key).toBe(true);
       expect(p.file.length, key).toBeGreaterThan(0);
@@ -102,14 +107,105 @@ describe('올바른 자세 보기 데이터', () => {
   });
 });
 
+describe('주로 쓰는 근육·함께 쓰는 근육 데이터', () => {
+  const namesFor = (ex: ExerciseId, eq: Equipment, v: Variant, role: MuscleRole) =>
+    (EXERCISE_MUSCLES[ex]?.[role] ?? []).filter((m) => lineApplies(m, eq, v)).map((m) => m.name);
+
+  it('앱의 모든 운동이 빠짐없이 있고 남는 운동이 없다', () => {
+    expect(Object.keys(EXERCISE_MUSCLES).sort()).toEqual([...ids].sort());
+  });
+
+  it('근거 없음으로 적은 운동 말고는 모든 도구·방식에 주로 쓰는 근육이 1~3개, 함께 쓰는 근육은 0~3개다', () => {
+    for (const ex of ids) {
+      for (const [eq, v] of combos(ex)) {
+        const w = `${ex}/${eq}/${v}`;
+        const primary = namesFor(ex, eq, v, 'primary');
+        const synergist = namesFor(ex, eq, v, 'synergist');
+        if (ex in MUSCLE_GAPS) {
+          expect(primary, w).toEqual([]);
+          expect(synergist, w).toEqual([]);
+        } else {
+          expect(primary.length, w).toBeGreaterThanOrEqual(1);
+          expect(primary.length, w).toBeLessThanOrEqual(3);
+          expect(synergist.length, w).toBeLessThanOrEqual(3);
+        }
+        // 한 도구·방식 안에서 같은 근육이 두 번(주로·함께 양쪽 포함) 나오지 않는다
+        const all = [...primary, ...synergist];
+        expect(new Set(all).size, w).toBe(all.length);
+      }
+    }
+    for (const [ex, why] of Object.entries(MUSCLE_GAPS)) expect(why.length, ex).toBeGreaterThan(0);
+  });
+
+  it('근육 이름은 짧은 우리말이고 문장·영어·저자·연도가 없다', () => {
+    for (const { ex, m } of allMuscles) {
+      const w = `${ex}: ${m.name}`;
+      expect(m.name.trim(), w).toBe(m.name);
+      expect(m.name.length, w).toBeGreaterThan(0);
+      expect(m.name.length, w).toBeLessThanOrEqual(12);
+      expect(m.name, w).not.toMatch(/[A-Za-z0-9]/);
+      expect(m.name, w).not.toMatch(/다\.$|[.,]/);
+      expect(m.name, w).not.toMatch(/ 외 |연구진|학술지|논문/);
+    }
+  });
+
+  it('모든 근육 줄에 근거 논문이 있고, 그 논문은 목록에 있다', () => {
+    for (const { ex, m } of allMuscles) {
+      expect(m.refs.length, `${ex}: ${m.name}`).toBeGreaterThan(0);
+      for (const r of m.refs) expect(GUIDE_PAPERS[r], `${ex}: ${m.name} 논문 ${r}`).toBeDefined();
+    }
+  });
+
+  it('only의 도구·방식은 그 운동에 실제로 있고, 근육 줄은 적어도 한 도구·방식에 해당한다', () => {
+    for (const { ex, m } of allMuscles) {
+      const w = `${ex}: ${m.name}`;
+      for (const eq of m.only?.equipment ?? []) expect(equipmentsOf(ex), w).toContain(eq);
+      const allVariants = new Set(equipmentsOf(ex).flatMap((eq) => variantsOf(ex, eq)));
+      for (const v of m.only?.variant ?? []) expect(allVariants.has(v), w).toBe(true);
+      expect(combos(ex).some(([eq, v]) => lineApplies(m, eq, v)), w).toBe(true);
+    }
+  });
+
+  it('근거를 확인하지 못한 운동은 이 넷이고, 스쿼트·턱걸이·해머 컬은 논문에서 확인한 근육이 나온다', () => {
+    expect(Object.keys(MUSCLE_GAPS).sort()).toEqual(['deadHang', 'hangingKneeRaise', 'oneArmRow', 'overheadTricepsExtension']);
+    const squat = formGuideFor('squat', 'barbell');
+    expect(squat.muscles[0]!.names).toEqual(['허벅지 앞', '엉덩이']);
+    expect(squat.muscles[1]!.names).toEqual(['허벅지 안쪽']);
+    expect(formGuideFor('pullup', 'bodyweight', 'chinup').muscles[0]!.names).toContain('등 넓은 근육');
+    expect(formGuideFor('hammerCurl', 'dumbbell').muscles[0]!.names).toEqual(['팔 앞쪽', '아래팔']);
+    const hang = formGuideFor('deadHang');
+    expect(hang.hasMuscles).toBe(false);
+    expect(hang.muscles.every((m) => m.names.length === 0)).toBe(true);
+  });
+
+  it('formGuideFor 결과에 주로 쓰는 근육과 함께 쓰는 근육 줄이 이름만 담겨 나온다', () => {
+    for (const ex of ids) {
+      for (const [eq, v] of combos(ex)) {
+        const g = formGuideFor(ex, eq, v);
+        expect(g.muscles.map((x) => x.role)).toEqual(['primary', 'synergist']);
+        expect(g.muscles.map((x) => x.title)).toEqual(['주로 쓰는 근육', '함께 쓰는 근육']);
+        expect(g.muscles[0]!.names, `${ex}/${eq}/${v}`).toEqual(namesFor(ex, eq, v, 'primary'));
+        expect(g.muscles[1]!.names, `${ex}/${eq}/${v}`).toEqual(namesFor(ex, eq, v, 'synergist'));
+        expect(g.hasMuscles).toBe(!(ex in MUSCLE_GAPS));
+      }
+    }
+  });
+});
+
 describe('formGuideFor', () => {
-  it('화면 데이터에는 근거 논문 id가 들어가지 않는다', () => {
-    const keys = Object.keys(GUIDE_PAPERS);
+  it('화면 데이터에는 근거 논문 id·저자·연도·DOI가 들어가지 않는다', () => {
+    const papers = Object.entries(GUIDE_PAPERS);
     for (const ex of ids) {
       for (const [eq, v] of combos(ex)) {
         const json = JSON.stringify(formGuideFor(ex, eq, v));
         expect(json).not.toContain('refs');
-        for (const k of keys) expect(json.includes(`"${k}"`), `${ex} ${k}`).toBe(false);
+        expect(json, ex).not.toMatch(/(19|20)\d{2}/);
+        expect(json, ex).not.toMatch(/ 외 |et al|doi|PMC/i);
+        for (const [k, p] of papers) {
+          expect(json.includes(`"${k}"`), `${ex} ${k}`).toBe(false);
+          expect(json.includes(p.cite), `${ex} ${p.cite}`).toBe(false);
+          expect(json.includes(p.title), `${ex} ${k} 제목`).toBe(false);
+        }
       }
     }
   });

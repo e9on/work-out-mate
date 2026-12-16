@@ -22,7 +22,7 @@ export type GuideLine = {
   text: string;
   checks: readonly string[];
   refs: readonly PaperId[];
-  only?: { equipment?: readonly Equipment[]; variant?: readonly Variant[] };
+  only?: GuideOnly;
 };
 
 export type ExerciseGuide = Record<GuideSection, readonly GuideLine[]>;
@@ -40,3 +40,24 @@ export type GuidePaper = {
   /** 동료 심사를 거친 논문인가. false면 프리프린트(동료 심사 전) */
   peerReviewed: boolean;
 };
+
+/** 도구·방식 한정. 없으면 그 운동의 모든 도구·방식에 해당한다 */
+export type GuideOnly = { equipment?: readonly Equipment[]; variant?: readonly Variant[] };
+
+/** 근육 줄: 주로 쓰는 근육(주동근), 함께 쓰는 근육(협응근·안정근) */
+export type MuscleRole = 'primary' | 'synergist';
+export const MUSCLE_ROLES: readonly MuscleRole[] = ['primary', 'synergist'];
+export const MUSCLE_ROLE_TITLES: Record<MuscleRole, string> = {
+  primary: '주로 쓰는 근육',
+  synergist: '함께 쓰는 근육',
+};
+
+/**
+ * 근육 하나.
+ * - name: 화면에 보일 쉬운 우리말 이름(예: "허벅지 앞").
+ * - refs: 근거 논문 id(본문에서 근전도·근육 크기로 확인). 화면에는 보이지 않는다.
+ * - only: 이 근육이 해당하는 도구·방식.
+ */
+export type MuscleLine = { name: string; refs: readonly PaperId[]; only?: GuideOnly };
+
+export type ExerciseMuscles = Record<MuscleRole, readonly MuscleLine[]>;

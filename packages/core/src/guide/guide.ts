@@ -5,7 +5,17 @@ import { specFor, type Equipment, type Tier, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
 import { FORM_GUIDES } from './data';
 import { GUIDE_GAPS } from './gaps';
-import { GUIDE_SECTIONS, GUIDE_SECTION_TITLES, type GuideLine, type GuideSection } from './types';
+import { EXERCISE_MUSCLES, MUSCLE_GAPS } from './muscles';
+import {
+  GUIDE_SECTIONS,
+  GUIDE_SECTION_TITLES,
+  MUSCLE_ROLES,
+  MUSCLE_ROLE_TITLES,
+  type GuideOnly,
+  type GuideSection,
+  type GuideLine,
+  type MuscleRole,
+} from './types';
 
 /** 촬영 각도 이름(화면용) */
 export const VIEW_NAMES: Record<View, string> = {
@@ -59,10 +69,14 @@ export type FormGuide = {
     sentences: string[];
   };
   sections: { section: GuideSection; title: string; items: GuideItem[] }[];
+  /** 근거를 확인한 근육이 하나도 없으면 false(muscles의 names가 모두 비어 있다) */
+  hasMuscles: boolean;
+  /** 주로 쓰는 근육, 함께 쓰는 근육 순서. 근육 이름만 담는다(근거 논문 id는 넣지 않는다). 함께 쓰는 근육은 비어 있을 수 있다 */
+  muscles: { role: MuscleRole; title: string; names: string[] }[];
 };
 
-/** 이 도구·방식에 해당하는 문장인가 */
-export function lineApplies(line: GuideLine, equipment: Equipment, variant: Variant): boolean {
+/** 이 도구·방식에 해당하는 문장(또는 근육 줄)인가 */
+export function lineApplies(line: { only?: GuideOnly }, equipment: Equipment, variant: Variant): boolean {
   if (line.only?.equipment && !line.only.equipment.includes(equipment)) return false;
   if (line.only?.variant && !line.only.variant.includes(variant)) return false;
   return true;
@@ -135,6 +149,12 @@ export function formGuideFor(exercise: ExerciseId, equipment?: string, variant?:
       section,
       title: GUIDE_SECTION_TITLES[section],
       items: guide[section].filter((l) => lineApplies(l, eq, v)).map(toItem),
+    })),
+    hasMuscles: !(exercise in MUSCLE_GAPS),
+    muscles: MUSCLE_ROLES.map((role) => ({
+      role,
+      title: MUSCLE_ROLE_TITLES[role],
+      names: (EXERCISE_MUSCLES[exercise]?.[role] ?? []).filter((m) => lineApplies(m, eq, v)).map((m) => m.name),
     })),
   };
 }
