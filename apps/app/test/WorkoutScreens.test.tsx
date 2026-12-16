@@ -618,7 +618,7 @@ describe('WorkoutFlow: 화면 선택', () => {
 
   it('세트 화면에서는 분석 대기열을 busy로, 쉬는 시간에는 풀고, 화면을 떠나면 푼다', async () => {
     const fw = makeFakeWorkout();
-    const queue = { enqueue: vi.fn(), resumePending: vi.fn(), setBusy: vi.fn(), onProgress: vi.fn(), dispose: vi.fn() };
+    const queue = { enqueue: vi.fn(), resumePending: vi.fn(), setBusy: vi.fn(), onProgress: vi.fn(), isIdle: vi.fn(() => true), releaseModel: vi.fn(), dispose: vi.fn() };
     const { unmount } = render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} analysisQueue={queue} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
     expect(queue.setBusy).toHaveBeenLastCalledWith(true);

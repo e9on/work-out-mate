@@ -5,7 +5,7 @@ import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
-import { createAnalysisQueue, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
+import { createAnalysisQueue, sessionAnalysisPending, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
 import type { FormPoseModel } from '../src/ports/formPose';
 import type { MediaStore } from '../src/ports/mediaStore';
@@ -761,5 +761,68 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.items).toBeUndefined();
     expect(a.judgement).toBeUndefined();
     expect(a.view).toBeUndefined();
+  });
+});
+
+describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
+  it('idle_after_drain: 넣은 직후는 false, 다 끝나면 true', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    expect(queue.isIdle()).toBe(true);
+    queue.enqueue(setKey('s1', 0, 0));
+    expect(queue.isIdle()).toBe(false);
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+  });
+
+  it('release_disposes_and_reloads: 내리면 dispose 1번, 다음 enqueue에서 모델을 다시 만든다', async () => {
+    const { store, storage, model, modelFactory, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0), log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+    await queue.releaseModel();
+    expect(model.disposed).toBe(1);
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(modelFactory).toHaveBeenCalledTimes(2);
+  });
+
+  it('release_noop_while_busy: 분석 중에는 내리지 않는다', async () => {
+    const { store, storage, model, queue } = await setup({ model: fakeModel({ slowMs: 2 }) });
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(model.calls.length).toBeGreaterThan(0));
+    await queue.releaseModel();
+    expect(model.disposed).toBe(0);
+  });
+
+  it('세트 진행 중(busy)에 일이 남아 있으면 idle이 아니다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.setBusy(true);
+    queue.enqueue(setKey('s1', 0, 0));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(queue.isIdle()).toBe(false);
+  });
+
+  it('session_pending_ignores_failed_final', async () => {
+    const store = createMemoryMediaStore();
+    const k = (i: number) => setKey('s1', 0, i);
+    for (const i of [0, 1, 2]) await store.putVideo(video('s1', 0, i));
+    await store.putVideo(video('s2', 0, 0)); // 다른 세션은 보지 않는다
+    const base = { sessionId: 's1', metrics: [], findings: [], notes: [], uncertain: [], frames: [], model: 'rtmpose-m-halpe26' as const, analyzedAt: 1 };
+    await store.putAnalysis({ ...base, key: k(0), status: 'done', reason: null });
+    await store.putAnalysis({ ...base, key: k(1), status: 'failed', reason: 'noPerson' });
+    expect(await sessionAnalysisPending(store, 's1')).toBe(true); // 2번은 분석 없음
+    await store.putAnalysis({ ...base, key: k(2), status: 'done', reason: null });
+    expect(await sessionAnalysisPending(store, 's1')).toBe(false);
+    await store.putAnalysis({ ...base, key: k(2), status: 'failed', reason: 'error', attempts: 3 });
+    expect(await sessionAnalysisPending(store, 's1')).toBe(false);
   });
 });

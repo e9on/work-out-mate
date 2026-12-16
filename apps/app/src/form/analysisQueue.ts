@@ -25,6 +25,10 @@ export type AnalysisQueue = {
   setBusy(busy: boolean): void;
   /** 세트를 대기열에 넣었거나 분석 결과를 저장했을 때 그 세션 id로 부른다 */
   onProgress(cb: (sessionId: string) => void): () => void;
+  /** 대기열이 비었고 지금 분석 중이 아니면 true(세트 진행 중이나 화면이 숨어 멈춘 채 일이 남았으면 false) */
+  isIdle(): boolean;
+  /** 쉬는 중이면 자세 모델을 내리고 다음 분석 때 다시 불러온다. 일하는 중이면 아무것도 하지 않는다 */
+  releaseModel(): Promise<void>;
   dispose(): void;
 };
 
@@ -87,6 +91,15 @@ const usableBox = (b: Box): boolean => {
 };
 
 const sessionIdOf = (key: SetKey): string => key.split('/')[0] ?? key;
+
+/** 그 세션에 아직 분석해야 할 영상이 하나라도 있나(영구 실패한 것은 세지 않는다) */
+export async function sessionAnalysisPending(store: MediaStore, sessionId: string): Promise<boolean> {
+  const prefix = `${sessionId}/`;
+  for (const key of await store.listVideoKeys()) {
+    if (key.startsWith(prefix) && needsAnalysis(await store.getAnalysis(key))) return true;
+  }
+  return false;
+}
 
 export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   registerBuiltinSpecs(); // 멱등. 운동 설정이 등록돼 있어야 분석할 운동을 알 수 있다
@@ -354,8 +367,17 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     void pump();
   };
 
+  const isIdle = (): boolean => pending.length === 0 && !running;
+
   return {
     enqueue,
+    isIdle,
+    async releaseModel() {
+      if (!isIdle()) return;
+      loadedModel?.dispose();
+      loadedModel = null;
+      modelPromise = null;
+    },
     async resumePending() {
       for (const key of await store.listVideoKeys()) {
         if (known.has(key)) continue;
