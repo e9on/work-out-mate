@@ -130,6 +130,7 @@ let queues: CoachQueue[] = [];
 afterEach(() => {
   for (const q of queues) q.dispose();
   queues = [];
+  vi.useRealTimers();
 });
 
 async function setup(opts: { gen?: GenImpl; exists?: boolean; loadFails?: boolean; timeoutMs?: number; recheckMs?: number; now?: number } = {}) {
@@ -684,5 +685,144 @@ describe('createCoachQueue', () => {
     openGate();
     await vi.waitFor(() => expect(d.analysis.holds()).toBe(0));
     expect(d.engine.unload).toHaveBeenCalled();
+  });
+});
+
+describe('createCoachQueue 시간 상한(가짜 시계)', () => {
+  /** 가짜 시계에서 약속 사슬이 끝까지 돌게 한다 */
+  const flush = async () => {
+    for (let i = 0; i < 30; i++) await vi.advanceTimersByTimeAsync(0);
+  };
+  /** ms만큼 시계를 돌리고 약속 사슬을 비운다 */
+  const advance = async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await flush();
+  };
+  /** 늦게 끝나는 불러오기: 부를 때마다 lateMs 뒤에 성공한다(null이면 영영 끝나지 않는다) */
+  const slowLoad = (t: Awaited<ReturnType<typeof setup>>, lateMs: number | null) =>
+    t.engine.load.mockImplementation(async () => {
+      t.log.push('load');
+      await new Promise<void>((r) => {
+        if (lateMs !== null) setTimeout(r, lateMs);
+      });
+    });
+  const judged = { id: 'depth', tier: 'judge' as const, value: null, hit: true, hitIndexes: [1], judged: 5, total: 5, skipped: null };
+
+  it('load_timeout_releases_hold_then_retries: 불러오기가 30초를 넘기면 잠금을 풀고 저장하지 않으며, 늦게 성공하면 바로 내리고, 1분 뒤 다시 불러와 llm 말을 저장한다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup();
+    await t.addSession(oneBlock());
+    let finishLoad!: () => void;
+    t.engine.load.mockImplementationOnce(() => {
+      t.log.push('load');
+      return new Promise<void>((r) => (finishLoad = r));
+    });
+    await t.queue.ensure('s1');
+    await flush();
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(t.analysis.holds()).toBe(1);
+    await advance(29_999);
+    expect(t.analysis.holds()).toBe(1);
+    await advance(1); // 30초: 시간 초과
+    expect(t.analysis.holds()).toBe(0);
+    expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.unload).not.toHaveBeenCalled();
+    await advance(10_000); // 40초에 늦게 성공한다
+    finishLoad();
+    await flush();
+    expect(t.engine.unload).toHaveBeenCalledTimes(1);
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(await t.notes()).toHaveLength(0);
+    await advance(49_999); // 시간 초과 뒤 1분이 되기 직전
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(t.engine.load).toHaveBeenCalledTimes(2);
+    const [n] = await t.notes();
+    expect(n).toMatchObject({ source: 'llm', reasons: [] });
+    expect(t.log).toEqual(['releaseModel', 'load', 'unload', 'releaseModel', 'load', 'generateRaw', 'save:0', 'unload']);
+    expect(t.analysis.holds()).toBe(0);
+  });
+
+  it('load_timeout_three_times_saves_template: 세 번 모두 시간을 넘기면(1분·2분 간격) loadTimeout 템플릿을 저장한다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup();
+    await t.addSession(twoBlocks());
+    slowLoad(t, 40_000);
+    await t.queue.ensure('s1');
+    await flush();
+    expect(t.engine.load).toHaveBeenCalledTimes(1); // 0초
+    await advance(89_000);
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    await advance(1_000); // 30초 초과 + 1분 = 90초
+    expect(t.engine.load).toHaveBeenCalledTimes(2);
+    await advance(149_000);
+    expect(t.engine.load).toHaveBeenCalledTimes(2);
+    await advance(1_000); // 120초 초과 + 2분 = 240초
+    expect(t.engine.load).toHaveBeenCalledTimes(3);
+    expect(await t.notes()).toHaveLength(0);
+    await advance(30_000); // 270초: 세 번째 초과
+    const notes = await t.notes();
+    // 불러오기 기회를 다 썼으므로 남은 블록도 다시 불러오지 않고 템플릿으로
+    expect(notes.map((n) => [n.exerciseIndex, n.source, n.reasons])).toEqual([
+      [0, 'template', ['loadTimeout']],
+      [1, 'template', ['loadTimeout']],
+    ]);
+    expect(t.engine.load).toHaveBeenCalledTimes(3);
+    expect(t.engine.generateRaw).not.toHaveBeenCalled();
+    await advance(20_000); // 늦게 끝난 세 번째 불러오기도 내린다
+    expect(t.engine.unload).toHaveBeenCalledTimes(3);
+    expect(t.analysis.holds()).toBe(0);
+  });
+
+  it('no_reload_while_stalled: 앞 불러오기 약속이 끝나기 전에는 재시도 때가 와도 load를 다시 부르지 않는다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup();
+    await t.addSession(oneBlock());
+    slowLoad(t, null);
+    await t.queue.ensure('s1');
+    await advance(30_000);
+    expect(t.analysis.holds()).toBe(0);
+    await advance(60_000); // 첫 재시도 때(90초): 앞 약속이 안 끝나 기회만 쓴다
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(await t.notes()).toHaveLength(0);
+    await advance(119_000);
+    expect(await t.notes()).toHaveLength(0);
+    await advance(1_000); // 두 번째 재시도 때(210초): 기회를 다 써서 템플릿
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(t.engine.unload).not.toHaveBeenCalled(); // 멈춘 불러오기 뒤에 줄 세우지 않는다
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['loadTimeout'] });
+  });
+
+  it('analysis_wait_limit: 분석이 쉬는데 분석 없는 영상이 3분 넘게 남으면(바쁜 시간은 빼고) 그 영상 없이 만들고, 나중에 분석이 저장되면 말을 다시 만든다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup({ recheckMs: 1000 });
+    await t.addSession(session('s1', at(10), [setLog(0, 0), setLog(0, 1)]));
+    await t.store.putVideo(video('s1', 0, 0));
+    await t.store.putVideo(video('s1', 0, 1));
+    await t.store.putAnalysis(doneAnalysis('s1', 0, 0)); // 0/1은 분석이 영영 생기지 않는다
+    t.analysis.setIdle(false);
+    await t.queue.ensure('s1');
+    await advance(100_000); // 분석이 바쁜 100초는 세지 않는다
+    expect(t.engine.load).not.toHaveBeenCalled();
+    t.analysis.setIdle(true);
+    await advance(178_000);
+    expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.load).not.toHaveBeenCalled();
+    await advance(5_000); // 쉬면서 기다린 시간이 3분을 넘는다(재확인 1초 단위라 여유를 둔다)
+    const first = (await t.notes())[0]!;
+    expect(first).toMatchObject({ source: 'llm' });
+    // 늦게 분석이 저장되면 이미 있는 onProgress → ensure가 말을 다시 만든다
+    await t.store.putAnalysis({ ...doneAnalysis('s1', 0, 0), judgement: { exercise: 'squat', view: 'side', checks: [judged] } });
+    await t.store.putAnalysis({ ...doneAnalysis('s1', 0, 1), judgement: { exercise: 'squat', view: 'side', checks: [judged] } });
+    t.analysis.emit('s1');
+    await advance(1_000);
+    const notes = await t.notes();
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.factsKey).not.toBe(first.factsKey);
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(2);
   });
 });

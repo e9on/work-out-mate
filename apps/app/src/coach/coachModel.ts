@@ -9,3 +9,22 @@ export const COACH_GEN_OPTS = { temperature: 0.3, maxTokens: 500, stop: ['<|eot_
 
 /** 블록 하나의 생성 시간 한도(ms). 넘기면 템플릿을 저장한다 */
 export const COACH_TIMEOUT_MS = 60_000;
+
+/**
+ * 코치 모델 불러오기 시간 한도(ms). S23 실측은 약 4초.
+ * 넘기면 그 블록을 저장하지 않고 대기열에 남겨 나중에 다시 시도하며, 분석 잠금은 푼다.
+ */
+export const COACH_LOAD_TIMEOUT_MS = 30_000;
+
+/** 불러오기 시간 초과 뒤 첫 재시도 간격(ms). 실패할 때마다 두 배, 최대 COACH_LOAD_RETRY_MAX_MS */
+export const COACH_LOAD_RETRY_MS = 60_000;
+export const COACH_LOAD_RETRY_MAX_MS = 10 * 60_000;
+
+/** 같은 앱 실행 안에서 불러오기 시간 초과를 허용하는 횟수. 다 쓰면 남은 블록을 loadTimeout 템플릿으로 저장한다 */
+export const COACH_LOAD_MAX_TRIES = 3;
+
+/**
+ * 분석이 쉬는데도 분석이 없는(null) 영상이 남은 세션을 기다리는 한도(ms). 실측은 영상 하나에 70~85초.
+ * 넘기면 그 영상 없이 말을 만들고, 나중에 분석이 저장되면 말을 다시 만든다.
+ */
+export const COACH_ANALYSIS_WAIT_MS = 3 * 60_000;
