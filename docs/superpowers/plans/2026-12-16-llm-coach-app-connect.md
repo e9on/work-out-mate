@@ -289,6 +289,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue;
 - [ ] **Step 3:** 구현과 연결
 - [ ] **Step 4:** app vitest·typecheck, core vitest → PASS
 - [ ] **Step 5: 커밋** `feat(app): 운동 끝·기록 화면에 코치 칸`
+- [ ] **Step 6:** `docs/superpowers/handoff/2026-12-16-coach-panel-front.md`의 "작업 6 뒤 채울 것"을 실제 파일·클래스 이름으로 채운다(스크린샷은 컨트롤러가 Task 7에서). 같은 커밋이나 다음 커밋 `docs(coach): 프론트 넘김 문서에 코치 칸 이름`
 
 ### Task 7 (컨트롤러): 폰에 올려 재기와 보고
 
