@@ -1,6 +1,12 @@
 /** 코치 모델 파일 이름. 형식을 바꾸면(현재 Q4_K_M, S23에서 Q8_0은 메모리 부족으로 앱이 꺼짐) 이 한 줄만 바꾼다 */
 export const COACH_MODEL_FILE = 'lora_v3e-Q4_K_M.gguf';
 
+/**
+ * 코치 검사·템플릿 규칙 판 번호. checkAnswer·renderTemplate(그리고 저장된 말을 가르는 다른 규칙)를 고칠 때 손으로 1 올린다.
+ * 저장된 말의 열쇠(noteKey)에 COACH_MODEL_FILE과 함께 들어가, 둘 중 하나가 바뀌면 저장된 말을 다시 만든다(최종 검토 I2)
+ */
+export const COACH_RULES_VERSION = 1;
+
 /** 코치 모델 경로(LlmProbe와 같은 폴더). PC에서 adb로 복사해 둔다 */
 export const COACH_MODEL_PATH = `/sdcard/Android/data/com.workoutmate.app/files/models/${COACH_MODEL_FILE}`;
 
@@ -25,6 +31,19 @@ export const COACH_LOAD_RETRY_MAX_MS = 10 * 60_000;
  * 첫 시도까지 load는 모두 1 + COACH_LOAD_RETRIES번. 재시도까지 다 넘기면 남은 블록을 loadTimeout 템플릿으로 저장한다
  */
 export const COACH_LOAD_RETRIES = 3;
+
+/**
+ * 코치 모델 내리기 시간 한도(ms). 불러오기와 같다. 생성이 멈추면 내리기도 그 뒤에 줄을 서서 끝나지 않으므로,
+ * 넘기면 분석 잠금을 풀고 그 약속이 끝나기 전에는 다시 불러오지 않는다(최종 검토 I3)
+ */
+export const COACH_UNLOAD_TIMEOUT_MS = COACH_LOAD_TIMEOUT_MS;
+
+/**
+ * 저장된 템플릿을 다음 앱 실행에서 다시 시도하는 횟수(사유별, 앱 실행 한 번에 한 번).
+ * loadTimeout은 2번(처음 실행까지 3번 실행 뒤 그만둔다), 생성 timeout·error는 1번(최종 검토 M1·M2).
+ * 다른 사유(검사에 걸림·noModel·loadFailed 등)는 다시 시도하지 않는다
+ */
+export const COACH_NOTE_RETRIES: Readonly<Record<string, number>> = { loadTimeout: 2, timeout: 1, error: 1 };
 
 /**
  * 분석이 쉬는데도 분석이 없는(null) 영상이 남은 세션을 기다리는 한도(ms). 실측은 영상 하나에 70~85초.

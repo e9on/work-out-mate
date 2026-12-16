@@ -14,7 +14,10 @@ import {
   COACH_LOAD_TIMEOUT_MS,
   COACH_MODEL_FILE,
   COACH_MODEL_PATH,
+  COACH_NOTE_RETRIES,
+  COACH_RULES_VERSION,
   COACH_TIMEOUT_MS,
+  COACH_UNLOAD_TIMEOUT_MS,
 } from './coachModel';
 import { findLastSummary, summarizeExercise } from './summarize';
 
@@ -54,15 +57,27 @@ const TIMEOUT = Symbol('timeout');
  * 저장된 말이 지금 입력과 맞는지 가르는 열쇠. core의 factsKey는 학습 데이터 중복을 막으려고
  * 운동·오늘·지난번 기록만 보므로, 규칙이 바뀌어 결론·근거·좋아진 점이 달라져도 같게 나온다.
  * 앱은 말 전체가 입력을 따르므로 날짜만 빼고 facts 전체를 본다.
+ * 최종 검토 I2: 모델 파일 이름과 검사 규칙 판 번호도 넣는다. 모델을 바꾸거나 검사를 고치면 facts가 같아도 말을 다시 만든다
+ * (옛 모델 답이 검사에 걸려 저장된 템플릿이 영영 남거나, 옛 검사를 통과한 답이 그대로 보이지 않게). ver는 시험용
  */
-export function noteKey(f: CoachFacts): string {
+export function noteKey(f: CoachFacts, ver: { model?: string; rules?: number } = {}): string {
   const noDate = (r: Record<string, string> | null) => {
     if (!r) return null;
     const { 날짜: _d, ...rest } = r;
     return rest;
   };
-  return JSON.stringify({ ...f, 오늘: noDate(f.오늘), 지난번: noDate(f.지난번) });
+  return JSON.stringify({
+    ...f,
+    오늘: noDate(f.오늘),
+    지난번: noDate(f.지난번),
+    모델: ver.model ?? COACH_MODEL_FILE,
+    규칙판: ver.rules ?? COACH_RULES_VERSION,
+  });
 }
+
+/** 다음 실행에서 다시 시도할 수 있는 템플릿 사유(COACH_NOTE_RETRIES에 있는 것). 없으면 undefined */
+const retryReasonOf = (n: CoachNote): string | undefined =>
+  n.source === 'template' ? n.reasons.find((r) => Object.prototype.hasOwnProperty.call(COACH_NOTE_RETRIES, r)) : undefined;
 
 type Block = { sessionId: string; exerciseIndex: number };
 const blockKey = (b: Block): string => `${b.sessionId}/${b.exerciseIndex}`;
@@ -86,10 +101,16 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   let releaseHold: (() => void) | null = null;
   let waiters: (() => void)[] = [];
   /**
-   * 시간 한도를 넘기고도 아직 끝나지 않은 불러오기 약속("불러오기 끝 대기").
+   * 시간 한도를 넘기고도 아직 끝나지 않은 불러오기·내리기 약속("끝 대기").
    * 네이티브는 스레드가 하나라 이 뒤에 부른 load·unload도 함께 멈추므로, 끝나기 전에는 load를 다시 부르지 않는다
    */
   let stalledLoad: Promise<void> | null = null;
+  /** 기다리는 중인 내리기 시간 한도. dispose가 타이머를 지우고 바로 시간 초과로 끝낸다 */
+  let unloadWait: { timer: ReturnType<typeof setTimeout>; expire: () => void } | null = null;
+  /** 이번 실행에서 다시 시도할 수 있는 템플릿을 만들었거나 다시 시도하려고 넣은 블록 key(실행 한 번에 블록마다 한 번) */
+  const retriedThisRun = new Set<string>();
+  /** 다시 시도 중인 블록 key → 저장할 때 적을 시도 횟수 */
+  const retryCount = new Map<string, number>();
   /** 이번 앱 실행에서 불러오기가 시간 한도를 넘긴 횟수(시간 안에 불러오면 0으로) */
   let loadTimeouts = 0;
   /** 불러오기를 다시 시도해도 되는 때(deps.now 기준). null이면 기다리지 않는다 */
@@ -135,31 +156,82 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     r?.();
   };
 
-  /** 코치 모델을 내리고 분석 잠금을 푼다(불러오는 중이면 잠금은 불러오기 쪽이 푼다) */
+  /** 시간 한도를 넘긴 내리기를 지켜본다. 끝나기(성공·실패) 전에는 load를 다시 부르지 않는다 */
+  const watchStalledUnload = (p: Promise<void>): void => {
+    const watched = p.then(
+      () => undefined,
+      (e: unknown) => warn('시간을 넘긴 코치 모델 내리기가 실패로 끝남', e),
+    );
+    stalledLoad = watched;
+    void watched.finally(() => {
+      if (stalledLoad === watched) stalledLoad = null;
+      wake();
+    });
+  };
+
+  /**
+   * 코치 모델을 내리고 분석 잠금을 푼다(불러오는 중이면 잠금은 불러오기 쪽이 푼다).
+   * 최종 검토 I3: 생성이 멈추면 내리기도 그 뒤에 줄을 서서 끝나지 않는다. 불러오기처럼 시간 한도와 경주시켜,
+   * 넘기면 잠금을 풀고 그 약속을 지켜본다. dispose 뒤에는 기다리지 않고 바로 잠금을 푼다(타이머를 남기지 않게)
+   */
   const unload = async (): Promise<void> => {
     try {
       if (!loaded) return;
       loaded = false;
+      let p: Promise<void>;
       try {
-        await deps.engine().unload();
+        p = deps.engine().unload();
       } catch (e) {
         warn('코치 모델 내리기 실패', e);
+        return;
+      }
+      if (disposed) {
+        watchStalledUnload(p);
+        return;
+      }
+      let res: void | typeof TIMEOUT;
+      try {
+        res = await Promise.race([
+          p,
+          new Promise<typeof TIMEOUT>((r) => {
+            const expire = () => r(TIMEOUT);
+            unloadWait = { timer: setTimeout(expire, COACH_UNLOAD_TIMEOUT_MS), expire };
+          }),
+        ]);
+      } catch (e) {
+        warn('코치 모델 내리기 실패', e);
+        return;
+      } finally {
+        if (unloadWait) clearTimeout(unloadWait.timer);
+        unloadWait = null;
+      }
+      if (res === TIMEOUT) {
+        warn('코치 모델 내리기 시간 초과', COACH_UNLOAD_TIMEOUT_MS);
+        watchStalledUnload(p);
       }
     } finally {
       if (!loading) dropHold();
     }
   };
 
-  /** 알림(분석 진행·화면 보임·dispose)이나 recheckMs가 지나면 돌아온다 */
-  const nap = (): Promise<void> =>
+  /**
+   * ms가 지나거나 알림(분석 진행·화면 보임·dispose)이 오면 돌아온다.
+   * 최종 검토 M12: 타이머로 끝나면 waiters에서 자기를 빼, 다음 wake까지 쌓이지 않게 한다
+   */
+  const sleep = (ms: number): Promise<void> =>
     new Promise<void>((r) => {
-      const t = setTimeout(done, recheckMs);
-      function done() {
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const done = () => {
         clearTimeout(t);
+        waiters = waiters.filter((f) => f !== done);
         r();
-      }
+      };
+      t = setTimeout(done, ms);
       waiters.push(done);
     });
+
+  /** 알림(분석 진행·화면 보임·dispose)이나 recheckMs가 지나면 돌아온다 */
+  const nap = (): Promise<void> => sleep(recheckMs);
 
   /**
    * 화면이 보이고, 분석 대기열이 쉬고, 그 세션의 분석이 빠진 영상이 없을 때까지 기다린다. 기다려야 하면 코치 모델은 먼저 내린다.
@@ -193,15 +265,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   /** 불러오기 재시도 때까지 기다린다(dispose면 바로 끝) */
   const waitLoadRetry = async (): Promise<void> => {
     while (!disposed && loadRetryAt !== null && now() < loadRetryAt) {
-      const ms = loadRetryAt - now();
-      await new Promise<void>((r) => {
-        const t = setTimeout(done, ms);
-        function done() {
-          clearTimeout(t);
-          r();
-        }
-        waiters.push(done);
-      });
+      await sleep(loadRetryAt - now());
     }
   };
 
@@ -265,7 +329,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
 
   const save = async (b: Block, facts: CoachFacts, text: string, source: CoachNote['source'], reasons: string[]): Promise<void> => {
     if (disposed) return;
-    await store.putCoachNote({
+    const note: CoachNote = {
       key: blockKey(b),
       sessionId: b.sessionId,
       exerciseIndex: b.exerciseIndex,
@@ -275,7 +339,14 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       reasons,
       model: source === 'llm' ? COACH_MODEL_FILE : null,
       createdAt: now(),
-    });
+    };
+    // 다시 시도할 수 있는 템플릿이면 몇 번째 시도였는지 적는다(다음 실행에서 한도를 본다).
+    // 이번 실행에서 이미 모델로 만들어 본 블록이므로 같은 실행 안에서는 다시 시도하지 않는다
+    if (retryReasonOf(note) !== undefined) {
+      note.retries = retryCount.get(note.key) ?? 0;
+      retriedThisRun.add(note.key);
+    }
+    await store.putCoachNote(note);
     notify(b.sessionId);
   };
 
@@ -382,7 +453,14 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     }
     // 시간 초과 뒤 네이티브 생성은 계속 돌고, 다음 generateRaw는 단일 스레드 executor에서 그 뒤에 줄을 선다(타이머는 줄서기부터 셈)
     if (out === TIMEOUT) return template(['timeout']);
-    const checked = checkAnswer(facts, out.text);
+    let checked: ReturnType<typeof checkAnswer>;
+    try {
+      checked = checkAnswer(facts, out.text);
+    } catch (e) {
+      // 최종 검토 M3: 검사가 예외를 던져도 블록을 "살펴보는 중"에 버려 두지 않는다
+      warn('코치 답 검사 실패', e);
+      return template(['checkError']);
+    }
     // 검사를 통과하지 못한 모델 답은 저장하지 않는다(화면에 절대 나오지 않는다)
     if (checked.ok) return save(b, facts, checked.text, 'llm', []);
     return template(checked.reasons);
@@ -444,6 +522,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           continue;
         }
         known.delete(blockKey(b));
+        retryCount.delete(blockKey(b));
         // 대기열이 비었거나 분석이 일을 받았으면 지금 블록을 마친 뒤 모델을 내리고 양보한다
         if (pending.length === 0 || !analysis.isIdle()) await unload();
       }
@@ -491,11 +570,20 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           warn('코치 입력 만들기 실패', e);
           continue; // 지금 입력을 만들 수 없으면 저장된 말을 그대로 둔다
         }
-        // loadTimeout 템플릿은 영구한 말이 아니다: 이번 실행에서 불러오기 기회가 남아 있으면 다시 불러 만든다
-        // (기회를 다 써 엔진이 멈췄다고 본 실행 안에서는 다시 넣지 않는다). 다른 템플릿 이유는 다시 만들지 않는다
-        const retryLoad = note.reasons.includes('loadTimeout') && !loadExhausted();
-        if (input && noteKey(input.facts) === note.factsKey && !retryLoad) continue;
-        await store.deleteCoachNote(note.key);
+        if (input && noteKey(input.facts) === note.factsKey) {
+          // loadTimeout·생성 timeout·error 템플릿은 영구한 말이 아니다: 실행 한 번에 한 번, 사유별 한도까지 다시 만든다
+          // (불러오기 기회를 다 써 엔진이 멈췄다고 본 실행 안에서는 loadTimeout을 다시 넣지 않는다). 다른 사유는 다시 만들지 않는다.
+          // 최종 검토 M1: 지우지 않고 대기열에만 넣는다. 다시 만드는 동안에도 보이던 말이 그대로 보이고, 새 말이 덮어쓴다
+          const k = blockKey(b);
+          const r = retryReasonOf(note);
+          const tried = note.retries ?? 0;
+          const retry = r !== undefined && !retriedThisRun.has(k) && tried < COACH_NOTE_RETRIES[r]! && !(r === 'loadTimeout' && loadExhausted());
+          if (!retry) continue;
+          retriedThisRun.add(k);
+          retryCount.set(k, tried + 1);
+        } else {
+          await store.deleteCoachNote(note.key);
+        }
       }
       if (disposed) return;
       enqueue(b);
@@ -536,6 +624,13 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       if (w) {
         clearTimeout(w.timer);
         w.expire();
+      }
+      // 내리기를 기다리는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 푼다
+      const u = unloadWait;
+      unloadWait = null;
+      if (u) {
+        clearTimeout(u.timer);
+        u.expire();
       }
       void unload();
     },
