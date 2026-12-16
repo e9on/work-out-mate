@@ -91,8 +91,12 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
               <span key={i} className={`seg ${i < routineSet ? 'seg-done' : i === routineSet ? 'seg-current' : 'seg-todo'}`} />
             ))}
           </div>
-          <button type="button" className="hud-pose-toggle" aria-pressed={showPose} onClick={togglePose}>
-            관절선
+          <button type="button" className="hud-pose-toggle" aria-label="관절선" aria-pressed={showPose} onClick={togglePose}>
+            <svg className="hud-pose-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="4.5" r="2.2" />
+              <path d="M12 7v7M7 9.5l5 1.5 5-1.5M12 14l-3.5 6.5M12 14l3.5 6.5" />
+            </svg>
+            <span>{showPose ? '관절선 켬' : '관절선 끔'}</span>
           </button>
         </div>
         <p className="hud-count">
