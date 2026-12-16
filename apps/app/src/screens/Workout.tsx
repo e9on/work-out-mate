@@ -96,7 +96,7 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
               <circle cx="12" cy="4.5" r="2.2" />
               <path d="M12 7v7M7 9.5l5 1.5 5-1.5M12 14l-3.5 6.5M12 14l3.5 6.5" />
             </svg>
-            <span>{showPose ? '관절선 켬' : '관절선 끔'}</span>
+            <span>{showPose ? '관절선 ON' : '관절선 OFF'}</span>
           </button>
         </div>
         <p className="hud-count">

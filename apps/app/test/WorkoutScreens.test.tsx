@@ -234,13 +234,13 @@ describe('Workout 화면', () => {
       });
     });
 
-    it('버튼에 상태 글씨(켬·끔)와 그림이 보인다', () => {
+    it('버튼에 상태 글씨(ON·OFF)와 그림이 보인다', () => {
       renderWorkout(view());
       const btn = screen.getByRole('button', { name: '관절선' });
-      expect(btn).toHaveTextContent('관절선 켬');
+      expect(btn).toHaveTextContent('관절선 ON');
       expect(btn.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       fireEvent.click(btn);
-      expect(btn).toHaveTextContent('관절선 끔');
+      expect(btn).toHaveTextContent('관절선 OFF');
     });
 
     it('설정 저장소가 없으면 버튼은 동작하지만 저장하지 않는다', () => {
