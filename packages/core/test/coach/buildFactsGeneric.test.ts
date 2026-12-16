@@ -571,7 +571,7 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
   test('버티기 운동의 perRep 항목은 세트 단위로 말한다', () => {
     const f = buildCoachFacts(plank({ hip: 1 }), last(plank({ hip: 1 })));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toBe('엉덩이 높이 흐트러짐이 오늘 3세트 중 1세트에서 나왔습니다. 다음 운동은 엉덩이 높이를 그대로 유지하는 데 집중하시길 바랍니다');
+    expect(f.결론).toBe('엉덩이 높이 흐트러짐이 나온 세트가 오늘 3세트 중 1세트입니다. 다음 운동은 엉덩이 높이를 그대로 유지하는 데 집중하시길 바랍니다');
     expectTemplatePasses(f);
   });
 });

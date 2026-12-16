@@ -26,7 +26,10 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 2026-12-16 T2 결론 규칙(9b854b9 → 87fe481): 600줄이 모두 바뀌었다(같은 user 문장 0줄, 같은 오늘·지난번 기록 0줄, 같은 자리 같은 줄 0줄).
 // 까닭: KINDS에 stillHit를 넣어 결론 배정이 10종 60줄씩에서 11종 54~55줄씩(stillHit 55줄)으로 바뀌었고, 1세트 3~6회 모양(15%)·판정 못 한 반복 50%까지·
 // 반복 수 ±15% 제한 없앰·촬영 결론은 판정 항목 있는 운동만으로 난수 뽑는 순서가 달라졌다. 결론 문장(할 일 구절·걸린 횟수)·항목 이름·세트 칸도 바뀌었다.
-const HASH = '87fe4813e042965f778dd53a748d8dc3e94cdc02';
+// 2026-12-16 T2 수정 1회차(87fe481 → e6a0491): 600줄이 모두 바뀌었다(같은 자리 같은 줄 0줄, 같은 오늘·지난번 기록 0줄).
+// 까닭: 판정 6회 이하에서 1회 걸림도 문턱을 넘게 되어(1세트 3~6회 줄) 결론이 바라는 kind와 달라진 쌍을 다시 뽑으므로 첫 줄부터 난수 순서가 밀렸다.
+// 그 밖에 코치 이름(뒷무릎 덜 내림·가슴 덜 내림 등) 바꿈, 버티기 걸린 사실 문장 꼴, 문턱 아래 걸림의 중립 권유, 무게 내림의 판정 항목 우선이 바뀌었다.
+const HASH = 'e6a0491ec775c8beb6da0d6a7d432eafbf1a0b81';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

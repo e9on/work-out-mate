@@ -43,8 +43,8 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
     expect(a.결론).toBe('첫 기록입니다. 덜 앉음 반복이 오늘 42회 중 9회 나왔습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다');
     expect(a.mustTerms).toEqual(['첫']);
     expect(a.forbidden).toEqual(['좋아졌', '나빠졌', '같은 자세', '지금 자세를 지키', '잘 적응', '무게를 더하', '무게를 올려 보']);
-    // 문턱 아래(42회 중 5회)는 결론을 바꾸지 않는다
-    expect(buildCoachFacts(sum({ depth: [5, 42] }), null).결론).toBe('첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다');
+    // 문턱 아래(42회 중 5회)는 고칠 항목이 아니지만, 걸림이 남아 있으므로 자세 칭찬 대신 중립 권유(수정 1회차)
+    expect(buildCoachFacts(sum({ depth: [5, 42] }), null).결론).toBe('첫 기록입니다. 다음 운동에서도 같은 방식으로 기록을 이어 가시길 바랍니다');
     expect(a.지난번).toBeNull();
     const b = buildCoachFacts(sum(), null);
     expect(b.결론).toBe('첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다');

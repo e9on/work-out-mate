@@ -48,7 +48,10 @@ describe('무게 내림 결론', () => {
   test('weightDown_noWorse_unchanged', () => {
     const f = buildCoachFacts(squat({ weightKg: 55, depth: [1, 10] }), withDate(squat({ weightKg: 60, depth: [6, 10] })));
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목 없이 자세를 지키고 있습니다. 같은 자세를 두 번 더 지킨 뒤 무게를 다시 올려 보시길 바랍니다');
+    // 수정 1회차: 오늘 덜 앉음 1회(문턱 아래)가 남아 있어 자세 칭찬 대신 중립 권유
+    expect(f.결론).toBe('무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목은 없습니다. 이 무게로 두 번 더 기록한 뒤 무게를 다시 올려 보시길 바랍니다');
+    expect(buildCoachFacts(squat({ weightKg: 55, depth: [0, 10] }), withDate(squat({ weightKg: 60, depth: [6, 10] }))).결론)
+      .toBe('무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목 없이 자세를 지키고 있습니다. 같은 자세를 두 번 더 지킨 뒤 무게를 다시 올려 보시길 바랍니다');
   });
 });
 

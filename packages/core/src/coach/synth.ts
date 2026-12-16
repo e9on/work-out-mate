@@ -272,7 +272,9 @@ const SHORT_SET_RATE = 0.15;
  */
 /**
  * 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·fatigue·allBetter·keepGoing). 이 결론을 만들 때는 오늘 걸림을 문턱 아래로 둔다.
- * 반복 운동의 반복별 항목은 1회까지 남긴다(문턱은 2회 이상·20% 이상, T2 A8). 버티기와 세트 항목은 한 번만 걸려도 문턱을 넘으므로 0으로 둔다.
+ * 반복 운동의 반복별 항목은 1회까지 남긴다(문턱은 2회 이상·20% 이상, T2 A8). 판정 6회 이하에서 1회가 20% 이상이면 문턱을 넘어 stillHit가 되므로
+ * synthPair가 다시 뽑는다(수정 1회차). 버티기와 세트 항목은 한 번만 걸려도 문턱을 넘으므로 0으로 둔다.
+ * 1회 걸림이 남은 줄의 결론은 buildFacts가 자세 칭찬 대신 중립 권유("같은 방식으로 기록을 이어 가")로 쓴다(수정 1회차 Important 2b).
  * 지난번 값은 바꿈에 맞춘다: same은 지난번도 같은 수, better는 지난번만 많이 걸림.
  */
 const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['weightUpOk', 'fatigue', 'allBetter', 'keepGoing']);

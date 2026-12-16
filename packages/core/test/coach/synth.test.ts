@@ -343,6 +343,16 @@ describe('불변식: 생성한 모든 줄', () => {
     expect(rows.some((r) => r.kind === 'allBetter' && r.pair.last!.checks.some((c) => c.tier !== 'info' && c.hit > 0))).toBe(true);
   });
 
+  test('수정 1회차: 오늘 걸린 판정·안내 항목이 남은 줄은 결론에 자세 칭찬("같은 자세"·"지금 자세를"·"자세를 지키")이 없다', () => {
+    let n = 0;
+    for (const r of rows) {
+      if (!r.pair.today.checks.some((c) => c.tier !== 'info' && c.judged > 0 && c.hit > 0)) continue;
+      n++;
+      for (const w of ['같은 자세', '지금 자세를', '자세를 지키']) expect(r.facts.결론, `${r.id} ${w}`).not.toContain(w);
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
   test('버티기: allBetter·fatigue는 오늘 버틴 시간 ≥ 지난번이고, 버틴 시간이 줄어든 사례도 만든다', () => {
     const holds = rows.filter((r) => r.pair.today.heldSec !== null && r.pair.last);
     const noDrop = holds.filter((x) => x.kind === 'allBetter' || x.kind === 'fatigue');
