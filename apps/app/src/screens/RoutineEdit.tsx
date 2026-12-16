@@ -313,11 +313,11 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
                 )}
               </div>
               <div className="re-actions">
-                <button type="button" className="btn btn-ghost btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>
-                  {n}번 위로
+                <button type="button" className="btn btn-ghost re-move" aria-label={`${n}번 위로`} disabled={i === 0} onClick={() => move(i, -1)}>
+                  <Chevron up />
                 </button>
-                <button type="button" className="btn btn-ghost btn-sm" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
-                  {n}번 아래로
+                <button type="button" className="btn btn-ghost re-move" aria-label={`${n}번 아래로`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+                  <Chevron />
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm re-remove" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                   {n}번 제거
@@ -339,7 +339,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
             ))}
           </select>
         </label>
-        <button type="button" className="btn btn-ghost" onClick={() => setRows((rs) => [...rs, newRow(toAdd)])}>
+        <button type="button" className="btn btn-ghost re-add-btn" onClick={() => setRows((rs) => [...rs, newRow(toAdd)])}>
           운동 추가
         </button>
       </div>
@@ -373,5 +373,14 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         </Sheet>
       )}
     </main>
+  );
+}
+
+/** 순서 옮기기 화살표(위 또는 아래). 버튼 이름은 aria-label이 맡는다 */
+function Chevron({ up = false }: { up?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

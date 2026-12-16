@@ -1,4 +1,4 @@
-import type { WorkoutSession } from '@wom/core';
+import { weeklyVolumeKg, type WorkoutSession } from '@wom/core';
 
 /** 모든 날짜 계산은 기기 시간대 기준이다. */
 const dayKey = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -57,6 +57,18 @@ export function weekRange(now: number): [number, number] {
   const start = new Date(n.getFullYear(), n.getMonth(), n.getDate() - back);
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
   return [start.getTime(), end.getTime()];
+}
+
+/** `now`가 든 달의 [1일 0시, 다음 달 1일 0시) 로컬 시각 */
+export function monthRange(now: number): [number, number] {
+  const n = new Date(now);
+  return [new Date(n.getFullYear(), n.getMonth(), 1).getTime(), new Date(n.getFullYear(), n.getMonth() + 1, 1).getTime()];
+}
+
+/** 운동한 해마다 든 무게(무게×횟수) 합. 최근 해부터. 해는 세션 startedAt의 로컬 연도 */
+export function yearlyVolumes(sessions: WorkoutSession[]): { year: number; kg: number }[] {
+  const years = [...new Set(sessions.map((s) => new Date(s.startedAt).getFullYear()))].sort((a, b) => b - a);
+  return years.map((year) => ({ year, kg: weeklyVolumeKg(sessions, new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime()) }));
 }
 
 /** kg 숫자: 소수 한 자리까지(반올림), 정수부 천 단위 쉼표. toLocale 계열은 환경마다 달라서 쓰지 않는다. */

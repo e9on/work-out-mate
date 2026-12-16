@@ -128,19 +128,41 @@
 }
 
 /* 관절선 켜기/끄기: 세트 표시 아래 작은 알약. 가운데를 가리지 않게 위 왼쪽에 둔다 */
+/* 관절선 켜기/끄기: 켜면 초록으로 채우고, 끄면 흰 테두리. 글씨로도 상태를 보인다 */
 .hud-pose-toggle {
-  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 16px 0 12px;
   border-radius: var(--r-pill);
-  border: 1.5px solid var(--line);
-  background: rgba(0, 0, 0, 0.55);
-  color: var(--muted);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--text);
   font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 800;
 }
 .hud-pose-toggle[aria-pressed='true'] {
   border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.hud-pose-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hud-pose-icon circle {
+  fill: currentColor;
+  stroke: none;
+}
+.hud-pose-toggle[aria-pressed='false'] .hud-pose-icon {
+  opacity: 0.7;
 }

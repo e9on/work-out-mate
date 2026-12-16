@@ -113,6 +113,14 @@
   gap: 8px;
   padding-right: 52px;
 }
+/* 순서 옮기기: 화살표만 있는 44px 네모 버튼 */
+.re-move {
+  width: 44px;
+  padding: 0;
+}
+.re-move svg {
+  display: block;
+}
 .re-remove {
   color: var(--danger);
 }
@@ -126,6 +134,15 @@
 }
 .re-add-select {
   flex: 1;
+  min-width: 0;
+}
+/* 좁은 화면에서도 글자가 세로로 쪼개지지 않게 */
+.re-add-btn {
+  flex: none;
+  white-space: nowrap;
+  border-color: var(--accent);
+  background: rgba(198, 255, 61, 0.12);
+  color: var(--accent);
 }
 .re-errors {
   margin: 0;

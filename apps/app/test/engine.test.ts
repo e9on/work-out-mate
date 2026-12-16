@@ -642,7 +642,7 @@ describe('WorkoutEngine: 진행', () => {
     expect(r.last.phase).toBe('rest');
     const before = r.last.rest!;
     const n = r.views.length;
-    expect(REST_EXTEND_MS).toBe(10_000);
+    expect(REST_EXTEND_MS).toBe(30_000);
     e.extendRest(REST_EXTEND_MS);
     expect(extendRest).toHaveBeenLastCalledWith(r.t, REST_EXTEND_MS);
     expect(r.last.rest!.totalMs).toBe(before.totalMs + REST_EXTEND_MS);
