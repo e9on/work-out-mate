@@ -5,7 +5,7 @@ export const COACH_MODEL_FILE = 'lora_v4-Q4_K_M.gguf';
  * 코치 검사·템플릿 규칙 판 번호. checkAnswer·renderTemplate(그리고 저장된 말을 가르는 다른 규칙)를 고칠 때 손으로 1 올린다.
  * 저장된 말의 열쇠(noteKey)에 COACH_MODEL_FILE과 함께 들어가, 둘 중 하나가 바뀌면 저장된 말을 다시 만든다(최종 검토 I2)
  */
-export const COACH_RULES_VERSION = 1;
+export const COACH_RULES_VERSION = 2;
 
 /** 코치 모델 경로(LlmProbe와 같은 폴더). PC에서 adb로 복사해 둔다 */
 export const COACH_MODEL_PATH = `/sdcard/Android/data/com.workoutmate.app/files/models/${COACH_MODEL_FILE}`;
