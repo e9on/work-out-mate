@@ -296,9 +296,9 @@ function hasPairArithmetic(sents: string[]): boolean {
 
 /**
  * "A회 중 B회" 한 쌍(회·세트·번, 단위가 없거나 공백이 달라도 같다: "39 회중16 회" = "39회 중 16회").
- * 키는 숫자 두 개로 만든다. 앞 글자가 숫자·소수점이면 잇지 않는다. 비율 꼴 "A회 중 B회에서 C회 중 D회로"는 쌍 두 개다.
+ * 키는 숫자 두 개로 만든다. 앞 글자가 숫자·소수점이면 잇지 않고, 뒤 숫자 바로 뒤가 "번째·째"면 서수라 쌍이 아니다("3세트 중 2번째 세트"). 비율 꼴 "A회 중 B회에서 C회 중 D회로"는 쌍 두 개다.
  */
-const ONE_RATIO = new RegExp(`(?<![\\p{Nd}.])(\\p{Nd}+)${WS}*(?:회|세트|번)?${WS}*중${WS}*(\\p{Nd}+)`, 'gu');
+const ONE_RATIO = new RegExp(`(?<![\\p{Nd}.])(\\p{Nd}+)${WS}*(?:회|세트|번)?${WS}*중${WS}*(\\p{Nd}+)(?!\\p{Nd}|${WS}*번?째)`, 'gu');
 function ratioKeys(s: string): string[] {
   return [...s.matchAll(ONE_RATIO)].map((m) => `${canon(m[1]!)}/${canon(m[2]!)}`);
 }

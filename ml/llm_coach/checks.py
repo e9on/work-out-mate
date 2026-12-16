@@ -605,7 +605,7 @@ def _implied_previous(f: dict, sents: list[str]) -> bool:
 
 
 # "A회 중 B회" 한 쌍(회·세트·번, 단위가 없거나 공백이 달라도 같다). fabrication.ts ONE_RATIO·ratioKeys와 같다
-_ONE_RATIO = re.compile(f"(?<![\\d.])(\\d+){WS}*(?:회|세트|번)?{WS}*중{WS}*(\\d+)")
+_ONE_RATIO = re.compile(f"(?<![\\d.])(\\d+){WS}*(?:회|세트|번)?{WS}*중{WS}*(\\d+)(?!\\d|{WS}*번?째)")
 
 
 def _ratio_keys(s: str) -> list[str]:
