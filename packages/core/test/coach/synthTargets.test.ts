@@ -14,7 +14,9 @@ import { registerBuiltinSpecs } from '../../src/form/specs';
 registerBuiltinSpecs();
 /** 계획 2 범위 밖 28개(계획 3에서 새로 배운 이름). 평가 세트 C는 이 중에서 골랐다. */
 const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exercise, t.equipment, t.variant));
-const HASH = 'b5eca7e10d22a59dd8c06b2917e108906c120e0e';
+// 2026-12-16 stillHit 결론을 더하며 바뀜(b5eca7e → 179a3a5): fatigue·allBetter·keepGoing 줄은 오늘 걸린 judge·guide 항목이 없게 만들고,
+// 맨몸 allBetter 결론이 "횟수를 늘리거나"로 바뀌었다. 줄 순서·kind 개수와 다른 kind 줄은 그대로다.
+const HASH = '179a3a5a4b4e3a018acff9bd9daf9a317150641c';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

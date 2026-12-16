@@ -15,6 +15,7 @@ import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '
  * 항목 값은 데이터셋 검토 결과(review-*.json)의 분포에서 뽑고, 분포가 없는 운동·항목은 설정 문턱 근처에서 합성한다.
  */
 
+/** 만드는 결론. stillHit(2026-12-16 추가)는 아직 만들지 않는다(다음 학습 때 정한다). 넣으면 같은 시드의 입력이 모두 바뀐다. */
 export const KINDS: ConclusionKind[] = [
   'camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter',
   'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing',
@@ -256,6 +257,11 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
 /** keepGoing·allBetter·fatigue는 반복 수가 크게 바뀌면 "비슷하게 했다"는 말이 어긋나므로 오늘 총 반복을 지난번의 ±15% 안에 둔다. */
 const REPS_CLOSE_KINDS = new Set<ConclusionKind>(['keepGoing', 'allBetter', 'fatigue']);
 const REPS_CLOSE = 0.15;
+/**
+ * 결론 순서가 stillHit(오늘 걸린 judge·guide 항목) 뒤인 결론. 이 결론을 만들 때는 오늘 judge·guide 항목이 걸리지 않게 한다.
+ * 난수는 전과 같은 횟수로 뽑고 오늘 걸림만 0으로 바꾼다(지난번 값은 바꿈에 맞춘다: same은 지난번도 0, better는 지난번만 걸림).
+ */
+const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['fatigue', 'allBetter', 'keepGoing']);
 const repsClose = (t: Shape, l: Shape) => Math.abs(t.reps - l.reps) <= REPS_CLOSE * l.reps + 1e-9;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -542,12 +548,18 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
       continue;
     }
     const change = plan.changes.get(c.id) ?? 'same';
+    const noHit = NO_TODAY_HIT_KINDS.has(kind);
     if (isPerRep(c)) {
       const h = perRepHits(change, jt, jl, baseRate(cd, rng), rng);
+      if (noHit) {
+        // better는 오늘 0회여도 비율이 더 많이 줄어 그대로 better다. same은 양쪽 모두 0회로 둔다.
+        h.ht = 0;
+        if (change === 'same') h.hl = 0;
+      }
       tRes.push(result(c, null, h.ht > 0, h.ht, jt, ts.reps));
       lRes.push(result(c, null, h.hl > 0, h.hl, jl, ls.reps));
     } else {
-      const both = rng() < (cd?.hitRate ?? 0.3);
+      const both = rng() < (cd?.hitRate ?? 0.3) && !noHit;
       const [ht, hl] = change === 'worse' ? [true, false] : change === 'better' ? [false, true] : [both, both];
       tRes.push(jt > 0 ? result(c, setValue(c, cd, ht, rng), ht, 0, jt, ts.reps) : result(c, null, false, 0, 0, ts.reps));
       lRes.push(jl > 0 ? result(c, setValue(c, cd, hl, rng), hl, 0, jl, ls.reps) : result(c, null, false, 0, 0, ls.reps));

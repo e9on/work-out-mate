@@ -338,7 +338,17 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 ${cc.label}에 주의하며 지금 자세를 지키십시오`, better, worse, keyTerms(cc.label));
   }
 
-  // 6 fatigue(info 항목이라 좋아짐·나빠짐에는 넣지 않는다)
+  // 6 stillHit: 지난번과 비교해 나빠지지 않았어도 오늘 기준에 걸린 judge·guide 항목이 있으면 그 항목을 고치라고 한다.
+  // 버틴 시간(compare에서만 만든다)과 info(피로 등)는 넣지 않는다. judge를 guide보다 먼저, 같은 단계는 today.checks 순서.
+  const todayHit = (x: SummaryCheck) => (x.kind === 'perRep' ? x.judged > 0 && x.hit > 0 : x.hit > 0);
+  const still = today.checks.find((x) => x.tier === 'judge' && todayHit(x)) ?? today.checks.find((x) => x.tier === 'guide' && todayHit(x));
+  if (still) {
+    // 여기까지 왔으면 나빠진 judge·guide 항목(버틴 시간 포함)은 없다.
+    const lead = better.length > 0 && worse.length === 0 ? '좋아진 점이 있습니다.' : '지난번과 비슷하게 운동했습니다.';
+    return finish('stillHit', [still.id], `${lead} 다음 운동은 ${fixPhrase(still, today.heldSec !== null)}는 데 집중하십시오`, better, worse, keyTerms(still.label));
+  }
+
+  // 7 fatigue(info 항목이라 좋아짐·나빠짐에는 넣지 않는다)
   const fat = today.checks.find((x) => x.id === 'fatigue' && x.judged > 0 && x.hit > 0);
   if (fat) {
     return finish(
@@ -349,15 +359,18 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     );
   }
 
-  // 7 allBetter(여기까지 왔으면 judge·guide 나빠짐은 없다). 무게를 내렸으면 "무게를 더하라"가 맞지 않아 keepGoing으로 간다(R4).
+  // 8 allBetter(여기까지 왔으면 judge·guide 나빠짐도, 오늘 걸린 judge·guide 항목도 없다). 무게를 내렸으면 "무게를 더하라"가 맞지 않아 keepGoing으로 간다(R4).
   if (better.length > 0 && worse.length === 0 && c.weight !== 'down') {
+    // 맨몸(오늘 무게 없음)은 무게를 더할 수 없으므로 횟수를 말한다.
     const next = today.heldSec !== null
       ? '다음 운동은 같은 자세로 조금 더 오래 버티십시오'
-      : '다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오';
+      : today.weightKg === null
+        ? '다음 운동은 횟수를 늘리거나 실패 가까이까지 반복하십시오'
+        : '다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오';
     return finish('allBetter', c.items.filter((i) => i.change === 'better').map((i) => i.check.id), `나빠진 항목 없이 좋아졌습니다. ${next}`, better, worse, ['좋아']);
   }
 
-  // 8 keepGoing
+  // 9 keepGoing
   return finish('keepGoing', [], '지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키십시오', better, worse);
 }
 
