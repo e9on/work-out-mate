@@ -22,7 +22,8 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 2026-12-16 수정 1회차(179a3a5 → bf41b2d): weightUpOk 줄도 오늘 걸림을 0으로(60줄), 빠른 내림 행동 구절로 weightDownBetter 결론 3줄이 바뀌었다.
 // 2026-12-16 T1 말투·빠른 내림 2초(bf41b2d → 7679104): 600줄 모두 결론이 "~하시길 바랍니다"로 바뀌었다(user 문장도 같이).
 // 그중 스쿼트 36줄은 빠른 내림 기준이 1초에서 2초가 되어 합성 내림 시간 값과 좋아진·나빠진 점 문장도 바뀌었다. 줄 순서·kind는 그대로다.
-const HASH = '767910481d4946f363e1ca9ffb64aed0501c8ec6';
+// 2026-12-16 T1 수정 1회차(7679104 → 9b854b9): 피로 결론을 "충분히 쉰 뒤 운동하시길 바랍니다"로 되돌려 fatigue 60줄의 결론·user만 바뀌었다.
+const HASH = '9b854b9aa241b0ebbde2287d5d029c5c723cb580';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

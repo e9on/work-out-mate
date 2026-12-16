@@ -50,7 +50,7 @@ export interface ExportFile {
 
 const PAD_MS = 500;
 const NOTHING = '내보낼 기록이 없습니다';
-const FAILED = '내보내지 못했습니다. 다시 시도하시길 바랍니다.';
+const FAILED = '내보내지 못했습니다. 다시 시도해 주시길 바랍니다.';
 
 export async function buildExportRows(deps: { storage: Storage; store: MediaStore; appVersion: string }): Promise<ExportRow[]> {
   registerBuiltinSpecs(); // 멱등

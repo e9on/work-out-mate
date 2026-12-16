@@ -184,10 +184,10 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         {!onlySafety && isSquat && guideFor === idx && (
           <div className="placement-guide">
             <ul>
-              <li>폰을 몸 바로 옆(측면), 허리 높이에 두시길 바랍니다</li>
-              <li>머리부터 발끝까지 여유 있게</li>
-              <li>무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로</li>
-              <li>팔은 앞으로 뻗거나 가슴 앞에 모으시길 바랍니다</li>
+              <li>폰을 몸 바로 옆(측면), 허리 높이에 두시길 바랍니다.</li>
+              <li>머리부터 발끝까지 여유 있게 나오게 하시길 바랍니다.</li>
+              <li>무릎이 보이는 옷(반바지나 붙는 바지)을 입고, 신발은 평소대로 신으시길 바랍니다.</li>
+              <li>팔은 앞으로 뻗거나 가슴 앞에 모으시길 바랍니다.</li>
             </ul>
             <button type="button" className="btn btn-ghost btn-sm" onClick={dismissGuide}>
               이 설명 닫기

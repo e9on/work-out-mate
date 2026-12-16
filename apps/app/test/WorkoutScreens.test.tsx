@@ -397,9 +397,9 @@ describe('카메라 오류', () => {
   });
 
   it.each([
-    ['denied', '카메라 권한이 필요합니다', '설정에서 카메라를 허용한 뒤 다시 시도하시길 바랍니다'],
+    ['denied', '카메라 권한이 필요합니다', '설정에서 카메라를 허용한 뒤 다시 시도해 주시길 바랍니다'],
     ['notFound', '카메라를 찾을 수 없습니다', '카메라가 연결되어 있는지 확인하시길 바랍니다'],
-    ['other', '카메라를 켜지 못했습니다', '잠시 뒤 다시 시도하시길 바랍니다'],
+    ['other', '카메라를 켜지 못했습니다', '잠시 뒤 다시 시도해 주시길 바랍니다'],
   ] as const)('%s: 제목·설명과 다시 시도', (kind, text, desc) => {
     const onRetry = vi.fn();
     render(<CameraErrorView kind={kind} onRetry={onRetry} onHome={vi.fn()} />);

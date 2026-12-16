@@ -15,16 +15,16 @@ export const limbOf = (id: ExerciseId | undefined): string => (id && LEG_UNILATE
  */
 export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른쪽'): string {
   if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다`;
-  if (id === 'oneArmRow') return `${side} 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다`;
+  if (id === 'oneArmRow') return `${side} 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다`;
   // 프리처 컬은 받침대에 앉아서 하고, 받침대가 일하는 팔을 가리지 않게 그 팔 쪽 옆에서 찍는다
-  if (id === 'preacherCurl') return `${side} 팔로 하시길 바랍니다. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다`;
+  if (id === 'preacherCurl') return `${side} 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다`;
   return `${side} ${limbOf(id)} 카메라를 향하게 서시길 바랍니다`;
 }
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
 export const leftFacing = (id: ExerciseId): string => sideFacing(id, '왼쪽');
 
 /** 번갈아 방식의 촬영·시작 안내(양팔을 정면에서 본다). 쪽 전환 안내는 없다 */
-export const ALTERNATING_FACING = '정면에서 양팔이 다 보이게 서시길 바랍니다. 한 팔씩 번갈아 들어 올리시길 바랍니다';
+export const ALTERNATING_FACING = '정면에서 양팔이 다 보이게 서서 한 팔씩 번갈아 들어 올리시길 바랍니다';
 
 /** 준비 자세가 아닐 때 찍는 방향 안내. 운동 설정의 기본 보기를 따르고, 설정이 없으면 옆 */
 const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };

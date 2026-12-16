@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
+import { SET_ACTIONS, buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import { evidenceFor } from '../../src/coach/evidence';
@@ -563,6 +563,16 @@ describe('수정 1회차: set 행동 구절과 무게 올림 뒤 stillHit', () =
     const text = renderTemplate(f);
     expect(checkAnswer(f, text).reasons, text).toEqual([]);
   };
+
+  test('SET_ACTIONS phrase는 받침 없이 ㅏ·ㅓ·ㅕ·ㅐ·ㅔ로 끝난다("먼저 X 보시길"과 "X는 데"에 함께 쓴다)', () => {
+    // 중성 번호: ㅏ0 ㅐ1 ㅓ4 ㅔ5 ㅕ6
+    for (const [id, a] of Object.entries(SET_ACTIONS)) {
+      const code = a.phrase.charCodeAt(a.phrase.length - 1) - 0xac00;
+      expect(code >= 0 && code < 11172, id).toBe(true);
+      expect(code % 28, `${id} 받침`).toBe(0);
+      expect([0, 1, 4, 5, 6], `${id} 모음`).toContain(Math.floor(code / 28) % 21);
+    }
+  });
 
   test('빠른 내림 결론은 "더 천천히 내려가"를 말하고 "기준을 지키"를 쓰지 않는다', () => {
     const f = buildCoachFacts(bwSquat({ descent: [0.8, 1] }), last(bwSquat({ descent: [0.8, 1] })));

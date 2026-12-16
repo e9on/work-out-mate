@@ -194,7 +194,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
     if (errs.length > 0) return;
     await guarded(async () => {
       await storage.saveRoutine(candidate);
-    }, '저장하지 못했습니다. 다시 시도하시길 바랍니다.');
+    }, '저장하지 못했습니다. 다시 시도해 주시길 바랍니다.');
   };
 
   const remove = async () => {
@@ -202,7 +202,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
     setConfirming(false);
     await guarded(async () => {
       await storage.deleteRoutine(routine.id);
-    }, '삭제하지 못했습니다. 다시 시도하시길 바랍니다.');
+    }, '삭제하지 못했습니다. 다시 시도해 주시길 바랍니다.');
   };
 
   return (

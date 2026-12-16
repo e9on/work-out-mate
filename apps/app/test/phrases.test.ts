@@ -190,7 +190,7 @@ describe('phraseFor', () => {
       };
       const actx = { routine: alt };
       expect(phraseFor({ type: 'exerciseStart', exerciseIndex: 0, exercise: 'dumbbellCurl' }, actx)).toBe(
-        '얼터네이트 덤벨 컬, 3세트. 정면에서 양팔이 다 보이게 서시길 바랍니다. 한 팔씩 번갈아 들어 올리시길 바랍니다',
+        '얼터네이트 덤벨 컬, 3세트. 정면에서 양팔이 다 보이게 서서 한 팔씩 번갈아 들어 올리시길 바랍니다',
       );
       const t = { kind: 'reps' as const, reps: 10 };
       expect(phraseFor({ type: 'nextUp', exerciseIndex: 0, exercise: 'dumbbellCurl', setIndex: 1, target: t }, actx)).toBe(
@@ -213,13 +213,13 @@ describe('새 운동의 쪽 안내와 촬영 방향', () => {
     expect(leftFacing('bulgarianSplitSquat')).toBe('왼쪽 다리가 카메라를 향하게 서시길 바랍니다');
   });
   it('원암 로우는 당기는 팔이 카메라 쪽에 오게 안내한다', () => {
-    expect(leftFacing('oneArmRow')).toBe('왼쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다');
-    expect(sideFacing('oneArmRow', '오른쪽')).toBe('오른쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다');
+    expect(leftFacing('oneArmRow')).toBe('왼쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다');
+    expect(sideFacing('oneArmRow', '오른쪽')).toBe('오른쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다');
     const rctx = { routine: { id: 'r', name: '등', order: 0, createdAt: 0, updatedAt: 0, exercises: [
       { exercise: 'oneArmRow' as const, sets: 2, target: { kind: 'reps' as const, reps: 10 }, restSec: 60 },
     ] } };
     expect(phraseFor({ type: 'switchSide', exerciseIndex: 0, setIndex: 1, side: 'right', seconds: 5 }, rctx)).toBe(
-      '반대쪽으로 바꾸시길 바랍니다. 오른쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다',
+      '반대쪽으로 바꾸시길 바랍니다. 오른쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다',
     );
   });
   it('바벨 벤치프레스는 옆에서만 찍는다(발 쪽 촬영을 고르지 않는다)', () => {
@@ -233,8 +233,8 @@ describe('새 맨몸·기구 운동의 쪽 안내', () => {
   it('프리처 컬은 limbOf가 팔이', () => {
     expect(limbOf('preacherCurl')).toBe('팔이');
     // 앉아서 하므로 '서시길 바랍니다'가 아니라 일하는 팔과 촬영 쪽을 말한다
-    expect(leftFacing('preacherCurl')).toBe('왼쪽 팔로 하시길 바랍니다. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다');
-    expect(sideFacing('preacherCurl', '오른쪽')).toBe('오른쪽 팔로 하시길 바랍니다. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다');
+    expect(leftFacing('preacherCurl')).toBe('왼쪽 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다');
+    expect(sideFacing('preacherCurl', '오른쪽')).toBe('오른쪽 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다');
   });
   it('사이드 플랭크는 받치는 팔꿈치와 가슴 방향으로 안내한다', () => {
     expect(leftFacing('sidePlank')).toBe('왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다');

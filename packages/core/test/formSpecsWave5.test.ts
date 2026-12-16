@@ -138,7 +138,7 @@ describe('도구 표(인버티드 로우·인클라인 덤벨 프레스·프리�
     expect(exerciseLabel('inclineDumbbellPress', 'dumbbell')).toBe('인클라인 덤벨 프레스');
     expect(exerciseLabel('invertedRow', 'bodyweight')).toBe('인버티드 로우');
     expect(safetyNote('invertedRow', 'bodyweight')).toBe(
-      '튼튼한 바나 받침을 쓰시길 바랍니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하시길 바랍니다.',
+      '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.',
     );
     expect(safetyNote('inclineDumbbellPress', 'dumbbell')).toBeNull();
     expect(safetyNote('preacherCurl', 'dumbbell')).toBeNull();
@@ -348,8 +348,8 @@ describe('도구 표(행잉 니 레이즈·사이드 플랭크·카프 레이즈
     expect(isUnilateral('sidePlank', 'bodyweight')).toBe(true);
     for (const id of ['hangingKneeRaise', 'nordicCurl', 'gluteBridge'] as const) expect(isUnilateral(id, 'bodyweight'), id).toBe(false);
     for (const eq of ['bodyweight', 'dumbbell'] as const) expect(isUnilateral('calfRaise', eq)).toBe(false);
-    expect(safetyNote('nordicCurl', 'bodyweight')).toBe('발을 단단히 고정하시길 바랍니다. 처음에는 짧은 범위로 천천히 내려가시길 바랍니다.');
-    expect(safetyNote('hangingKneeRaise', 'bodyweight')).toBe('허리가 아프면 멈추시길 바랍니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.');
+    expect(safetyNote('nordicCurl', 'bodyweight')).toBe('발을 단단히 고정해야 합니다. 처음에는 짧은 범위로 천천히 내려가야 합니다.');
+    expect(safetyNote('hangingKneeRaise', 'bodyweight')).toBe('허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.');
     expect(safetyNote('calfRaise', 'bodyweight')).toBeNull();
     expect(safetyNote('calfRaise', 'dumbbell')).toBeNull();
     expect(safetyNote('sidePlank', 'bodyweight')).toBeNull();

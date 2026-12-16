@@ -33,7 +33,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       const [routines, sessions] = await Promise.all([storage.listRoutines(), storage.listSessions()]);
       if (alive.current) setData(sorted({ routines, sessions }));
     } catch {
-      if (alive.current) setError('불러오지 못했습니다. 다시 시도하시길 바랍니다.');
+      if (alive.current) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
   }, [storage]);
 
@@ -65,7 +65,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       }
       setError('');
     } catch {
-      setError('순서를 바꾸지 못했습니다. 다시 시도하시길 바랍니다.');
+      setError('순서를 바꾸지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
     await load();
     movingRef.current = false;

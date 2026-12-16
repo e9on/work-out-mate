@@ -336,6 +336,8 @@ describe('review fixes (수정 3회차)', () => {
     ['덜 앉은 반복을 개선하시길 바랍니다.', false],
     ['천천히 앉아 덜 앉은 반복을 개선해 보시길 바랍니다.', false],
     ['덜 앉은 반복을 개선하는 데 집중하시길 바랍니다.', false],
+    // "하는 데"만으로는 조언이 아니다(결론 꼴 "하는 데 집중"만 조언으로 본다)
+    ['덜 앉은 반복을 개선하는 데 성공했습니다.', true],
   ])('%s → reversedJudgement=%s', (answer, expected) => {
     expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
   });

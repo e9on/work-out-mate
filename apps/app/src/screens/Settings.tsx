@@ -51,7 +51,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
       const n = await mediaStore.usageBytes();
       if (alive.current) setUsage(n);
     } catch {
-      if (alive.current) setError('불러오지 못했습니다. 다시 시도하시길 바랍니다.');
+      if (alive.current) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
   }, [mediaStore]);
 
@@ -64,7 +64,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
       () => {
         if (alive.current) {
           setSettings(DEFAULT_SETTINGS);
-          setError('불러오지 못했습니다. 다시 시도하시길 바랍니다.');
+          setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
         }
       },
     );
@@ -83,7 +83,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
         setError('');
       }
     } catch {
-      if (alive.current) setError('저장하지 못했습니다. 다시 시도하시길 바랍니다.');
+      if (alive.current) setError('저장하지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
   };
 
@@ -119,7 +119,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
       }
       if (alive.current) setError('');
     } catch {
-      if (alive.current) setError('영상을 지우지 못했습니다. 다시 시도하시길 바랍니다.');
+      if (alive.current) setError('영상을 지우지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
     await refreshUsage();
     if (alive.current) setBusy(false);
@@ -133,7 +133,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
       const msg = await onExport();
       if (alive.current) setExportMsg(msg ?? '');
     } catch {
-      if (alive.current) setExportMsg('내보내지 못했습니다. 다시 시도하시길 바랍니다.');
+      if (alive.current) setExportMsg('내보내지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
     if (alive.current) setBusy(false);
   };

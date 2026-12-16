@@ -208,8 +208,11 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
  * set 항목의 행동 구절(id별). "X 기준을 지키"는 "빠른 내림 기준을 지키"처럼 거꾸로 읽힐 수 있어 할 일을 바로 말한다.
  * 기준 숫자는 입력에 없으므로 쓰지 않는다. terms = 답에 이 말이 있으면 결론을 전한 것으로 보는 핵심어(mustTerms에 더한다).
  * 지금 설정에서 set으로 쓰이는 judge·guide 항목은 스쿼트 descent(빠른 내림, setMean)뿐이다. 없는 id는 "X 기준을 지키"를 그대로 쓴다.
+ * phrase는 받침 없이 ㅏ·ㅓ·ㅕ·ㅐ·ㅔ로 끝나는 동사 줄기여야 한다("내려가"처럼 줄기와 '-아/어' 꼴이 같은 말).
+ * 결론이 "${phrase}는 데 집중하시길"과 "먼저 ${phrase} 보시길"(무게 올림 뒤 나빠짐)에 함께 쓰기 때문이다.
+ * "지키"처럼 끝나는 말을 넣으면 "지키 보시길"이 된다. 시험(buildFactsGeneric SET_ACTIONS)이 막는다.
  */
-const SET_ACTIONS: Record<string, { phrase: string; terms: string[] }> = {
+export const SET_ACTIONS: Record<string, { phrase: string; terms: string[] }> = {
   descent: { phrase: '더 천천히 내려가', terms: ['천천히'] },
 };
 const setAction = (c: SummaryCheck) => (c.kind === 'set' ? SET_ACTIONS[c.id] : undefined);
@@ -372,7 +375,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     return finish(
       'fatigue',
       [fat.id],
-      '세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 마지막 세트는 자세가 무너지기 전에 멈추고, 충분히 쉬면서 운동하시길 바랍니다',
+      '세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 마지막 세트는 자세가 무너지기 전에 멈추고, 충분히 쉰 뒤 운동하시길 바랍니다',
       better, worse, ['피로'],
     );
   }

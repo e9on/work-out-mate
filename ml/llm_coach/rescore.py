@@ -26,11 +26,11 @@ SKIP = {"summary", "eval_summary", "judge", "combined_summary"}
 # 공식 평가 세트: 세트 A(기존 20개)와 세트 B(eval_inputs에서 A와 겹치지 않게 고른 20개). 둘 다 통과해야 합격이다(설계 7절).
 OFFICIAL_SETS = {"eval_cases.jsonl": "A", "eval_cases_b.jsonl": "B"}
 CRITERIA_NAMES = ["사실 왜곡 0개", "지어낸 숫자 답 1개 이하", "금지어 답 0개", "결론 핵심어 전달",
-                  "다나까체 비율 95% 이상", "한자·낯선 영어 답 0개", "길이 120~600자"]
+                  "'니다.'로 끝나는 문장 비율 95% 이상", "한자·낯선 영어 답 0개", "길이 120~600자"]
 
 
 def answer_ok(c: dict) -> bool:
-    """답 한 개가 통과인가: 지어낸 숫자·금지어·한자/영어·다른 운동 말이 없고, 핵심어·길이·다나까체를 지킨다."""
+    """답 한 개가 통과인가: 지어낸 숫자·금지어·한자/영어·다른 운동 말이 없고, 핵심어·길이·'니다.' 끝말을 지킨다."""
     return (not c["made_up_numbers"] and not c["forbidden_hits"] and not c.get("markdown") and not c.get("citation") and c["must_ok"] and not c["han_chars"]
             and not c["latin_new"] and c["len_ok"] and c["danakka_ratio"] >= 0.95 and not c.get("other_exercise"))
 

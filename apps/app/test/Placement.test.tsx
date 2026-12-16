@@ -8,8 +8,8 @@ import { DEFAULT_SETTINGS } from '../src/form/types';
 
 afterEach(cleanup);
 
-const BENCH_NOTE = '안전 바를 설치하거나 보조자와 함께 하시길 바랍니다. 혼자라면 실패 지점까지 하지 마시길 바랍니다.';
-const TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마시길 바랍니다.';
+const BENCH_NOTE = '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.';
+const TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.';
 
 const routineOf = (exercise: ExerciseId, equipment?: Equipment): Routine => ({
   id: 'r1', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
@@ -84,7 +84,7 @@ describe('새 운동 촬영 안내', () => {
   it('원암 로우는 당기는 팔이 카메라 쪽이 되게 안내한다', () => {
     render(<Placement view={waiting} routine={routineOf('oneArmRow')} />);
     expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('왼쪽 팔로 당기시길 바랍니다. 당기는 팔이 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
   });
 
   it('불가리안은 왼쪽 다리를 카메라 쪽으로, 가벼운 무게부터 안내한다', () => {
@@ -113,9 +113,9 @@ describe('새 운동 촬영 안내', () => {
 
 describe('2026-12-11 맨몸 운동 8개의 안내', () => {
   const NOTES: [ExerciseId, string][] = [
-    ['nordicCurl', '발을 단단히 고정하시길 바랍니다. 처음에는 짧은 범위로 천천히 내려가시길 바랍니다.'],
-    ['hangingKneeRaise', '허리가 아프면 멈추시길 바랍니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.'],
-    ['invertedRow', '튼튼한 바나 받침을 쓰시길 바랍니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하시길 바랍니다.'],
+    ['nordicCurl', '발을 단단히 고정해야 합니다. 처음에는 짧은 범위로 천천히 내려가야 합니다.'],
+    ['hangingKneeRaise', '허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.'],
+    ['invertedRow', '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.'],
   ];
   for (const [id, note] of NOTES) {
     it(`${id}는 다시 보지 않기를 눌러도 안전 안내가 보인다`, async () => {
@@ -144,7 +144,7 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     const r = routineOf('dumbbellCurl');
     r.exercises[0]!.variant = 'alternating';
     render(<Placement view={waiting} routine={r} />);
-    expect(screen.getByText('정면에서 양팔이 다 보이게 서시길 바랍니다. 한 팔씩 번갈아 들어 올리시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('정면에서 양팔이 다 보이게 서서 한 팔씩 번갈아 들어 올리시길 바랍니다')).toBeInTheDocument();
     expect(screen.queryByText(/카메라를 향하게/)).toBeNull();
   });
 
@@ -174,7 +174,7 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     render(<Placement view={waiting} routine={routineOf('preacherCurl')} />);
     expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
     // 앉아서 하므로 '서시길 바랍니다'가 아니고, 일하는 팔 쪽 촬영 안내는 한 줄로 합친다
-    expect(screen.getByText('왼쪽 팔로 하시길 바랍니다. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다')).toBeInTheDocument();
     const items = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
     expect(items.filter((t) => t.includes('일하는 팔'))).toHaveLength(1);
     expect(items.some((t) => t.includes('서시길 바랍니다'))).toBe(false);

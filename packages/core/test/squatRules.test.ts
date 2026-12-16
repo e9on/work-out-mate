@@ -15,8 +15,11 @@ import { buildHalpe, squatRep, type BottomSpec } from './helpers/halpeBuilder';
 
 const GOOD: BottomSpec = { kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05 };
 
-/** 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 descentMs(기본 1600ms)·상승 800ms) */
-function makeSet(specs: BottomSpec[], descentMs = 1600) {
+/**
+ * 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 descentMs·상승 800ms).
+ * 기본 내림 2400ms는 빠른 내림 기준(2초)보다 길어 fastDescent가 나오지 않는다. 내림 시간을 보는 시험은 값을 직접 준다.
+ */
+function makeSet(specs: BottomSpec[], descentMs = 2400) {
   const frames: KpFrame[] = [];
   const reps: RepTiming[] = [];
   specs.forEach((bottom, i) => {
@@ -44,7 +47,7 @@ function metric(p: Partial<SquatRepMetrics> & { index: number }): SquatRepMetric
 
 describe('computeSquatRepMetrics', () => {
   it('합성 반복의 지표를 되돌려준다', () => {
-    const { metrics } = run([{ kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.3 }]);
+    const { metrics } = run([{ kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.3 }], SQUAT_ENABLED, 1600);
     expect(metrics).toHaveLength(1);
     const m = metrics[0]!;
     expect(m.index).toBe(1);
@@ -214,9 +217,9 @@ describe('computeSquatRepMetrics', () => {
 });
 
 describe('judgeSquat', () => {
-  // 빠른 내림 기준이 2초라(2026-12-16) 바른 반복은 3초에 걸쳐 내려간다
+  // 빠른 내림 기준이 2초라(2026-12-16) 바른 반복은 기본값 2.4초에 걸쳐 내려간다
   it('바른 반복은 지적이 없다', () => {
-    expect(run([GOOD], SQUAT_ENABLED, 3000).judge).toEqual({ findings: [], notes: [], uncertain: [] });
+    expect(run([GOOD]).judge).toEqual({ findings: [], notes: [], uncertain: [] });
   });
 
   // 깊이는 반복별 지적(depth finding)에서 세트 조언(shallow note)으로 옮겼다. 옛 '110도면 depth finding' 시험을 새 동작으로 바꿈.
