@@ -17,6 +17,17 @@
   gap: 16px;
   cursor: pointer;
 }
+/* 표시만 하는 줄(누를 수 없음) */
+.settings-row-static {
+  cursor: default;
+}
+/* 줄 오른쪽 값: 길면 오른쪽 정렬로 줄바꿈 */
+.settings-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+  word-break: keep-all;
+}
 .settings-name {
   display: flex;
   flex-direction: column;

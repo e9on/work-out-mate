@@ -75,11 +75,29 @@
 .history-chip-done {
   color: var(--accent);
 }
+/* 든 무게: 이번 주·이번 달 두 칸, 아래에 연도별 줄 */
 .history-volume {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 12px;
+}
+.history-volume-title {
+  margin: 0;
+}
+.history-volume-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.history-volume-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.history-volume-cell + .history-volume-cell {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
 }
 .history-volume-value {
   font-weight: 700;
@@ -87,4 +105,32 @@
 }
 .history-volume-value .num {
   margin-right: 2px;
+}
+.history-years {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.history-year {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.history-year-name {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.history-year-value {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.history-year-value .num {
+  margin-right: 2px;
+  font-size: 1.125rem;
 }

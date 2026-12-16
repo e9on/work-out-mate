@@ -58,6 +58,21 @@ describe('CoachNotes', () => {
     expect(document.querySelectorAll('.coach-note-name')).toHaveLength(2);
   });
 
+  it('코치 칸은 자세 분석 칸 스타일을 빌리지 않고, 기다림 줄에는 coach-note-waiting이 붙는다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putCoachNote(note(0, '첫째 운동 말입니다.'));
+    const { q } = fakeQueue();
+    render(<CoachNotes store={store} queue={q} session={two()} />);
+    await screen.findByText('첫째 운동 말입니다.');
+    const region = screen.getByRole('region', { name: '코치' });
+    expect(region).toHaveClass('coach-notes');
+    expect(region).not.toHaveClass('form-findings');
+    expect(region.querySelector('h2')).toHaveClass('coach-title');
+    const waiting = screen.getByRole('status');
+    expect(waiting).toHaveTextContent('기록을 살펴보는 중입니다');
+    expect(waiting).toHaveClass('coach-note-text', 'coach-note-waiting');
+  });
+
   it('문장마다 p.coach-note-sentence로 그려진다', async () => {
     const store = createMemoryMediaStore();
     await store.putCoachNote(note(0, '첫째 문장입니다. 둘째 문장은 0.9초였습니다. 셋째 문장입니다.'));

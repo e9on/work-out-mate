@@ -35,9 +35,9 @@ const captureWarn = (e: unknown): void => {
   console.warn('세트 녹화 실패', e);
 };
 
-/** 쉬는 시간 화면의 "+10초" 버튼이 늘리는 시간 */
-export const REST_EXTEND_MS = 10_000;
-/** +10초로 늘릴 수 있는 남은 쉬는 시간 상한(ms). 루틴 편집의 쉬는 시간 최대(600초)와 같다 */
+/** 쉬는 시간 화면의 "+30초" 버튼이 늘리는 시간 */
+export const REST_EXTEND_MS = 30_000;
+/** +30초로 늘릴 수 있는 남은 쉬는 시간 상한(ms). 루틴 편집의 쉬는 시간 최대(600초)와 같다 */
 export const REST_MAX_MS = 600_000;
 
 /** 프레임이 없을 때도 시간을 흘리는 tick 간격 */

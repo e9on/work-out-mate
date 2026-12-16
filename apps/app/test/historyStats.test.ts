@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutSession } from '@wom/core';
-import { clockText, durationText, kgText, monthCount, monthTitle, streakDays, weekRange } from '../src/domain/historyStats';
+import { clockText, durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../src/domain/historyStats';
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime();
 const mk = (endedAt: number, completed = true): WorkoutSession => ({
@@ -80,5 +80,36 @@ describe('kgText', () => {
     expect(kgText(1240)).toBe('1,240');
     expect(kgText(1234567.5)).toBe('1,234,567.5');
     expect(kgText(42.25)).toBe('42.3');
+  });
+});
+
+describe('monthRange', () => {
+  it('now가 든 달의 [1일 0시, 다음 달 1일 0시)', () => {
+    expect(monthRange(at(2026, 12, 16, 20))).toEqual([at(2026, 12, 1, 0), at(2027, 1, 1, 0)]);
+    expect(monthRange(at(2026, 2, 1, 0))).toEqual([at(2026, 2, 1, 0), at(2026, 3, 1, 0)]);
+  });
+});
+
+describe('yearlyVolumes', () => {
+  const withSets = (startedAt: number, sets: { weightKg?: number; count: number }[]): WorkoutSession => ({
+    ...mk(startedAt + 1000),
+    startedAt,
+    sets: sets.map((x) => ({ ...x }) as never),
+  });
+  it('운동한 해마다 무게×횟수 합을 최근 해부터, 무게 없는 해도 0으로 보인다', () => {
+    const list = [
+      withSets(at(2026, 3, 1), [{ weightKg: 50, count: 10 }]),
+      withSets(at(2026, 12, 31, 23), [{ weightKg: 20, count: 5 }, { count: 12 }]),
+      withSets(at(2024, 6, 1), [{ count: 30 }]),
+      withSets(at(2025, 1, 1, 0), [{ weightKg: 100, count: 2 }]),
+    ];
+    expect(yearlyVolumes(list)).toEqual([
+      { year: 2026, kg: 600 },
+      { year: 2025, kg: 200 },
+      { year: 2024, kg: 0 },
+    ]);
+  });
+  it('세션이 없으면 빈 배열', () => {
+    expect(yearlyVolumes([])).toEqual([]);
   });
 });

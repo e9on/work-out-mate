@@ -6,11 +6,73 @@
   margin: 16px 0;
   text-align: left;
 }
+/* 코치 칸: 자세 분석(표시·버튼)과 달리 읽는 글이라 한 장의 판에 담는다 */
+.coach-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0;
+  padding: 16px 16px 18px;
+  border-radius: var(--r-lg);
+  background: var(--s1);
+  text-align: left;
+}
+.coach-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.coach-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* 운동이 여럿이면 블록 사이에 얇은 선 */
+.coach-note + .coach-note {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.coach-note-name {
+  margin: 0;
+}
+/* 말은 글자 그대로 다 보인다. 한국어는 낱말 중간에서 줄을 바꾸지 않는다 */
+.coach-note-text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
 .coach-note-sentence {
   margin: 0;
 }
 .coach-note-sentence + .coach-note-sentence {
   margin-top: 8px;
+}
+/* 기다림: 흐린 글 앞에 천천히 깜빡이는 점(움직임 줄이기 설정이면 멈춤) */
+.coach-note-waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.coach-note-waiting::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  animation: coach-wait 1.4s ease-in-out infinite;
+}
+@keyframes coach-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 .form-title {
   margin: 0;

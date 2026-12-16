@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { setKey } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { describe, expect, it, vi } from 'vitest';
@@ -210,25 +210,37 @@ describe('SessionDetail 무게', () => {
   });
 });
 
-describe('History 이번 주 든 무게', () => {
-  it('이번 주(월요일 0시~) 세션 세트의 무게×횟수만 더해 kg으로 보인다', async () => {
+describe('History 든 무게', () => {
+  const cellValue = (label: string) => screen.getByText(label).parentElement!.querySelector('.history-volume-value')!;
+
+  it('이번 주(월요일 0시~)·이번 달·연도별로 무게×횟수를 더해 kg으로 보인다', async () => {
     const storage = createMemoryStorage();
     const thu = new Date(2026, 11, 3, 20, 0).getTime();
     const mon = new Date(2026, 10, 30, 9, 0).getTime();
     const lastSun = new Date(2026, 10, 29, 23, 0).getTime();
+    const dec1 = new Date(2026, 11, 1, 9, 0).getTime();
+    const lastYear = new Date(2025, 5, 1, 9, 0).getTime();
     await storage.saveSession(mk('a', '하체', thu, true, [log({ weightKg: 60, count: 10 }), log({ weightKg: 62.5, count: 8 })]));
     await storage.saveSession(mk('b', '상체', mon, true, [log({ weightKg: 20, count: 10 }), log({ count: 12 })]));
     await storage.saveSession(mk('c', '지난주', lastSun, true, [log({ weightKg: 100, count: 10 })]));
+    await storage.saveSession(mk('d', '전신', dec1, true, [log({ weightKg: 10, count: 10 })]));
+    await storage.saveSession(mk('e', '작년', lastYear, true, [log({ weightKg: 50, count: 4 })]));
     render(<History storage={storage} onOpen={vi.fn()} now={() => thu + 3600000} />);
-    const label = await screen.findByText('이번 주 든 무게');
-    const value = label.parentElement!.querySelector('.history-volume-value')!;
-    expect(value).toHaveTextContent('1,300kg');
-    expect(value.querySelector('.num')).toHaveTextContent(/^1,300$/);
+    const panel = await screen.findByRole('region', { name: '든 무게' });
+    expect(panel).toBeInTheDocument();
+    await waitFor(() => expect(cellValue('이번 주')).toHaveTextContent('1,400kg'));
+    expect(cellValue('이번 주').querySelector('.num')).toHaveTextContent(/^1,400$/);
+    // 11월 30일(월) 세션은 이번 주지만 이번 달(12월)이 아니다
+    expect(cellValue('이번 달')).toHaveTextContent('1,200kg');
+    const years = [...panel.querySelectorAll('.history-year')].map((li) => li.textContent);
+    expect(years).toEqual(['2026년2,400kg', '2025년200kg']);
   });
 
-  it('무게 기록이 없으면 0kg', async () => {
+  it('무게 기록이 없으면 0kg이고 연도 줄은 없다', async () => {
     render(<History storage={createMemoryStorage()} onOpen={vi.fn()} />);
-    const label = await screen.findByText('이번 주 든 무게');
-    expect(label.parentElement!.querySelector('.history-volume-value')).toHaveTextContent('0kg');
+    await screen.findByRole('region', { name: '든 무게' });
+    expect(cellValue('이번 주')).toHaveTextContent('0kg');
+    expect(cellValue('이번 달')).toHaveTextContent('0kg');
+    expect(document.querySelectorAll('.history-year')).toHaveLength(0);
   });
 });

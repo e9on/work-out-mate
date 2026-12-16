@@ -234,6 +234,15 @@ describe('Workout 화면', () => {
       });
     });
 
+    it('버튼에 상태 글씨(ON·OFF)와 그림이 보인다', () => {
+      renderWorkout(view());
+      const btn = screen.getByRole('button', { name: '관절선' });
+      expect(btn).toHaveTextContent('관절선 ON');
+      expect(btn.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      fireEvent.click(btn);
+      expect(btn).toHaveTextContent('관절선 OFF');
+    });
+
     it('설정 저장소가 없으면 버튼은 동작하지만 저장하지 않는다', () => {
       const { container } = renderWorkout(view());
       const btn = screen.getByRole('button', { name: '관절선' });
@@ -309,25 +318,25 @@ describe('Rest 화면', () => {
   });
 });
 
-describe('Rest 화면: +10초와 원형 막대', () => {
+describe('Rest 화면: +30초와 원형 막대', () => {
   const rv = (remainingMs: number, totalMs: number) =>
     view({ phase: 'rest', set: null, rest: { remainingMs, totalMs, next: { exerciseIndex: 0, setIndex: 1, exercise: 'squat', target: { kind: 'reps', reps: 10 } } } });
   const props = { onSkipRest: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onExtendRest: vi.fn() };
 
-  it('+10초를 누르면 onExtendRest가 불린다(aria-label은 10초 더 쉬기)', () => {
+  it('+30초를 누르면 onExtendRest가 불린다(aria-label은 30초 더 쉬기)', () => {
     const onExtendRest = vi.fn();
     render(<Rest view={rv(30000, 60000)} {...props} onExtendRest={onExtendRest} />);
-    fireEvent.click(screen.getByRole('button', { name: '10초 더 쉬기' }));
+    fireEvent.click(screen.getByRole('button', { name: '30초 더 쉬기' }));
     expect(onExtendRest).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toHaveTextContent('+10초');
+    expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toHaveTextContent('+30초');
   });
 
-  it('남은 시간이 10분(REST_MAX_MS)을 넘게 되면 +10초를 막는다', () => {
+  it('남은 시간이 10분(REST_MAX_MS)을 넘게 되면 +30초를 막는다', () => {
     expect(REST_MAX_MS).toBe(600_000);
-    const { rerender } = render(<Rest view={rv(REST_MAX_MS - 10_000, REST_MAX_MS)} {...props} />);
-    expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toBeEnabled();
-    rerender(<Rest view={rv(REST_MAX_MS - 9_000, REST_MAX_MS)} {...props} />);
-    expect(screen.getByRole('button', { name: '10초 더 쉬기' })).toBeDisabled();
+    const { rerender } = render(<Rest view={rv(REST_MAX_MS - 30_000, REST_MAX_MS)} {...props} />);
+    expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toBeEnabled();
+    rerender(<Rest view={rv(REST_MAX_MS - 29_000, REST_MAX_MS)} {...props} />);
+    expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toBeDisabled();
   });
 
   it('남은 시간 숫자 옆에 초 글자가 없다', () => {
@@ -623,14 +632,14 @@ describe('WorkoutFlow: 화면 선택', () => {
     expect(screen.getByText('맨몸 스쿼트 2/2세트')).toBeInTheDocument();
   });
 
-  it('쉬는 시간에 +10초를 누르면 엔진에 10초를 더해 남은 시간이 늘어난다', async () => {
+  it('쉬는 시간에 +30초를 누르면 엔진에 30초를 더해 남은 시간이 늘어난다', async () => {
     const fw = makeFakeWorkout();
     const { container } = render(<WorkoutFlow routine={squat2} storage={createMemoryStorage()} onHome={vi.fn()} deps={fw.deps} />);
     await flush();
     act(() => fw.doSquatSet(1));
     const before = Number(container.querySelector('.rest-count')!.textContent);
-    fireEvent.click(screen.getByRole('button', { name: '10초 더 쉬기' }));
-    expect(Number(container.querySelector('.rest-count')!.textContent)).toBe(before + 10);
+    fireEvent.click(screen.getByRole('button', { name: '30초 더 쉬기' }));
+    expect(Number(container.querySelector('.rest-count')!.textContent)).toBe(before + 30);
   });
 
   it('세트 화면에서는 분석 대기열을 busy로, 쉬는 시간에는 풀고, 화면을 떠나면 푼다', async () => {

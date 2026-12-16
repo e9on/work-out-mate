@@ -97,6 +97,21 @@ describe('RoutineEdit', () => {
     expect(screen.getByLabelText('1번 세트')).toHaveValue(2);
   });
 
+  it('위로·아래로 버튼은 글자 대신 화살표 그림이고, 이름(aria-label)은 그대로다', () => {
+    setup({ routine: existing });
+    for (const name of ['1번 위로', '1번 아래로']) {
+      const b = screen.getByRole('button', { name });
+      expect(b).toHaveClass('re-move');
+      expect(b.textContent).toBe('');
+      expect(b.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    }
+  });
+
+  it('운동 추가 버튼은 줄바꿈 없는 re-add-btn이다', () => {
+    setup({});
+    expect(screen.getByRole('button', { name: '운동 추가' })).toHaveClass('re-add-btn');
+  });
+
   it('운동을 제거할 수 있다', () => {
     setup({ routine: existing });
     fireEvent.click(screen.getByRole('button', { name: '1번 제거' }));
