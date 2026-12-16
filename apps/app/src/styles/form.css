@@ -6,6 +6,12 @@
   margin: 16px 0;
   text-align: left;
 }
+.coach-note-sentence {
+  margin: 0;
+}
+.coach-note-sentence + .coach-note-sentence {
+  margin-top: 8px;
+}
 .form-title {
   margin: 0;
   font-size: 1.125rem;

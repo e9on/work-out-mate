@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { WorkoutSession } from '@wom/core';
 import type { CoachQueue } from '../coach/coachQueue';
+import { splitSentences } from '../coach/splitSentences';
 import { summarizeExercise } from '../coach/summarize';
 import type { CoachNote } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
@@ -60,7 +61,13 @@ export function CoachNotes({ store, queue, session }: CoachNotesProps) {
               기록을 살펴보는 중입니다
             </p>
           ) : (
-            <p className="coach-note-text">{b.text}</p>
+            <div className="coach-note-text">
+              {splitSentences(b.text).map((sentence, i) => (
+                <p key={i} className="coach-note-sentence">
+                  {sentence}
+                </p>
+              ))}
+            </div>
           )}
         </div>
       ))}

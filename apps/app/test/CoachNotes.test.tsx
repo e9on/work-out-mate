@@ -58,6 +58,16 @@ describe('CoachNotes', () => {
     expect(document.querySelectorAll('.coach-note-name')).toHaveLength(2);
   });
 
+  it('문장마다 p.coach-note-sentence로 그려진다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putCoachNote(note(0, '첫째 문장입니다. 둘째 문장은 0.9초였습니다. 셋째 문장입니다.'));
+    const { q } = fakeQueue();
+    render(<CoachNotes store={store} queue={q} session={one()} />);
+    await screen.findByText('첫째 문장입니다.');
+    const ps = document.querySelectorAll('div.coach-note-text > p.coach-note-sentence');
+    expect([...ps].map((p) => p.textContent)).toEqual(['첫째 문장입니다.', '둘째 문장은 0.9초였습니다.', '셋째 문장입니다.']);
+  });
+
   it('shows_waiting_then_text: 기다리다가 알림이 오면 본문으로 바뀐다', async () => {
     const store = createMemoryMediaStore();
     const { q, fire } = fakeQueue();

@@ -49,7 +49,7 @@
   - 설정 줄: `apps/app/src/screens/Settings.tsx`의 "코치 모델" 줄(`coachModelExists` prop이 없으면 줄 없음)
 - 클래스
   - 칸: `<section class="form-findings coach-notes" aria-label="코치">`, 제목 `<h2 class="form-title">코치</h2>`
-  - 블록: `div.coach-note` 안에 이름 `p.label.coach-note-name`(블록이 둘 이상일 때만), 본문 `p.coach-note-text`
+  - 블록: `div.coach-note` 안에 이름 `p.label.coach-note-name`(블록이 둘 이상일 때만), 본문 `div.coach-note-text` 안에 문장마다 `p.coach-note-sentence`(`splitSentences`가 "다."·"오." 뒤 공백과 줄바꿈에서 나눔, 저장된 text는 그대로). 문장 사이 간격은 `form.css`의 `.coach-note-sentence + .coach-note-sentence` 한 규칙
   - 기다림: `p.coach-note-text[role="status"]` "기록을 살펴보는 중입니다"
   - `coach-*` 클래스에는 아직 전용 스타일이 없음(`form-findings`·`form-title`·`label` 스타일을 빌려 씀). 디자인 개편 때 `apps/app/src/styles/form.css` 근처에 더하면 됨
 - 설정 줄: `div.list-item.settings-row` 안에 `span.settings-name` "코치 모델"과 `span.label` 값. 위에 `p.label.settings-group` "코치"
