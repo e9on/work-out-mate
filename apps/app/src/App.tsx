@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Routine } from '@wom/core';
 import type { Storage } from './ports/storage';
 import type { MediaStore } from './ports/mediaStore';
@@ -23,6 +23,9 @@ import type { AppSettings, SetKey } from './form/types';
 import { WorkoutFlow, type WorkoutFlowDeps } from './workout/WorkoutFlow';
 import { useBackHandler } from './platform/backButton';
 import { LLM_PROBE_ENABLED, LlmProbe } from './screens/LlmProbe';
+import { createCoachQueue, type CoachQueue } from './coach/coachQueue';
+import { COACH_MODEL_PATH } from './coach/coachModel';
+import { createLlmEngine } from './platform/llm';
 import { updateSettings } from './form/updateSettings';
 
 // 라우터 라이브러리 없이 상태 하나로 화면을 고른다.
@@ -42,7 +45,7 @@ export const SPLASH_MIN_MS = 600;
 /** 데이터 읽기가 끝나지 않을 때 시작 화면에서 기다리는 최대 시간(ms) */
 export const SPLASH_MAX_WAIT_MS = 3000;
 
-export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQueue?: AnalysisQueue; workoutDeps?: WorkoutFlowDeps;
+export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQueue?: AnalysisQueue; coachQueue?: CoachQueue; workoutDeps?: WorkoutFlowDeps;
   /** 시작 화면 최소 표시 시간(ms). 시험에서만 줄인다. */
   splashMinMs?: number;
 };
@@ -50,7 +53,7 @@ export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQue
 /** onnxruntime-web은 크니 첫 화면 번들에 넣지 않고, 분석이 처음 필요할 때 불러온다 */
 const loadFormModel = async (): Promise<FormPoseModel> => (await import('./platform/rtmposeOrt')).createRtmposeModel();
 
-export function App({ storage: injected, mediaStore: injectedMedia, analysisQueue: injectedQueue, workoutDeps, splashMinMs = SPLASH_MIN_MS }: AppProps = {}) {
+export function App({ storage: injected, mediaStore: injectedMedia, analysisQueue: injectedQueue, coachQueue: injectedCoach, workoutDeps, splashMinMs = SPLASH_MIN_MS }: AppProps = {}) {
   const [storage] = useState<Storage>(() => injected ?? createIdbStorage());
   const [mediaStore] = useState<MediaStore>(() => injectedMedia ?? createIdbMediaStore());
   // 기록 화면용: 스쿼트 외 운동의 분석을 가린다(화면이 아직 스쿼트만 그릴 줄 안다). 녹화·분석·내보내기·정리는 mediaStore를 그대로 쓴다
@@ -61,6 +64,20 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
   useEffect(() => {
     analysisQueue.resumePending().catch((e) => console.warn('분석 이어서 하기 실패', e));
   }, [analysisQueue]);
+  // 코치 대기열: 분석이 끝난 뒤 운동별 코치 말을 만든다(웹·시험처럼 엔진이 없으면 정해진 문장으로 저장된다)
+  const [coachQueue] = useState<CoachQueue>(
+    () => injectedCoach ?? createCoachQueue({ storage, store: mediaStore, analysis: analysisQueue, engine: () => createLlmEngine(), now: () => Date.now() }),
+  );
+  useEffect(() => {
+    coachQueue.resumePending().catch((e) => console.warn('코치 말 이어서 만들기 실패', e));
+  }, [coachQueue]);
+  const coachModelExists = useCallback(async () => {
+    try {
+      return await createLlmEngine().fileExists(COACH_MODEL_PATH);
+    } catch {
+      return false;
+    }
+  }, []);
   // 시작 화면: 루틴·기록 읽기가 끝나고(실패해도, 최대 3초까지만 기다림) 최소 시간이 지나면 넘어간다. 오류 표시는 홈이 다시 읽어서 한다.
   // 읽기에 성공하면 그 데이터를 처음 홈에 넘겨 홈이 빈 화면으로 깜빡이지 않게 한다(홈을 떠나면 버린다).
   const [ready, setReady] = useState(false);
@@ -173,6 +190,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
         <Settings
           mediaStore={mediaStore}
           storage={storage}
+          coachModelExists={coachModelExists}
           onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
           devSlot={
             // 개발용 LLM 확인 화면 진입 버튼(LLM_PROBE_ENABLED일 때만)
@@ -195,6 +213,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
           sessionId={screen.sessionId}
           mediaStore={mediaStore}
           analysisQueue={analysisQueue}
+          coachQueue={coachQueue}
           onPlay={(setKey, index) => setScreen({ kind: 'player', sessionId: screen.sessionId, setKey, index })}
           onBack={() => setScreen({ kind: 'history' })}
         />
@@ -212,7 +231,7 @@ export function App({ storage: injected, mediaStore: injectedMedia, analysisQueu
         />
       );
     case 'workout':
-      return <WorkoutFlow key={screen.routine.id} routine={screen.routine} storage={storage} mediaStore={mediaStore} analysisQueue={analysisQueue} onHome={home} deps={workoutDeps} />;
+      return <WorkoutFlow key={screen.routine.id} routine={screen.routine} storage={storage} mediaStore={mediaStore} analysisQueue={analysisQueue} coachQueue={coachQueue} onHome={home} deps={workoutDeps} />;
     default:
       return withTabs(
         'home',

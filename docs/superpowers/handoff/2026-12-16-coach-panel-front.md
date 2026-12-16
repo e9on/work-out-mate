@@ -42,7 +42,19 @@
 [홈으로]
 ```
 
-## 작업 6 뒤 채울 것
+## 실제 파일과 클래스 이름 (작업 6 완료)
 
-- 실제 컴포넌트 파일 이름(`apps/app/src/screens/CoachNotes.tsx` 예정)과 클래스 이름
-- 기다림·다 만듦 상태 스크린샷
+- 컴포넌트: `apps/app/src/screens/CoachNotes.tsx` (`CoachNotes({ store, queue, session })`)
+  - 쓰는 곳: `Summary.tsx`(운동 끝), `SessionDetail.tsx`(기록 상세). `coachQueue` prop이 없으면 그리지 않음
+  - 설정 줄: `apps/app/src/screens/Settings.tsx`의 "코치 모델" 줄(`coachModelExists` prop이 없으면 줄 없음)
+- 클래스
+  - 칸: `<section class="form-findings coach-notes" aria-label="코치">`, 제목 `<h2 class="form-title">코치</h2>`
+  - 블록: `div.coach-note` 안에 이름 `p.label.coach-note-name`(블록이 둘 이상일 때만), 본문 `p.coach-note-text`
+  - 기다림: `p.coach-note-text[role="status"]` "기록을 살펴보는 중입니다"
+  - `coach-*` 클래스에는 아직 전용 스타일이 없음(`form-findings`·`form-title`·`label` 스타일을 빌려 씀). 디자인 개편 때 `apps/app/src/styles/form.css` 근처에 더하면 됨
+- 설정 줄: `div.list-item.settings-row` 안에 `span.settings-name` "코치 모델"과 `span.label` 값. 위에 `p.label.settings-group` "코치"
+- 보이지 않는 경우: 말이 빈 문자열인 블록은 그리지 않고, 모든 블록이 비면 칸 전체를 그리지 않음
+
+## 스크린샷
+
+- 기다림·다 만듦 상태 스크린샷은 작업 7에서 채움

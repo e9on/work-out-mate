@@ -6,6 +6,8 @@ import type { AnalysisQueue } from '../form/analysisQueue';
 import { setKey, type SetKey } from '../form/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import type { MediaStore } from '../ports/mediaStore';
+import type { CoachQueue } from '../coach/coachQueue';
+import { CoachNotes } from './CoachNotes';
 import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
 import { SessionStats } from './SessionStats';
@@ -17,10 +19,12 @@ export type SessionDetailProps = {
   onBack: () => void;
   mediaStore?: MediaStore;
   analysisQueue?: AnalysisQueue;
+  /** 없으면 코치 칸을 그리지 않는다 */
+  coachQueue?: CoachQueue;
   onPlay?: (setKey: SetKey, index: number) => void;
 };
 
-export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysisQueue, onPlay }: SessionDetailProps) {
+export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysisQueue, coachQueue, onPlay }: SessionDetailProps) {
   // undefined: 읽는 중, null: 없음
   const [session, setSession] = useState<WorkoutSession | null | undefined>(undefined);
 
@@ -78,6 +82,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
             {formatDateTime(session.endedAt)} · {session.completed ? '완료' : '미완료'}
           </p>
           <SessionStats session={session} />
+          {mediaStore && coachQueue && <CoachNotes store={mediaStore} queue={coachQueue} session={session} />}
           {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
           {editingWeight ? (
             <SetWeightEdit sets={session.sets} onSave={saveWeights} onCancel={() => setEditingWeight(false)} />

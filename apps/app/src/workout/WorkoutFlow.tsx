@@ -4,6 +4,7 @@ import type { Routine } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import type { MediaStore } from '../ports/mediaStore';
 import { createSetCapture, type SetCapture } from '../form/setCapture';
+import type { CoachQueue } from '../coach/coachQueue';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import { createMediaRecorder } from '../platform/mediaRecorderCapture';
 import { REST_EXTEND_MS, type EngineDeps } from './engine';
@@ -30,6 +31,8 @@ export type WorkoutFlowProps = {
   mediaStore?: MediaStore;
   /** 세트 영상이 저장되면 분석 대기열에 넣고, 세트 진행 중에는 분석을 멈추게 한다 */
   analysisQueue?: AnalysisQueue;
+  /** 없으면 운동 끝 화면에 코치 칸을 그리지 않는다 */
+  coachQueue?: CoachQueue;
   onHome: () => void;
   deps?: WorkoutFlowDeps;
   /** 테스트 주입용. 없으면 실제 클립 자르개 */
@@ -77,7 +80,7 @@ export function buildDeps(
  * ended → Summary, cameraError → 오류 화면, rest → Rest, 그 밖에는 Workout(+ Placement 겹침).
  * 카메라 <video>는 화면이 바뀌어도 같은 요소를 쓰도록 늘 마운트해 둔다(다른 화면은 그 위를 덮는다).
  */
-export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHome, deps, clipCutter }: WorkoutFlowProps) {
+export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, coachQueue, onHome, deps, clipCutter }: WorkoutFlowProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [d] = useState(() =>
     buildDeps(routine, storage, deps, mediaStore, analysisQueue, () => {
@@ -125,7 +128,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, onHom
 
   let content = null;
   if (view && engine) {
-    if (view.ended) content = <Summary session={view.ended} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} reloadKey={player ? 1 : 0} />;
+    if (view.ended) content = <Summary session={view.ended} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} coachQueue={coachQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} reloadKey={player ? 1 : 0} />;
     else if (view.cameraError) content = <CameraErrorView kind={view.cameraError} onRetry={start} onHome={onHome} />;
     else if (view.phase === 'rest')
       content = (
