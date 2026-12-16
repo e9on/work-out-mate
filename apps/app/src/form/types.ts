@@ -79,5 +79,20 @@ export type AppSettings = {
   placementHidden?: ExerciseId[];
   /** 운동 중 관절선을 보일지. 없으면 켜진 것으로 본다 */
   poseOverlay?: boolean;
+  /** 코치 기능을 처음 켠 시각. 없으면 아직 안 켠 것이다 */
+  coachSince?: number;
+};
+
+/** 운동 블록 하나에 대해 코치 대기열이 만든 코치 말 */
+export type CoachNote = {
+  key: string; // `${sessionId}/${exerciseIndex}`
+  sessionId: string;
+  exerciseIndex: number;
+  factsKey: string;
+  text: string;
+  source: 'llm' | 'template';
+  reasons: string[]; // 템플릿으로 바꾼 사유(검사 사유, 'noModel', 'loadFailed', 'timeout', 'error')
+  model: string | null; // llm이면 파일 이름, 아니면 null
+  createdAt: number;
 };
 export const DEFAULT_SETTINGS: AppSettings = { videoEnabled: false, consent: null, guideSeen: 0 };
