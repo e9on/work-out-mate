@@ -796,6 +796,38 @@ describe('createCoachQueue 시간 상한(가짜 시계)', () => {
     expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['loadTimeout'] });
   });
 
+  it('load_timeout_note_retried_next_run: loadTimeout 템플릿이 있는 세션은 다음 실행의 resumePending에서 다시 만들어 llm 말로 바뀌고, 다른 템플릿 이유는 그대로 둔다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock('s1', at(10)));
+    await t.addSession(oneBlock('s2', at(11)));
+    const base = { exerciseIndex: 0, text: '템플릿', source: 'template' as const, model: null, createdAt: 1 };
+    await t.store.putCoachNote({ ...base, key: 's1/0', sessionId: 's1', factsKey: noteKey(await factsFor(t.storage, 's1', 0)), reasons: ['loadTimeout'] });
+    await t.store.putCoachNote({ ...base, key: 's2/0', sessionId: 's2', factsKey: noteKey(await factsFor(t.storage, 's2', 0)), reasons: ['loadFailed'] });
+    await t.queue.resumePending(); // 새 대기열 = 다음 앱 실행
+    await vi.waitFor(async () => expect((await t.notes('s1'))[0]).toMatchObject({ source: 'llm', reasons: [] }));
+    expect((await t.notes('s2'))[0]).toMatchObject({ source: 'template', reasons: ['loadFailed'] });
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('load_timeout_note_not_retried_when_exhausted: 같은 실행에서 3번을 다 쓴 뒤에는 ensure를 불러도 load를 다시 부르지 않는다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup();
+    await t.addSession(oneBlock());
+    slowLoad(t, 40_000);
+    await t.queue.ensure('s1');
+    await advance(300_000); // 0·90·240초에 load, 270초에 세 번째 초과
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['loadTimeout'] });
+    expect(t.engine.load).toHaveBeenCalledTimes(3);
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
+    await t.queue.ensure('s1'); // 기록 화면을 연다
+    await advance(600_000);
+    expect(seen).toEqual([]);
+    expect(t.engine.load).toHaveBeenCalledTimes(3);
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['loadTimeout'] });
+  });
+
   it('analysis_wait_limit: 분석이 쉬는데 분석 없는 영상이 3분 넘게 남으면(바쁜 시간은 빼고) 그 영상 없이 만들고, 나중에 분석이 저장되면 말을 다시 만든다', async () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'warn').mockImplementation(() => {});

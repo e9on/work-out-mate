@@ -486,7 +486,10 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           warn('코치 입력 만들기 실패', e);
           continue; // 지금 입력을 만들 수 없으면 저장된 말을 그대로 둔다
         }
-        if (input && noteKey(input.facts) === note.factsKey) continue;
+        // loadTimeout 템플릿은 영구한 말이 아니다: 이번 실행에서 불러오기 기회가 남아 있으면 다시 불러 만든다
+        // (기회를 다 써 엔진이 멈췄다고 본 실행 안에서는 다시 넣지 않는다). 다른 템플릿 이유는 다시 만들지 않는다
+        const retryLoad = note.reasons.includes('loadTimeout') && loadTimeouts < COACH_LOAD_MAX_TRIES;
+        if (input && noteKey(input.facts) === note.factsKey && !retryLoad) continue;
         await store.deleteCoachNote(note.key);
       }
       if (disposed) return;
