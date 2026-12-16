@@ -51,13 +51,13 @@ export function CoachNotes({ store, queue, session }: CoachNotesProps) {
   });
   if (shown.length === 0) return null;
   return (
-    <section className="form-findings coach-notes" aria-label="코치">
-      <h2 className="form-title">코치</h2>
+    <section className="coach-notes" aria-label="코치">
+      <h2 className="coach-title">코치</h2>
       {shown.map((b) => (
         <div key={b.exerciseIndex} className="coach-note">
           {blocks.length > 1 && <p className="label coach-note-name">{summarizeExercise(session, b.exerciseIndex, []).label}</p>}
           {b.text === null ? (
-            <p role="status" className="coach-note-text">
+            <p role="status" className="coach-note-text coach-note-waiting">
               기록을 살펴보는 중입니다
             </p>
           ) : (
