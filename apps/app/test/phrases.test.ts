@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EndReason, Routine, RoutineEvent, SetEvent, SetResult, WorkoutSession } from '@wom/core';
-import { koCount } from '../src/domain/koNumbers';
+import { koCount, koSeconds } from '../src/domain/koNumbers';
 import { leftFacing, limbOf, phraseFor, shootFrom, shootViews, sideFacing } from '../src/domain/phrases';
 
 const routine: Routine = {
@@ -43,11 +43,22 @@ describe('koCount', () => {
   });
 });
 
+describe('koSeconds', () => {
+  it('1~10은 한자어, 11 이상은 숫자', () => {
+    expect(koSeconds(1)).toBe('일');
+    expect(koSeconds(2)).toBe('이');
+    expect(koSeconds(5)).toBe('오');
+    expect(koSeconds(9)).toBe('구');
+    expect(koSeconds(10)).toBe('십');
+    expect(koSeconds(11)).toBe('11');
+  });
+});
+
 describe('phraseFor', () => {
-  it('countdown', () => {
-    expect(phraseFor(setEv({ type: 'countdown', n: 3 }), ctx)).toBe('셋');
-    expect(phraseFor(setEv({ type: 'countdown', n: 2 }), ctx)).toBe('둘');
-    expect(phraseFor(setEv({ type: 'countdown', n: 1 }), ctx)).toBe('하나');
+  it('countdown: 초 세기는 한자어', () => {
+    expect(phraseFor(setEv({ type: 'countdown', n: 3 }), ctx)).toBe('삼');
+    expect(phraseFor(setEv({ type: 'countdown', n: 2 }), ctx)).toBe('이');
+    expect(phraseFor(setEv({ type: 'countdown', n: 1 }), ctx)).toBe('일');
   });
   it('start, rep', () => {
     expect(phraseFor(setEv({ type: 'start' }), ctx)).toBe('시작');
@@ -81,11 +92,11 @@ describe('phraseFor', () => {
     const next = { exerciseIndex: 0, setIndex: 1, exercise: 'squat' as const, target: { kind: 'reps' as const, reps: 10 } };
     expect(phraseFor({ type: 'restStart', seconds: 60, next }, ctx)).toBe('쉬는 시간 60초');
     expect(phraseFor({ type: 'restTick', remaining: 30 }, ctx)).toBe('30초 남았습니다');
-    expect(phraseFor({ type: 'restTick', remaining: 5 }, ctx)).toBe('다섯');
-    expect(phraseFor({ type: 'restTick', remaining: 4 }, ctx)).toBe('넷');
-    expect(phraseFor({ type: 'restTick', remaining: 3 }, ctx)).toBe('셋');
-    expect(phraseFor({ type: 'restTick', remaining: 2 }, ctx)).toBe('둘');
-    expect(phraseFor({ type: 'restTick', remaining: 1 }, ctx)).toBe('하나');
+    expect(phraseFor({ type: 'restTick', remaining: 5 }, ctx)).toBe('오');
+    expect(phraseFor({ type: 'restTick', remaining: 4 }, ctx)).toBe('사');
+    expect(phraseFor({ type: 'restTick', remaining: 3 }, ctx)).toBe('삼');
+    expect(phraseFor({ type: 'restTick', remaining: 2 }, ctx)).toBe('이');
+    expect(phraseFor({ type: 'restTick', remaining: 1 }, ctx)).toBe('일');
     expect(phraseFor({ type: 'restTick', remaining: 20 }, ctx)).toBeNull();
     expect(phraseFor({ type: 'restTick', remaining: 6 }, ctx)).toBeNull();
     expect(phraseFor({ type: 'restEnd' }, ctx)).toBeNull();

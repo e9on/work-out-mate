@@ -1,5 +1,5 @@
 import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
-import { koCount } from './koNumbers';
+import { koCount, koSeconds } from './koNumbers';
 import { equipmentOf, exerciseName, isUnilateralItem, targetText, variantOf } from './format';
 
 type Ctx = { routine: Routine };
@@ -50,7 +50,7 @@ export function shootFrom(id: ExerciseId | undefined, equipment?: Equipment, var
 function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null {
   switch (e.type) {
     case 'countdown':
-      return koCount(e.n);
+      return koSeconds(e.n);
     case 'start':
       return '시작';
     case 'rep':
@@ -113,7 +113,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       return `쉬는 시간 ${e.seconds}초`;
     case 'restTick':
       if (e.remaining === 30) return '30초 남았습니다';
-      if (e.remaining >= 1 && e.remaining <= 5) return koCount(e.remaining);
+      if (e.remaining >= 1 && e.remaining <= 5) return koSeconds(e.remaining);
       return null;
     case 'nextUp': {
       // 루틴 항목의 운동이 이벤트의 운동과 같을 때만 그 항목의 도구를 쓴다(Rest 화면과 같은 규칙)
