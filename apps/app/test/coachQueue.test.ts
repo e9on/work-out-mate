@@ -63,6 +63,7 @@ const promptOf = (f: CoachFacts) => coachPrompt(COACH_SYSTEM, coachUserMessage(f
 function fakeAnalysis(log: string[]) {
   const listeners = new Set<(id: string) => void>();
   let idle = true;
+  let holds = 0;
   const releaseModel = vi.fn(async () => {
     log.push('releaseModel');
   });
@@ -76,11 +77,22 @@ function fakeAnalysis(log: string[]) {
     },
     isIdle: () => idle,
     releaseModel,
+    hold() {
+      holds++;
+      let done = false;
+      return () => {
+        if (done) return;
+        done = true;
+        holds--;
+      };
+    },
     dispose() {},
   };
   return {
     queue,
     releaseModel,
+    /** 지금 잡혀 있는 잠금 수 */
+    holds: () => holds,
     setIdle(v: boolean) {
       idle = v;
     },
@@ -530,5 +542,130 @@ describe('createCoachQueue', () => {
     await t.queue.ensure('s1');
     expect(await t.notes()).toHaveLength(0);
     expect(t.engine.load).not.toHaveBeenCalled();
+  });
+
+  it('hold_blocks_pose_load_until_unload: 코치가 불러오는 중에 분석 일이 들어오면, 자세 모델은 코치 모델을 내린 뒤에 불러온다(실제 분석 대기열)', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemoryMediaStore();
+    const log: string[] = [];
+    const analysis = createAnalysisQueue({
+      store,
+      storage,
+      model: async () => {
+        log.push('poseLoad');
+        return { estimate: async () => [], dispose() {}, backend: 'wasm' as const };
+      },
+      reader: { open: async () => ({ durationMs: 100, width: 1, height: 1, frameAt: async () => ({}) as CanvasImageSource, close() {} }) },
+      now: () => 0,
+    });
+    let openGate!: () => void;
+    const gate = new Promise<void>((r) => (openGate = r));
+    const engine = fakeEngine(log, async () => ({ text: '?', timings: TIMINGS }));
+    engine.load.mockImplementationOnce(async () => {
+      log.push('load');
+      await gate; // 약 4초 걸리는 불러오기
+    });
+    const queue = createCoachQueue({ storage, store, analysis, engine: () => engine, now: () => 1, recheckMs: 5 });
+    queues.push(queue);
+    try {
+      const rep = { index: 1, startT: 200, bottomT: 1000, endT: 1800 };
+      await storage.saveSession(session('s1', at(10), [setLog(0, 0, { reps: [rep] }), setLog(0, 1, { reps: [rep] })]));
+      // 앞 세트는 분석이 끝났고, 마지막 세트 영상은 아직 저장 중이다(키 없음)
+      await store.putVideo(video('s1', 0, 0));
+      await store.putAnalysis(doneAnalysis('s1', 0, 0));
+      await queue.ensure('s1');
+      await vi.waitFor(() => expect(log).toContain('load'));
+      // 불러오는 사이 마지막 세트 영상이 저장되고 분석 대기열에 들어간다
+      await store.putVideo(video('s1', 0, 1));
+      analysis.enqueue(setKey('s1', 0, 1));
+      expect(analysis.isIdle()).toBe(false);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(log).not.toContain('poseLoad');
+      openGate();
+      await vi.waitFor(async () => expect(await store.getAnalysis(setKey('s1', 0, 1))).not.toBeNull());
+      // 이미 시작한 블록은 마치고, 내린 뒤에 자세 모델을 불러온다
+      expect(log.slice(0, 4)).toEqual(['load', 'generateRaw', 'unload', 'poseLoad']);
+    } finally {
+      queue.dispose();
+      analysis.dispose();
+    }
+  });
+
+  it('analysis_saved_refreshes_note: 분석이 저장되면 그 세션의 저장된 말을 새 factsKey로 다시 만든다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    const first = (await t.notes())[0]!;
+    // 마지막 세트 분석이 늦게 저장된다
+    const cr = { id: 'depth', tier: 'judge' as const, value: null, hit: true, hitIndexes: [1], judged: 5, total: 5, skipped: null };
+    await t.store.putVideo(video('s1', 0, 0));
+    await t.store.putAnalysis({ ...doneAnalysis('s1', 0, 0), judgement: { exercise: 'squat', view: 'side', checks: [cr] } });
+    t.analysis.emit('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]!.factsKey).not.toBe(first.factsKey));
+    expect(await t.notes()).toHaveLength(1);
+    // 말이 없는 세션은 분석 알림만으로 새로 만들지 않는다
+    await t.addSession(oneBlock('s2', at(11)));
+    t.analysis.emit('s2');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await t.notes('s2')).toHaveLength(0);
+  });
+
+  it('hold_released_on_error: 잠금은 코치 모델이 오른 동안 잡혀 있고, 예외·불러오기 실패·dispose에도 풀린다', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // 정상: 생성하는 동안 잡혀 있고 내린 뒤 풀린다
+    let heldDuringGen = -1;
+    let t!: Awaited<ReturnType<typeof setup>>;
+    t = await setup({
+      gen: async () => {
+        heldDuringGen = t.analysis.holds();
+        return { text: '?', timings: TIMINGS };
+      },
+    });
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.log.at(-1)).toBe('unload'));
+    expect(heldDuringGen).toBe(1);
+    expect(t.analysis.holds()).toBe(0);
+
+    // releaseModel이 예외를 던진다
+    const a = await setup();
+    a.analysis.releaseModel.mockRejectedValueOnce(new Error('release boom'));
+    await a.addSession(oneBlock());
+    await a.queue.ensure('s1');
+    await vi.waitFor(() => expect(a.analysis.releaseModel).toHaveBeenCalled());
+    await vi.waitFor(() => expect(a.analysis.holds()).toBe(0));
+
+    // 불러오기 실패
+    const b = await setup({ loadFails: true });
+    await b.addSession(oneBlock());
+    await b.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await b.notes()).toHaveLength(1));
+    expect(b.analysis.holds()).toBe(0);
+
+    // 내리기가 예외를 던져도 풀린다
+    const c = await setup();
+    c.engine.unload.mockRejectedValueOnce(new Error('unload boom'));
+    await c.addSession(oneBlock());
+    await c.queue.ensure('s1');
+    await vi.waitFor(() => expect(c.engine.unload).toHaveBeenCalled());
+    await vi.waitFor(() => expect(c.analysis.holds()).toBe(0));
+
+    // 불러오는 중에 dispose
+    let openGate!: () => void;
+    const gate = new Promise<void>((r) => (openGate = r));
+    const d = await setup();
+    d.engine.load.mockImplementationOnce(async () => {
+      await gate;
+    });
+    await d.addSession(oneBlock());
+    await d.queue.ensure('s1');
+    await vi.waitFor(() => expect(d.engine.load).toHaveBeenCalled());
+    expect(d.analysis.holds()).toBe(1);
+    d.queue.dispose();
+    expect(d.analysis.holds()).toBe(1); // 불러오기가 끝나야 내리고 푼다
+    openGate();
+    await vi.waitFor(() => expect(d.analysis.holds()).toBe(0));
+    expect(d.engine.unload).toHaveBeenCalled();
   });
 });

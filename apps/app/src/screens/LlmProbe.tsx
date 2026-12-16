@@ -13,7 +13,7 @@ const MODEL_DIR = '/sdcard/Android/data/com.workoutmate.app/files/models';
 export const PROBE_MODELS = {
   Q4_0: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_0.gguf`,
   Q4_K_M: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_K_M.gguf`,
-  /** 계획 3 재학습 모델(보강 4, 2026-12-16). 코치에 쓸 형식은 Q8_0, 속도 비교용으로 Q4_K_M */
+  /** 계획 3 재학습 모델(보강 4, 2026-12-16). 코치에 쓸 형식은 Q4_K_M(2026-12-16 S23 측정 뒤 바꿈. Q8_0은 메모리 부족으로 앱이 꺼짐), Q8_0은 비교용 */
   'v3e Q8_0': `${MODEL_DIR}/lora_v3e-Q8_0.gguf`,
   'v3e Q4_K_M': `${MODEL_DIR}/lora_v3e-Q4_K_M.gguf`,
 } as const;

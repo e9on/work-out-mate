@@ -29,6 +29,11 @@ export type AnalysisQueue = {
   isIdle(): boolean;
   /** 쉬는 중이면 자세 모델을 내리고 다음 분석 때 다시 불러온다. 일하는 중이면 아무것도 하지 않는다 */
   releaseModel(): Promise<void>;
+  /**
+   * 바깥(코치)이 잡는 잠금. 잡혀 있는 동안 분석은 자세 모델을 만들거나 불러오기 전에 기다린다
+   * (코치 모델과 자세 모델이 동시에 메모리에 오르지 않게). 돌려준 함수로 푼다(여러 번 불러도 한 번만 푼다)
+   */
+  hold(): () => void;
   dispose(): void;
 };
 
@@ -119,6 +124,8 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   let busy = false;
   let disposed = false;
   let waiters: (() => void)[] = [];
+  /** 바깥에서 잡은 잠금 수 */
+  let holds = 0;
   let modelPromise: Promise<FormPoseModel> | null = null;
   let loadedModel: FormPoseModel | null = null;
 
@@ -147,6 +154,10 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   /** 세트 진행 중이거나 앱이 백그라운드면 기다린다(숨겨진 동안 영상 읽기가 멈춰 오류가 나는 것을 막는다) */
   const waitNotBusy = async (): Promise<void> => {
     while ((busy || pageHidden()) && !disposed) await new Promise<void>((r) => waiters.push(r));
+  };
+  /** 바깥 잠금이 풀릴 때까지 기다린다 */
+  const waitNotHeld = async (): Promise<void> => {
+    while (holds > 0 && !disposed) await new Promise<void>((r) => waiters.push(r));
   };
   const onVisibility = () => {
     if (!pageHidden()) wake();
@@ -263,6 +274,9 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
 
     let a: SetAnalysis;
     try {
+      // 코치가 잠금을 잡고 있으면(코치 모델을 불러오는 중이거나 올려 둔 중) 풀릴 때까지 자세 모델을 불러오지 않는다
+      await waitNotHeld();
+      if (disposed) return 'done';
       const model = await getModel();
       await waitNotBusy(); // 모델을 불러오는 동안 다음 세트가 시작됐을 수 있다
       if (disposed) return 'done';
@@ -386,6 +400,16 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
         if (known.has(key)) continue;
         if (needsAnalysis(await store.getAnalysis(key))) enqueue(key);
       }
+    },
+    hold() {
+      holds++;
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        holds--;
+        if (holds === 0) wake();
+      };
     },
     setBusy(b) {
       busy = b;

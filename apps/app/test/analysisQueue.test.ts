@@ -836,4 +836,37 @@ describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
     await store.putAnalysis({ ...base, key: k(2), status: 'failed', reason: 'error', attempts: 1 }); // 시도가 남아도 기다리지 않는다
     expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
   });
+
+  it('hold_waits_before_model: 잠금이 잡혀 있으면 자세 모델을 만들지 않고 기다리며 idle이 아니다. 풀면 이어서 분석한다', async () => {
+    const { store, storage, modelFactory, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    const release = queue.hold();
+    expect(queue.isIdle()).toBe(true); // 잠금만으로는 idle이다(코치가 잡은 채 쉼을 확인한다)
+    queue.enqueue(setKey('s1', 0, 0));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(modelFactory).not.toHaveBeenCalled();
+    expect(queue.isIdle()).toBe(false);
+    release();
+    release(); // 여러 번 불러도 한 번만 푼다
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(modelFactory).toHaveBeenCalledTimes(1);
+  });
+
+  it('hold_counts: 잠금 둘 중 하나만 풀면 계속 기다린다', async () => {
+    const { store, storage, modelFactory, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    const r1 = queue.hold();
+    const r2 = queue.hold();
+    queue.enqueue(setKey('s1', 0, 0));
+    r1();
+    r1();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(modelFactory).not.toHaveBeenCalled();
+    r2();
+    await analysisOf(store, setKey('s1', 0, 0));
+    expect(modelFactory).toHaveBeenCalledTimes(1);
+  });
 });

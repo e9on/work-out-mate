@@ -56,6 +56,10 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   let disposed = false;
   /** 코치 모델이 메모리에 올라 있나 */
   let loaded = false;
+  /** 코치 모델을 불러오는 중인가(이때는 잠금을 풀지 않는다) */
+  let loading = false;
+  /** 분석 대기열에 잡은 잠금의 풀기 함수. 코치 모델이 오르기 전부터 내린 뒤까지 잡는다 */
+  let releaseHold: (() => void) | null = null;
   let waiters: (() => void)[] = [];
 
   const wake = () => {
@@ -67,7 +71,14 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     if (!pageHidden()) wake();
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
-  const offAnalysis = analysis.onProgress(() => wake());
+  const offAnalysis = analysis.onProgress((sessionId) => {
+    wake();
+    // 분석이 저장되면, 이미 말이 저장된 세션은 입력이 바뀌었는지 다시 본다(마지막 세트 분석 없이 만든 말을 고친다)
+    void (async () => {
+      if (disposed) return;
+      if ((await store.listCoachNotes(sessionId)).length > 0) await ensure(sessionId);
+    })().catch((e) => warn('분석 뒤 코치 말 다시 확인 실패', e));
+  });
 
   const notify = (sessionId: string): void => {
     for (const cb of [...listeners]) {
@@ -79,13 +90,24 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     }
   };
 
+  const dropHold = (): void => {
+    const r = releaseHold;
+    releaseHold = null;
+    r?.();
+  };
+
+  /** 코치 모델을 내리고 분석 잠금을 푼다(불러오는 중이면 잠금은 불러오기 쪽이 푼다) */
   const unload = async (): Promise<void> => {
-    if (!loaded) return;
-    loaded = false;
     try {
-      await deps.engine().unload();
-    } catch (e) {
-      warn('코치 모델 내리기 실패', e);
+      if (!loaded) return;
+      loaded = false;
+      try {
+        await deps.engine().unload();
+      } catch (e) {
+        warn('코치 모델 내리기 실패', e);
+      }
+    } finally {
+      if (!loading) dropHold();
     }
   };
 
@@ -174,18 +196,35 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     }
     if (!exists) return template(['noModel']);
     if (!loaded) {
-      // 코치 모델과 자세 모델은 동시에 메모리에 오르지 않는다
-      await analysis.releaseModel();
-      if (disposed) return;
-      // 확인과 releaseModel 사이에 분석이 일을 받았으면 자세 모델이 그대로 있으므로 불러오지 않고 양보한다
-      if (!analysis.isIdle()) return 'retry';
+      // 코치 모델과 자세 모델은 동시에 메모리에 오르지 않는다.
+      // 자세 모델을 내리기 전에 잠금을 잡아, 코치 모델이 내려갈 때까지 분석이 자세 모델을 다시 불러오지 못하게 한다
+      if (!releaseHold) releaseHold = analysis.hold();
+      loading = true;
       try {
-        // NPU 실패 시 CPU로 다시 시도하지 않는다(2.2GB 모델은 CPU에서 너무 느리다)
-        await engine.load(COACH_MODEL_PATH, 'npu');
-        loaded = true;
+        await analysis.releaseModel();
+        if (disposed) {
+          dropHold();
+          return;
+        }
+        // 확인과 releaseModel 사이에 분석이 일을 받았으면 자세 모델이 그대로 있으므로 불러오지 않고 양보한다
+        if (!analysis.isIdle()) {
+          dropHold();
+          return 'retry';
+        }
+        try {
+          // NPU 실패 시 CPU로 다시 시도하지 않는다(2.2GB 모델은 CPU에서 너무 느리다)
+          await engine.load(COACH_MODEL_PATH, 'npu');
+          loaded = true;
+        } catch (e) {
+          warn('코치 모델 불러오기 실패', e);
+          dropHold();
+          return template(['loadFailed']);
+        }
       } catch (e) {
-        warn('코치 모델 불러오기 실패', e);
-        return template(['loadFailed']);
+        dropHold();
+        throw e;
+      } finally {
+        loading = false;
       }
     }
     // 불러오는 동안 dispose됐으면 dispose의 내리기를 놓쳤으므로 여기서 내린다
@@ -205,6 +244,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     } finally {
       clearTimeout(timer);
     }
+    // 시간 초과 뒤 네이티브 생성은 계속 돌고, 다음 generateRaw는 단일 스레드 executor에서 그 뒤에 줄을 선다(타이머는 줄서기부터 셈)
     if (out === TIMEOUT) return template(['timeout']);
     const checked = checkAnswer(facts, out.text);
     // 검사를 통과하지 못한 모델 답은 저장하지 않는다(화면에 절대 나오지 않는다)
@@ -267,7 +307,12 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         if (pending.length === 0 || !analysis.isIdle()) await unload();
       }
     } finally {
-      running = false;
+      try {
+        // 예외나 dispose로 빠져나와도 모델을 내리고 잠금을 푼다(running을 풀기 전에 해서 새 pump와 겹치지 않게)
+        if (disposed || pending.length === 0) await unload();
+      } finally {
+        running = false;
+      }
     }
     if (!disposed && pending.length > 0) void pump();
   };
