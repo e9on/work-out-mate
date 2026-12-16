@@ -20,8 +20,11 @@ export const COACH_LOAD_TIMEOUT_MS = 30_000;
 export const COACH_LOAD_RETRY_MS = 60_000;
 export const COACH_LOAD_RETRY_MAX_MS = 10 * 60_000;
 
-/** 같은 앱 실행 안에서 불러오기 시간 초과를 허용하는 횟수. 다 쓰면 남은 블록을 loadTimeout 템플릿으로 저장한다 */
-export const COACH_LOAD_MAX_TRIES = 3;
+/**
+ * 같은 앱 실행 안에서 첫 불러오기가 시간 한도를 넘긴 뒤 다시 시도하는 횟수(1분·2분·4분 뒤).
+ * 첫 시도까지 load는 모두 1 + COACH_LOAD_RETRIES번. 재시도까지 다 넘기면 남은 블록을 loadTimeout 템플릿으로 저장한다
+ */
+export const COACH_LOAD_RETRIES = 3;
 
 /**
  * 분석이 쉬는데도 분석이 없는(null) 영상이 남은 세션을 기다리는 한도(ms). 실측은 영상 하나에 70~85초.
