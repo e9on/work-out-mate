@@ -151,4 +151,5 @@ export { COACH_EXERCISE_NAMES, coachExerciseLabel } from './coach/names';
 export { coachRoute } from './coach/route';
 export type { CoachRoute } from './coach/route';
 export { buildCoachFacts, toSummaryCheck } from './coach/buildFacts';
-export { COACH_SYSTEM, coachUserMessage } from './coach/prompt';
+export { COACH_SYSTEM, coachUserMessage, coachPrompt } from './coach/prompt';
+export { factsKey } from './coach/synth';

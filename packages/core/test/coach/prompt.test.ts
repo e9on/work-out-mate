@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { COACH_SYSTEM, coachUserMessage } from '../../src/coach/prompt';
+import { COACH_SYSTEM, coachPrompt, coachUserMessage } from '../../src/coach/prompt';
 import type { CoachFacts } from '../../src/coach/types';
 import { SQ_WEIGHT_UP_WORSE } from './evalCases';
 
@@ -30,5 +30,17 @@ describe('coach prompt', () => {
     const m = coachUserMessage({ ...facts, 지난번: null, '나빠진 점': [], 근거: [] });
     expect(m).toContain('"지난번": null');
     expect(m).toContain('"나빠진 점": []');
+  });
+
+  test('coachPrompt는 학습 Jinja 문자열과 같다', () => {
+    const user = readFileSync('test/fixtures/coach_user_msg_0.txt', 'utf-8');
+    const want = readFileSync('test/fixtures/coach_prompt_0.txt', 'utf-8');
+    expect(coachPrompt(COACH_SYSTEM, user)).toBe(want);
+  });
+
+  test('coachPrompt는 빈 system 블록으로 시작하고 assistant 머리로 끝난다', () => {
+    const p = coachPrompt('S', 'U');
+    expect(p.startsWith('<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n\n<|eot_id|>')).toBe(true);
+    expect(p.endsWith('<|start_header_id|>assistant<|end_header_id|>\n\n')).toBe(true);
   });
 });
