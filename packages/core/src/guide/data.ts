@@ -411,9 +411,16 @@ export const FORM_GUIDES: Record<ExerciseId, ExerciseGuide> = {
     ],
   },
   hangingKneeRaise: {
-    setup: [],
-    movement: [],
-    mistakes: [],
+    setup: [
+      { text: '팔을 끝까지 편 채 철봉에 매달린 자세에서 시작하는 것이 기준입니다.', checks: [], refs: ['lockie2022'] },
+    ],
+    movement: [
+      { text: '한 번 올린 뒤에는 몸과 팔을 다 편 매달림 자세로 돌아왔다가 다음 반복을 하는 것이 기준입니다.', checks: [], refs: ['lockie2022'] },
+    ],
+    mistakes: [
+      { text: '내려올 때 몸이 시작 자세보다 뒤로 흔들려 넘어가지 않게 하시길 바랍니다.', checks: ['swing'], refs: ['lockie2022'] },
+      { text: '다리를 철봉에 걸쳐 쉬지 않으시길 바랍니다.', checks: [], refs: ['lockie2022'] },
+    ],
   },
   sidePlank: {
     setup: [

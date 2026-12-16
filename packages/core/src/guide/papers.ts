@@ -408,6 +408,16 @@ export const GUIDE_PAPERS = {
     file: '운동별 근성장 수행 방법/PMC6323186.xml',
     peerReviewed: true,
   },
+  lockie2022: {
+    cite: 'Lockie 외 2022',
+    title: 'Justified Concerns? An Exploration of the Leg Tuck in a Tactical Population',
+    journal: 'International Journal of Environmental Research and Public Health',
+    year: 2022,
+    pmcid: 'PMC9655988',
+    doi: '10.3390/ijerph192113918',
+    file: '올바른 자세 보기 근거/PMC9655988.xml',
+    peerReviewed: true,
+  },
   lorenzetti2018: {
     cite: 'Lorenzetti 외 2018',
     title: 'How to squat? Effects of various stance widths, foot placement angles and level of experience on knee, hip and trunk motion and loading',
