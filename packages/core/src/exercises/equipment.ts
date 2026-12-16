@@ -101,7 +101,8 @@ const SINGLE_DUMBBELL: ReadonlySet<string> = new Set(['squat', 'overheadTricepsE
 const BENCH_BARBELL_NOTE = '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.';
 const OVERHEAD_TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.';
 const INVERTED_ROW_NOTE = '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.';
-const NORDIC_CURL_NOTE = '발을 단단히 고정해야 합니다. 처음에는 짧은 범위로 천천히 내려가야 합니다.';
+/** 근거: 노르딕 컬 근육 크기 연구의 훈련 방법(발목 끈 고정, 앞쪽 매트, 세트·반복 수를 차츰 늘림). 범위를 차츰 늘린 것은 비교한 기계 운동이었다 */
+const NORDIC_CURL_NOTE = '두 발목을 단단히 고정하고 앞쪽 바닥에 푹신한 매트를 깔아 두어야 합니다. 처음에는 세트와 반복 수를 적게 하고 몇 주에 걸쳐 차츰 늘려야 합니다.';
 const HANGING_KNEE_RAISE_NOTE = '허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.';
 /** 계획 2(lora_v2) 학습 범위 밖 운동(2026-12-11 추가와 맨몸 작업 새 운동). 옛 학습 입력 길(inV2CoachScope)에만 쓴다 */
 const NOT_IN_V2: ReadonlySet<ExerciseId> = new Set<ExerciseId>([

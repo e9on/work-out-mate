@@ -61,6 +61,13 @@ const PUSHUP = [
 ];
 
 describe('FormFindings: 스쿼트 외 운동 판정', () => {
+  it('문장표가 없는 새 운동(사이드 레터럴 레이즈)은 "올바른 자세" 데이터의 문장을 조언으로 붙인다', async () => {
+    const checks = [cr({ id: 'height', tier: 'judge', hit: true, hitIndexes: [3] })];
+    const store = await setup([analysis(0, 'lateralRaise', checks)], [0]);
+    render(<FormFindings store={store} sessionId={SID} session={session([log('lateralRaise', 0, 8)])} />);
+    expect(await screen.findByText('팔을 몸 옆으로 들어 위팔이 바닥과 수평이 될 때까지 올리시길 바랍니다.')).toHaveClass('form-advice');
+  });
+
   it('판정 항목은 걸린 반복마다 ⚠ 줄·조언·▶·맞음/틀림, 안내는 "N회 중 M회", 걸린 참고, 판정 못 한 항목 줄', async () => {
     const store = await setup([analysis(0, 'pushup', PUSHUP)], [0]);
     const onPlay = vi.fn();

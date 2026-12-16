@@ -1,4 +1,4 @@
-import type { Equipment } from '@wom/core';
+import { formGuideFor, type Equipment, type ExerciseId, type GuideSection, type Variant } from '@wom/core';
 
 /**
  * 운동별 판정 항목 조언("다."로 끝나는 한 문장). 기록 상세의 지적·안내 줄 아래 보조 글자로 보인다.
@@ -57,6 +57,30 @@ const EQUIPMENT_ADVICE: Record<string, Partial<Record<Equipment, Record<string, 
   },
 };
 
-/** 항목 조언. 세트의 도구를 넘기면 그 도구의 문장을 먼저 쓴다(모르면 기본 도구 문장) */
-export const adviceFor = (exercise: string, checkId: string, equipment?: Equipment): string | undefined =>
-  (equipment ? EQUIPMENT_ADVICE[exercise]?.[equipment]?.[checkId] : undefined) ?? CHECK_ADVICE[exercise]?.[checkId];
+/** "올바른 자세" 데이터에서 찾을 때 묶음 순서: 고칠 점을 말하는 흔한 실수 → 움직임 요령 → 준비 자세 */
+const GUIDE_ORDER: readonly GuideSection[] = ['mistakes', 'movement', 'setup'];
+
+/** "올바른 자세" 데이터에서 이 항목에 연결된 첫 문장(그 도구·방식에 해당하는 것만) */
+function guideAdvice(exercise: string, checkId: string, equipment?: Equipment, variant?: Variant): string | undefined {
+  if (exercise === 'squat') return undefined;
+  let g;
+  try {
+    g = formGuideFor(exercise as ExerciseId, equipment, variant);
+  } catch {
+    return undefined;
+  }
+  for (const section of GUIDE_ORDER) {
+    const hit = g.sections.find((s) => s.section === section)?.items.find((i) => i.camera?.some((c) => c.id === checkId));
+    if (hit) return hit.text;
+  }
+  return undefined;
+}
+
+/**
+ * 항목 조언. 세트의 도구를 넘기면 그 도구의 문장을 먼저 쓴다(모르면 기본 도구 문장).
+ * 문장표에 없는 운동·항목은 "올바른 자세" 데이터(@wom/core formGuideFor)에서 그 항목과 연결된 문장을 쓴다.
+ */
+export const adviceFor = (exercise: string, checkId: string, equipment?: Equipment, variant?: Variant): string | undefined =>
+  (equipment ? EQUIPMENT_ADVICE[exercise]?.[equipment]?.[checkId] : undefined) ??
+  CHECK_ADVICE[exercise]?.[checkId] ??
+  guideAdvice(exercise, checkId, equipment, variant);

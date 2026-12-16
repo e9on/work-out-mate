@@ -113,7 +113,7 @@ describe('새 운동 촬영 안내', () => {
 
 describe('2026-12-11 맨몸 운동 8개의 안내', () => {
   const NOTES: [ExerciseId, string][] = [
-    ['nordicCurl', '발을 단단히 고정해야 합니다. 처음에는 짧은 범위로 천천히 내려가야 합니다.'],
+    ['nordicCurl', '두 발목을 단단히 고정하고 앞쪽 바닥에 푹신한 매트를 깔아 두어야 합니다. 처음에는 세트와 반복 수를 적게 하고 몇 주에 걸쳐 차츰 늘려야 합니다.'],
     ['hangingKneeRaise', '허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.'],
     ['invertedRow', '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.'],
   ];
@@ -186,5 +186,49 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
       expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
       cleanup();
     }
+  });
+});
+
+describe('카메라 위치 그림(위에서 본 모습)', () => {
+  const map = () => screen.getByRole('img', { name: /^카메라 위치: / });
+
+  it('옆에서 찍는 운동은 폰이 사람 옆에 있고, 사람이 보는 쪽 화살표가 있다', () => {
+    const { container } = render(<Placement view={waiting} routine={routineOf('squat')} />);
+    expect(map()).toHaveAccessibleName('카메라 위치: 옆에서, 서서 하는 운동');
+    expect(map()).toHaveAttribute('data-view', 'side');
+    expect(container.querySelector('.pm-facing')).not.toBeNull();
+    expect(container.querySelector('.pm-phone')).not.toBeNull();
+    expect(container.querySelector('.pm-cone')).not.toBeNull();
+    // 예전 막대 사람 그림은 없다
+    expect(container.querySelector('.silhouette')).toBeNull();
+  });
+
+  it('정면에서 찍는 운동(사이드 레터럴 레이즈)은 폰이 사람 앞에 있다', () => {
+    render(<Placement view={waiting} routine={routineOf('lateralRaise')} />);
+    expect(map()).toHaveAttribute('data-view', 'front');
+    expect(map()).toHaveAccessibleName('카메라 위치: 정면에서, 서서 하는 운동');
+  });
+
+  it('덤벨 플라이는 누운 몸의 발 쪽에 폰이 있다', () => {
+    const { container } = render(<Placement view={waiting} routine={routineOf('dumbbellFly')} />);
+    expect(map()).toHaveAttribute('data-view', 'feet');
+    expect(map()).toHaveAccessibleName('카메라 위치: 발 쪽에서, 누워서 하는 운동');
+    expect(container.querySelector('.pm-bench')).not.toBeNull();
+  });
+
+  it('철봉 운동은 정면이고 철봉을 그린다', () => {
+    const { container } = render(<Placement view={waiting} routine={routineOf('pullup')} />);
+    expect(map()).toHaveAttribute('data-view', 'front');
+    expect(map()).toHaveAccessibleName('카메라 위치: 정면에서, 철봉에 매달려 하는 운동');
+    expect(container.querySelector('.pm-bar')).not.toBeNull();
+  });
+
+  it('번갈아 덤벨 컬은 정면, 그냥 덤벨 컬은 옆이다', () => {
+    const routine: Routine = { ...routineOf('dumbbellCurl'), exercises: [{ ...routineOf('dumbbellCurl').exercises[0]!, variant: 'alternating' }] };
+    const r = render(<Placement view={waiting} routine={routine} />);
+    expect(map()).toHaveAttribute('data-view', 'front');
+    r.unmount();
+    render(<Placement view={waiting} routine={routineOf('dumbbellCurl')} />);
+    expect(map()).toHaveAttribute('data-view', 'side');
   });
 });

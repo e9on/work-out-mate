@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useBackHandler } from '../platform/backButton';
 import { Sheet } from './Sheet';
 
-export const CONSENT_VERSION = 'v1';
+export const CONSENT_VERSION = 'v2';
 export const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 학습 데이터로 쓰는 데 동의합니다.';
 export const CONSENT_NOTES = [
   '데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.',

@@ -88,6 +88,14 @@ describe('Workout 화면', () => {
     expect(container.querySelector('.big-number')).toBeNull();
   });
 
+  it('화면 읽기: 횟수 상자는 "목표 12회 중 8회", 초 운동은 "8초 버팀"으로 읽힌다', () => {
+    const r12: Routine = { ...ROUTINE, exercises: [{ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 12 }, restSec: 60 }, ROUTINE.exercises[1]!] };
+    const { rerender } = renderWorkout(view({ set: setPart({ count: 8 }) }), r12);
+    expect(screen.getByRole('img', { name: '목표 12회 중 8회' })).toHaveClass('hud-count');
+    rerender(view({ exerciseIndex: 1, set: setPart({ heldMs: 8400 }) }));
+    expect(screen.getByRole('img', { name: '8초 버팀' })).toHaveClass('hud-count');
+  });
+
   it('초 운동은 "/목표" 없이 "N초"만 보인다', () => {
     const { container } = renderWorkout(view({ exerciseIndex: 1, set: setPart({ heldMs: 5000 }) }));
     expect(hudCount(container)).toBe('5초');
@@ -278,6 +286,23 @@ describe('Rest 화면', () => {
     expect(screen.getByText('맨몸 스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
+  it('"다음" 줄 아래에 다음 운동의 동작 그림을 보여 준다(루틴의 도구를 따른다)', () => {
+    const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    const img = screen.getByRole('img', { name: '맨몸 스쿼트 동작 그림' });
+    expect(img).toHaveAttribute('data-exercise', 'squat');
+    const next = container.querySelector('.rest-next')!;
+    expect(next.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('.fig-plate')).toBeNull();
+
+    const routine: Routine = {
+      id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
+      exercises: [{ exercise: 'squat', equipment: 'barbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
+    };
+    rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByRole('img', { name: '바벨 스쿼트 동작 그림' })).toBeInTheDocument();
+    expect(container.querySelector('.fig-plate')).not.toBeNull();
+  });
+
   it('매달리기 목표는 초로 쓴다', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'deadHang', target: { kind: 'seconds', seconds: 30 } } },
@@ -320,6 +345,14 @@ describe('Rest 화면: +30초와 원형 막대', () => {
     expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toBeEnabled();
     rerender(<Rest view={rv(REST_MAX_MS - 29_000, REST_MAX_MS)} {...props} />);
     expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toBeDisabled();
+  });
+
+  it('화면 읽기: 원형 막대는 "남은 쉬는 시간 30초", 쪽 바꾸기는 "반대쪽으로 바꾸기까지 4초"로 읽힌다', () => {
+    const { rerender } = render(<Rest view={rv(30000, 60000)} {...props} />);
+    expect(screen.getByRole('img', { name: '남은 쉬는 시간 30초' })).toHaveClass('rest-ring');
+    const v = rv(3200, 5000);
+    rerender(<Rest view={{ ...v, rest: { ...v.rest!, switchSide: true } } as never} {...props} />);
+    expect(screen.getByRole('img', { name: '반대쪽으로 바꾸기까지 4초' })).toHaveClass('rest-ring');
   });
 
   it('남은 시간 숫자 옆에 초 글자가 없다', () => {
