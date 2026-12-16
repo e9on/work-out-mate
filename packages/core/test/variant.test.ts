@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { resolveVariant, variantsOf, type Variant } from '../src/exercises/variant';
-import { coachUsesLlm, exerciseLabel } from '../src/exercises/equipment';
+import { inV2CoachScope, exerciseLabel } from '../src/exercises/equipment';
 import { exerciseDefFor } from '../src/exercises/definitions';
 import { replay } from '../src/exercises/runner';
 import { SetRunner } from '../src/session/setRunner';
@@ -76,12 +76,12 @@ describe('방식 모델', () => {
     expect(exerciseLabel('squat', 'dumbbell', 'standard')).toBe('고블릿 스쿼트');
   });
 
-  it('LLM 코치: 기본 아닌 방식은 쓰지 않는다', () => {
-    expect(coachUsesLlm('pushup', 'bodyweight', 'incline')).toBe(false);
-    expect(coachUsesLlm('pushup', 'bodyweight', 'standard')).toBe(true);
-    expect(coachUsesLlm('pushup', 'bodyweight')).toBe(true);
-    expect(coachUsesLlm('pullup', 'bodyweight', 'chinup')).toBe(false);
-    expect(coachUsesLlm('pullup', 'bodyweight', 'overhand')).toBe(true);
+  it('계획 2 학습 범위: 기본 아닌 방식은 밖', () => {
+    expect(inV2CoachScope('pushup', 'bodyweight', 'incline')).toBe(false);
+    expect(inV2CoachScope('pushup', 'bodyweight', 'standard')).toBe(true);
+    expect(inV2CoachScope('pushup', 'bodyweight')).toBe(true);
+    expect(inV2CoachScope('pullup', 'bodyweight', 'chinup')).toBe(false);
+    expect(inV2CoachScope('pullup', 'bodyweight', 'overhand')).toBe(true);
   });
 });
 
@@ -201,7 +201,7 @@ describe('루틴의 방식', () => {
     expect(exerciseLabel('dumbbellCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 덤벨 컬');
     expect(exerciseLabel('hammerCurl', 'dumbbell', 'alternating')).toBe('얼터네이트 해머 컬');
     expect(exerciseLabel('dumbbellCurl', 'dumbbell')).toBe('덤벨 컬');
-    expect(coachUsesLlm('dumbbellCurl', 'dumbbell', 'alternating')).toBe(false);
-    expect(coachUsesLlm('dumbbellCurl', 'dumbbell')).toBe(true);
+    expect(inV2CoachScope('dumbbellCurl', 'dumbbell', 'alternating')).toBe(false);
+    expect(inV2CoachScope('dumbbellCurl', 'dumbbell')).toBe(true);
   });
 });

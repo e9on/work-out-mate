@@ -3,7 +3,7 @@ import type { CheckResult } from '../form/engine';
 import { specFor, type CheckSpec, type Equipment, type ExerciseSpec, type Op, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
 import { buildCoachFacts, toSummaryCheck } from './buildFacts';
-import { coachUsesLlm, equipmentsOf, isUnilateral, resolveEquipment } from '../exercises/equipment';
+import { coachUsesLlm, equipmentsOf, inV2CoachScope, isUnilateral, resolveEquipment } from '../exercises/equipment';
 import { variantsOf, type Variant } from '../exercises/variant';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
@@ -618,7 +618,10 @@ export type CoachTarget = { exercise: ExerciseId; equipment: Equipment; variant:
 
 export const targetKey = (t: CoachTarget): string => `${t.exercise}/${t.equipment}/${t.variant}`;
 
-/** 코치 대상 목록. 운동·도구·방식 목록 순서 그대로. trained/untrained는 coachUsesLlm이 true/false인 것. */
+/**
+ * 코치 대상 목록. 운동·도구·방식 목록 순서 그대로. trained/untrained는 coachUsesLlm이 true/false인 것.
+ * 계획 3 재학습(lora_v3e) 뒤로는 46개 모두 trained이고 untrained는 비어 있다.
+ */
 export function coachTargets(which: 'trained' | 'untrained' | 'all'): CoachTarget[] {
   const out: CoachTarget[] = [];
   for (const exercise of Object.keys(EXERCISES) as ExerciseId[]) {
@@ -715,13 +718,13 @@ export function overwriteEvalSetError(path: string, exists: boolean): string | n
 }
 
 /**
- * LLM 코치 학습 범위 안의 운동인가(어느 도구로든 coachUsesLlm). 2026-12-11에 더한 운동(숄더 프레스 등)은 범위 밖이라
+ * 계획 2(lora_v2) 학습 범위 안의 운동인가(어느 도구로든 inV2CoachScope). 옛 길이라 범위를 고정해 둔다. 2026-12-11에 더한 운동(숄더 프레스 등)은 범위 밖이라
  * 학습·평가 입력을 만들지 않는다. 운동 목록은 기존 17개 그대로지만, 덤벨 두 개 운동의 무게 범위를 두 손 합 기준(옛 한 손 범위의 2배,
  * WEIGHT_RANGES)으로 바꿨으므로 같은 시드라도 그 운동들의 무게 값은 전(2026-12-11 이전)과 다르다(뽑는 칸 수가 같아 무게만 2배가 된다).
  */
 function usesLlm(spec: ExerciseSpec): boolean {
   const eqs = equipmentsOf(spec.id as ExerciseId) ?? [];
-  return eqs.some((eq) => coachUsesLlm(spec.id as ExerciseId, eq));
+  return eqs.some((eq) => inV2CoachScope(spec.id as ExerciseId, eq));
 }
 
 /** 학습·평가 입력 줄. 같은 시드면 같은 결과이고, 같은 factsKey는 두 번 나오지 않는다. */

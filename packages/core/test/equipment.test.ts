@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  coachUsesLlm,
+  inV2CoachScope,
   equipmentsOf,
   exerciseLabel,
   isUnilateral,
@@ -32,7 +32,7 @@ describe('equipment: 도구 모델', () => {
     expect(exerciseLabel('lunge', 'bodyweight')).toBe('런지');
   });
 
-  it('한쪽 여부·무게 칸·안전 안내·LLM 코치', () => {
+  it('한쪽 여부·무게 칸·안전 안내·계획 2 학습 범위', () => {
     expect(isUnilateral('dumbbellCurl', 'dumbbell')).toBe(true);
     expect(isUnilateral('dumbbellCurl', 'barbell')).toBe(false);
     expect(weightFieldLabel('dumbbellBench', 'dumbbell')).toBe('덤벨 합계(kg)');
@@ -40,8 +40,8 @@ describe('equipment: 도구 모델', () => {
     expect(weightFieldLabel('lunge', 'bodyweight')).toBeNull();
     expect(safetyNote('dumbbellBench', 'barbell')).toBe('안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.');
     expect(safetyNote('dumbbellBench', 'dumbbell')).toBeNull();
-    expect(coachUsesLlm('squat', 'bodyweight')).toBe(true);
-    expect(coachUsesLlm('romanianDeadlift', 'dumbbell')).toBe(false);
+    expect(inV2CoachScope('squat', 'bodyweight')).toBe(true);
+    expect(inV2CoachScope('romanianDeadlift', 'dumbbell')).toBe(false);
   });
 
   it('기존 17개 운동의 기본 도구 이름이 기존 학습 이름과 같다', () => {
@@ -67,11 +67,11 @@ describe('equipment: 도구 모델', () => {
     for (const [id, name] of Object.entries(expected) as [ExerciseId, string][]) {
       const def = equipmentsOf(id)[0]!;
       expect(exerciseLabel(id, def)).toBe(name);
-      expect(coachUsesLlm(id, def)).toBe(true);
+      expect(inV2CoachScope(id, def)).toBe(true);
     }
   });
 
-  it('새 운동 세 개: 도구·이름·무게 칸·안전 안내, LLM 코치는 안 쓴다', () => {
+  it('새 운동 세 개: 도구·이름·무게 칸·안전 안내, 계획 2 학습 범위 밖', () => {
     expect(equipmentsOf('shoulderPress')).toEqual(['dumbbell']);
     expect(equipmentsOf('overheadPress')).toEqual(['barbell']);
     expect(equipmentsOf('overheadTricepsExtension')).toEqual(['dumbbell']);
@@ -86,13 +86,13 @@ describe('equipment: 도구 모델', () => {
     expect(safetyNote('overheadPress', 'barbell')).toBeNull();
     for (const id of NEW_IDS) {
       for (const eq of equipmentsOf(id)) {
-        expect(coachUsesLlm(id, eq), id).toBe(false);
+        expect(inV2CoachScope(id, eq), id).toBe(false);
         expect(isUnilateral(id, eq), id).toBe(false);
       }
     }
   });
 
-  it('새 운동 세 개(원암 로우·불가리안·힙 쓰러스트): 도구·이름·무게 칸·한쪽, LLM 코치는 안 쓴다', () => {
+  it('새 운동 세 개(원암 로우·불가리안·힙 쓰러스트): 도구·이름·무게 칸·한쪽, 계획 2 학습 범위 밖', () => {
     expect(equipmentsOf('oneArmRow')).toEqual(['dumbbell']);
     expect(equipmentsOf('bulgarianSplitSquat')).toEqual(['bodyweight', 'dumbbell', 'barbell']);
     expect(equipmentsOf('hipThrust')).toEqual(['barbell', 'dumbbell']);
@@ -109,14 +109,14 @@ describe('equipment: 도구 모델', () => {
     expect(weightFieldLabel('bulgarianSplitSquat', 'bodyweight')).toBeNull();
     for (const id of NEW_IDS_2) {
       for (const eq of equipmentsOf(id)) {
-        expect(coachUsesLlm(id, eq), `${id} ${eq}`).toBe(false);
+        expect(inV2CoachScope(id, eq), `${id} ${eq}`).toBe(false);
         expect(isUnilateral(id, eq), `${id} ${eq}`).toBe(id !== 'hipThrust');
         expect(safetyNote(id, eq), `${id} ${eq}`).toBeNull();
       }
     }
   });
 
-  it('새 운동(인버티드 로우·인클라인 덤벨 프레스·프리처 컬): 도구·이름·무게 칸·한쪽·안전 안내, LLM 코치는 안 쓴다', () => {
+  it('새 운동(인버티드 로우·인클라인 덤벨 프레스·프리처 컬): 도구·이름·무게 칸·한쪽·안전 안내, 계획 2 학습 범위 밖', () => {
     expect(equipmentsOf('invertedRow')).toEqual(['bodyweight']);
     expect(equipmentsOf('inclineDumbbellPress')).toEqual(['dumbbell']);
     expect(equipmentsOf('preacherCurl')).toEqual(['dumbbell']);
@@ -135,7 +135,7 @@ describe('equipment: 도구 모델', () => {
     expect(safetyNote('inclineDumbbellPress', 'dumbbell')).toBeNull();
     expect(safetyNote('preacherCurl', 'dumbbell')).toBeNull();
     for (const id of ['invertedRow', 'inclineDumbbellPress', 'preacherCurl'] as const) {
-      for (const eq of equipmentsOf(id)) expect(coachUsesLlm(id, eq), `${id} ${eq}`).toBe(false);
+      for (const eq of equipmentsOf(id)) expect(inV2CoachScope(id, eq), `${id} ${eq}`).toBe(false);
     }
   });
 });

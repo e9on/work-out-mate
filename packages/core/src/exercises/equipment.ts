@@ -103,8 +103,8 @@ const OVERHEAD_TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 �
 const INVERTED_ROW_NOTE = '튼튼한 바나 받침을 쓰십시오. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하십시오.';
 const NORDIC_CURL_NOTE = '발을 단단히 고정하십시오. 처음에는 짧은 범위로 천천히 내려가십시오.';
 const HANGING_KNEE_RAISE_NOTE = '허리가 아프면 멈추십시오. 무릎을 굽혀도 허리 부담은 줄지 않습니다.';
-/** LLM 코치 학습 범위 밖 운동(2026-12-11 추가와 맨몸 작업 새 운동). 코치는 정해진 문장(템플릿)만 쓴다 */
-const NO_LLM: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
+/** 계획 2(lora_v2) 학습 범위 밖 운동(2026-12-11 추가와 맨몸 작업 새 운동). 옛 학습 입력 길(inV2CoachScope)에만 쓴다 */
+const NOT_IN_V2: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
   'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
   'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
   'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge',
@@ -157,10 +157,21 @@ export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
   return null;
 }
 
-/** LLM 코치를 쓰는 도구인가(기본 도구, 스쿼트는 바벨·맨몸. 2026-12-11에 더한 운동과 기본 아닌 방식은 아니다) */
-export function coachUsesLlm(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
-  if (NO_LLM.has(ex)) return false;
+/**
+ * 계획 2(lora_v2) 학습 범위였는가(기본 도구, 스쿼트는 바벨·맨몸. 2026-12-11에 더한 운동과 기본 아닌 방식은 아니다).
+ * 옛 학습 입력 길(synth makeInputs)이 같은 결과를 내도록 고정해 둔다. 앱 갈림길은 coachUsesLlm을 쓴다.
+ */
+export function inV2CoachScope(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
+  if (NOT_IN_V2.has(ex)) return false;
   if (nonDefaultVariant(ex, variant, eq)) return false;
   if (ex === 'squat') return eq === 'barbell' || eq === 'bodyweight';
   return eq === EQUIPMENTS[ex][0];
+}
+
+/**
+ * LLM 코치를 쓰는가. 계획 3 재학습(lora_v3e, 2026-12-16)이 운동 31개의 도구·방식 46개를 모두 배웠으므로
+ * 그 운동에 있는 도구면 true, 없는 도구면 false다. 방식은 모두 배웠고, 목록에 없는 방식 값은 기본 방식으로 읽는다(resolveVariant).
+ */
+export function coachUsesLlm(ex: ExerciseId, eq: Equipment, _variant?: Variant): boolean {
+  return EQUIPMENTS[ex]?.includes(eq) ?? false;
 }

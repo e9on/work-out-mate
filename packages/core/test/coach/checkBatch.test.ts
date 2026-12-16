@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { EXERCISE_VOCAB } from '../../src/coach/vocab';
 import type { ExerciseId } from '../../src/exercises/definitions';
-import { coachUsesLlm, equipmentsOf } from '../../src/exercises/equipment';
+import { inV2CoachScope, equipmentsOf } from '../../src/exercises/equipment';
 import { answerKey } from '../../scripts/answerKey';
 import { checkBatch, expandAnswerArgs } from '../../src/coach/checkBatch';
 import { coachUserMessage } from '../../src/coach/prompt';
@@ -108,7 +108,7 @@ describe('교사 지시서의 다른 운동 말 목록', () => {
     expect(m![2]!.split(', ')).toEqual(ids.filter((id) => !EXERCISE_VOCAB[id].includes('앉')));
   });
   test('학습 범위 밖 운동도 교사 지시서에 줄이 있다', () => {
-    const llm = (id: string) => equipmentsOf(id as ExerciseId).some((eq) => coachUsesLlm(id as ExerciseId, eq));
+    const llm = (id: string) => equipmentsOf(id as ExerciseId).some((eq) => inV2CoachScope(id as ExerciseId, eq));
     const outside = Object.keys(EXERCISE_VOCAB).filter((id) => !llm(id));
     expect(outside).toHaveLength(14);
     for (const id of outside) expect(md).toContain('- `' + id + '`: ');

@@ -7,10 +7,13 @@ import {
 import { renderTemplate } from '../../src/coach/template';
 import type { ConclusionKind } from '../../src/coach/types';
 import { createHash } from 'node:crypto';
+import { inV2CoachScope } from '../../src/exercises/equipment';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
 
 registerBuiltinSpecs();
+/** 계획 2 범위 밖 28개(계획 3에서 새로 배운 이름). 평가 세트 C는 이 중에서 골랐다. */
+const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exercise, t.equipment, t.variant));
 const HASH = 'b5eca7e10d22a59dd8c06b2917e108906c120e0e';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
@@ -19,14 +22,15 @@ const make = (targets: { target: CoachTarget; n: number }[], seed = 5) =>
   makeInputRows({ dists: {}, seed, split: 'train', targets });
 
 describe('coachTargets', () => {
-  test('untrained_is_28', () => {
-    expect(coachTargets('untrained')).toHaveLength(28);
-    expect(coachTargets('trained')).toHaveLength(18);
+  test('all_trained_after_v3', () => {
+    expect(coachTargets('untrained')).toHaveLength(0);
+    expect(coachTargets('trained')).toHaveLength(46);
     expect(coachTargets('all')).toHaveLength(46);
   });
 
-  test('untrained_membership', () => {
-    const u = keys('untrained');
+  test('new_in_v3_membership', () => {
+    expect(NEW_IN_V3()).toHaveLength(28);
+    const u = NEW_IN_V3().map(targetKey);
     for (const k of [
       'dumbbellCurl/dumbbell/alternating', 'hammerCurl/dumbbell/alternating', 'pushup/bodyweight/incline',
       'pullup/bodyweight/chinup', 'squat/dumbbell/standard', 'sidePlank/bodyweight/standard',
@@ -122,7 +126,7 @@ describe('대상 모드 입력', () => {
 
   test('untrained_template_passes_check', () => {
     const bad: string[] = [];
-    for (const target of coachTargets('untrained')) {
+    for (const target of NEW_IN_V3()) {
       const rows = make([{ target, n: 60 }], 21);
       const seen = new Set<ConclusionKind>();
       for (const r of rows) {
@@ -139,7 +143,7 @@ describe('대상 모드 입력', () => {
 
 describe('pickEvalCasesC', () => {
   const rows = makeInputRows({
-    dists: {}, seed: 9, split: 'eval', targets: coachTargets('untrained').map((target) => ({ target, n: 10 })),
+    dists: {}, seed: 9, split: 'eval', targets: NEW_IN_V3().map((target) => ({ target, n: 10 })),
   });
 
   test('pickC_distinct_targets', () => {
