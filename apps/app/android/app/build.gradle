@@ -33,7 +33,9 @@ android {
             }
             externalNativeBuild {
                 cmake {
-                    arguments "-DLLAMA_DIR=${llamaDir}", "-DANDROID_STL=c++_static"
+                    // 16KB 페이지 기기용: libllm_jni.so의 LOAD 세그먼트를 16KB로 정렬한다(NDK r27)
+                    arguments "-DLLAMA_DIR=${llamaDir}", "-DANDROID_STL=c++_static",
+                              "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }
             }
         }
