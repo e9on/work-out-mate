@@ -75,6 +75,22 @@ export function noteKey(f: CoachFacts, ver: { model?: string; rules?: number } =
   });
 }
 
+/**
+ * 열쇠에서 모델·규칙 판을 뺀 facts 부분. 판 번호가 없던 옛 열쇠도 같은 꼴이 된다. 읽을 수 없으면 null.
+ * 재검토 Minor: 모델·규칙 판만 바뀐 말은 사실이 틀린 것이 아니므로 지우지 않고 다시 만들어 덮어쓴다
+ */
+const factsPartOf = (key: string): string | null => {
+  try {
+    const o = JSON.parse(key) as Record<string, unknown>;
+    if (o === null || typeof o !== 'object') return null;
+    delete o['모델'];
+    delete o['규칙판'];
+    return JSON.stringify(o);
+  } catch {
+    return null;
+  }
+};
+
 /** 다음 실행에서 다시 시도할 수 있는 템플릿 사유(COACH_NOTE_RETRIES에 있는 것). 없으면 undefined */
 const retryReasonOf = (n: CoachNote): string | undefined =>
   n.source === 'template' ? n.reasons.find((r) => Object.prototype.hasOwnProperty.call(COACH_NOTE_RETRIES, r)) : undefined;
@@ -581,7 +597,10 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           if (!retry) continue;
           retriedThisRun.add(k);
           retryCount.set(k, tried + 1);
+        } else if (input && factsPartOf(noteKey(input.facts)) === factsPartOf(note.factsKey)) {
+          // facts는 같고 모델·규칙 판만 다르다: 지우지 않고 대기열에만 넣는다(보이던 말이 "살펴보는 중"으로 돌아가지 않게, 새 말이 덮어쓴다)
         } else {
+          // facts가 바뀌었다: 옛 말은 틀린 사실이므로 지운다
           await store.deleteCoachNote(note.key);
         }
       }

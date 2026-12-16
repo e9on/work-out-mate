@@ -724,6 +724,46 @@ describe('createCoachQueue 최종 검토 수정(I2·M1·M2·M3)', () => {
     expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('I2 version_change_keeps_note_while_regenerating: facts가 같고 모델·규칙 판만 다르면 저장된 말을 지우지 않고 대기열에만 넣어 새 말이 덮어쓴다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    const f = await factsFor(t.storage, 's1', 0);
+    await t.store.putCoachNote({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, factsKey: noteKey(f, { model: 'lora_old.gguf', rules: 0 }), text: '옛 말', source: 'llm', reasons: [], model: 'lora_old.gguf', createdAt: 1 });
+    const del = vi.spyOn(t.store, 'deleteCoachNote');
+    let during: string[] = [];
+    t.engine.load.mockImplementationOnce(async () => {
+      t.log.push('load');
+      during = (await t.notes()).map((n) => n.text);
+    });
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]).toMatchObject({ source: 'llm', factsKey: noteKey(f) }));
+    expect(during).toEqual(['옛 말']);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('I2 old_key_without_version_kept: 판 번호가 없던 옛 열쇠(facts 같음)도 지우지 않고 다시 만든다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    const f = await factsFor(t.storage, 's1', 0);
+    const { 모델: _m, 규칙판: _r, ...old } = JSON.parse(noteKey(f)) as Record<string, unknown>;
+    await t.store.putCoachNote({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, factsKey: JSON.stringify(old), text: '옛 말', source: 'llm', reasons: [], model: 'lora_old.gguf', createdAt: 1 });
+    const del = vi.spyOn(t.store, 'deleteCoachNote');
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]?.factsKey).toBe(noteKey(f)));
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('facts가 바뀐 말은 지금처럼 지우고 다시 만든다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    const f = await factsFor(t.storage, 's1', 0);
+    await t.store.putCoachNote({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, factsKey: noteKey({ ...f, 결론: '옛 결론입니다' }), text: '옛 말', source: 'llm', reasons: [], model: null, createdAt: 1 });
+    const del = vi.spyOn(t.store, 'deleteCoachNote');
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]?.factsKey).toBe(noteKey(f)));
+    expect(del).toHaveBeenCalledWith('s1/0');
+  });
+
   it('M1 load_timeout_note_kept_while_retrying: loadTimeout 템플릿은 지우지 않고 대기열에만 넣어, 다시 만드는 동안에도 보이고 새 말이 덮어쓴다', async () => {
     const t = await setup();
     await t.addSession(oneBlock());
