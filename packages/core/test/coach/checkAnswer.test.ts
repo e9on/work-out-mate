@@ -406,3 +406,48 @@ describe('버티기 운동 세트 단위 문장', () => {
     expect(r.reasons).toContain('reversedDirection');
   });
 });
+
+describe('지난번 기록이 없는데 지난번을 말함 (impliedPrevious)', () => {
+  // 보강 4(lora_v3e) 세트 C calfRaise_camera_0008: 다섯 형식 모두 첫 기록에 "지난번과 견주어"라고 했다.
+  const firstFacts: CoachFacts = {
+    운동: '덤벨 카프 레이즈',
+    오늘: { 날짜: '08/11', 무게: '32kg', 세트: '3세트 15·13·13회', '판정 못 한 반복': '41회 중 34회' },
+    지난번: null,
+    '좋아진 점': [],
+    '나빠진 점': [],
+    결론: '이번에는 34회를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오',
+    근거: ['무릎을 편 채 서서 한 쪽이 무릎을 굽힌 자세보다 종아리 바깥 근육을 훨씬 더 키웠으므로, 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다'],
+    mustTerms: ['화면'],
+    forbidden: ['좋아졌', '나빠졌'],
+    kind: 'camera',
+  };
+  const head = '덤벨 카프 레이즈를 32kg으로 3세트 15·13·13회 하셨지만, 이번에는 41회 중 34회를 판정하지 못했습니다. ';
+  const tail =
+    ' 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오.';
+  const answer = (mid: string) => head + mid + tail;
+
+  test.each([
+    '그래서 오늘은 자세를 지난번과 견주어 말씀드리지 않겠습니다.',
+    '그래서 오늘은 지난번과 비교하지 않고 판정하지 못한 사실만 말씀드립니다.',
+  ])('첫 기록에 지난번을 있는 듯 말하면 거른다: %s', (mid) => {
+    const r = checkAnswer(firstFacts, answer(mid));
+    expect(r.ok).toBe(false);
+    expect(r.reasons).toEqual(['impliedPrevious']);
+  });
+
+  test.each([
+    '지난번 기록이 없어 비교는 하지 않고 오늘 기록만 말씀드립니다.',
+    '첫 기록이라 지난번과 비교하지 않고 오늘 기록만 말씀드립니다.',
+    '비교할 지난번이 없어 오늘 기록만 말씀드립니다.',
+    '앞으로 이 기록이 다음 운동과 비교하는 기준이 됩니다.',
+    '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다.',
+  ])('없다·첫 기록이라고 하거나 앞일을 말하면 통과: %s', (mid) => {
+    expect(checkAnswer(firstFacts, answer(mid)).reasons).toEqual([]);
+  });
+
+  test('지난번 기록이 있으면 이 검사는 하지 않는다', () => {
+    const withPrev = { ...firstFacts, 지난번: { 날짜: '08/04', 무게: '32kg', 세트: '3세트 15·15·15회' } };
+    const r = checkAnswer(withPrev, answer('그래서 오늘은 자세를 지난번과 견주어 말씀드리지 않겠습니다.'));
+    expect(r.reasons).not.toContain('impliedPrevious');
+  });
+});
