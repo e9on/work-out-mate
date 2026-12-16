@@ -155,7 +155,7 @@ def passes(s: dict) -> bool:
 # 입력은 모델에게 준 한글 7칸만 본다(옛 시험 입력처럼 칸이 빠지면 빈 값으로 본다). passes()에는 넣지 않는다(CRITERIA.md 고정).
 
 FABRICATION_REASONS = (
-    "impliedPrevious", "reversedNoPair", "swappedPair", "pairArithmetic", "zeroHit", "zeroSet",
+    "impliedPrevious", "reversedNoPair", "swappedPair", "pairArithmetic", "zeroHit", "zeroSet", "madeUpRatio",
     "madeUpCriterion", "madeUpEval", "madeUpCause", "unjudgedExcuse", "bodyweightLoad", "extraAdvice",
     "missedConclusion", "connective", "spacing", "shortName",
 )
@@ -604,6 +604,20 @@ def _implied_previous(f: dict, sents: list[str]) -> bool:
     return any(_PAST_REF.search(s) and not _NO_PREVIOUS.search(s) and not _FUTURE.search(s) for s in sents)
 
 
+# "A회 중 B회" 한 쌍(회·세트·번, 단위가 없거나 공백이 달라도 같다). fabrication.ts ONE_RATIO·ratioKeys와 같다
+_ONE_RATIO = re.compile(f"(?<![\\d.])(\\d+){WS}*(?:회|세트|번)?{WS}*중{WS}*(\\d+)")
+
+
+def _ratio_keys(s: str) -> list[str]:
+    return [f"{_canon(m.group(1))}/{_canon(m.group(2))}" for m in _ONE_RATIO.finditer(s)]
+
+
+def _made_up_ratio(text: str, inp: str) -> bool:
+    """답의 "A회 중 B회" 쌍 가운데 입력(기록 칸·좋아진 점·나빠진 점·결론·근거)에 없는 것이 있는가."""
+    known = set(_ratio_keys(inp))
+    return any(k not in known for k in _ratio_keys(text))
+
+
 def fabrication(f: dict, text: str) -> list[str]:
     """지어냄 검사 사유(FABRICATION_REASONS 순서). f는 한글 7칸 입력, text는 clean()을 거친 답."""
     inp = _input_text(f)
@@ -649,6 +663,7 @@ def fabrication(f: dict, text: str) -> list[str]:
         "pairArithmetic": _pair_arithmetic(sents),
         "zeroHit": _zero_hit(sents),
         "zeroSet": bool(_ZERO_SET.search(text)) and not _ZERO_SET.search(inp),
+        "madeUpRatio": _made_up_ratio(text, inp),
         "madeUpCriterion": any(w in text and w not in inp for w in _CRITERION),
         "madeUpEval": any(w in text and w not in inp for w in _EVAL_WORDS)
         or any(m.group(0) not in inp for m in _EVAL_RE.finditer(text)),

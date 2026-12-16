@@ -17,6 +17,7 @@ export const FABRICATION_REASONS = [
   'pairArithmetic', // "2회에서 8회로 줄었습니다"처럼 숫자와 방향 동사가 어긋남, "9회 중 4회에서 18회 중 4회로 줄었" (비율 없이)
   'zeroHit', // 0회·0세트에 "걸렸·나왔"
   'zeroSet', // 입력에 없는 "0세트"
+  'madeUpRatio', // 입력에 없는 "A회 중 B회" 쌍(숫자는 하나하나 입력에 있어도: 입력 "39회 중 16회", 답 "39회 중 39회")
   'madeUpCriterion', // 입력에 없는 기준 판정("기준 안으로 들어왔습니다", "기준을 넘었습니다")
   'madeUpEval', // 입력에 없는 평가·정도 말("크게 늘었", "비슷했", "깔끔", "비율")
   'madeUpCause', // 입력에 없는 원인("때문에", "한 결과")을 기록 항목·무게와 같이 씀
@@ -291,6 +292,22 @@ function hasPairArithmetic(sents: string[]): boolean {
   return false;
 }
 
+// ---- 비율 ----
+
+/**
+ * "A회 중 B회" 한 쌍(회·세트·번, 단위가 없거나 공백이 달라도 같다: "39 회중16 회" = "39회 중 16회").
+ * 키는 숫자 두 개로 만든다. 앞 글자가 숫자·소수점이면 잇지 않는다. 비율 꼴 "A회 중 B회에서 C회 중 D회로"는 쌍 두 개다.
+ */
+const ONE_RATIO = new RegExp(`(?<![\\p{Nd}.])(\\p{Nd}+)${WS}*(?:회|세트|번)?${WS}*중${WS}*(\\p{Nd}+)`, 'gu');
+function ratioKeys(s: string): string[] {
+  return [...s.matchAll(ONE_RATIO)].map((m) => `${canon(m[1]!)}/${canon(m[2]!)}`);
+}
+/** 답의 "A회 중 B회" 쌍 가운데 입력(기록 칸·좋아진 점·나빠진 점·결론·근거)에 없는 것이 있는가. */
+function hasMadeUpRatio(text: string, inp: string): boolean {
+  const known = new Set(ratioKeys(inp));
+  return ratioKeys(text).some((k) => !known.has(k));
+}
+
 // ---- 0 ----
 
 const ZERO_VERB = /걸렸|나왔|해당했|해당됐|해당되었/gu;
@@ -527,6 +544,7 @@ export function fabricationReasons(f0: FactsInput, text: string): FabricationRea
     pairArithmetic: hasPairArithmetic(sents),
     zeroHit: hasZeroHit(sents),
     zeroSet: ZERO_SET.test(text) && !ZERO_SET.test(inp),
+    madeUpRatio: hasMadeUpRatio(text, inp),
     madeUpCriterion: CRITERION.some((w) => text.includes(w) && !inp.includes(w)),
     madeUpEval:
       EVAL_WORDS.some((w) => text.includes(w) && !inp.includes(w)) || [...text.matchAll(EVAL_RE)].some((m) => !inp.includes(m[0])),

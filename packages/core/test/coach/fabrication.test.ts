@@ -42,6 +42,17 @@ describe('fabricationReasons: 예문(파이썬과 같은 판정)', () => {
 });
 
 describe('checkAnswer에 들어간다', () => {
+  test('madeUpRatio: 입력에 "39회 중 16회"만 있는데 답이 "39회 중 39회"이면 숫자는 모두 입력에 있어도 걸린다', () => {
+    const f = facts(fx.bases.pushupRatio39!);
+    const bad = fx.cases.find((c) => c.name === 'madeUpRatio')!.text;
+    const good = fx.cases.find((c) => c.name === 'madeUpRatio_ok_same')!.text;
+    const r = checkAnswer(f, bad);
+    expect(r.ok).toBe(false);
+    expect(r.reasons).toContain('madeUpRatio');
+    expect(r.reasons).not.toContain('madeUpNumber');
+    expect(checkAnswer(f, good).reasons).not.toContain('madeUpRatio');
+  });
+
   test('예문 사유가 checkAnswer 사유에 그대로 있다', () => {
     for (const c of fx.cases) {
       const r = checkAnswer(facts(fx.bases[c.base]!), c.text);

@@ -36,3 +36,14 @@ def test_check_has_fabrication_key():
     case = {"input": base, "must": [], "forbidden": []}
     text = next(c["text"] for c in DATA["cases"] if c["name"] == "madeUpCause")
     assert check(case, text)["fabrication"] == ["madeUpCause"]
+
+
+def test_check_made_up_ratio():
+    """입력에 "39회 중 16회"만 있는데 답이 "39회 중 39회"이면 숫자는 모두 입력에 있어도 madeUpRatio로 걸린다."""
+    case = {"input": DATA["bases"]["pushupRatio39"], "must": [], "forbidden": []}
+    text = next(c["text"] for c in DATA["cases"] if c["name"] == "madeUpRatio")
+    r = check(case, text)
+    assert r["made_up_numbers"] == []
+    assert "madeUpRatio" in r["fabrication"]
+    good = next(c["text"] for c in DATA["cases"] if c["name"] == "madeUpRatio_ok_same")
+    assert "madeUpRatio" not in check(case, good)["fabrication"]
