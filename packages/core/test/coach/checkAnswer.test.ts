@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { checkAnswer, cleanAnswer } from '../../src/coach/checkAnswer';
+import { checkAnswer, cleanAnswer, hasTerm } from '../../src/coach/checkAnswer';
 import type { CoachFacts } from '../../src/coach/types';
 import { loadEvalCases, SQ_WEIGHT_UP_WORSE } from './evalCases';
 
@@ -41,6 +41,26 @@ const okText =
   '지난번보다 무게를 55kg에서 60kg으로 올렸습니다. 그런데 덜 앉은 반복이 1회에서 7회로 늘었습니다. ' +
   '평행보다 깊게 앉을수록 둔근과 내전근이 더 컸습니다. 아직 무게를 올릴 때가 아닙니다. ' +
   '다음 운동은 55kg으로 평행 깊이를 먼저 지키시길 바랍니다.';
+
+// 최종 검토 M4: 핵심어·금지어 낱말 맞춤. 파이썬 tests/test_checks.py와 같은 예문(coach_fabrication_cases.json termCases)을 읽는다
+const termCases: { name: string; term: string; text: string; hit: boolean }[] = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../fixtures/coach_fabrication_cases.json', import.meta.url)), 'utf-8'),
+).termCases;
+
+describe('hasTerm(숫자 앞 경계)', () => {
+  test.each(termCases.map((c) => [c.name, c] as const))('%s', (_n, c) => {
+    expect(hasTerm(c.text, c.term)).toBe(c.hit);
+  });
+
+  test('checkAnswer: 핵심어 20kg은 120kg에 맞지 않고, 금지어 60kg을 유지는 160kg을 유지에 걸리지 않는다', () => {
+    const must = factsWith({ mustTerms: ['20kg'], forbidden: [] });
+    expect(checkAnswer(must, okText.replace('55kg으로 평행', '120kg으로 평행')).reasons).toContain('missingMust');
+    expect(checkAnswer(must, okText.replace('55kg으로 평행', '20kg으로 평행')).reasons).not.toContain('missingMust');
+    const ban = factsWith({ mustTerms: [], forbidden: ['60kg을 유지'] });
+    expect(checkAnswer(ban, okText + ' 160kg을 유지하지 마시길 바랍니다.').reasons).not.toContain('forbidden');
+    expect(checkAnswer(ban, okText + ' 60kg을 유지하시길 바랍니다.').reasons).toContain('forbidden');
+  });
+});
 
 describe('evalCases helper', () => {
   test('converts 20 eval cases to CoachFacts(kind·must·forbidden을 옮긴다)', () => {

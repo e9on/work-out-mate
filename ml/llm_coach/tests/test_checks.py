@@ -79,3 +79,24 @@ def test_only_nida_endings_pass_danakka():
     assert checks.check(PUSHUP, old)["danakka_ratio"] == 0.75
     ask = OK.replace("집중하시길 바랍니다.", "집중하시겠습니까?")
     assert checks.check(PUSHUP, ask)["danakka_ratio"] == 0.75
+
+
+# 최종 검토 M4: 핵심어·금지어 낱말 맞춤. TS checkAnswer.test.ts와 같은 예문(coach_fabrication_cases.json termCases)을 읽는다
+TERM_JSON = Path(__file__).resolve().parents[3] / "packages/core/test/fixtures/coach_fabrication_cases.json"
+TERM_CASES = json.loads(TERM_JSON.read_text(encoding="utf-8"))["termCases"]
+
+
+def test_has_term_cases():
+    assert len(TERM_CASES) >= 10
+    for c in TERM_CASES:
+        assert checks.has_term(c["text"], c["term"]) == c["hit"], c["name"]
+
+
+def test_check_weight_term_boundary():
+    case = {**PUSHUP, "must": ["20kg"], "forbidden": ["60kg을 유지"]}
+    r = checks.check(case, OK.replace("다음 운동은", "다음 운동은 120kg으로") + " 160kg을 유지하지 않습니다.")
+    assert r["must_ok"] is False
+    assert r["forbidden_hits"] == []
+    r = checks.check(case, OK.replace("다음 운동은", "다음 운동은 20kg으로") + " 60kg을 유지합니다.")
+    assert r["must_ok"] is True
+    assert r["forbidden_hits"] == ["60kg을 유지"]

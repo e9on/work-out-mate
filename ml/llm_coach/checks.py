@@ -85,6 +85,14 @@ def load_cases(path) -> list[dict]:
     return [normalize_case(json.loads(l)) for l in open(path, encoding="utf-8") if l.strip()]
 
 
+def has_term(text: str, w: str) -> bool:
+    """핵심어·금지어가 답에 있는가. 숫자로 시작하는 낱말(무게 "20kg")은 바로 앞 글자가 숫자·소수점이 아닐 때만 맞는다
+    (최종 검토 M4: "20kg"이 "120kg"에 맞지 않게). core checkAnswer.ts hasTerm과 같다."""
+    if not re.match(r"[0-9]", w):
+        return w in text
+    return re.search(r"(?<![0-9.])" + re.escape(w), text) is not None
+
+
 def check(case: dict, raw: str) -> dict:
     case = normalize_case(case)
     text = clean(raw)
@@ -100,8 +108,8 @@ def check(case: dict, raw: str) -> dict:
     return {
         "chars": len(text),
         "made_up_numbers": made_up,
-        "forbidden_hits": [f for f in case["forbidden"] if f in text],
-        "must_ok": (not case["must"]) or any(m in text for m in case["must"]),
+        "forbidden_hits": [f for f in case["forbidden"] if has_term(text, f)],
+        "must_ok": (not case["must"]) or any(has_term(text, m) for m in case["must"]),
         "danakka_ratio": (len(ok_end) / len(sents)) if sents else 0.0,
         "n_sent": len(sents),
         "han_chars": len(HAN.findall(text)),

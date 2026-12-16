@@ -284,6 +284,18 @@ function hasReversedJudgement(f: CoachFacts, text: string, sents: string[]): boo
 
 // ---- 검사 ----
 
+/**
+ * 핵심어·금지어가 답에 있는가. 숫자로 시작하는 낱말(무게 "20kg", "60kg을 유지")은 바로 앞 글자가 숫자·소수점이 아닐 때만 맞는다
+ * (최종 검토 M4: "20kg"이 "120kg"에, "60kg을 유지"가 "160kg을 유지"에 맞지 않게). checks.py has_term과 같다.
+ */
+export function hasTerm(text: string, w: string): boolean {
+  if (!/^[0-9]/.test(w)) return text.includes(w);
+  for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + 1)) {
+    if (i === 0 || !/[0-9.]/.test(text[i - 1]!)) return true;
+  }
+  return false;
+}
+
 export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   const text = cleanAnswer(raw);
   const inp = inputJson(f);
@@ -293,9 +305,9 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   const inNums = new Set(inp.match(NUM) ?? []);
   if ((text.match(NUM) ?? []).some((n) => !inNums.has(n))) reasons.push('madeUpNumber');
 
-  if (f.forbidden.some((w) => text.includes(w))) reasons.push('forbidden');
+  if (f.forbidden.some((w) => hasTerm(text, w))) reasons.push('forbidden');
 
-  if (f.mustTerms.length > 0 && !f.mustTerms.some((w) => text.includes(w))) reasons.push('missingMust');
+  if (f.mustTerms.length > 0 && !f.mustTerms.some((w) => hasTerm(text, w))) reasons.push('missingMust');
 
   const sents = splitSentences(text);
   const okEnd = sents.filter((s) => DANAKKA.some((e) => rstrip(s, '.!?').endsWith(e))).length;
