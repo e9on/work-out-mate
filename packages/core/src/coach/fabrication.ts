@@ -125,15 +125,23 @@ const PAST_GROUPS: [string[], Dir][] = [
 const PAST_OF = new Map(PAST_GROUPS.flatMap(([stems, d]) => stems.map((s) => [s, d] as const)));
 const PAST_STEMS = [...PAST_OF.keys()].sort((a, b) => b.length - a.length);
 const PAST_RE = new RegExp(`(${PAST_STEMS.join('|')})(?!는지|는가|다면|으면|을지)`, 'u');
-/** "줄었다고 보기는 어렵습니다"처럼 인용(다고·다는) 뒤에 부정·유보가 오면 사실 서술이 아니다. "줄었다는 점이 좋습니다"는 사실 서술이다. */
-const QUOTE = /^(?:다고|다는)/u;
-const HEDGE = new RegExp(`어렵|수${WS}*없|않|아니|아닙`, 'u');
+/**
+ * "줄었다고 보기는 어렵습니다"처럼 인용(다고·다는) 바로 뒤의 서술어 하나가 부정·유보이면 사실 서술이 아니다.
+ * "줄었다는 점이 좋습니다", "줄었다는 것은 의심할 수 없습니다"는 사실 서술이다(바로 뒤 서술어만 본다).
+ */
+const HEDGE_PRED = new RegExp(
+  `^(?:다고|다는)${WS}+(?:` +
+    `(?:보|하|말하|단정하|판단하|평가하|말씀드리)기(?:는|에는|에도|가|도)?${WS}+(?:어렵|힘들|힘듭|이르|이릅)` +
+    `|(?:볼|할|말할|단정할|판단할)${WS}+수(?:는|도)?${WS}+없` +
+    `|(?:근거|증거)(?:는|가)${WS}+없)`,
+  'u',
+);
 /** clause[from, to) 구간의 첫 방향 동사. 인용 + 유보 꼴이면 null. */
 function factVerb(clause: string, from: number, to: number): RegExpExecArray | null {
   const m = PAST_RE.exec(clause.slice(from, to));
   if (!m) return null;
   const after = clause.slice(from + m.index + m[0].length);
-  return QUOTE.test(after) && HEDGE.test(after) ? null : m;
+  return HEDGE_PRED.test(after) ? null : m;
 }
 const isNumericFamily = (d: Dir) => d.family === 'count' || d.family === 'length';
 
@@ -324,10 +332,22 @@ function isAdvice(s: string, inp: string): boolean {
 }
 
 const LEAD_CONNECTIVE = /^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)/u;
-const INNER_LINK = new RegExp(`^(.+?(?:니|니까|므로|어서|아서|해서|있어)),${WS}`, 'u');
-/** 권유의 방법("천천히 앉아서,"): 방법 부사 바로 뒤 동작 동사의 '-아서·-어서'. 하다 꼴('부족해서')과 주어 붙은 서술('통증이 늘어서')은 까닭으로 본다. */
-const METHOD_ADV = ['천천히', '가볍게', '끝까지', '조금씩', '깊이', '곧게', '바르게', '단단히', '힘껏', '충분히', '부드럽게', '빠르게', '느리게', '길게'];
-const METHOD_ASEO = new RegExp(`(?:^|${WS})(?:${METHOD_ADV.join('|')})${WS}+[^${WS_CHARS}]*[^해${WS_CHARS}](?:아서|어서)$`, 'u');
+const INNER_LINK = new RegExp(`^(.+?(?:니|니까|므로|서|있어)),${WS}`, 'u');
+/** 권유 앞머리("다음 운동은")는 주어로 세지 않는다. */
+const ADVICE_HEAD = new RegExp(`^다음${WS}운동(?:은|도|에서는|에서도)${WS}*`, 'u');
+/** '이·가·은·는'으로 끝나도 주어가 아닌 낱말(부사·때를 가리키는 말). */
+const NOT_SUBJECT = ['깊이', '많이', '높이', '같이', '가까이', '길이', '오늘은', '이번에는', '지금은', '다음에는', '이번은'];
+/**
+ * "~서,"로 끝나는 앞 구절이 까닭(서술)인가, 권유의 방법인가.
+ * 주어 조사(이·가·은·는)가 붙은 낱말이나 부정('못'·'안')이 있으면 까닭이다("무릎 통증이 조금씩 늘어서", "잠을 못 자서").
+ * 없으면 방법이다("천천히 앉아서", "자세를 잡아서", "충분히 휴식해서"). '니·므로·있어'는 언제나 까닭이다.
+ */
+function isReasonAnte(ante: string): boolean {
+  if (!/서$/u.test(ante)) return true;
+  const words = ante.replace(ADVICE_HEAD, '').split(new RegExp(`${WS}+`, 'u')).filter((w) => w.length > 0);
+  words.pop();
+  return words.some((w) => w === '못' || w === '안' || ([...w].length >= 2 && /[이가은는]$/u.test(w) && !NOT_SUBJECT.includes(w)));
+}
 const PARTICLES = ['에서는', '에서도', '으로는', '으로도', '에서', '으로', '보다', '까지', '부터', '처럼', '에는', '에도', '와', '과', '을', '를', '이', '가', '은', '는', '에', '로', '도', '의', '만'];
 const STOP = ['다음', '운동', '오늘', '지난번', '반복', '세트', '자세', '기록', '무게', '것', '수', '있습니다', '합니다', '했습니다', '입니다'];
 
@@ -384,6 +404,33 @@ function anteOk(ante: string, advice: string, f: FactsInput, keys: string[]): bo
   return false;
 }
 
+/** 한글 음절의 첫소리 번호(음절이 아니면 -1). */
+function choseong(c: string | undefined): number {
+  if (!c) return -1;
+  const k = c.codePointAt(0)! - 0xac00;
+  return k >= 0 && k < 11172 ? Math.floor(k / 588) : -1;
+}
+/**
+ * 원인 뒤 결과 구절용 느슨한 겹침: tokenIn에 더해, 첫 음절이 같고 둘째 음절의 첫소리가 같은 낱말이 있으면 같은 말로 본다
+ * ("올리기는"과 "올릴", "늘어난"과 "늘었습니다"처럼 활용만 다른 꼴).
+ */
+function overlapHalfLoose(tokens: string[], target: string): boolean {
+  if (tokens.length === 0) return false;
+  const words = target.split(new RegExp(`${WS}+`, 'u')).map((w) => [...w.replace(/[,.!?·]/gu, '')]);
+  const loose = (t: string) => {
+    const c = [...stem(t)];
+    return c.length >= 2 && choseong(c[1]) >= 0 && words.some((w) => w.length >= 2 && w[0] === c[0] && choseong(w[1]) === choseong(c[1]));
+  };
+  return tokens.filter((t) => tokenIn(t, target) || loose(t)).length * 2 >= tokens.length;
+}
+
+/** "60kg", "7회"처럼 숫자+단위가 target에도 있는가. */
+const QUANTITY = new RegExp(`(?<![\\p{Nd}.])\\p{Nd}+(?:\\.\\p{Nd}+)?(?:kg|회|세트|초)`, 'gu');
+function sharesQuantity(s: string, target: string): boolean {
+  const t = new Set([...target.matchAll(QUANTITY)].map((m) => m[0]));
+  return [...s.matchAll(QUANTITY)].some((m) => t.has(m[0]));
+}
+
 function hasConnective(f: FactsInput, sents: string[], inp: string, keys: string[]): boolean {
   for (let i = 0; i < sents.length; i++) {
     const s = sents[i]!;
@@ -392,7 +439,7 @@ function hasConnective(f: FactsInput, sents: string[], inp: string, keys: string
     if (LEAD_CONNECTIVE.test(s)) ante = i > 0 ? sents[i - 1]! : null;
     else {
       const m = INNER_LINK.exec(s);
-      if (m && !METHOD_ASEO.test(m[1]!)) ante = m[1]!;
+      if (m && isReasonAnte(m[1]!)) ante = m[1]!;
     }
     if (ante !== null && !anteOk(ante, s, f, keys)) return true;
   }
@@ -467,7 +514,9 @@ export function fabricationReasons(f0: FactsInput, text: string): FabricationRea
   const f = normalize(f0);
   const inp = inputText(f);
   const { lead } = conclusionParts(f);
-  const causeContext = [...f['나빠진 점'], lead].join('\n');
+  // 원인 앞 구절은 좋아진·나빠진 점·결론 앞 문장과, 결과 구절은 결론·좋아진·나빠진 점과 겹쳐야 입력의 사실을 든 것이다
+  const causeBefore = [...f['좋아진 점'], ...f['나빠진 점'], lead].join('\n');
+  const causeAfter = [f.결론, ...f['좋아진 점'], ...f['나빠진 점']].join('\n');
   const sents = sentences(text);
   const keys = itemKeys(f);
   const keyed = (s: string) => /kg|무게/u.test(s) || findKeys(s, keys).length > 0;
@@ -490,7 +539,12 @@ export function fabricationReasons(f0: FactsInput, text: string): FabricationRea
           if (!s.includes(w) || inp.includes(w)) return false;
           const i = s.indexOf(w);
           const after = contentTokens(s.slice(i + w.length));
-          const ok = overlapHalf(contentTokens(s.slice(0, i)), causeContext) && (after.length === 0 || overlapHalf(after, f.결론));
+          const before = s.slice(0, i);
+          const beforeOk =
+            overlapHalf(contentTokens(before), causeBefore) ||
+            sharesQuantity(before, causeBefore) ||
+            findKeys(before, keys).some((h) => causeBefore.includes(h.key));
+          const ok = beforeOk && (after.length === 0 || overlapHalfLoose(after, causeAfter));
           return !ok;
         }),
     ),

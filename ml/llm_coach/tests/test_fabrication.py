@@ -15,6 +15,16 @@ def test_same_as_ts(case):
     assert fabrication(DATA["bases"][case["base"]], case["text"]) == case["expect"]
 
 
+@pytest.mark.parametrize("reason", ["connective", "madeUpCause", "reversedNoPair"])
+def test_contrast_sets(reason):
+    """수정 3회차 대조 묶음: 잡음 25개·통과 25개 이상, check 사유가 want대로 나온다."""
+    cs = [c for c in DATA["cases"] if c.get("check") == reason]
+    assert sum(1 for c in cs if c["want"]) >= 25
+    assert sum(1 for c in cs if not c["want"]) >= 25
+    for c in cs:
+        assert (reason in fabrication(DATA["bases"][c["base"]], c["text"])) == c["want"], c["name"]
+
+
 def test_every_reason_has_catch_and_pass_examples():
     for r in FABRICATION_REASONS:
         assert any(r in c["expect"] for c in DATA["cases"]), r

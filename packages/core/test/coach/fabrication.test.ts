@@ -10,7 +10,7 @@ import type { CoachFacts, ConclusionKind } from '../../src/coach/types';
 // T3(2026-12-16): 지어낸 말을 거르는 검사. 예문은 파이썬 ml/llm_coach/tests/test_fabrication.py와 같은 파일을 읽는다.
 type Fixture = {
   bases: Record<string, FactsInput>;
-  cases: { name: string; base: string; text: string; expect: string[] }[];
+  cases: { name: string; base: string; text: string; expect: string[]; check?: string; want?: boolean }[];
 };
 const fx: Fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../fixtures/coach_fabrication_cases.json', import.meta.url)), 'utf-8'),
@@ -21,6 +21,16 @@ const facts = (b: FactsInput): CoachFacts => ({ ...b, mustTerms: [], forbidden: 
 describe('fabricationReasons: 예문(파이썬과 같은 판정)', () => {
   test.each(fx.cases.map((c) => [c.name, c] as const))('%s', (_n, c) => {
     expect(fabricationReasons(fx.bases[c.base]!, c.text)).toEqual(c.expect);
+  });
+
+  // 수정 3회차: 세 검사의 대조 예문 묶음. check 사유가 want대로 나와야 한다(expect는 같은 판정의 전체 사유 목록).
+  test('대조 묶음: connective·madeUpCause·reversedNoPair마다 잡음 25개·통과 25개 이상, 모두 맞힌다', () => {
+    for (const r of ['connective', 'madeUpCause', 'reversedNoPair'] as const) {
+      const cs = fx.cases.filter((c) => c.check === r);
+      expect(cs.filter((c) => c.want).length, `${r} 잡음`).toBeGreaterThanOrEqual(25);
+      expect(cs.filter((c) => !c.want).length, `${r} 통과`).toBeGreaterThanOrEqual(25);
+      for (const c of cs) expect(fabricationReasons(fx.bases[c.base]!, c.text).includes(r), c.name).toBe(c.want);
+    }
   });
 
   test('검사마다 잡아야 하는 예문과 잡으면 안 되는 예문이 있다', () => {

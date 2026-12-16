@@ -984,6 +984,1446 @@
     "impliedPrevious"
    ],
    "text": "바벨 루마니안 데드리프트를 80kg으로 3세트 10·10·10회 했습니다. 덜 내림 반복이 오늘 30회 중 9회 나왔습니다. 지난번과 견주면 자세가 바뀌었습니다. 다음 운동은 바를 무릎 아래까지 내리는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_01",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 발목 유연성이 부족해서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_02",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 골반이 불안정해서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_03",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 하체가 피곤해서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_04",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 무릎 힘이 약해서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_05",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 무릎 통증이 늘어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_06",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 무릎 통증이 조금씩 늘어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_07",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 체중이 빠르게 늘어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_08",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 허리가 빠르게 굽어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_09",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 자세가 나빠져서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_10",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 피로가 쌓여서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_11",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다리가 아파서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_12",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 몸이 지쳐서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_13",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 무게가 무거워서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_14",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 근육이 약해져서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_15",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 잠을 못 자서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_16",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 허벅지가 뻐근해서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_17",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 컨디션이 좋지 않아서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_18",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 엉덩이 힘이 부족하니, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_19",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 발목이 뻣뻣하므로, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_20",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 무릎이 자꾸 모여서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_21",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 허리가 많이 굽어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_22",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 몸통이 앞으로 기울어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_23",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 상체가 너무 숙여져서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_24",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 균형이 흔들려서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_25",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 호흡이 가빠서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_26",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 무릎에 부담이 있어, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_catch_27",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": true,
+   "expect": [
+    "connective"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 오늘은 몸이 무거우니, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_01",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 천천히 앉아서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_02",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 가볍게 들어서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_03",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 끝까지 펴서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_04",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 바르게 서서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_05",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 곧게 세워서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_06",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 천천히 호흡해서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_07",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 천천히 반복해서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_08",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 충분히 휴식해서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_09",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 자세를 잡아서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_10",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 발바닥 전체로 밀어서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_11",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 무릎을 바깥으로 밀어서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_12",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 가슴을 펴서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_13",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 엉덩이를 뒤로 빼서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_14",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 깊이 앉아서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_15",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 발을 어깨너비로 벌려서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_16",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 숨을 들이마셔서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_17",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 시선을 앞에 두어서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_18",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 바를 단단히 잡아서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_19",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 등을 곧게 펴서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_20",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 한 번씩 멈춰서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_method_21",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 이번에는 천천히 앉아서, 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_reason_ok_01",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘어서, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_reason_ok_02",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 1회에서 7회로 늘었으니, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_reason_ok_03",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 올린 뒤 덜 앉음이 늘었으니, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_reason_ok_04",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아니니, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_reason_ok_05",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음이 늘어 무게를 올릴 때가 아니므로, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "connective_contrast_reason_ok_06",
+   "base": "squatUpWorse",
+   "check": "connective",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 깊게 앉을수록 둔근과 내전근이 더 컸으므로, 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_01",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 무릎 부상 위험이 커졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_02",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 허리를 다칠 수 있습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_03",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 피곤했기 때문에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_04",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 발목이 뻣뻣하기 때문에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_05",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 잠이 부족한 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_06",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 어제 무리한 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_07",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 컨디션이 나빴던 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_08",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게 때문에 무릎을 다칠 수 있습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_09",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 근력이 떨어졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_10",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 관절에 무리가 갑니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_11",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 엉덩이 근육이 덜 자랍니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_12",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 통증이 생길 수 있습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_13",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 가벼운 신발 덕분에 뒤꿈치 들림 반복이 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_14",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 스트레칭을 한 덕분에 뒤꿈치 들림 반복이 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_15",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 발목 가동성이 좋아진 덕분에 뒤꿈치 들림 반복이 6회에서 1회로 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_16",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 높게 했더니 무릎이 아팠습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_17",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게가 무거워서 생긴 피로로 인해 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_18",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 근육 피로로 인해 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_19",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 집중력이 떨어진 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_20",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 무릎이 상할 수 있습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_21",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복이 줄었기 때문에 발목 부상 위험이 낮아졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_22",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 하체 근력이 부족한 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_23",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 올리면 다치기 때문에 55kg이 알맞습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_24",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 바닥이 미끄러웠기 때문에 뒤꿈치 들림 반복이 줄지 않았습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_25",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 신발이 낡은 탓에 뒤꿈치 들림이 생겼습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_catch_26",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": true,
+   "expect": [
+    "madeUpCause"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 수면 부족 때문에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_01",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_02",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 60kg으로 올린 탓에 덜 앉음 반복이 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_03",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 무게를 올리기는 이릅니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_04",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 55kg에서 60kg으로 올렸기 때문에 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_05",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 올린 뒤 덜 앉음 반복이 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_06",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 1회에서 7회로 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_07",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘어난 탓에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_08",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 평균 내려가는 시간이 1.4초로 바뀌었기 때문에 기준에 걸렸습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_09",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 올린 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_10",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 60kg으로 올린 탓에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_11",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_12",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜앉음 반복이 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_13",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음이 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_14",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 지금은 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_15",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 올린 탓에 덜 앉음 반복이 1회에서 7회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_16",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 60kg으로 올려서 덜 앉음이 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_17",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 55kg에서 60kg으로 올린 탓에 평균 내려가는 시간이 1.4초로 바뀌었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_18",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 평균 내려가는 시간이 바뀌었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_19",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 올린 탓에 평균 내려가는 시간이 짧아졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_20",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 7회로 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_21",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘었기 때문에 아직 무게를 올리기 이릅니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_22",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 60kg으로 올린 탓에 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_23",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 60kg으로 올린 탓인지 덜 앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_24",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 무게를 60kg으로 올린 뒤라 덜 앉음 반복이 늘었기 때문에 아직 무게를 올릴 때가 아닙니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_25",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 평행보다 깊게 앉을수록 둔근과 내전근이 더 컸기 때문에 깊이가 중요합니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "madeUpCause_contrast_ok_26",
+   "base": "squatUpWorse",
+   "check": "madeUpCause",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복이 줄어든 덕분에 뒤꿈치 들림 반복이 6회에서 1회로 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_01",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복은 지난번보다 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_02",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음은 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_03",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜앉음 반복이 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_04",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 조금 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_05",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 감소했습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_06",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄어들었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_07",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음이 적어졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_08",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다는 점이 좋습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_09",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 말씀드릴 수 있습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_10",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다는 점이 좋아 무게는 그대로 두지 않겠습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_11",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다는 것은 의심할 수 없습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_12",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다는 사실은 분명합니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_13",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복은 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_14",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 늘어났습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_15",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복이 증가했습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_16",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 더 자주 나왔습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_17",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림은 지난번보다 많아졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_18",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 나빠졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_19",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음이 좋아졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_20",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음은 개선됐습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_21",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 평균 내려가는 시간이 길어졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_22",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 평균 내려가는 시간은 지난번보다 길어졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_23",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복은 오히려 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_24",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복은 확실히 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_25",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복도 줄었고 뒤꿈치 들림 반복도 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_26",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복은 줄었지만 뒤꿈치 들림 반복은 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_catch_27",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": true,
+   "expect": [
+    "reversedNoPair"
+   ],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복이 늘었다고 말할 수 있습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_01",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복은 지난번보다 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_02",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜앉음 반복이 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_03",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 조금 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_04",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복은 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_05",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 줄어들었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_06",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 적어졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_07",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 보기는 어렵습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_08",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 하기는 힘듭니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_09",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 볼 수 없습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_10",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 단정하기 어렵습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_11",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 말하기 어렵습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_12",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 보기에는 이릅니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_13",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다는 근거는 없습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_14",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었는지는 다음 기록에서 보겠습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_15",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 늘었다면 발 전체로 미는 것이 좋습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_16",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 더 자주 나오지 않도록 주의하는 것이 좋습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_17",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복은 많아진 무게에도 6회에서 1회로 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_18",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림이 좋아졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_19",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음이 나빠졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_20",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 평균 내려가는 시간이 짧아졌습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_21",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복은 늘었지만 뒤꿈치 들림 반복은 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_22",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복을 줄일 차례입니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_23",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복이 늘지 않았습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_24",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 늘어난 것은 무게를 올린 뒤입니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_25",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 뒤꿈치 들림 반복이 감소했습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_26",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 증가했습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+  },
+  {
+   "name": "reversedNoPair_contrast_ok_27",
+   "base": "squatUpWorse",
+   "check": "reversedNoPair",
+   "want": false,
+   "expect": [],
+   "text": "바벨 스쿼트를 60kg으로 3세트 했습니다. 덜 앉음 반복이 1회에서 7회로 늘었습니다. 덜 앉음 반복이 줄었다고 할 수는 없습니다. 아직 무게를 올릴 때가 아닙니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
   }
  ]
 }

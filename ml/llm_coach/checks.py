@@ -234,9 +234,12 @@ _PAST_GROUPS = [
 _PAST_OF = {s: d for stems, d in _PAST_GROUPS for s in stems}
 _PAST_STEMS = sorted(_PAST_OF, key=lambda s: -len(s))
 _PAST_RE = re.compile(f"({'|'.join(_PAST_STEMS)})(?!는지|는가|다면|으면|을지)")
-# 인용(다고·다는) 뒤에 부정·유보가 오면 사실 서술이 아니다(fabrication.ts factVerb)
-_QUOTE = re.compile(r"^(?:다고|다는)")
-_HEDGE = re.compile(f"어렵|수{WS}*없|않|아니|아닙")
+# 인용(다고·다는) 바로 뒤 서술어 하나가 부정·유보이면 사실 서술이 아니다(fabrication.ts HEDGE_PRED)
+_HEDGE_PRED = re.compile(
+    f"^(?:다고|다는){WS}+(?:"
+    f"(?:보|하|말하|단정하|판단하|평가하|말씀드리)기(?:는|에는|에도|가|도)?{WS}+(?:어렵|힘들|힘듭|이르|이릅)"
+    f"|(?:볼|할|말할|단정할|판단할){WS}+수(?:는|도)?{WS}+없"
+    f"|(?:근거|증거)(?:는|가){WS}+없)")
 
 
 def _fact_verb(clause: str, start: int, end: int):
@@ -244,7 +247,7 @@ def _fact_verb(clause: str, start: int, end: int):
     if not m:
         return None
     after = clause[start + m.end():]
-    return None if (_QUOTE.search(after) and _HEDGE.search(after)) else m
+    return None if _HEDGE_PRED.search(after) else m
 
 _N = r"(\d+(?:\.\d+)?)"
 _UNIT = f"{WS}*[^{WS_CHARS}\\d]{{0,4}}?{WS}*"
@@ -408,10 +411,19 @@ def _is_advice(s: str, inp: str) -> bool:
 
 
 _LEAD_CONNECTIVE = re.compile(r"^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)")
-_INNER_LINK = re.compile(f"^(.+?(?:니|니까|므로|어서|아서|해서|있어)),{WS}")
-# 권유의 방법("천천히 앉아서,")은 까닭이 아니다(fabrication.ts METHOD_ASEO)
-_METHOD_ADV = ("천천히", "가볍게", "끝까지", "조금씩", "깊이", "곧게", "바르게", "단단히", "힘껏", "충분히", "부드럽게", "빠르게", "느리게", "길게")
-_METHOD_ASEO = re.compile(f"(?:^|{WS})(?:{'|'.join(_METHOD_ADV)}){WS}+[^{WS_CHARS}]*[^해{WS_CHARS}](?:아서|어서)$")
+_INNER_LINK = re.compile(f"^(.+?(?:니|니까|므로|서|있어)),{WS}")
+_ADVICE_HEAD = re.compile(f"^다음{WS}운동(?:은|도|에서는|에서도){WS}*")
+_NOT_SUBJECT = ("깊이", "많이", "높이", "같이", "가까이", "길이", "오늘은", "이번에는", "지금은", "다음에는", "이번은")
+
+
+def _is_reason_ante(ante: str) -> bool:
+    """"~서,"로 끝나는 앞 구절이 까닭(주어·부정이 있는 서술)인가(fabrication.ts isReasonAnte)."""
+    if not ante.endswith("서"):
+        return True
+    words = [w for w in re.split(f"{WS}+", _ADVICE_HEAD.sub("", ante)) if w]
+    if words:
+        words.pop()
+    return any(w in ("못", "안") or (len(w) >= 2 and w[-1] in "이가은는" and w not in _NOT_SUBJECT) for w in words)
 _PARTICLES = ("에서는", "에서도", "으로는", "으로도", "에서", "으로", "보다", "까지", "부터", "처럼", "에는", "에도",
               "와", "과", "을", "를", "이", "가", "은", "는", "에", "로", "도", "의", "만")
 _STOP = ("다음", "운동", "오늘", "지난번", "반복", "세트", "자세", "기록", "무게", "것", "수", "있습니다", "합니다", "했습니다", "입니다")
@@ -454,6 +466,34 @@ def _shares_seconds(ante: str, advice: str) -> bool:
     return any(m in a for m in _SECONDS.findall(advice))
 
 
+def _choseong(c: str) -> int:
+    if not c:
+        return -1
+    k = ord(c) - 0xAC00
+    return k // 588 if 0 <= k < 11172 else -1
+
+
+def _overlap_half_loose(tokens: list[str], target: str) -> bool:
+    """결과 구절용 느슨한 겹침(fabrication.ts overlapHalfLoose)."""
+    if not tokens:
+        return False
+    words = [re.sub(r"[,.!?·]", "", w) for w in re.split(f"{WS}+", target)]
+
+    def loose(t):
+        c = _stem(t)
+        return len(c) >= 2 and _choseong(c[1]) >= 0 and any(
+            len(w) >= 2 and w[0] == c[0] and _choseong(w[1]) == _choseong(c[1]) for w in words)
+    return sum(1 for t in tokens if _token_in(t, target) or loose(t)) * 2 >= len(tokens)
+
+
+_QUANTITY = re.compile(r"(?<![\d.])\d+(?:\.\d+)?(?:kg|회|세트|초)")
+
+
+def _shares_quantity(s: str, target: str) -> bool:
+    t = set(_QUANTITY.findall(target))
+    return any(m in t for m in _QUANTITY.findall(s))
+
+
 def _conclusion_parts(f: dict) -> tuple[str, str]:
     cs = sentences(f.get("결론", ""))
     return " ".join(cs[:-1]), (cs[-1] if cs else "")
@@ -489,7 +529,7 @@ def _connective(f: dict, sents: list[str], inp: str, keys: list[str]) -> bool:
             ante = sents[i - 1] if i > 0 else None
         else:
             m = _INNER_LINK.search(s)
-            if m and not _METHOD_ASEO.search(m.group(1)):
+            if m and _is_reason_ante(m.group(1)):
                 ante = m.group(1)
         if ante is not None and not _ante_ok(ante, s, f, keys):
             return True
@@ -562,7 +602,8 @@ def fabrication(f: dict, text: str) -> list[str]:
     sents = sentences(text)
     keys = _item_keys(f)
     lead, _last = _conclusion_parts(f)
-    cause_context = "\n".join([*f.get("나빠진 점", []), lead])
+    cause_before = "\n".join([*f.get("좋아진 점", []), *f.get("나빠진 점", []), lead])
+    cause_after = "\n".join([f.get("결론", ""), *f.get("좋아진 점", []), *f.get("나빠진 점", [])])
 
     def keyed(s):
         return bool(re.search(r"kg|무게", s)) or bool(_find_keys(s, keys))
@@ -573,7 +614,10 @@ def fabrication(f: dict, text: str) -> list[str]:
             return False
         i = s.index(w)
         after = _content_tokens(s[i + len(w):])
-        ok = _overlap_half(_content_tokens(s[:i]), cause_context) and (not after or _overlap_half(after, f.get("결론", "")))
+        before = s[:i]
+        before_ok = (_overlap_half(_content_tokens(before), cause_before) or _shares_quantity(before, cause_before)
+                     or any(k in cause_before for k, _s, _e in _find_keys(before, keys)))
+        ok = before_ok and (not after or _overlap_half_loose(after, cause_after))
         return not ok
 
     def unjudged():
