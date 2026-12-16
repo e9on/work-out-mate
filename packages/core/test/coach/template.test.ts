@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
+import { coachName } from '../../src/coach/items';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../../src/coach/types';
@@ -37,10 +38,11 @@ const DEADLIFT_CASES: [ConclusionKind, ExerciseSummary, ExerciseSummary | null][
   ['first', deadliftSum(), null],
   ['weightUpWorse', deadliftSum({ w: 110, b: 8 }), deadliftSum({ date: '12/03' })],
   ['weightUpOk', deadliftSum({ w: 110, a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
-  ['stillHit', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
+  // T2: stillHit는 오늘 2회 이상·20% 이상 걸린 항목이 있어야 한다(15회 중 4회)
+  ['stillHit', deadliftSum({ w: 110, a: 4, b: 4 }), deadliftSum({ date: '12/03', a: 4, b: 4 })],
   ['weightDownBetter', deadliftSum({ w: 90, b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
   ['guideWorse', deadliftSum({ a: 8 }), deadliftSum({ date: '12/03' })],
-  ['stillHit', deadliftSum(), deadliftSum({ date: '12/03' })],
+  ['stillHit', deadliftSum({ a: 4, b: 4 }), deadliftSum({ date: '12/03', a: 4, b: 4 })],
   ['fatigue', deadliftSum({ a: 0, b: 0, f: [1.6, 1] }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
   ['allBetter', deadliftSum({ a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 8 })],
   ['keepGoing', deadliftSum({ a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
@@ -72,9 +74,10 @@ function pair(e: Ex, kind: ConclusionKind): [ExerciseSummary, ExerciseSummary | 
     case 'weightUpOk': return [t({ w: 25, j: 0, g: 0 }), l({ w: 20, j: 0, g: 0 })];
     case 'weightDownBetter': return [t({ w: 15, j: 0 }), l({ w: 20, j: 8 })];
     case 'judgeWorse': return [t({ j: 9 }), l({})];
-    case 'guideWorse': return [t({ g: 9 }), l({})];
-    // 오늘 judge·guide가 걸렸고 지난번과 같다.
-    case 'stillHit': return [t({}), l({})];
+    // T2(A5): 오늘 judge 항목이 문턱을 넘게 걸려 있으면 stillHit가 먼저라 judge는 0으로 둔다(버티기는 한 세트만 걸려도 문턱을 넘는다).
+    case 'guideWorse': return [t({ g: 9, j: 0 }), l({ j: 0 })];
+    // 오늘 judge·guide가 문턱(2회 이상·20% 이상)을 넘게 걸렸고 지난번과 같다.
+    case 'stillHit': return [t({ j: 5, g: 5 }), l({ j: 5, g: 5 })];
     // 아래 셋은 stillHit 뒤라서 오늘 걸린 judge·guide 항목이 없어야 한다.
     case 'fatigue': return [t({ j: 0, g: 0, f: [1.6, 1] }), l({ j: 0, g: 0 })];
     case 'allBetter': return [t({ j: 0, g: 0 }), l({ j: 0, g: 8 })];
@@ -114,10 +117,11 @@ describe('renderTemplate — kind 11개 × 운동 5개', () => {
   }
   test('stillHit: 좋아진 항목이 있어도 오늘 걸린 항목이 남으면 그 항목을 고치라고 하고 검사를 통과한다', () => {
     for (const e of EXS) {
-      const f = buildCoachFacts(summary(e, { g: 0 }), summary(e, { date: '12/03', g: 8 }));
+      const f = buildCoachFacts(summary(e, { j: 5, g: 0 }), summary(e, { date: '12/03', j: 5, g: 8 }));
       expect(f.kind, e.label).toBe('stillHit');
-      expect(f.결론.startsWith('좋아진 점이 있습니다. 다음 운동은 ')).toBe(true);
-      expect(f.결론).toContain(e.judge);
+      // T2: 결론 앞 문장은 빈말("좋아진 점이 있습니다.")이 아니라 오늘 걸린 사실이다
+      expect(f.결론.startsWith(coachName(e.exercise, { id: 'j', label: e.judge }))).toBe(true);
+      expect(f.결론).toContain(e.hold ? '20세트 중 5세트' : '20회 중 5회');
       expectPasses(f);
     }
   });
@@ -163,6 +167,6 @@ describe('renderTemplate — 기타', () => {
   });
   test('버티기 첫 기록은 버틴 시간으로 말한다', () => {
     const t = renderTemplate(buildCoachFacts(summary(EXS[3]!), null));
-    expect(t).toContain('오늘 플랭크 기록은 버틴 시간 42초입니다.');
+    expect(t).toContain('오늘 플랭크 기록은 2세트 버틴 시간 합 42초입니다.');
   });
 });

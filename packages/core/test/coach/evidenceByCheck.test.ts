@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import {
-  EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_BY_VARIANT, EVIDENCE_BY_VARIANT_SOURCES,
-  EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, evidenceFor,
+  CAMERA_FACT, EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_BY_VARIANT, EVIDENCE_BY_VARIANT_SOURCES,
+  EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, FATIGUE_FACT, evidenceFor,
 } from '../../src/coach/evidence';
 import type { ConclusionKind, ExerciseSummary } from '../../src/coach/types';
 import { otherExerciseWords } from '../../src/coach/vocab';
@@ -235,20 +235,24 @@ describe('evidenceFor(kind, exercise, checkIds)', () => {
     const t = EVIDENCE_BY_CHECK.pullup;
     expect(evidenceFor('judgeWorse', 'pullup', ['nope', 'hangExtension'])).toEqual([t.hangExtension]);
     expect(evidenceFor('keepGoing', 'pullup', [])).toEqual([t.hangExtension]);
-    expect(evidenceFor('camera', 'squat', [])).toEqual([EVIDENCE_BY_CHECK.squat.depth]);
+    // T2(C3): 촬영 권고는 앱 사실 한 줄
+    expect(evidenceFor('camera', 'squat', [])).toEqual([CAMERA_FACT]);
   });
 
   test('결론 항목 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다', () => {
-    expect(EVIDENCE_BY_CHECK.deadlift.hipsFirst).toBeUndefined();
-    expect(evidenceFor('guideWorse', 'deadlift', ['hipsFirst'])).toEqual([]);
-    expect(evidenceFor('weightUpWorse', 'deadlift', ['hipsFirst'])).toEqual([]);
-    expect(evidenceFor('allBetter', 'deadlift', ['hipsFirst'])).toEqual([EVIDENCE.failure]);
-    expect(evidenceFor('guideWorse', 'plank', ['hipShift'])).toEqual([]);
+    // T2(C3): 데드리프트 hipsFirst·플랭크 hipShift에는 기준 문장을 두었으므로 근거 없는 항목은 데드리프트 lockout으로 본다
+    expect(EVIDENCE_BY_CHECK.deadlift.lockout).toBeUndefined();
+    expect(evidenceFor('guideWorse', 'deadlift', ['lockout'])).toEqual([]);
+    expect(evidenceFor('weightUpWorse', 'deadlift', ['lockout'])).toEqual([]);
+    expect(evidenceFor('allBetter', 'deadlift', ['lockout'])).toEqual([]);
+    expect(evidenceFor('allBetter', 'deadlift', ['lockout'], undefined, undefined, { failure: true })).toEqual([EVIDENCE.failure]);
+    expect(evidenceFor('guideWorse', 'plank', ['hipShift'])).toEqual([EVIDENCE_BY_CHECK.plank.hipShift]);
   });
 
-  test('kind 공통 근거: fatigue·allBetter는 실패 가까이 근거를 붙인다', () => {
-    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([EVIDENCE.failure]);
-    expect(evidenceFor('allBetter', 'squat', ['depth'])).toEqual([EVIDENCE_BY_CHECK.squat.depth, EVIDENCE.failure]);
+  test('kind 공통 근거: fatigue는 앱 사실, allBetter는 failure 선택일 때만 실패 가까이(T2 A12·C1)', () => {
+    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([FATIGUE_FACT]);
+    expect(evidenceFor('allBetter', 'squat', ['depth'])).toEqual([EVIDENCE_BY_CHECK.squat.depth]);
+    expect(evidenceFor('allBetter', 'squat', ['depth'], undefined, undefined, { failure: true })).toEqual([EVIDENCE_BY_CHECK.squat.depth, EVIDENCE.failure]);
   });
 
   test('운동 표에 없는 공통 항목(빠른 내림 등)은 공통 근거를 쓴다', () => {

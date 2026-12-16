@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SET_ACTIONS, buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
+import { buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import { evidenceFor } from '../../src/coach/evidence';
@@ -81,20 +81,23 @@ describe('buildCoachFacts(판정 항목) — kind 10개', () => {
     expect(f.mustTerms).toEqual(['화면']);
   });
   test('first: 푸시업 첫 기록', () => {
-    const f = buildCoachFacts(pushup(), null);
+    // T2(A8): 20회 중 5회(25%)면 고칠 항목이다
+    const f = buildCoachFacts(pushup({ depth: 5 }), null);
     expect(f.kind).toBe('first');
     expect(f.결론.startsWith('첫 기록입니다')).toBe(true);
-    expect(f.결론).toContain('덜 내려감');
+    expect(f.결론).toContain('덜 내려감 반복이 오늘 20회 중 5회 나왔습니다');
+    expect(f.결론).toContain('가슴을 더 깊이 내리는 데');
     expect(f.mustTerms).toEqual(['첫']);
   });
   test('weightUpWorse: 스쿼트 무게 올리고 덜 앉음 늘어남', () => {
     const f = buildCoachFacts(squat({ weightKg: 60, depth: 9 }), last(squat({ weightKg: 55, depth: 1 })));
     expect(f.kind).toBe('weightUpWorse');
     expect(f.결론).toContain('55kg');
-    expect(f.결론).toContain('덜 앉음');
+    expect(f.결론).toContain('더 깊이 앉는 데');
     expect(f.mustTerms).toEqual(['55kg']);
-    expect(f.forbidden).toEqual(['60kg을 유지', '무게를 더 올리']);
-    expect(f['나빠진 점']).toEqual(['덜 앉음 반복이 1회에서 9회로 늘었습니다', '무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 늘었습니다']);
+    expect(f.forbidden).toEqual(['60kg을 유지', '무게를 더 올려 보', '무게를 더 올리시']);
+    // T2(A15): 같은 일을 두 문장으로 말하지 않고 무게 사실을 합친다
+    expect(f['나빠진 점']).toEqual(['무게를 55kg에서 60kg으로 올린 뒤 덜 앉음 반복이 1회에서 9회로 늘었습니다']);
   });
   test('weightUpOk: 컬 무게 올리고 판정 그대로', () => {
     const f = buildCoachFacts(curl({ weightKg: 12, ext: 0 }), last(curl({ weightKg: 10, ext: 0 })));
@@ -111,15 +114,15 @@ describe('buildCoachFacts(판정 항목) — kind 10개', () => {
   test('judgeWorse: 푸시업 덜 내려감 늘어남, 결론에 label', () => {
     const f = buildCoachFacts(pushup({ depth: 8 }), last(pushup({ depth: 1 })));
     expect(f.kind).toBe('judgeWorse');
-    expect(f.결론).toContain('덜 내려감');
-    expect(f.mustTerms).toContain('덜 내려감');
+    expect(f.결론).toContain('가슴을 더 깊이 내리는 데');
+    expect(f.mustTerms).toContain('깊이');
     expect(f['나빠진 점']).toEqual(['덜 내려감 반복이 1회에서 8회로 늘었습니다']);
   });
   test('guideWorse: 플랭크 엉덩이 처짐 늘어남', () => {
     const f = buildCoachFacts(plank({ hip: 2 }), last(plank({ hip: 0 })));
     expect(f.kind).toBe('guideWorse');
-    expect(f.결론).toContain('엉덩이 처짐·들림');
-    expect(f.mustTerms).toContain('엉덩이 처짐·들림');
+    expect(f.결론).toContain('엉덩이 높이를 그대로 유지하는 데');
+    expect(f.mustTerms).toContain('엉덩이 높이');
   });
   test('fatigue: 푸시업 반복 속도 저하 걸림', () => {
     const f = buildCoachFacts(pushup({ depth: 0, fatigue: [1.6, 1] }), last(pushup({ depth: 0 })));
@@ -192,18 +195,19 @@ describe('buildCoachFacts(판정 항목) — 경계', () => {
     expect(f.kind).toBe('keepGoing');
   });
   test('걸림 비율 변화가 10%p 미만이면 같음', () => {
-    const same = buildCoachFacts(pushup({ depth: 2 }), last(pushup({ depth: 1 }))); // 5%p
+    // T2(A11): 걸린 횟수가 2회 이상 달라야 하므로 3→4(5%p)는 같음, 3→5(10%p)는 나빠짐
+    const same = buildCoachFacts(pushup({ depth: 4 }), last(pushup({ depth: 3 }))); // 5%p
     expect(same['나빠진 점']).toEqual([]);
-    expect(same.kind).toBe('stillHit'); // 나빠지지 않았지만 오늘도 걸렸다
-    expect(buildCoachFacts(pushup({ depth: 3 }), last(pushup({ depth: 1 }))).kind).toBe('judgeWorse'); // 10%p
+    expect(same.kind).toBe('stillHit'); // 나빠지지 않았지만 오늘도 20% 걸렸다
+    expect(buildCoachFacts(pushup({ depth: 5 }), last(pushup({ depth: 3 }))).kind).toBe('judgeWorse'); // 10%p
   });
   test('set 항목은 걸림 여부가 바뀔 때만 본다', () => {
     const worse = buildCoachFacts(squat({ depth: 0, descent: [1.8, 1] }), last(squat({ depth: 0, descent: [2.3, 0] })));
     expect(worse.kind).toBe('guideWorse');
-    expect(worse['나빠진 점']).toEqual(['빠른 내림이 2.3초에서 1.8초로 바뀌어 기준에 걸렸습니다']);
+    expect(worse['나빠진 점']).toEqual(['평균 내려가는 시간이 2.3초에서 1.8초로 바뀌어 기준에 걸렸습니다']);
     const better = buildCoachFacts(squat({ depth: 0, descent: [2.3, 0] }), last(squat({ depth: 0, descent: [1.8, 1] })));
     expect(better.kind).toBe('allBetter');
-    expect(better['좋아진 점']).toEqual(['빠른 내림이 1.8초에서 2.3초로 바뀌어 기준 안으로 들어왔습니다']);
+    expect(better['좋아진 점']).toEqual(['평균 내려가는 시간이 1.8초에서 2.3초로 바뀌어 기준 안으로 들어왔습니다']);
     // 값만 바뀌고 걸림 여부가 같으면 같음
     expect(buildCoachFacts(squat({ depth: 0, descent: [2.0, 0] }), last(squat({ depth: 0, descent: [2.9, 0] }))).kind).toBe('keepGoing');
   });
@@ -234,7 +238,7 @@ describe('buildCoachFacts(판정 항목) — 오늘·지난번 기록', () => {
       날짜: '12/10',
       세트: '2세트 10·10회',
       '덜 내려감': '20회 중 3회',
-      '몸 일직선': '20회 중 0회',
+      '몸 일직선 무너짐': '20회 중 0회',
       '반복 속도 저하': '1.6배',
       '판정 못 한 반복': '20회 중 2회',
     });
@@ -244,17 +248,19 @@ describe('buildCoachFacts(판정 항목) — 오늘·지난번 기록', () => {
     expect(f.오늘['세트']).toBe('3세트 왼 10·9·8회, 오 9·9·8회');
     expect(f.오늘['무게']).toBe('10kg');
   });
-  test('버티기: "버틴 시간 35초"와 info 값', () => {
+  test('버티기: "3세트 버틴 시간 합 35초"와 info 값', () => {
     const f = buildCoachFacts(plank(), null);
-    expect(f.오늘['세트']).toBe('버틴 시간 35초');
+    // T2(A14): 세트 수와 '합'을 밝힌다
+    expect(f.오늘['세트']).toBe('3세트 버틴 시간 합 35초');
     // 버티기는 세트 문구에 버틴 시간이 있으므로 info '버틴 시간' 항목은 뺀다(R5)
     expect(f.오늘['버틴 시간']).toBeUndefined();
-    expect(f.오늘['엉덩이 처짐·들림']).toBe('3세트 중 0세트');
+    // T2(B1): 0세트를 세지 않는다. 이름은 코치 이름
+    expect(f.오늘['엉덩이 높이 흐트러짐']).toBe('3세트 모두 나오지 않음');
   });
   test('스쿼트: set 항목 값과 각도', () => {
     const f = buildCoachFacts(squat({ weightKg: 62.5 }), null);
     expect(f.오늘['무게']).toBe('62.5kg');
-    expect(f.오늘['빠른 내림']).toBe('2.3초');
+    expect(f.오늘['평균 내려가는 시간']).toBe('2.3초');
     // Ruling 10: info 항목은 단위가 '초'·'배'인 것만 기록에 넣는다(스쿼트 유형은 각도라 뺀다)
     expect(f.오늘['스쿼트 유형']).toBeUndefined();
     expect(f.오늘['판정 못 한 반복']).toBeUndefined();
@@ -325,8 +331,9 @@ describe('검토 반영 — judge 없는 운동은 무게 결론에 guide를 쓴
   test('데드리프트 무게 올림 + guide 나빠짐 → weightUpWorse', () => {
     const f = buildCoachFacts(deadlift({ weightKg: 110, bar: 8 }), last(deadlift({ weightKg: 100, bar: 1 })));
     expect(f.kind).toBe('weightUpWorse');
-    expect(f.결론).toContain('100kg');
-    expect(f.결론).toContain('바가 몸에서 멂');
+    // T2(A15): 비교 대상이 안내 항목뿐이면 무게를 되돌리라고 하지 않고 오늘 무게로 고칠 일을 말한다
+    expect(f.결론).toContain('110kg');
+    expect(f.결론).toContain('다리에 붙여');
   });
   test('데드리프트 무게 내림 + guide 좋아짐(나빠짐 없음) → weightDownBetter', () => {
     const f = buildCoachFacts(deadlift({ weightKg: 90, bar: 0 }), last(deadlift({ weightKg: 100, bar: 8 })));
@@ -345,7 +352,7 @@ describe('검토 반영 — weightDownBetter·weightUpOk 조건', () => {
   test('스쿼트 무게 내림, 덜 앉음 좋아짐, 뒤꿈치 나빠짐 → judgeWorse', () => {
     const f = buildCoachFacts(squat({ weightKg: 50, depth: 0, heel: 9 }), last(squat({ weightKg: 60, depth: 8, heel: 0 })));
     expect(f.kind).toBe('judgeWorse');
-    expect(f.결론).toContain('뒤꿈치 들림');
+    expect(f.결론).toContain('뒤꿈치를 바닥에 붙이는 데');
   });
   test('R4: 무게 올림, judge 그대로, guide 나빠짐 → guideWorse', () => {
     const f = buildCoachFacts(squat({ weightKg: 65, descent: [1.8, 1] }), last(squat({ weightKg: 60, descent: [2.3, 0] })));
@@ -388,9 +395,10 @@ describe('검토 반영 — 조사와 핵심어', () => {
     const heel = buildCoachFacts(squat({ heel: 9 }), last(squat({ heel: 0 })));
     expect(heel.kind).toBe('judgeWorse');
     expect(checkAnswer(heel, answer).reasons).toContain('missingMust');
+    // T2: 빠른 내림 결론의 핵심어는 '천천히'라 "천천히 내려가십시오"는 결론을 전한 답이다. '천천히' 없이 '내려가'만 있는 답을 본다
     const fast = buildCoachFacts(squat({ descent: [1.8, 1] }), last(squat({ descent: [2.3, 0] })));
     expect(fast.kind).toBe('guideWorse');
-    expect(checkAnswer(fast, answer).reasons).toContain('missingMust');
+    expect(checkAnswer(fast, answer.replace('천천히 ', '')).reasons).toContain('missingMust');
   });
 });
 
@@ -399,9 +407,9 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
     const f = buildCoachFacts(plank({ heldSec: 64, hip: 0 }), last(plank({ heldSec: 79, hip: 2 })));
     expect(f.kind).not.toBe('allBetter');
     expect(f.kind).toBe('guideWorse');
-    expect(f['나빠진 점']).toContain('버틴 시간이 79초에서 64초로 줄었습니다');
+    expect(f['나빠진 점']).toContain('버틴 시간 합이 79초에서 64초로 줄었습니다');
     expect(f['좋아진 점'].some((x) => x.includes('엉덩이'))).toBe(true);
-    expect(f.결론).toBe('다음 운동은 지난번처럼 79초를 버텨 보시길 바랍니다');
+    expect(f.결론).toBe('다음 운동은 지난번처럼 버틴 시간 합 79초를 채워 보시길 바랍니다');
     expect(f.mustTerms).toEqual(['버틴 시간', '버틴', '버티', '버텨']);
   });
   test('버틴 시간 mustTerms는 "시간" 단독을 넣지 않는다("쉬는 시간"만 있는 답은 missingMust)', () => {
@@ -414,8 +422,8 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
   test('무게를 올린 뒤 버틴 시간이 줄면 weightUpWorse 문장이 자연스럽다', () => {
     const f = buildCoachFacts(plank({ heldSec: 50, weightKg: 10 }), last(plank({ heldSec: 70, weightKg: 5 })));
     expect(f.kind).toBe('weightUpWorse');
-    expect(f.결론).toBe('아직 무게를 올릴 때가 아닙니다. 다음 운동은 5kg으로 먼저 지난번처럼 70초를 버텨 보시길 바랍니다');
-    expect(f['나빠진 점']).toContain('무게를 5kg에서 10kg으로 올린 뒤 버틴 시간이 줄었습니다');
+    expect(f.결론).toBe('아직 무게를 올릴 때가 아닙니다. 다음 운동은 5kg으로 먼저 지난번처럼 버틴 시간 합 70초를 채우는 데 집중하시길 바랍니다');
+    expect(f['나빠진 점']).toContain('무게를 5kg에서 10kg으로 올린 뒤 버틴 시간 합이 70초에서 50초로 줄었습니다');
     const text = renderTemplate(f);
     expect(checkAnswer(f, text).reasons).toEqual([]);
     expect(text.length).toBeGreaterThanOrEqual(120);
@@ -423,7 +431,7 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
   });
   test('60초 → 70초면 좋아진 점에 버틴 시간이 있다', () => {
     const f = buildCoachFacts(plank({ heldSec: 70 }), last(plank({ heldSec: 60 })));
-    expect(f['좋아진 점']).toContain('버틴 시간이 60초에서 70초로 늘었습니다');
+    expect(f['좋아진 점']).toContain('버틴 시간 합이 60초에서 70초로 늘었습니다');
     expect(f.kind).toBe('allBetter');
   });
   test('10% 미만 차이는 같음', () => {
@@ -449,12 +457,14 @@ describe('Ruling 9: 버티기는 버틴 시간을 비교한다(10% 이상 = 좋�
 
 describe('Ruling 10: 기록에는 info 중 초·배 단위만', () => {
   test('각도·단위 없는 info는 빠지고 배(피로)는 남는다', () => {
-    const t = pushup({ fatigue: [1.2, 0] });
+    // T2(B4): 반복 속도 저하는 걸렸을 때만 싣는다
+    expect(buildCoachFacts(pushup({ fatigue: [1.2, 0] }), null).오늘['반복 속도 저하']).toBeUndefined();
+    const t = pushup({ fatigue: [1.6, 1] });
     t.checks.push(set('knees', '무릎 대고 함', 'info', 166.2, 0, '', 20), set('torsoLean', '몸통 기울기', 'info', 12, 0, '도', 20));
     const f = buildCoachFacts(t, last(t));
     expect(f.오늘['무릎 대고 함']).toBeUndefined();
     expect(f.오늘['몸통 기울기']).toBeUndefined();
-    expect(f.오늘['반복 속도 저하']).toBe('1.2배');
+    expect(f.오늘['반복 속도 저하']).toBe('1.6배');
   });
 });
 
@@ -469,9 +479,10 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
   test('맨몸 스쿼트 빠른 내림(set) 오늘 걸림, 지난번과 같음 → stillHit', () => {
     const f = buildCoachFacts(bwSquat({ descent: [0.8, 1] }), last(bwSquat({ descent: [0.8, 1] })));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
+    // T2(A9): 빈말("지난번과 비슷하게") 대신 오늘 걸린 사실을 결론에 넣는다
+    expect(f.결론).toBe('평균 내려가는 시간이 오늘 0.8초로 기준에 걸렸습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
     expect(f.결론).not.toContain('같은 자세와 속도');
-    expect(f.mustTerms).toEqual([...keyTerms('빠른 내림'), '천천히']);
+    expect(f.mustTerms).toEqual(['천천히']);
     expect(f['좋아진 점']).toEqual([]);
     expect(f['나빠진 점']).toEqual([]);
     // 근거는 그 항목(빠른 내림)에서 나온다.
@@ -484,24 +495,29 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
     t.checks = [per('depth', '덜 내려감', 'judge', 0, 5), per('bodyLine', '몸 일직선', 'guide', 5, 5)];
     const f = buildCoachFacts(t, last(t));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동은 몸 일직선 반복을 줄이는 데 집중하시길 바랍니다');
-    expect(f.mustTerms).toEqual(keyTerms('몸 일직선'));
+    expect(f.결론).toBe('몸 일직선 무너짐 반복이 오늘 5회 중 5회 나왔습니다. 다음 운동은 머리부터 발끝까지 몸을 곧게 유지하는 데 집중하시길 바랍니다');
+    expect(f.mustTerms).toEqual(['곧게', '일직선']);
     expectTemplatePasses(f);
   });
 
-  test('judge를 guide보다 먼저, 같은 단계는 오늘 항목 순서', () => {
-    const f = buildCoachFacts(bwSquat({ heel: 3, descent: [0.8, 1] }), last(bwSquat({ heel: 3, descent: [0.8, 1] })));
+  test('judge를 guide보다 먼저, 같은 단계는 걸림 비율 큰 것, 같으면 오늘 항목 순서', () => {
+    const f = buildCoachFacts(bwSquat({ heel: 7, descent: [0.8, 1] }), last(bwSquat({ heel: 7, descent: [0.8, 1] })));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toContain('뒤꿈치 들림 반복을 줄이');
-    const g = buildCoachFacts(bwSquat({ depth: 2, heel: 3 }), last(bwSquat({ depth: 2, heel: 3 })));
-    expect(g.결론).toContain('덜 앉음 반복을 줄이');
+    expect(f.결론).toContain('뒤꿈치를 바닥에 붙이는 데');
+    const g = buildCoachFacts(bwSquat({ depth: 7, heel: 7 }), last(bwSquat({ depth: 7, heel: 7 })));
+    expect(g.결론).toContain('더 깊이 앉는 데');
+    const h = buildCoachFacts(bwSquat({ depth: 7, heel: 9 }), last(bwSquat({ depth: 7, heel: 9 })));
+    expect(h.결론).toContain('뒤꿈치를 바닥에 붙이는 데');
+    // T2(A8): 문턱(2회·20%) 아래로 걸린 judge 항목은 고르지 않는다
+    const k = buildCoachFacts(bwSquat({ heel: 3, descent: [0.8, 1] }), last(bwSquat({ heel: 3, descent: [0.8, 1] })));
+    expect(k.결론).toContain('더 천천히 내려가는 데');
   });
 
-  test('좋아진 항목이 있고 나빠진 항목이 없으면 "좋아진 점이 있습니다."로 시작한다', () => {
+  test('좋아진 항목이 있고 나빠진 항목이 없어도 결론은 오늘 걸린 사실로 시작한다', () => {
     const f = buildCoachFacts(bwSquat({ descent: [0.8, 1] }), last(bwSquat({ depth: 9, descent: [0.8, 1] })));
     expect(f.kind).toBe('stillHit');
     expect(f['좋아진 점']).toEqual(['덜 앉음 반복이 9회에서 0회로 줄었습니다']);
-    expect(f.결론).toBe('좋아진 점이 있습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
+    expect(f.결론).toBe('평균 내려가는 시간이 오늘 0.8초로 기준에 걸렸습니다. 다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
     expectTemplatePasses(f);
   });
 
@@ -513,7 +529,7 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
   test('걸린 항목이 없고 비슷하면 그대로 keepGoing', () => {
     const f = buildCoachFacts(bwSquat(), last(bwSquat()));
     expect(f.kind).toBe('keepGoing');
-    expect(f.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키시길 바랍니다');
+    expect(f.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다');
   });
 
   test('맨몸 allBetter에는 무게라는 말이 없고 횟수를 말한다(무게 있으면 그대로)', () => {
@@ -524,8 +540,9 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
     expectTemplatePasses(f);
     const p = buildCoachFacts(pushup({ depth: 0 }), last(pushup({ depth: 8 })));
     expect(p.kind).toBe('allBetter');
-    // 결론에는 무게가 없다(근거 '실패 가까이' 문장의 "가벼운 무게로도"는 연구 사실이라 그대로 둔다).
+    // T2(C1): 맨몸 운동에는 "가벼운 무게로도" 근거도 붙이지 않는다
     expect(p.결론).not.toContain('무게');
+    expect(p.근거.join(' ')).not.toContain('무게');
     expectTemplatePasses(p);
     const w = buildCoachFacts(squat({ depth: 0 }), last(squat({ depth: 8 })));
     expect(w.kind).toBe('allBetter');
@@ -546,13 +563,15 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
     const f = buildCoachFacts(pushup({ depth: 0, fatigue: [1.6, 1] }), last(pushup({ depth: 0 })));
     expect(f.kind).toBe('fatigue');
     // 오늘 걸린 항목과 피로가 함께 있으면 걸린 항목을 먼저 말한다.
-    expect(buildCoachFacts(pushup({ depth: 1, fatigue: [1.6, 1] }), last(pushup({ depth: 1 }))).kind).toBe('stillHit');
+    expect(buildCoachFacts(pushup({ depth: 4, fatigue: [1.6, 1] }), last(pushup({ depth: 4 }))).kind).toBe('stillHit');
+    // 문턱 아래(20회 중 1회)는 피로 결론이 그대로 나온다
+    expect(buildCoachFacts(pushup({ depth: 1, fatigue: [1.6, 1] }), last(pushup({ depth: 1 }))).kind).toBe('fatigue');
   });
 
   test('버티기 운동의 perRep 항목은 세트 단위로 말한다', () => {
     const f = buildCoachFacts(plank({ hip: 1 }), last(plank({ hip: 1 })));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동은 엉덩이 처짐·들림을 줄이는 데 집중하시길 바랍니다');
+    expect(f.결론).toBe('엉덩이 높이 흐트러짐이 오늘 3세트 중 1세트에서 나왔습니다. 다음 운동은 엉덩이 높이를 그대로 유지하는 데 집중하시길 바랍니다');
     expectTemplatePasses(f);
   });
 });
@@ -564,15 +583,7 @@ describe('수정 1회차: set 행동 구절과 무게 올림 뒤 stillHit', () =
     expect(checkAnswer(f, text).reasons, text).toEqual([]);
   };
 
-  test('SET_ACTIONS phrase는 받침 없이 ㅏ·ㅓ·ㅕ·ㅐ·ㅔ로 끝난다("먼저 X 보시길"과 "X는 데"에 함께 쓴다)', () => {
-    // 중성 번호: ㅏ0 ㅐ1 ㅓ4 ㅔ5 ㅕ6
-    for (const [id, a] of Object.entries(SET_ACTIONS)) {
-      const code = a.phrase.charCodeAt(a.phrase.length - 1) - 0xac00;
-      expect(code >= 0 && code < 11172, id).toBe(true);
-      expect(code % 28, `${id} 받침`).toBe(0);
-      expect([0, 1, 4, 5, 6], `${id} 모음`).toContain(Math.floor(code / 28) % 21);
-    }
-  });
+  // T2: SET_ACTIONS는 items.ts ITEM_ACTIONS로 옮겼다. 할 일 구절 꼴 검사는 buildFactsT2.test.ts에 있다.
 
   test('빠른 내림 결론은 "더 천천히 내려가"를 말하고 "기준을 지키"를 쓰지 않는다', () => {
     const f = buildCoachFacts(bwSquat({ descent: [0.8, 1] }), last(bwSquat({ descent: [0.8, 1] })));
@@ -588,22 +599,24 @@ describe('수정 1회차: set 행동 구절과 무게 올림 뒤 stillHit', () =
     const noJudge = <T extends ExerciseSummary>(x: T): T => ({ ...x, checks: x.checks.filter((c) => c.tier !== 'judge') });
     const f = buildCoachFacts(noJudge(squat({ weightKg: 65, descent: [0.8, 1] })), last(noJudge(squat({ weightKg: 60, descent: [1.5, 0] }))));
     expect(f.kind).toBe('weightUpWorse');
-    expect(f.결론).toBe('아직 무게를 올릴 때가 아닙니다. 다음 운동은 60kg으로 먼저 더 천천히 내려가 보시길 바랍니다');
+    // T2(A15): 비교 대상이 안내 항목뿐이면 무게를 되돌리라고 하지 않는다
+    expect(f.결론).toBe('다음 운동도 65kg으로 하되 더 천천히 내려가는 데 집중하시길 바랍니다');
     expectTemplatePasses(f);
   });
 
   test('무게 내림 결론의 고칠 항목도 행동 구절', () => {
     const f = buildCoachFacts(squat({ weightKg: 50, depth: 0, descent: [0.8, 1] }), last(squat({ weightKg: 60, depth: 8, descent: [1.5, 0] })));
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('이 무게에서 덜 앉음 반복이 줄었습니다. 더 천천히 내려가고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보시길 바랍니다');
+    expect(f.결론).toBe('무게를 60kg에서 50kg으로 내렸습니다. 다음 운동은 50kg으로 더 천천히 내려가는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다');
   });
 
   test('무게를 올렸고 나빠진 항목이 없어도 오늘 걸린 항목이 있으면 stillHit', () => {
-    const f = buildCoachFacts(curl({ weightKg: 12 }), last(curl({ weightKg: 10 })));
+    const f = buildCoachFacts(curl({ weightKg: 12, ext: 12 }), last(curl({ weightKg: 10, ext: 12 })));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toBe('무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동은 아래에서 덜 폄 반복을 줄이는 데 집중하시길 바랍니다');
+    // T2(A19): 걸린 횟수와 오늘 무게를 넣는다
+    expect(f.결론).toBe('무게를 올린 뒤에도 나빠진 항목은 없습니다. 아래에서 덜 폄 반복이 오늘 53회 중 12회 나왔습니다. 다음 운동은 12kg으로 아래에서 팔꿈치를 끝까지 펴는 데 집중하시길 바랍니다');
     expect(f['좋아진 점'][0]).toBe('무게를 10kg에서 12kg으로 올렸습니다');
-    expect(f.forbidden).toEqual(['무게를 더 올리']);
+    expect(f.forbidden).toEqual(['같은 자세', '지금 자세를 지키', '잘 적응', '무게를 더하', '무게를 올려 보', '무게를 더 올려 보', '무게를 더 올리시']);
     expect(f.근거).toEqual(evidenceFor('stillHit', 'dumbbellCurl', ['bottomExtension'], undefined, undefined));
     expectTemplatePasses(f);
     // 걸린 항목이 없으면 그대로 weightUpOk
