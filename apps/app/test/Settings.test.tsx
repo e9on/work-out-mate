@@ -288,6 +288,14 @@ describe('Settings 코치 모델 줄', () => {
     expect(await screen.findByText('준비됨')).toBeInTheDocument();
   });
 
+  it('코치 모델 줄은 누를 수 없는 표시 줄이고 값은 settings-value로 오른쪽에 둔다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} coachModelExists={async () => false} />);
+    const value = await screen.findByText('없음 — 정해진 문장으로 말합니다');
+    expect(value).toHaveClass('settings-value');
+    expect(value.closest('.settings-row')).toHaveClass('settings-row-static');
+  });
+
   it('확인에 실패하면 없음으로 보고, 함수가 없으면 줄을 그리지 않는다', async () => {
     const store = createMemoryMediaStore();
     const { unmount } = render(<Settings mediaStore={store} coachModelExists={async () => { throw new Error('x'); }} />);
