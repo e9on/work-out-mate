@@ -36,7 +36,8 @@ const DEADLIFT_CASES: [ConclusionKind, ExerciseSummary, ExerciseSummary | null][
   ['camera', deadliftSum({ u: 9 }), deadliftSum({ date: '12/03' })],
   ['first', deadliftSum(), null],
   ['weightUpWorse', deadliftSum({ w: 110, b: 8 }), deadliftSum({ date: '12/03' })],
-  ['weightUpOk', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
+  ['weightUpOk', deadliftSum({ w: 110, a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
+  ['stillHit', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
   ['weightDownBetter', deadliftSum({ w: 90, b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
   ['guideWorse', deadliftSum({ a: 8 }), deadliftSum({ date: '12/03' })],
   ['stillHit', deadliftSum(), deadliftSum({ date: '12/03' })],
@@ -68,7 +69,7 @@ function pair(e: Ex, kind: ConclusionKind): [ExerciseSummary, ExerciseSummary | 
     case 'camera': return [t({ u: 12 }), l({})];
     case 'first': return [t({}), null];
     case 'weightUpWorse': return [t({ w: 25, j: 9 }), l({ w: 20 })];
-    case 'weightUpOk': return [t({ w: 25 }), l({ w: 20 })];
+    case 'weightUpOk': return [t({ w: 25, j: 0, g: 0 }), l({ w: 20, j: 0, g: 0 })];
     case 'weightDownBetter': return [t({ w: 15, j: 0 }), l({ w: 20, j: 8 })];
     case 'judgeWorse': return [t({ j: 9 }), l({})];
     case 'guideWorse': return [t({ g: 9 }), l({})];

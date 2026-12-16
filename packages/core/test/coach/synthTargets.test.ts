@@ -2,8 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { coachExerciseLabel } from '../../src/coach/names';
 import {
-  coachTargets, factsKey, factsKeysOf, makeInputRows, overwriteEvalSetError, makeInputs, pickEvalCasesC, targetKey, weightRange, type CoachTarget,
+  KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeStillHitRows, overwriteEvalSetError, makeInputs, pickEvalCasesC, stillHitLead, targetKey, weightRange, type CoachTarget,
 } from '../../src/coach/synth';
+import { buildCoachFacts } from '../../src/coach/buildFacts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { renderTemplate } from '../../src/coach/template';
 import type { ConclusionKind } from '../../src/coach/types';
 import { createHash } from 'node:crypto';
@@ -16,7 +19,8 @@ registerBuiltinSpecs();
 const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exercise, t.equipment, t.variant));
 // 2026-12-16 stillHit 결론을 더하며 바뀜(b5eca7e → 179a3a5): fatigue·allBetter·keepGoing 줄은 오늘 걸린 judge·guide 항목이 없게 만들고,
 // 맨몸 allBetter 결론이 "횟수를 늘리거나"로 바뀌었다. 줄 순서·kind 개수와 다른 kind 줄은 그대로다.
-const HASH = '179a3a5a4b4e3a018acff9bd9daf9a317150641c';
+// 2026-12-16 수정 1회차(179a3a5 → bf41b2d): weightUpOk 줄도 오늘 걸림을 0으로(60줄), 빠른 내림 행동 구절로 weightDownBetter 결론 3줄이 바뀌었다.
+const HASH = 'bf41b2d8103ad0718dba1b76a50059a15a4e82b9';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);
@@ -180,5 +184,38 @@ describe('옛 길과 공식 세트 피하기', () => {
   test('overwrite_refused: 이미 있는 평가 세트 파일은 덮어쓰지 않는다', () => {
     expect(overwriteEvalSetError('c.jsonl', true)).toMatch(/바꾸지 않습니다/);
     expect(overwriteEvalSetError('c.jsonl', false)).toBeNull();
+  });
+});
+
+describe('makeStillHitRows(stillHit 평가 입력)', () => {
+  const official = ['eval_cases.jsonl', 'eval_cases_b.jsonl', 'eval_cases_c.jsonl'].flatMap((n) =>
+    readFileSync(fileURLToPath(new URL(`../../../../ml/llm_coach/${n}`, import.meta.url)), 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)));
+  const exclude = factsKeysOf(official);
+  const rows = makeStillHitRows({ dists: {}, seed: 7, n: 20, exclude });
+
+  test('20개 모두 진짜 buildCoachFacts가 stillHit이고, 공식 세트와 겹치지 않으며 답 틀이 검사를 통과한다', () => {
+    expect(rows).toHaveLength(20);
+    for (const r of rows) {
+      const f = buildCoachFacts(r.pair.today, r.pair.last);
+      expect(f.kind, r.id).toBe('stillHit');
+      expect(f).toEqual(r.facts);
+      expect(exclude.has(factsKey(f)), r.id).toBe(false);
+      expect(checkAnswer(f, renderTemplate(f)).reasons, r.id).toEqual([]);
+    }
+    expect(new Set(rows.map((r) => factsKey(r.facts))).size).toBe(20);
+    expect(new Set(rows.map((r) => r.target)).size).toBe(20);
+    expect(new Set(rows.map((r) => r.exercise)).size).toBeGreaterThanOrEqual(15);
+  });
+
+  test('맨몸 스쿼트 빠른 내림·푸시업 몸 일직선을 넣고, 앞 문장 종류를 섞는다', () => {
+    expect(rows.some((r) => r.target === 'squat/bodyweight/standard' && r.facts.결론.includes('더 천천히 내려가'))).toBe(true);
+    expect(rows.some((r) => r.target === 'pushup/bodyweight/standard' && r.facts.결론.includes('몸 일직선'))).toBe(true);
+    const leads = rows.map((r) => stillHitLead(r.facts));
+    for (const l of ['same', 'better', 'weightUp'] as const) expect(leads.filter((x) => x === l).length, l).toBeGreaterThanOrEqual(3);
+  });
+
+  test('같은 시드면 같은 결과, 학습 KINDS에는 stillHit가 없다', () => {
+    expect(makeStillHitRows({ dists: {}, seed: 7, n: 20, exclude }).map((r) => r.facts)).toEqual(rows.map((r) => r.facts));
+    expect(KINDS).not.toContain('stillHit');
   });
 });

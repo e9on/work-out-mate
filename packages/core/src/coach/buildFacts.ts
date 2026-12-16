@@ -204,9 +204,20 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   return { weight, items };
 }
 
-/** 결론에 쓸 항목 말. perRep은 "X 반복을 줄이", set은 "X 기준을 지키". */
+/**
+ * set 항목의 행동 구절(id별). "X 기준을 지키"는 "빠른 내림 기준을 지키"처럼 거꾸로 읽힐 수 있어 할 일을 바로 말한다.
+ * 기준 숫자는 입력에 없으므로 쓰지 않는다. terms = 답에 이 말이 있으면 결론을 전한 것으로 보는 핵심어(mustTerms에 더한다).
+ * 지금 설정에서 set으로 쓰이는 judge·guide 항목은 스쿼트 descent(빠른 내림, setMean)뿐이다. 없는 id는 "X 기준을 지키"를 그대로 쓴다.
+ */
+const SET_ACTIONS: Record<string, { phrase: string; terms: string[] }> = {
+  descent: { phrase: '더 천천히 내려가', terms: ['천천히'] },
+};
+const setAction = (c: SummaryCheck) => (c.kind === 'set' ? SET_ACTIONS[c.id] : undefined);
+/** 결론에 쓸 항목 말. perRep은 "X 반복을 줄이", set은 행동 구절(없으면 "X 기준을 지키"). */
 const fixPhrase = (c: SummaryCheck, hold = false) =>
-  c.kind === 'perRep' ? (hold ? `${c.label}${eul(c.label)} 줄이` : `${c.label} 반복을 줄이`) : `${c.label} 기준을 지키`;
+  c.kind === 'perRep' ? (hold ? `${c.label}${eul(c.label)} 줄이` : `${c.label} 반복을 줄이`) : setAction(c)?.phrase ?? `${c.label} 기준을 지키`;
+/** 항목 결론의 핵심어: label 핵심어 + 행동 구절 핵심어(결론에 label이 없어도 할 일을 말하면 통과). */
+const fixTerms = (c: SummaryCheck) => [...new Set([...keyTerms(c.label), ...(setAction(c)?.terms ?? [])])];
 /** perRep 항목이 늘었다는 말("X 반복이 늘었습니다" / 버티기는 "X이 나온 세트가 늘었습니다"). */
 const grewPhrase = (c: SummaryCheck, hold: boolean) => (hold ? `${c.label}${iga(c.label)} 나온 세트가 늘었습니다` : `${c.label} 반복이 늘었습니다`);
 
@@ -269,6 +280,13 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   const targetWorse = target.filter((i) => i.change === 'worse');
   const targetBetter = target.filter((i) => i.change === 'better');
 
+  // stillHit 후보: 오늘 기준에 걸린 judge·guide 항목. 버틴 시간(compare에서만 만든다)과 info(피로 등)는 넣지 않는다.
+  // judge를 guide보다 먼저, 같은 단계는 today.checks 순서.
+  const todayHit = (x: SummaryCheck) => (x.kind === 'perRep' ? x.judged > 0 && x.hit > 0 : x.hit > 0);
+  const still = today.checks.find((x) => x.tier === 'judge' && todayHit(x)) ?? today.checks.find((x) => x.tier === 'guide' && todayHit(x));
+  const stillHit = (lead: string, goodPoints: string[], forbidden: string[] = []) =>
+    finish('stillHit', [still!.id], `${lead} 다음 운동은 ${fixPhrase(still!, today.heldSec !== null)}는 데 집중하십시오`, goodPoints, worse, fixTerms(still!), forbidden);
+
   // 3 무게 비교(올림이면 오늘·지난번 무게 모두 있음)
   if (c.weight === 'up') {
     const lk = `${fmtKg(last.weightKg!)}kg`;
@@ -280,7 +298,8 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
       const what = hold ? '버틴 시간이 줄었습니다'
         : cc.kind === 'perRep' ? grewPhrase(cc, today.heldSec !== null) : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
       const goal = hold ? `지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 먼저 목표로 하십시오`
-        : cc.kind === 'perRep' ? `${cc.label}${today.heldSec !== null ? eul(cc.label) : ' 반복을'} 먼저 줄이십시오` : `${cc.label} 기준을 먼저 지키십시오`;
+        : cc.kind === 'perRep' ? `${cc.label}${today.heldSec !== null ? eul(cc.label) : ' 반복을'} 먼저 줄이십시오`
+        : setAction(cc) ? `${setAction(cc)!.phrase}는 것을 먼저 목표로 하십시오` : `${cc.label} 기준을 먼저 지키십시오`;
       return finish(
         'weightUpWorse',
         [cc.id],
@@ -294,11 +313,14 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     // 비교할 자세 항목이 있고 나빠진 항목이 없을 때만 "적응했다"고 말한다(R4). guide만 나빠졌으면 guideWorse로 간다.
     // 버틴 시간(Ruling 9)은 자세 항목이 아니므로 "적응했다"의 근거로 세지 않는다.
     if (c.items.some((i) => i.check.id !== HOLD_ID) && worse.length === 0) {
+      const raised = [`무게를 ${lk}에서 ${tk}으로 올렸습니다`, ...better];
+      // 나빠진 항목은 없어도 오늘 기준에 걸린 항목이 있으면 "잘 적응한다"가 아니라 그 항목을 고치라고 한다.
+      if (still) return stillHit('무게를 올린 뒤에도 나빠진 항목은 없습니다.', raised, ['무게를 더 올리']);
       return finish(
         'weightUpOk',
         target.map((i) => i.check.id),
         `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키십시오`,
-        [`무게를 ${lk}에서 ${tk}으로 올렸습니다`, ...better],
+        raised,
         worse,
         [tk],
       );
@@ -325,7 +347,7 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   // 4 judgeWorse
   if (judgeWorse[0]) {
     const cc = judgeWorse[0].check;
-    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc, today.heldSec !== null)}는 데 집중하십시오`, better, worse, keyTerms(cc.label));
+    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc, today.heldSec !== null)}는 데 집중하십시오`, better, worse, fixTerms(cc));
   }
 
   // 5 guideWorse
@@ -339,13 +361,9 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   }
 
   // 6 stillHit: 지난번과 비교해 나빠지지 않았어도 오늘 기준에 걸린 judge·guide 항목이 있으면 그 항목을 고치라고 한다.
-  // 버틴 시간(compare에서만 만든다)과 info(피로 등)는 넣지 않는다. judge를 guide보다 먼저, 같은 단계는 today.checks 순서.
-  const todayHit = (x: SummaryCheck) => (x.kind === 'perRep' ? x.judged > 0 && x.hit > 0 : x.hit > 0);
-  const still = today.checks.find((x) => x.tier === 'judge' && todayHit(x)) ?? today.checks.find((x) => x.tier === 'guide' && todayHit(x));
   if (still) {
     // 여기까지 왔으면 나빠진 judge·guide 항목(버틴 시간 포함)은 없다.
-    const lead = better.length > 0 && worse.length === 0 ? '좋아진 점이 있습니다.' : '지난번과 비슷하게 운동했습니다.';
-    return finish('stillHit', [still.id], `${lead} 다음 운동은 ${fixPhrase(still, today.heldSec !== null)}는 데 집중하십시오`, better, worse, keyTerms(still.label));
+    return stillHit(better.length > 0 && worse.length === 0 ? '좋아진 점이 있습니다.' : '지난번과 비슷하게 운동했습니다.', better);
   }
 
   // 7 fatigue(info 항목이라 좋아짐·나빠짐에는 넣지 않는다)

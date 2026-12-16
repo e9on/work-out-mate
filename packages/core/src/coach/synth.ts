@@ -255,13 +255,13 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
 }
 
 /** keepGoing·allBetter·fatigue는 반복 수가 크게 바뀌면 "비슷하게 했다"는 말이 어긋나므로 오늘 총 반복을 지난번의 ±15% 안에 둔다. */
-const REPS_CLOSE_KINDS = new Set<ConclusionKind>(['keepGoing', 'allBetter', 'fatigue']);
+const REPS_CLOSE_KINDS = new Set<ConclusionKind>(['keepGoing', 'allBetter', 'fatigue', 'stillHit']);
 const REPS_CLOSE = 0.15;
 /**
- * 결론 순서가 stillHit(오늘 걸린 judge·guide 항목) 뒤인 결론. 이 결론을 만들 때는 오늘 judge·guide 항목이 걸리지 않게 한다.
+ * 오늘 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·fatigue·allBetter·keepGoing). 이 결론을 만들 때는 오늘 judge·guide 항목이 걸리지 않게 한다.
  * 난수는 전과 같은 횟수로 뽑고 오늘 걸림만 0으로 바꾼다(지난번 값은 바꿈에 맞춘다: same은 지난번도 0, better는 지난번만 걸림).
  */
-const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['fatigue', 'allBetter', 'keepGoing']);
+const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['weightUpOk', 'fatigue', 'allBetter', 'keepGoing']);
 const repsClose = (t: Shape, l: Shape) => Math.abs(t.reps - l.reps) <= REPS_CLOSE * l.reps + 1e-9;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -285,6 +285,7 @@ function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: S
     case 'fatigue':
       return cs.some((c) => c.kind === 'fatigue');
     case 'allBetter':
+    case 'stillHit':
       return hasGraded;
     default:
       return true;
@@ -442,6 +443,12 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng
       if (isHold && rng() < 0.35) hold = 'better';
       else one(g, 'better');
       fatigueHit = false;
+      break;
+    case 'stillHit':
+      // KINDS에는 없다(학습 입력에는 나오지 않는다). stillHit 평가 입력(makeStillHitRows)만 쓴다.
+      set(g, () => okChange(rng));
+      hold = okChange(rng);
+      weight = rng() < 0.35 ? 'up' : 'same';
       break;
     case 'keepGoing':
       set(g, () => 'same');
@@ -885,4 +892,118 @@ export function toEvalCase(r: InputRow): EvalCaseRow {
     must: f.mustTerms,
     forbidden: f.forbidden,
   };
+}
+
+// ---- stillHit 평가 입력(KINDS·학습 입력과 따로) ----
+
+export type StillHitOptions = { dists: Record<string, ExerciseDist[]>; seed: number; n: number; exclude?: Set<string> };
+/** stillHit 결론의 앞 문장 종류. */
+export type StillHitLead = 'same' | 'better' | 'weightUp';
+export function stillHitLead(f: CoachFacts): StillHitLead {
+  return f.결론.startsWith('무게를 올린') ? 'weightUp' : f.결론.startsWith('좋아진 점') ? 'better' : 'same';
+}
+
+/** 요약 항목의 걸림을 바꾼다(perRep은 걸린 반복 수, set은 걸림 여부·값). */
+function withHit(s: ExerciseSummary, id: string, f: (c: SummaryCheck) => SummaryCheck): ExerciseSummary {
+  return { ...s, checks: s.checks.map((c) => (c.id === id ? f(c) : c)) };
+}
+/** keep 밖의 judge·guide 항목을 걸리지 않게 한다(오늘·지난번 같이 바꾸므로 비교 결과는 same이다). */
+function clearOthers(s: ExerciseSummary, keep: string): ExerciseSummary {
+  return { ...s, checks: s.checks.map((c) => (c.tier === 'info' || c.id === keep ? c : { ...c, hit: 0 })) };
+}
+
+/**
+ * stillHit 평가 입력 n개(학습 KINDS·해시와 상관없다). 진짜 buildCoachFacts를 거쳐 kind가 stillHit인 것만 담는다.
+ * - 꼭 넣는 2개: 맨몸 스쿼트 빠른 내림(set)이 결론 항목인 것, 푸시업 몸 일직선(perRep)이 결론 항목인 것.
+ *   synthPair로 만든 쌍에서 다른 judge·guide 항목의 걸림을 오늘·지난번 모두 0으로 두어 그 항목이 결론이 되게 한다.
+ * - 나머지: 대상(운동 × 도구 × 방식)마다 하나씩 돌아가며, 앞 문장 종류(비슷함·좋아짐·무게 올림)를 고루 채운다.
+ * - exclude(공식 세트 등)와 factsKey가 겹치지 않고, 같은 입력은 두 번 나오지 않는다. 같은 시드면 같은 결과다.
+ */
+export function makeStillHitRows(o: StillHitOptions): (InputRow & { pair: SummaryPair })[] {
+  const rng = mulberry32(o.seed);
+  const seen = new Set<string>(o.exclude ?? []);
+  const out: (InputRow & { pair: SummaryPair })[] = [];
+  const push = (t: CoachTarget, pair: SummaryPair, spec: ExerciseSpec): boolean => {
+    const facts = buildCoachFacts(pair.today, pair.last);
+    if (facts.kind !== 'stillHit') return false;
+    const key = factsKey(facts);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const base = o.dists[spec.id];
+    out.push({
+      id: `stillhit-${String(out.length + 1).padStart(4, '0')}`, exercise: spec.id, kind: 'stillHit', user: coachUserMessage(facts), facts,
+      mustTerms: facts.mustTerms, forbidden: facts.forbidden, source: base && base.length > 0 ? 'dataset' : 'synthetic', target: targetKey(t), pair,
+    });
+    return true;
+  };
+  const gen = (t: CoachTarget) => {
+    const { spec, ctx } = targetSetup(t);
+    return { spec, pair: synthPair(spec, o.dists[spec.id] ?? null, rng, 'stillHit', ctx) };
+  };
+
+  // 꼭 넣는 사례
+  const forced: { target: CoachTarget; id: string; shape: (p: SummaryPair) => SummaryPair | null; want: string }[] = [
+    {
+      target: { exercise: 'squat', equipment: 'bodyweight', variant: 'standard' as Variant }, id: 'descent', want: '천천히',
+      shape: (p) => {
+        if (!p.last) return null;
+        const v = (lo: number) => Math.round((lo + 0.4 * rng()) * 10) / 10; // 기준(1초)보다 빠른 내림
+        const slow = (s: ExerciseSummary, value: number) => withHit(clearOthers(s, 'descent'), 'descent', (c) => (c.judged > 0 ? { ...c, hit: 1, value } : c));
+        return { today: slow(p.today, v(0.5)), last: slow(p.last, v(0.5)) };
+      },
+    },
+    {
+      target: { exercise: 'pushup', equipment: 'bodyweight', variant: 'standard' as Variant }, id: 'bodyLine', want: '몸 일직선',
+      shape: (p) => {
+        if (!p.last) return null;
+        const r = 0.3 + 0.7 * rng(); // 오늘·지난번 같은 비율로 걸림
+        const line = (s: ExerciseSummary) => withHit(clearOthers(s, 'bodyLine'), 'bodyLine', (c) => ({ ...c, hit: Math.max(1, Math.round(r * c.judged)) }));
+        return { today: line(p.today), last: line(p.last) };
+      },
+    },
+  ];
+  for (const fc of forced) {
+    for (let i = 0; i < 50; i++) {
+      const { spec, pair } = gen(fc.target);
+      const shaped = pair && fc.shape(pair);
+      if (!shaped) continue;
+      const f = buildCoachFacts(shaped.today, shaped.last);
+      if (f.kind === 'stillHit' && f.결론.includes(fc.want) && push(fc.target, shaped, spec)) break;
+    }
+  }
+
+  // 나머지: 앞 문장 종류를 고루(무게 올림은 무게 있는 대상에서만 나온다)
+  const left = o.n - out.length;
+  const quota: Record<StillHitLead, number> = { weightUp: Math.min(4, left), better: 0, same: 0 };
+  quota.better = Math.ceil((left - quota.weightUp) / 2);
+  quota.same = left - quota.weightUp - quota.better;
+  for (const r of out) quota[stillHitLead(r.facts)]--;
+  const targets = coachTargets('all').filter((t) => !out.some((r) => r.target === targetKey(t)));
+  // 대상 순서를 섞어 운동이 고루 나오게 한다.
+  for (let i = targets.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [targets[i], targets[j]] = [targets[j]!, targets[i]!];
+  }
+  const usedEx = new Map<string, number>();
+  // 마지막 바퀴(round 3)는 몫이 안 찼을 때 종류를 가리지 않고 채운다.
+  for (let round = 0; round < 4 && out.length < o.n; round++) {
+    for (const t of targets) {
+      if (out.length >= o.n) break;
+      if (out.some((r) => r.target === targetKey(t))) continue;
+      // 한 바퀴에서는 운동마다 하나만(같은 운동의 다른 도구·방식은 다음 바퀴)
+      if (round < 3 && (usedEx.get(t.exercise) ?? 0) > round) continue;
+      for (let i = 0; i < 8; i++) {
+        const { spec, pair } = gen(t);
+        if (!pair) break;
+        const lead = stillHitLead(buildCoachFacts(pair.today, pair.last));
+        if (round < 3 && quota[lead] <= 0) continue;
+        if (push(t, pair, spec)) {
+          quota[lead]--;
+          usedEx.set(t.exercise, (usedEx.get(t.exercise) ?? 0) + 1);
+          break;
+        }
+      }
+    }
+  }
+  return out;
 }

@@ -15,6 +15,8 @@
 //   --pairs  pairs.jsonl(학습)과 eval_pairs.jsonl(평가)에 { id, today, last }를 쓴다(다음 재확인을 정확히 하기 위해).
 //   (대상 모드는 공식 평가 세트 ml/llm_coach/eval_cases{,_b,_c}.jsonl의 factsKey도 학습·평가 입력에서 늘 피한다. --exclude-inputs는 facts 또는 input 줄을 받는다.)
 //   --eval-cases-c <파일>  평가 입력에서 pickEvalCasesC(…, 20, A·B의 factsKey)로 20개를 골라 toEvalCase 형식으로 쓴다.
+// stillHit 평가 입력(학습 입력·KINDS와 따로, 다른 파일은 쓰지 않는다):
+//   --stillhit-eval <파일> [--n 20] [--seed 7]  makeStillHitRows로 stillHit 입력 n개를 toEvalCase 형식으로 쓴다(공식 세트 A·B·C와 factsKey가 겹치지 않음).
 // 두 세트의 줄 모양 {id, input, must, forbidden, ...}은 coach-check --inputs에 그대로 쓸 수 있다.
 // 데이터 파일은 git에 넣지 않는다(eval_cases.jsonl만 커밋한다).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,7 +26,7 @@ import type { CoachFacts } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import {
-  KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, overwriteEvalSetError, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
+  KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeStillHitRows, stillHitLead, overwriteEvalSetError, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
   type ExerciseDist, type InputRow,
 } from '../src/coach/synth';
 
@@ -211,8 +213,24 @@ function runLegacy() {
   }
 }
 
+/** stillHit 평가 입력만 쓴다. */
+function runStillHit(path: string) {
+  const n = numArg('n', '20', 1);
+  const exclude = factsKeysOf(OFFICIAL_SETS.filter((f) => existsSync(f)).flatMap(readJsonl));
+  const rows = makeStillHitRows({ dists, seed, n, exclude });
+  const cases = rows.map(toEvalCase);
+  writeFileSync(path, cases.map((c) => pyJson(c)).join('\n') + '\n', 'utf-8');
+  const byLead: Record<string, number> = {};
+  for (const r of rows) byLead[stillHitLead(r.facts)] = (byLead[stillHitLead(r.facts)] ?? 0) + 1;
+  const leads = Object.entries(byLead).map(([k, v]) => `${k} ${v}`).join(', ');
+  console.log(`stillHit 평가 입력 ${cases.length}개(원한 ${n}개, 대상 ${new Set(rows.map((r) => r.target)).size}종, 앞 문장 ${leads}) → ${path}`);
+  if (cases.length < n) process.exit(1);
+}
+
+const stillHitPath = arg('stillhit-eval');
 const targetsArg = arg('targets');
-if (targetsArg !== undefined) runTargets(targetsArg);
+if (stillHitPath !== undefined) runStillHit(stillHitPath);
+else if (targetsArg !== undefined) runTargets(targetsArg);
 else runLegacy();
 
 /** 파이썬 json.dumps(obj, ensure_ascii=False) 기본 모양(", "·": " 구분자). 값은 문자열·배열·객체·null뿐이다. */

@@ -319,8 +319,9 @@ describe('불변식: 생성한 모든 줄', () => {
     }
   });
 
-  test('keepGoing·allBetter·fatigue는 오늘 걸린 judge·guide 항목이 없다(stillHit 뒤의 결론)', () => {
-    const picked = rows.filter((r) => ['keepGoing', 'allBetter', 'fatigue'].includes(r.kind));
+  test('weightUpOk·keepGoing·allBetter·fatigue는 오늘 걸린 judge·guide 항목이 없다(걸리면 stillHit)', () => {
+    const picked = rows.filter((r) => ['weightUpOk', 'keepGoing', 'allBetter', 'fatigue'].includes(r.kind));
+    expect(picked.some((r) => r.kind === 'weightUpOk')).toBe(true);
     expect(picked.length).toBeGreaterThan(0);
     for (const r of picked) {
       const hit = r.pair.today.checks.filter((c) => c.tier !== 'info' && c.hit > 0 && (c.kind === 'set' || c.judged > 0));
