@@ -3,7 +3,8 @@ import { safetyNote, type ExerciseId, type Routine, type RoutineExercise } from 
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
 import { equipmentOf, exerciseName, isUnilateralItem, variantOf } from '../domain/format';
-import { ALTERNATING_FACING, leftFacing, shootFrom } from '../domain/phrases';
+import { ALTERNATING_FACING, leftFacing, shootFrom, shootViews } from '../domain/phrases';
+import { PlacementMap, postureOf, type MapView } from './PlacementMap';
 import { updateSettings } from '../form/updateSettings';
 
 export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
@@ -170,7 +171,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
             {safety}
           </p>
         )}
-        {!onlySafety && (bar ? <BarSilhouette /> : <FloorSilhouette />)}
+        {!onlySafety && <PlacementMap view={mapViewOf(ex)} posture={postureOf(ex.exercise, bar)} bench={onBench(ex.exercise)} />}
         {!onlySafety && (
           <ul className="placement-checks">
             {(bar ? barChecks(ex) : floorChecks(ex)).map((t) => (
@@ -208,35 +209,11 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
   );
 }
 
-/** 옆에서 본 사람(바닥 운동)과 옆에 놓인 휴대폰 */
-function FloorSilhouette() {
-  return (
-    <svg className="silhouette" viewBox="0 0 200 140" aria-hidden="true">
-      <line className="sil-ground" x1="10" y1="130" x2="190" y2="130" />
-      <circle className="sil-body sil-head" cx="70" cy="28" r="10" />
-      <line className="sil-body" x1="70" y1="38" x2="70" y2="82" />
-      <line className="sil-body" x1="70" y1="48" x2="92" y2="66" />
-      <line className="sil-body" x1="70" y1="82" x2="82" y2="106" />
-      <line className="sil-body" x1="82" y1="106" x2="72" y2="130" />
-      <rect className="sil-phone" x="160" y="90" width="16" height="28" rx="3" />
-      <line className="sil-sight" x1="160" y1="100" x2="100" y2="70" />
-    </svg>
-  );
+/** 배치 그림의 폰 자리: 운동 설정의 기본 보기(문구의 '옆에서'·'정면에서'·'발 쪽에서'와 같은 규칙). 그 밖의 보기는 옆 */
+function mapViewOf(ex: RoutineExercise): MapView {
+  const v = shootViews(ex.exercise, equipmentOf(ex), variantOf(ex))[0];
+  return v === 'front' || v === 'feet' ? v : 'side';
 }
 
-/** 철봉에 매달린 사람과 앞에 놓인 휴대폰 */
-function BarSilhouette() {
-  return (
-    <svg className="silhouette" viewBox="0 0 200 140" aria-hidden="true">
-      <line className="sil-bar" x1="30" y1="14" x2="130" y2="14" />
-      <line className="sil-body" x1="68" y1="14" x2="74" y2="40" />
-      <line className="sil-body" x1="92" y1="14" x2="86" y2="40" />
-      <circle className="sil-body sil-head" cx="80" cy="44" r="9" />
-      <line className="sil-body" x1="80" y1="53" x2="80" y2="96" />
-      <line className="sil-body" x1="80" y1="96" x2="74" y2="130" />
-      <line className="sil-body" x1="80" y1="96" x2="86" y2="130" />
-      <rect className="sil-phone" x="160" y="90" width="16" height="28" rx="3" />
-      <line className="sil-sight" x1="160" y1="100" x2="96" y2="20" />
-    </svg>
-  );
-}
+const BENCH_MAP: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['dumbbellBench', 'dumbbellFly', 'hipThrust']);
+const onBench = (id: ExerciseId) => BENCH_MAP.has(id);
