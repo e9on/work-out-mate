@@ -153,3 +153,5 @@ export type { CoachRoute } from './coach/route';
 export { buildCoachFacts, toSummaryCheck } from './coach/buildFacts';
 export { COACH_SYSTEM, coachUserMessage, coachPrompt } from './coach/prompt';
 export { factsKey } from './coach/synth';
+export { renderTemplate } from './coach/template';
+export { checkAnswer } from './coach/checkAnswer';

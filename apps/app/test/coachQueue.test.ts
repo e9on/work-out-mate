@@ -1,0 +1,427 @@
+import { Blob as NodeBlob } from 'node:buffer';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COACH_SYSTEM, buildCoachFacts, coachPrompt, coachUserMessage, factsKey, renderTemplate, type CoachFacts, type SetLog, type WorkoutSession } from '@wom/core';
+import { COACH_MODEL_PATH } from '../src/coach/coachModel';
+import { createCoachQueue, type CoachQueue } from '../src/coach/coachQueue';
+import { findLastSummary, summarizeExercise } from '../src/coach/summarize';
+import type { AnalysisQueue } from '../src/form/analysisQueue';
+import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
+import type { LlmEngine, LlmTimings } from '../src/platform/llm';
+import type { Storage } from '../src/ports/storage';
+import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
+import { createMemoryStorage } from '../src/storage/memoryStorage';
+
+const TIMINGS: LlmTimings = { promptTokens: 0, promptMs: 0, genTokens: 0, genMs: 0, device: 'npu' };
+
+const setLog = (exerciseIndex: number, setIndex: number, o: Partial<SetLog> = {}): SetLog => ({
+  exercise: 'squat',
+  target: { kind: 'reps', reps: 10 },
+  count: 10,
+  weightKg: 60,
+  heldMs: 0,
+  negativeDescentMs: [],
+  startT: 0,
+  endT: 0,
+  endReason: 'target',
+  exerciseIndex,
+  setIndex,
+  restTakenMs: null,
+  ...o,
+});
+
+const at = (d: number) => new Date(2026, 11, d, 10, 0).getTime();
+
+const session = (id: string, startedAt: number, sets: SetLog[], o: Partial<WorkoutSession> = {}): WorkoutSession => ({
+  id,
+  routineId: 'r1',
+  routineName: '루틴',
+  startedAt,
+  endedAt: startedAt + 1000,
+  completed: true,
+  sets,
+  ...o,
+});
+
+/** 블록 둘: 바벨 스쿼트(0)와 푸시업(1) */
+const twoBlocks = (id = 's1', startedAt = at(10)) =>
+  session(id, startedAt, [
+    setLog(0, 0),
+    setLog(0, 1, { count: 8 }),
+    setLog(1, 0, { exercise: 'pushup', weightKg: undefined, count: 12 }),
+  ]);
+const oneBlock = (id = 's1', startedAt = at(10), o: Partial<WorkoutSession> = {}) => session(id, startedAt, [setLog(0, 0)], o);
+
+/** 대기열과 같은 방식으로 만든 입력(분석 없음) */
+async function factsFor(storage: Storage, sessionId: string, exerciseIndex: number): Promise<CoachFacts> {
+  const s = (await storage.getSession(sessionId))!;
+  const today = summarizeExercise(s, exerciseIndex, []);
+  const last = findLastSummary(await storage.listSessions(), s, today.exercise, () => [], exerciseIndex);
+  return buildCoachFacts(today, last);
+}
+const promptOf = (f: CoachFacts) => coachPrompt(COACH_SYSTEM, coachUserMessage(f));
+
+function fakeAnalysis(log: string[]) {
+  const listeners = new Set<(id: string) => void>();
+  let idle = true;
+  const releaseModel = vi.fn(async () => {
+    log.push('releaseModel');
+  });
+  const queue: AnalysisQueue = {
+    enqueue() {},
+    async resumePending() {},
+    setBusy() {},
+    onProgress(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    isIdle: () => idle,
+    releaseModel,
+    dispose() {},
+  };
+  return {
+    queue,
+    releaseModel,
+    setIdle(v: boolean) {
+      idle = v;
+    },
+    emit(id: string) {
+      for (const cb of [...listeners]) cb(id);
+    },
+  };
+}
+
+type GenImpl = (prompt: string) => Promise<{ text: string; timings: LlmTimings }>;
+
+function fakeEngine(log: string[], gen: GenImpl, o: { exists?: boolean; loadFails?: boolean } = {}) {
+  const engine = {
+    load: vi.fn(async (path: string, device: string) => {
+      log.push('load');
+      if (o.loadFails) throw new Error('load failed');
+      void path;
+      void device;
+    }),
+    generate: vi.fn(async () => ({ text: '', timings: TIMINGS })),
+    generateRaw: vi.fn(async (prompt: string, opts: { maxTokens: number; temperature: number; stop: string[] }) => {
+      log.push('generateRaw');
+      void opts;
+      return gen(prompt);
+    }),
+    fileExists: vi.fn(async () => o.exists ?? true),
+    unload: vi.fn(async () => {
+      log.push('unload');
+    }),
+  } satisfies LlmEngine;
+  return engine;
+}
+
+let queues: CoachQueue[] = [];
+afterEach(() => {
+  for (const q of queues) q.dispose();
+  queues = [];
+});
+
+async function setup(opts: { gen?: GenImpl; exists?: boolean; loadFails?: boolean; timeoutMs?: number; recheckMs?: number; now?: number } = {}) {
+  const log: string[] = [];
+  const storage = createMemoryStorage();
+  const store = createMemoryMediaStore();
+  const putCoachNote = store.putCoachNote.bind(store);
+  store.putCoachNote = async (n) => {
+    log.push(`save:${n.exerciseIndex}`);
+    await putCoachNote(n);
+  };
+  // 기본 답: 같은 입력의 템플릿(검사 통과가 보장된다)
+  const answers = new Map<string, string>();
+  const gen: GenImpl = opts.gen ?? (async (p) => ({ text: answers.get(p) ?? '?', timings: TIMINGS }));
+  const engine = fakeEngine(log, gen, opts);
+  const analysis = fakeAnalysis(log);
+  const queue = createCoachQueue({
+    storage,
+    store,
+    analysis: analysis.queue,
+    engine: () => engine,
+    now: () => opts.now ?? 7777,
+    timeoutMs: opts.timeoutMs,
+    recheckMs: opts.recheckMs ?? 60_000,
+  });
+  queues.push(queue);
+  /** 세션을 저장하고 블록마다 통과하는 답을 준비한다 */
+  const addSession = async (s: WorkoutSession) => {
+    await storage.saveSession(s);
+    for (const i of new Set(s.sets.map((x) => x.exerciseIndex))) {
+      const f = await factsFor(storage, s.id, i);
+      answers.set(promptOf(f), renderTemplate(f));
+    }
+  };
+  const notes = (sessionId = 's1') => store.listCoachNotes(sessionId);
+  return { log, storage, store, engine, analysis, queue, addSession, notes };
+}
+
+const video = (sessionId: string, exerciseIndex: number, setIndex: number): SetVideo => ({
+  key: setKey(sessionId, exerciseIndex, setIndex),
+  sessionId,
+  routineId: 'r1',
+  exerciseIndex,
+  setIndex,
+  startedAt: 0,
+  mimeType: 'video/webm',
+  blob: new NodeBlob(['x']) as unknown as Blob,
+  boxes: [],
+});
+
+const doneAnalysis = (sessionId: string, exerciseIndex: number, setIndex: number): SetAnalysis => ({
+  key: setKey(sessionId, exerciseIndex, setIndex),
+  sessionId,
+  status: 'done',
+  reason: null,
+  metrics: [],
+  findings: [],
+  notes: [],
+  uncertain: [],
+  frames: [],
+  model: 'rtmpose-m-halpe26',
+  analyzedAt: 0,
+});
+
+describe('createCoachQueue', () => {
+  it('llm_pass_saves_llm: 검사를 통과한 답은 llm으로 저장하고, 프롬프트는 학습과 같은 대화 문자열이다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    const facts = await factsFor(t.storage, 's1', 0);
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    const [n] = await t.notes();
+    expect(n).toMatchObject({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, source: 'llm', model: 'lora_v3e-Q8_0.gguf', reasons: [], factsKey: factsKey(facts), createdAt: 7777 });
+    expect(n!.text).toBe(renderTemplate(facts));
+    expect(t.engine.generateRaw.mock.calls[0]![0]).toBe(coachPrompt(COACH_SYSTEM, coachUserMessage(facts)));
+    expect(t.engine.generateRaw.mock.calls[0]![1]).toEqual({ temperature: 0.3, maxTokens: 500, stop: ['<|eot_id|>'] });
+    expect(t.engine.load).toHaveBeenCalledWith(COACH_MODEL_PATH, 'npu');
+  });
+
+  it('check_fail_saves_template: 입력에 없는 숫자가 든 답은 템플릿으로 바꾼다', async () => {
+    const t = await setup({ gen: async () => ({ text: '오늘 987654회 하셨습니다.', timings: TIMINGS }) });
+    await t.addSession(oneBlock());
+    const facts = await factsFor(t.storage, 's1', 0);
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    const [n] = await t.notes();
+    expect(n!.source).toBe('template');
+    expect(n!.model).toBeNull();
+    expect(n!.reasons).toContain('madeUpNumber');
+    expect(n!.text).toBe(renderTemplate(facts));
+  });
+
+  it('model_missing_saves_template: 모델 파일이 없으면 불러오지 않고 noModel로 템플릿', async () => {
+    const t = await setup({ exists: false });
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    const [n] = await t.notes();
+    expect(t.engine.load).not.toHaveBeenCalled();
+    expect(n).toMatchObject({ source: 'template', reasons: ['noModel'] });
+  });
+
+  it('load_fail_no_cpu_retry: 불러오기가 실패하면 CPU로 다시 시도하지 않고 loadFailed', async () => {
+    const t = await setup({ loadFails: true });
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(t.engine.load.mock.calls[0]![1]).toBe('npu');
+    expect(t.engine.generateRaw).not.toHaveBeenCalled();
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['loadFailed'] });
+  });
+
+  it('timeout_saves_template: 시간 한도를 넘기면 timeout으로 템플릿', async () => {
+    const t = await setup({ gen: () => new Promise(() => {}), timeoutMs: 10 });
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['timeout'] });
+  });
+
+  it('생성 오류는 error로 템플릿', async () => {
+    const t = await setup({ gen: async () => Promise.reject(new Error('boom')) });
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: ['error'] });
+  });
+
+  it('모르는 운동 id 블록은 모델 없이 템플릿(reasons 없음)', async () => {
+    const t = await setup();
+    await t.addSession(session('s1', at(10), [setLog(0, 0, { exercise: 'notAnExercise' as never })]));
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect((await t.notes())[0]).toMatchObject({ source: 'template', reasons: [] });
+    expect(t.engine.fileExists).not.toHaveBeenCalled();
+    expect(t.engine.load).not.toHaveBeenCalled();
+  });
+
+  it('waits_for_pending_analysis: 세션 분석이 남아 있으면 기다렸다가 분석 알림에 깨어난다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    await t.store.putVideo(video('s1', 0, 0));
+    const listKeys = vi.spyOn(t.store, 'listVideoKeys');
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(listKeys).toHaveBeenCalled());
+    expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.generateRaw).not.toHaveBeenCalled();
+    await t.store.putAnalysis(doneAnalysis('s1', 0, 0));
+    t.analysis.emit('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+  });
+
+  it('분석이 쉬지 않으면 기다리고, 알림이 없어도 짧은 재확인으로 깨어난다', async () => {
+    const t = await setup({ recheckMs: 5 });
+    await t.addSession(oneBlock());
+    t.analysis.setIdle(false);
+    await t.queue.ensure('s1');
+    expect(t.engine.load).not.toHaveBeenCalled();
+    t.analysis.setIdle(true); // onProgress 없이 idle이 된다(분석 pump finally)
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+  });
+
+  it('yields_to_analysis: 생성 중 분석이 일을 받으면 그 블록을 저장한 뒤 모델을 내리고, 다시 쉬면 다음 블록을 만든다', async () => {
+    const answers = new Map<string, string>();
+    let first = true;
+    let t!: Awaited<ReturnType<typeof setup>>;
+    t = await setup({
+      gen: async (p) => {
+        if (first) {
+          first = false;
+          t.analysis.setIdle(false);
+        }
+        return { text: answers.get(p) ?? '?', timings: TIMINGS };
+      },
+    });
+    await t.storage.saveSession(twoBlocks());
+    for (const i of [0, 1]) {
+      const f = await factsFor(t.storage, 's1', i);
+      answers.set(promptOf(f), renderTemplate(f));
+    }
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.log).toEqual(['releaseModel', 'load', 'generateRaw', 'save:0', 'unload']));
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
+    t.analysis.setIdle(true);
+    t.analysis.emit('s1');
+    await vi.waitFor(() =>
+      expect(t.log).toEqual(['releaseModel', 'load', 'generateRaw', 'save:0', 'unload', 'releaseModel', 'load', 'generateRaw', 'save:1', 'unload']),
+    );
+    expect((await t.notes()).map((n) => n.source)).toEqual(['llm', 'llm']);
+  });
+
+  it('stale_facts_regenerates: factsKey가 다르면 지우고 다시 만들고, 같으면 엔진을 부르지 않는다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    await t.store.putCoachNote({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, factsKey: 'old', text: '옛 말', source: 'template', reasons: [], model: null, createdAt: 1 });
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect((await t.notes())[0]?.source).toBe('llm'));
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.engine.unload).toHaveBeenCalled());
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
+    expect(await t.notes()).toHaveLength(1);
+  });
+
+  it('dedupes_same_block: ensure를 연달아 불러도 블록마다 한 번만 만든다', async () => {
+    const t = await setup();
+    await t.addSession(twoBlocks());
+    await Promise.all([t.queue.ensure('s1'), t.queue.ensure('s1')]);
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(2));
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.engine.unload).toHaveBeenCalled());
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it('releases_pose_before_load: 코치 모델을 불러오기 전에 자세 모델을 내린다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.engine.load).toHaveBeenCalled());
+    expect(t.log.indexOf('releaseModel')).toBeGreaterThanOrEqual(0);
+    expect(t.log.indexOf('releaseModel')).toBeLessThan(t.log.indexOf('load'));
+  });
+
+  it('unload_when_drained: 모든 블록을 마치면 모델을 한 번 내린다(블록 사이에는 내리지 않는다)', async () => {
+    const t = await setup();
+    await t.addSession(twoBlocks());
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.log.at(-1)).toBe('unload'));
+    expect(t.engine.unload).toHaveBeenCalledTimes(1);
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(t.log).toEqual(['releaseModel', 'load', 'generateRaw', 'save:0', 'generateRaw', 'save:1', 'unload']);
+  });
+
+  it('onProgress: 대기열에 넣을 때와 저장할 때 세션 id로 부른다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
+    await t.queue.ensure('s1');
+    await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    expect(seen).toEqual(['s1', 's1']);
+  });
+
+  it('화면이 숨은 동안은 멈추고, 다시 보이면 이어서 만든다', async () => {
+    let state: DocumentVisibilityState = 'hidden';
+    const desc = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    try {
+      const t = await setup();
+      await t.addSession(oneBlock());
+      await t.queue.ensure('s1');
+      expect(t.engine.load).not.toHaveBeenCalled();
+      state = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
+    } finally {
+      delete (document as unknown as Record<string, unknown>).visibilityState;
+      if (desc) Object.defineProperty(Document.prototype, 'visibilityState', desc);
+    }
+  });
+
+  it('ensure: coachSince 앞에 끝났고 말이 없는 옛 세션은 만들지 않는다', async () => {
+    const t = await setup();
+    await t.store.putSettings({ ...(await t.store.getSettings()), coachSince: at(20) });
+    await t.addSession(oneBlock('old', at(10)));
+    await t.queue.ensure('old');
+    expect(await t.notes('old')).toHaveLength(0);
+    expect(t.engine.fileExists).not.toHaveBeenCalled();
+  });
+
+  it('resume_skips_before_coachSince: coachSince 앞 세션과 세트 0개 세션은 건너뛰고, 안 끝난(completed false) 세션은 만든다', async () => {
+    const t = await setup();
+    await t.store.putSettings({ ...(await t.store.getSettings()), coachSince: at(15) });
+    await t.addSession(oneBlock('old', at(10)));
+    await t.addSession(session('empty', at(16), []));
+    await t.addSession(oneBlock('partial', at(17), { completed: false }));
+    await t.queue.resumePending();
+    await vi.waitFor(async () => expect(await t.notes('partial')).toHaveLength(1));
+    expect(await t.notes('old')).toHaveLength(0);
+    expect(await t.notes('empty')).toHaveLength(0);
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('resume_sets_coachSince_first_time: coachSince가 없으면 now()로 저장하고 그 앞 세션은 건너뛴다', async () => {
+    const t = await setup({ now: at(15) });
+    await t.addSession(oneBlock('before', at(10)));
+    await t.addSession(oneBlock('after', at(20)));
+    await t.queue.resumePending();
+    expect((await t.store.getSettings()).coachSince).toBe(at(15));
+    await vi.waitFor(async () => expect(await t.notes('after')).toHaveLength(1));
+    expect(await t.notes('before')).toHaveLength(0);
+  });
+
+  it('dispose 뒤에는 저장하지 않는다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    t.analysis.setIdle(false);
+    await t.queue.ensure('s1');
+    t.queue.dispose();
+    t.analysis.setIdle(true);
+    t.analysis.emit('s1');
+    await t.queue.ensure('s1');
+    expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.load).not.toHaveBeenCalled();
+  });
+});
