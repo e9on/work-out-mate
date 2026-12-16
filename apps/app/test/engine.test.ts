@@ -191,7 +191,7 @@ afterEach(() => {
 });
 
 describe('WorkoutEngine: 음성 안내', () => {
-  it('가짜 프레임으로 squat 1세트를 하면 "셋", "둘", "하나", "시작", "하나", "둘" 순서로 말한다', async () => {
+  it('가짜 프레임으로 squat 1세트를 하면 "삼", "이", "일", "시작", "하나", "둘" 순서로(카운트다운은 한자어, 반복은 고유어) 말한다', async () => {
     const r = makeRig([sq(1, 2, 0)]);
     const e = new WorkoutEngine(r.deps);
     r.attach(e);
@@ -199,8 +199,8 @@ describe('WorkoutEngine: 음성 안내', () => {
     expect(r.doSet(2)).toBe(true);
     expect(r.spoken[0]).toBe('맨몸 스쿼트, 1세트');
     // 한 호출의 문구는 ", "로 이어 한 번에 말하므로 나눠서 본다
-    const words = r.spoken.flatMap((s) => s.split(', ')).filter((s) => ['셋', '둘', '하나', '시작'].includes(s));
-    expect(words).toEqual(['셋', '둘', '하나', '시작', '하나', '둘']);
+    const words = r.spoken.flatMap((s) => s.split(', ')).filter((s) => ['삼', '이', '일', '셋', '둘', '하나', '시작'].includes(s));
+    expect(words).toEqual(['삼', '이', '일', '시작', '하나', '둘']);
   });
 
   it('목표 도달 묶음(한 번의 push)은 speak 한 번으로 "둘, 목표 달성, 세트 끝, 쉬는 시간 60초"를 말한다', async () => {
