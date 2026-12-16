@@ -1,5 +1,5 @@
 /** 코치 모델 파일 이름. 형식을 바꾸면(현재 Q4_K_M, S23에서 Q8_0은 메모리 부족으로 앱이 꺼짐) 이 한 줄만 바꾼다 */
-export const COACH_MODEL_FILE = 'lora_v3e-Q4_K_M.gguf';
+export const COACH_MODEL_FILE = 'lora_v4-Q4_K_M.gguf';
 
 /**
  * 코치 검사·템플릿 규칙 판 번호. checkAnswer·renderTemplate(그리고 저장된 말을 가르는 다른 규칙)를 고칠 때 손으로 1 올린다.

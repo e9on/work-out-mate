@@ -217,7 +217,7 @@ describe('createCoachQueue', () => {
     await t.queue.ensure('s1');
     await vi.waitFor(async () => expect(await t.notes()).toHaveLength(1));
     const [n] = await t.notes();
-    expect(n).toMatchObject({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, source: 'llm', model: 'lora_v3e-Q4_K_M.gguf', reasons: [], factsKey: noteKey(facts), createdAt: 7777 });
+    expect(n).toMatchObject({ key: 's1/0', sessionId: 's1', exerciseIndex: 0, source: 'llm', model: 'lora_v4-Q4_K_M.gguf', reasons: [], factsKey: noteKey(facts), createdAt: 7777 });
     expect(n!.text).toBe(renderTemplate(facts));
     expect(t.engine.generateRaw.mock.calls[0]![0]).toBe(coachPrompt(COACH_SYSTEM, coachUserMessage(facts)));
     expect(t.engine.generateRaw.mock.calls[0]![1]).toEqual({ temperature: 0.3, maxTokens: 500, stop: ['<|eot_id|>'] });
