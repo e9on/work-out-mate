@@ -52,7 +52,7 @@ describe('LlmProbe 화면', () => {
       unload: vi.fn().mockResolvedValue(undefined),
     };
     render(<LlmProbe engine={engine} onBack={() => undefined} />);
-    for (const name of ['Q4_0 NPU', 'Q4_0 CPU', 'Q4_K_M NPU', 'Q4_K_M CPU']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of ['Q4_0 NPU', 'Q4_0 CPU', 'Q4_K_M NPU', 'Q4_K_M CPU', 'v3e Q8_0 NPU', 'v3e Q4_K_M NPU']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Q4_K_M NPU' }));
     expect(await screen.findByText('오늘 바벨 스쿼트 기록을 보면 깊이가 얕아졌습니다.')).toBeInTheDocument();
     expect(engine.load).toHaveBeenCalledWith(PROBE_MODELS.Q4_K_M, 'npu');
@@ -60,6 +60,7 @@ describe('LlmProbe 화면', () => {
     expect(screen.getByText('440 ms')).toBeInTheDocument();
     expect(screen.getByText('7000 ms')).toBeInTheDocument();
     expect(screen.getByText('7.4')).toBeInTheDocument();
+    expect(PROBE_MODELS['v3e Q8_0']).toMatch(/lora_v3e-Q8_0\.gguf$/);
   });
 
   it('형식·장치를 바꿀 때 이전 모델을 먼저 내리고, 화면을 떠나면 모델을 내린다', async () => {

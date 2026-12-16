@@ -13,6 +13,9 @@ const MODEL_DIR = '/sdcard/Android/data/com.workoutmate.app/files/models';
 export const PROBE_MODELS = {
   Q4_0: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_0.gguf`,
   Q4_K_M: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_K_M.gguf`,
+  /** 계획 3 재학습 모델(보강 4, 2026-12-16). 코치에 쓸 형식은 Q8_0, 속도 비교용으로 Q4_K_M */
+  'v3e Q8_0': `${MODEL_DIR}/lora_v3e-Q8_0.gguf`,
+  'v3e Q4_K_M': `${MODEL_DIR}/lora_v3e-Q4_K_M.gguf`,
 } as const;
 type ProbeFormat = keyof typeof PROBE_MODELS;
 
@@ -83,6 +86,8 @@ export function LlmProbe({ engine: injected, onBack }: { engine?: LlmEngine; onB
     ['Q4_0', 'cpu'],
     ['Q4_K_M', 'npu'],
     ['Q4_K_M', 'cpu'],
+    ['v3e Q8_0', 'npu'],
+    ['v3e Q4_K_M', 'npu'],
   ];
 
   return (
