@@ -25,6 +25,15 @@ export type AnalysisQueue = {
   setBusy(busy: boolean): void;
   /** 세트를 대기열에 넣었거나 분석 결과를 저장했을 때 그 세션 id로 부른다 */
   onProgress(cb: (sessionId: string) => void): () => void;
+  /** 대기열이 비었고 지금 분석 중이 아니며 세트 진행 중(setBusy(true))도 아니면 true */
+  isIdle(): boolean;
+  /** 쉬는 중이면 자세 모델을 내리고 다음 분석 때 다시 불러온다. 일하는 중이면 아무것도 하지 않는다 */
+  releaseModel(): Promise<void>;
+  /**
+   * 바깥(코치)이 잡는 잠금. 잡혀 있는 동안 분석은 자세 모델을 만들거나 불러오기 전에 기다린다
+   * (코치 모델과 자세 모델이 동시에 메모리에 오르지 않게). 돌려준 함수로 푼다(여러 번 불러도 한 번만 푼다)
+   */
+  hold(): () => void;
   dispose(): void;
 };
 
@@ -88,6 +97,18 @@ const usableBox = (b: Box): boolean => {
 
 const sessionIdOf = (key: SetKey): string => key.split('/')[0] ?? key;
 
+/**
+ * 그 세션에 분석이 아직 없는(null) 영상이 하나라도 있나. 실패한 분석은 시도 횟수와 상관없이 세지 않는다
+ * (실패한 것은 다음 앱 시작 때만 다시 분석하므로, 기다리면 이번 실행 내내 멈춘다)
+ */
+export async function sessionAnalysisMissing(store: MediaStore, sessionId: string): Promise<boolean> {
+  const prefix = `${sessionId}/`;
+  for (const key of await store.listVideoKeys()) {
+    if (key.startsWith(prefix) && !(await store.getAnalysis(key))) return true;
+  }
+  return false;
+}
+
 export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   registerBuiltinSpecs(); // 멱등. 운동 설정이 등록돼 있어야 분석할 운동을 알 수 있다
   const { store, storage, reader, now } = deps;
@@ -103,6 +124,8 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   let busy = false;
   let disposed = false;
   let waiters: (() => void)[] = [];
+  /** 바깥에서 잡은 잠금 수 */
+  let holds = 0;
   let modelPromise: Promise<FormPoseModel> | null = null;
   let loadedModel: FormPoseModel | null = null;
 
@@ -131,6 +154,10 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   /** 세트 진행 중이거나 앱이 백그라운드면 기다린다(숨겨진 동안 영상 읽기가 멈춰 오류가 나는 것을 막는다) */
   const waitNotBusy = async (): Promise<void> => {
     while ((busy || pageHidden()) && !disposed) await new Promise<void>((r) => waiters.push(r));
+  };
+  /** 바깥 잠금이 풀릴 때까지 기다린다 */
+  const waitNotHeld = async (): Promise<void> => {
+    while (holds > 0 && !disposed) await new Promise<void>((r) => waiters.push(r));
   };
   const onVisibility = () => {
     if (!pageHidden()) wake();
@@ -247,6 +274,9 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
 
     let a: SetAnalysis;
     try {
+      // 코치가 잠금을 잡고 있으면(코치 모델을 불러오는 중이거나 올려 둔 중) 풀릴 때까지 자세 모델을 불러오지 않는다
+      await waitNotHeld();
+      if (disposed) return 'done';
       const model = await getModel();
       await waitNotBusy(); // 모델을 불러오는 동안 다음 세트가 시작됐을 수 있다
       if (disposed) return 'done';
@@ -354,13 +384,32 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     void pump();
   };
 
+  const isIdle = (): boolean => pending.length === 0 && !running && !busy;
+
   return {
     enqueue,
+    isIdle,
+    async releaseModel() {
+      if (!isIdle()) return;
+      loadedModel?.dispose();
+      loadedModel = null;
+      modelPromise = null;
+    },
     async resumePending() {
       for (const key of await store.listVideoKeys()) {
         if (known.has(key)) continue;
         if (needsAnalysis(await store.getAnalysis(key))) enqueue(key);
       }
+    },
+    hold() {
+      holds++;
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        holds--;
+        if (holds === 0) wake();
+      };
     },
     setBusy(b) {
       busy = b;

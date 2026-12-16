@@ -29,3 +29,19 @@ export function coachUserMessage(f: CoachFacts): string {
   };
   return '다음 운동 기록으로 코치 말을 써 주십시오.\n' + JSON.stringify(input, null, 1);
 }
+
+/**
+ * 학습에 쓴 Kanana 공식 Jinja(tools 없음)와 같은 대화 문자열. 앞에 빈 system 블록이 한 번 더 붙는다.
+ * 앱 JNI의 llama_chat_apply_template는 이 블록이 없어서 다르므로, 앱은 이 문자열을 그대로 모델에 넣는다.
+ * 픽스처(ml/llm_coach/make_prompt_fixture.py)가 같은지 테스트가 확인한다.
+ */
+export function coachPrompt(system: string, user: string): string {
+  const head = (role: string) => `<|start_header_id|>${role}<|end_header_id|>\n\n`;
+  return (
+    '<|begin_of_text|>' +
+    head('system') + '\n<|eot_id|>' +
+    head('system') + system + '<|eot_id|>' +
+    head('user') + user + '<|eot_id|>' +
+    head('assistant')
+  );
+}

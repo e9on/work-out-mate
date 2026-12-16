@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { Blob as NodeBlob } from 'node:buffer';
 import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, setKey, type RepLabel, type SetAnalysis, type SetVideo, type VideoClip } from '../src/form/types';
+import { DEFAULT_SETTINGS, setKey, type CoachNote, type RepLabel, type SetAnalysis, type SetVideo, type VideoClip } from '../src/form/types';
 import type { MediaStore } from '../src/ports/mediaStore';
 import { createIdbMediaStore } from '../src/storage/idbMediaStore';
 import { createIdbStorage } from '../src/storage/idbStorage';
@@ -55,6 +55,18 @@ const label = (sessionId: string, sk: string, index: number): RepLabel => ({
   normal: false,
   note: '메모',
   updatedAt: 3,
+});
+
+const coachNote = (sessionId: string, ex: number): CoachNote => ({
+  key: `${sessionId}/${ex}`,
+  sessionId,
+  exerciseIndex: ex,
+  factsKey: 'f1',
+  text: '잘했습니다.',
+  source: 'template',
+  reasons: ['noModel'],
+  model: null,
+  createdAt: 1,
 });
 
 let dbSeq = 0;
@@ -126,6 +138,16 @@ describe.each(makers)('MediaStore (%s)', (_n, make) => {
     expect(await m.getSettings()).toEqual(s);
   });
 
+  it('coach_note_roundtrip: exerciseIndex 순으로 나오고 지우면 없다', async () => {
+    await m.putCoachNote(coachNote('s1', 2));
+    await m.putCoachNote(coachNote('s1', 0));
+    await m.putCoachNote(coachNote('s1', 10));
+    await m.putCoachNote(coachNote('s2', 0));
+    expect((await m.listCoachNotes('s1')).map((n) => n.exerciseIndex)).toEqual([0, 2, 10]);
+    await m.deleteCoachNote('s1/2');
+    expect((await m.listCoachNotes('s1')).map((n) => n.key)).toEqual(['s1/0', 's1/10']);
+  });
+
   it('usageBytes는 영상·클립 blob 크기 합이다', async () => {
     expect(await m.usageBytes()).toBe(0);
     await m.putVideo(video('s1', 0, 0, 100));
@@ -157,6 +179,32 @@ describe('DB 버전 2 업그레이드', () => {
     expect((await storage.listRoutines()).map((r) => r.id)).toEqual(['a']);
     await media.putVideo(video('s', 0, 0, 3));
     expect((await media.getVideo('s/0/0'))?.blob.size).toBe(3);
+  });
+
+  it('db_v2_upgrade_keeps_data: 버전 2 DB의 세션이 남고 coachNotes를 쓸 수 있다', async () => {
+    globalThis.indexedDB = new IDBFactory();
+    const old = await openDB('upg2-db', 2, {
+      upgrade(d) {
+        d.createObjectStore('routines', { keyPath: 'id' });
+        d.createObjectStore('sessions', { keyPath: 'id' }).createIndex('endedAt', 'endedAt');
+        d.createObjectStore('videos', { keyPath: 'key' });
+        d.createObjectStore('clips', { keyPath: 'key' }).createIndex('setKey', 'setKey');
+        d.createObjectStore('analyses', { keyPath: 'key' }).createIndex('sessionId', 'sessionId');
+        d.createObjectStore('labels', { keyPath: 'key' }).createIndex('sessionId', 'sessionId');
+        d.createObjectStore('captureMeta', { keyPath: 'sessionId' });
+        d.createObjectStore('settings');
+      },
+    });
+    await old.put('sessions', { id: 's', routineId: 'r1', routineName: 'n', startedAt: 1, endedAt: 5, completed: true, sets: [] });
+    await old.put('settings', { ...DEFAULT_SETTINGS, guideSeen: 4 }, 'app');
+    old.close();
+
+    const storage = createIdbStorage('upg2-db');
+    expect((await storage.getSession('s'))?.endedAt).toBe(5);
+    const media = createIdbMediaStore('upg2-db');
+    expect((await media.getSettings()).guideSeen).toBe(4);
+    await media.putCoachNote(coachNote('s', 0));
+    expect((await media.listCoachNotes('s')).map((n) => n.key)).toEqual(['s/0']);
   });
 
   it('두 저장소를 같은 DB에 동시에 열어도 충돌하지 않는다', async () => {

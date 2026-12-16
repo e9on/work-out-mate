@@ -36,12 +36,14 @@ const DEADLIFT_CASES: [ConclusionKind, ExerciseSummary, ExerciseSummary | null][
   ['camera', deadliftSum({ u: 9 }), deadliftSum({ date: '12/03' })],
   ['first', deadliftSum(), null],
   ['weightUpWorse', deadliftSum({ w: 110, b: 8 }), deadliftSum({ date: '12/03' })],
-  ['weightUpOk', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
+  ['weightUpOk', deadliftSum({ w: 110, a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
+  ['stillHit', deadliftSum({ w: 110 }), deadliftSum({ date: '12/03' })],
   ['weightDownBetter', deadliftSum({ w: 90, b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
   ['guideWorse', deadliftSum({ a: 8 }), deadliftSum({ date: '12/03' })],
-  ['fatigue', deadliftSum({ f: [1.6, 1] }), deadliftSum({ date: '12/03' })],
-  ['allBetter', deadliftSum({ b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
-  ['keepGoing', deadliftSum(), deadliftSum({ date: '12/03' })],
+  ['stillHit', deadliftSum(), deadliftSum({ date: '12/03' })],
+  ['fatigue', deadliftSum({ a: 0, b: 0, f: [1.6, 1] }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
+  ['allBetter', deadliftSum({ a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 8 })],
+  ['keepGoing', deadliftSum({ a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
 ];
 
 type Knobs = { j?: number; g?: number; f?: [number, 0 | 1]; w?: number | null; u?: number; date?: string };
@@ -67,17 +69,20 @@ function pair(e: Ex, kind: ConclusionKind): [ExerciseSummary, ExerciseSummary | 
     case 'camera': return [t({ u: 12 }), l({})];
     case 'first': return [t({}), null];
     case 'weightUpWorse': return [t({ w: 25, j: 9 }), l({ w: 20 })];
-    case 'weightUpOk': return [t({ w: 25 }), l({ w: 20 })];
+    case 'weightUpOk': return [t({ w: 25, j: 0, g: 0 }), l({ w: 20, j: 0, g: 0 })];
     case 'weightDownBetter': return [t({ w: 15, j: 0 }), l({ w: 20, j: 8 })];
     case 'judgeWorse': return [t({ j: 9 }), l({})];
     case 'guideWorse': return [t({ g: 9 }), l({})];
-    case 'fatigue': return [t({ f: [1.6, 1] }), l({})];
-    case 'allBetter': return [t({ g: 0 }), l({ g: 8 })];
-    case 'keepGoing': return [t({}), l({})];
+    // 오늘 judge·guide가 걸렸고 지난번과 같다.
+    case 'stillHit': return [t({}), l({})];
+    // 아래 셋은 stillHit 뒤라서 오늘 걸린 judge·guide 항목이 없어야 한다.
+    case 'fatigue': return [t({ j: 0, g: 0, f: [1.6, 1] }), l({ j: 0, g: 0 })];
+    case 'allBetter': return [t({ j: 0, g: 0 }), l({ j: 0, g: 8 })];
+    case 'keepGoing': return [t({ j: 0, g: 0 }), l({ j: 0, g: 0 })];
   }
 }
 
-const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
+const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'stillHit', 'fatigue', 'allBetter', 'keepGoing'];
 
 function expectPasses(f: CoachFacts) {
   const t = renderTemplate(f);
@@ -89,7 +94,7 @@ function expectPasses(f: CoachFacts) {
   expect(n).toBeLessThanOrEqual(600);
 }
 
-describe('renderTemplate — kind 10개 × 운동 5개', () => {
+describe('renderTemplate — kind 11개 × 운동 5개', () => {
   for (const e of EXS) {
     for (const kind of KINDS) {
       // 맨몸 운동은 무게 비교 kind가 없다
@@ -102,6 +107,15 @@ describe('renderTemplate — kind 10개 × 운동 5개', () => {
       });
     }
   }
+  test('stillHit: 좋아진 항목이 있어도 오늘 걸린 항목이 남으면 그 항목을 고치라고 하고 검사를 통과한다', () => {
+    for (const e of EXS) {
+      const f = buildCoachFacts(summary(e, { g: 0 }), summary(e, { date: '12/03', g: 8 }));
+      expect(f.kind, e.label).toBe('stillHit');
+      expect(f.결론.startsWith('좋아진 점이 있습니다. 다음 운동은 ')).toBe(true);
+      expect(f.결론).toContain(e.judge);
+      expectPasses(f);
+    }
+  });
   test('맨몸 운동도 무게 kind 문장 틀이 통과한다(무게를 넣은 경우)', () => {
     for (const e of EXS.filter((x) => !x.weighted)) {
       for (const kind of KINDS.filter((k) => k.startsWith('weight'))) {

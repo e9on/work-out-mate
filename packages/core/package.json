@@ -12,7 +12,8 @@
     "review": "tsx scripts/review-datasets.ts",
     "export-vocab": "tsx scripts/export-vocab.ts",
     "coach-inputs": "tsx scripts/coach-inputs.ts",
-    "coach-check": "tsx scripts/coach-check.ts"
+    "coach-check": "tsx scripts/coach-check.ts",
+    "coach-recheck": "tsx scripts/coach-recheck.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

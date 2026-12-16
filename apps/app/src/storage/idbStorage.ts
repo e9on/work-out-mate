@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Routine, WorkoutSession } from '@wom/core';
-import type { AppSettings, CaptureMeta, RepLabel, SetAnalysis, SetVideo, VideoClip } from '../form/types';
+import type { AppSettings, CaptureMeta, CoachNote, RepLabel, SetAnalysis, SetVideo, VideoClip } from '../form/types';
 import type { Storage } from '../ports/storage';
 
 interface WomDB extends DBSchema {
@@ -12,9 +12,10 @@ interface WomDB extends DBSchema {
   labels: { key: string; value: RepLabel; indexes: { sessionId: string } };
   captureMeta: { key: string; value: CaptureMeta };
   settings: { key: string; value: AppSettings };
+  coachNotes: { key: string; value: CoachNote; indexes: { sessionId: string } };
 }
 
-export const WOM_DB_VERSION = 2;
+export const WOM_DB_VERSION = 3;
 
 /** 두 저장소(Storage·MediaStore)가 함께 쓰는 DB 열기. 버전 1 데이터는 그대로 두고 새 store만 만든다. */
 export function openWomDb(dbName = 'work-out-mate'): Promise<IDBPDatabase<WomDB>> {
@@ -32,6 +33,9 @@ export function openWomDb(dbName = 'work-out-mate'): Promise<IDBPDatabase<WomDB>
         database.createObjectStore('labels', { keyPath: 'key' }).createIndex('sessionId', 'sessionId');
         database.createObjectStore('captureMeta', { keyPath: 'sessionId' });
         database.createObjectStore('settings');
+      }
+      if (oldVersion < 3) {
+        database.createObjectStore('coachNotes', { keyPath: 'key' }).createIndex('sessionId', 'sessionId');
       }
     },
   });

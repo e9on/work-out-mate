@@ -3,7 +3,7 @@ import { computeRepItems, judgeSet } from '../src/form/engine';
 import type { KpFrame } from '../src/form/halpe';
 import { specFor, validateSpec, type ExerciseSpec, type Joint, type View } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
-import { coachUsesLlm, equipmentsOf, exerciseLabel, isUnilateral, safetyNote, weightFieldLabel } from '../src/exercises/equipment';
+import { inV2CoachScope, equipmentsOf, exerciseLabel, isUnilateral, safetyNote, weightFieldLabel } from '../src/exercises/equipment';
 import { variantsOf } from '../src/exercises/variant';
 import { CALF_RAISE_SPEC } from '../src/form/specs/calfRaise';
 import { thighTiltTrace } from '../src/form/specs/common';
@@ -355,7 +355,7 @@ describe('도구 표(행잉 니 레이즈·사이드 플랭크·카프 레이즈
     expect(safetyNote('sidePlank', 'bodyweight')).toBeNull();
     expect(safetyNote('gluteBridge', 'bodyweight')).toBeNull();
     for (const id of ['hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge'] as const) {
-      for (const eq of equipmentsOf(id)) expect(coachUsesLlm(id, eq), `${id} ${eq}`).toBe(false);
+      for (const eq of equipmentsOf(id)) expect(inV2CoachScope(id, eq), `${id} ${eq}`).toBe(false);
       expect(variantsOf(id)).toEqual(['standard']);
     }
   });

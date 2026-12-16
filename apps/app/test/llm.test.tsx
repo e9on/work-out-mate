@@ -16,6 +16,8 @@ describe('createLlmEngine', () => {
     const p: LlmPluginApi = {
       load: vi.fn().mockResolvedValue(undefined),
       generate: vi.fn().mockResolvedValue({ text: '답입니다', timings }),
+      generateRaw: vi.fn().mockResolvedValue({ text: '조립 답', timings }),
+      fileExists: vi.fn().mockResolvedValue({ exists: true }),
       unload: vi.fn().mockResolvedValue(undefined),
     };
     const e = createLlmEngine(p);
@@ -26,6 +28,22 @@ describe('createLlmEngine', () => {
     expect(p.load).toHaveBeenCalledWith({ modelPath: '/m.gguf', device: 'npu' });
     expect(p.generate).toHaveBeenCalledWith({ system: 'S', user: 'U', opts });
     expect(p.unload).toHaveBeenCalledTimes(1);
+  });
+
+  it('generateRaw는 조립된 문자열을 prompt로 그대로 넘긴다', async () => {
+    const timings = { promptTokens: 1, promptMs: 2, genTokens: 3, genMs: 4, device: 'npu' as const };
+    const p = { generateRaw: vi.fn().mockResolvedValue({ text: 'R', timings }) } as unknown as LlmPluginApi;
+    const opts = { maxTokens: 500, temperature: 0.3, stop: ['<|eot_id|>'] };
+    await expect(createLlmEngine(p).generateRaw('<|begin_of_text|>x', opts)).resolves.toEqual({ text: 'R', timings });
+    expect(p.generateRaw).toHaveBeenCalledWith({ prompt: '<|begin_of_text|>x', opts });
+  });
+
+  it('fileExists는 플러그인의 exists 값을 불리언으로 낸다', async () => {
+    const fileExists = vi.fn().mockResolvedValueOnce({ exists: true }).mockResolvedValueOnce({ exists: false });
+    const e = createLlmEngine({ fileExists } as unknown as LlmPluginApi);
+    await expect(e.fileExists('/x')).resolves.toBe(true);
+    await expect(e.fileExists('/y')).resolves.toBe(false);
+    expect(fileExists).toHaveBeenCalledWith({ path: '/x' });
   });
 });
 
@@ -49,10 +67,12 @@ describe('LlmProbe 화면', () => {
         text: '오늘 바벨 스쿼트 기록을 보면 깊이가 얕아졌습니다.',
         timings: { promptTokens: 626, promptMs: 440, genTokens: 190, genMs: 7000, device: 'npu' },
       }),
+      generateRaw: vi.fn(),
+      fileExists: vi.fn(),
       unload: vi.fn().mockResolvedValue(undefined),
     };
     render(<LlmProbe engine={engine} onBack={() => undefined} />);
-    for (const name of ['Q4_0 NPU', 'Q4_0 CPU', 'Q4_K_M NPU', 'Q4_K_M CPU']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of ['Q4_0 NPU', 'Q4_0 CPU', 'Q4_K_M NPU', 'Q4_K_M CPU', 'v3e Q8_0 NPU', 'v3e Q4_K_M NPU']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Q4_K_M NPU' }));
     expect(await screen.findByText('오늘 바벨 스쿼트 기록을 보면 깊이가 얕아졌습니다.')).toBeInTheDocument();
     expect(engine.load).toHaveBeenCalledWith(PROBE_MODELS.Q4_K_M, 'npu');
@@ -60,6 +80,7 @@ describe('LlmProbe 화면', () => {
     expect(screen.getByText('440 ms')).toBeInTheDocument();
     expect(screen.getByText('7000 ms')).toBeInTheDocument();
     expect(screen.getByText('7.4')).toBeInTheDocument();
+    expect(PROBE_MODELS['v3e Q8_0']).toMatch(/lora_v3e-Q8_0\.gguf$/);
   });
 
   it('형식·장치를 바꿀 때 이전 모델을 먼저 내리고, 화면을 떠나면 모델을 내린다', async () => {
@@ -70,6 +91,8 @@ describe('LlmProbe 화면', () => {
         calls.push('generate');
         return { text: '답입니다.', timings: { promptTokens: 1, promptMs: 1, genTokens: 1, genMs: 1, device: 'cpu' as const } };
       }),
+      generateRaw: vi.fn(),
+      fileExists: vi.fn(),
       unload: vi.fn(async () => void calls.push('unload')),
     };
     const { unmount } = render(<LlmProbe engine={engine} onBack={() => undefined} />);
@@ -85,6 +108,8 @@ describe('LlmProbe 화면', () => {
     const engine: LlmEngine = {
       load: vi.fn().mockRejectedValue(new Error('HTP0 장치가 없습니다. 보이는 장치: CPU')),
       generate: vi.fn(),
+      generateRaw: vi.fn(),
+      fileExists: vi.fn(),
       unload: vi.fn().mockResolvedValue(undefined),
     };
     render(<LlmProbe engine={engine} onBack={() => undefined} />);
@@ -95,7 +120,7 @@ describe('LlmProbe 화면', () => {
 
   it('위쪽 뒤로 가기 버튼이 onBack을 부른다', () => {
     const onBack = vi.fn();
-    render(<LlmProbe engine={{ load: vi.fn(), generate: vi.fn(), unload: vi.fn().mockResolvedValue(undefined) }} onBack={onBack} />);
+    render(<LlmProbe engine={{ load: vi.fn(), generate: vi.fn(), generateRaw: vi.fn(), fileExists: vi.fn(), unload: vi.fn().mockResolvedValue(undefined) }} onBack={onBack} />);
     fireEvent.click(screen.getByRole('button', { name: '뒤로' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });

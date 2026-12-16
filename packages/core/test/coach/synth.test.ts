@@ -319,6 +319,18 @@ describe('불변식: 생성한 모든 줄', () => {
     }
   });
 
+  test('weightUpOk·keepGoing·allBetter·fatigue는 오늘 걸린 judge·guide 항목이 없다(걸리면 stillHit)', () => {
+    const picked = rows.filter((r) => ['weightUpOk', 'keepGoing', 'allBetter', 'fatigue'].includes(r.kind));
+    expect(picked.some((r) => r.kind === 'weightUpOk')).toBe(true);
+    expect(picked.length).toBeGreaterThan(0);
+    for (const r of picked) {
+      const hit = r.pair.today.checks.filter((c) => c.tier !== 'info' && c.hit > 0 && (c.kind === 'set' || c.judged > 0));
+      expect(hit.map((c) => c.id), r.id).toEqual([]);
+    }
+    // 같은 결론이라도 지난번에는 걸린 항목이 있는 사례(좋아짐)는 남아 있다.
+    expect(rows.some((r) => r.kind === 'allBetter' && r.pair.last!.checks.some((c) => c.tier !== 'info' && c.hit > 0))).toBe(true);
+  });
+
   test('버티기: allBetter·fatigue는 오늘 버틴 시간 ≥ 지난번이고, 버틴 시간이 줄어든 사례도 만든다', () => {
     const holds = rows.filter((r) => r.pair.today.heldSec !== null && r.pair.last);
     const noDrop = holds.filter((x) => x.kind === 'allBetter' || x.kind === 'fatigue');

@@ -51,6 +51,8 @@ describe('숫자 글꼴(.num)에는 한글을 넣지 않는다', () => {
     const engine: LlmEngine = {
       load: vi.fn().mockResolvedValue(undefined),
       generate: vi.fn().mockResolvedValue({ text: '답', timings: { promptTokens: 1, promptMs: 440, genTokens: 1, genMs: 7000, device: 'npu' } }),
+      generateRaw: vi.fn(),
+      fileExists: vi.fn(),
       unload: vi.fn().mockResolvedValue(undefined),
     };
     const { container } = render(<LlmProbe engine={engine} onBack={() => undefined} />);

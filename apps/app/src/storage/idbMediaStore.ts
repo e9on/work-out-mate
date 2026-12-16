@@ -58,6 +58,16 @@ export function createIdbMediaStore(dbName = 'work-out-mate'): MediaStore {
     async getCaptureMeta(sessionId) {
       return (await (await db()).get('captureMeta', sessionId)) ?? null;
     },
+    async putCoachNote(n) {
+      await (await db()).put('coachNotes', n);
+    },
+    async listCoachNotes(sessionId) {
+      const all = await (await db()).getAllFromIndex('coachNotes', 'sessionId', sessionId);
+      return all.sort((a, b) => a.exerciseIndex - b.exerciseIndex);
+    },
+    async deleteCoachNote(key) {
+      await (await db()).delete('coachNotes', key);
+    },
     async getSettings(): Promise<AppSettings> {
       return (await (await db()).get('settings', 'app')) ?? structuredClone(DEFAULT_SETTINGS);
     },

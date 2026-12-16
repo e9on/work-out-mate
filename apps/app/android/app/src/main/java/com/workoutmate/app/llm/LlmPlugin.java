@@ -13,6 +13,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -80,8 +81,33 @@ public class LlmPlugin extends Plugin {
 
     @PluginMethod
     public void generate(PluginCall call) {
-        String system = call.getString("system", "");
-        String user = call.getString("user", "");
+        runGenerate(call, call.getString("system", ""), call.getString("user", ""));
+    }
+
+    /** 이미 조립된 대화 문자열(prompt)을 템플릿 없이 그대로 넘긴다. system이 null인 nativeGenerate 호출이다. */
+    @PluginMethod
+    public void generateRaw(PluginCall call) {
+        String prompt = call.getString("prompt");
+        if (prompt == null || prompt.isEmpty()) {
+            call.reject("prompt가 없습니다");
+            return;
+        }
+        runGenerate(call, null, prompt);
+    }
+
+    @PluginMethod
+    public void fileExists(PluginCall call) {
+        String path = call.getString("path");
+        if (path == null || path.isEmpty()) {
+            call.reject("path가 없습니다");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("exists", new File(path).isFile());
+        call.resolve(ret);
+    }
+
+    private void runGenerate(PluginCall call, String system, String user) {
         JSObject opts = call.getObject("opts", new JSObject());
         int maxTokens = opts.optInt("maxTokens", 400);
         float temperature = (float) opts.optDouble("temperature", 0.3);

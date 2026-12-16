@@ -44,6 +44,7 @@ export type ConclusionKind =
   | 'weightDownBetter'
   | 'judgeWorse'
   | 'guideWorse'
+  | 'stillHit'
   | 'fatigue'
   | 'allBetter'
   | 'keepGoing';

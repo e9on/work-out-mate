@@ -5,7 +5,7 @@ import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
-import { createAnalysisQueue, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
+import { createAnalysisQueue, sessionAnalysisMissing, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
 import type { FormPoseModel } from '../src/ports/formPose';
 import type { MediaStore } from '../src/ports/mediaStore';
@@ -761,5 +761,112 @@ describe('분석 대기열: 운동 설정 기준 일반화', () => {
     expect(a.items).toBeUndefined();
     expect(a.judgement).toBeUndefined();
     expect(a.view).toBeUndefined();
+  });
+});
+
+describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
+  it('idle_after_drain: 넣은 직후는 false, 다 끝나면 true', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    expect(queue.isIdle()).toBe(true);
+    queue.enqueue(setKey('s1', 0, 0));
+    expect(queue.isIdle()).toBe(false);
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+  });
+
+  it('release_disposes_and_reloads: 내리면 dispose 1번, 다음 enqueue에서 모델을 다시 만든다', async () => {
+    const { store, storage, model, modelFactory, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0), log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+    await queue.releaseModel();
+    expect(model.disposed).toBe(1);
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(modelFactory).toHaveBeenCalledTimes(2);
+  });
+
+  it('release_noop_while_busy: 분석 중에는 내리지 않는다', async () => {
+    const { store, storage, model, queue } = await setup({ model: fakeModel({ slowMs: 2 }) });
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(model.calls.length).toBeGreaterThan(0));
+    await queue.releaseModel();
+    expect(model.disposed).toBe(0);
+  });
+
+  it('세트 진행 중(busy)에 일이 남아 있으면 idle이 아니다', async () => {
+    const { store, storage, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.setBusy(true);
+    queue.enqueue(setKey('s1', 0, 0));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(queue.isIdle()).toBe(false);
+  });
+
+  it('busy면 할 일이 없어도 idle이 아니고, setBusy(false) 뒤 할 일이 없으면 idle이다', async () => {
+    const { queue } = await setup();
+    expect(queue.isIdle()).toBe(true);
+    queue.setBusy(true);
+    expect(queue.isIdle()).toBe(false);
+    queue.setBusy(false);
+    expect(queue.isIdle()).toBe(true);
+  });
+
+  it('session_missing_ignores_any_failed', async () => {
+    const store = createMemoryMediaStore();
+    const k = (i: number) => setKey('s1', 0, i);
+    for (const i of [0, 1, 2]) await store.putVideo(video('s1', 0, i));
+    await store.putVideo(video('s2', 0, 0)); // 다른 세션은 보지 않는다
+    const base = { sessionId: 's1', metrics: [], findings: [], notes: [], uncertain: [], frames: [], model: 'rtmpose-m-halpe26' as const, analyzedAt: 1 };
+    await store.putAnalysis({ ...base, key: k(0), status: 'done', reason: null });
+    await store.putAnalysis({ ...base, key: k(1), status: 'failed', reason: 'noPerson' });
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(true); // 2번은 분석 없음
+    await store.putAnalysis({ ...base, key: k(2), status: 'done', reason: null });
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
+    await store.putAnalysis({ ...base, key: k(2), status: 'failed', reason: 'error', attempts: 3 });
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
+    await store.putAnalysis({ ...base, key: k(2), status: 'failed', reason: 'error', attempts: 1 }); // 시도가 남아도 기다리지 않는다
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
+  });
+
+  it('hold_waits_before_model: 잠금이 잡혀 있으면 자세 모델을 만들지 않고 기다리며 idle이 아니다. 풀면 이어서 분석한다', async () => {
+    const { store, storage, modelFactory, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    const release = queue.hold();
+    expect(queue.isIdle()).toBe(true); // 잠금만으로는 idle이다(코치가 잡은 채 쉼을 확인한다)
+    queue.enqueue(setKey('s1', 0, 0));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(modelFactory).not.toHaveBeenCalled();
+    expect(queue.isIdle()).toBe(false);
+    release();
+    release(); // 여러 번 불러도 한 번만 푼다
+    const a = await analysisOf(store, setKey('s1', 0, 0));
+    expect(a.status).toBe('done');
+    expect(modelFactory).toHaveBeenCalledTimes(1);
+  });
+
+  it('hold_counts: 잠금 둘 중 하나만 풀면 계속 기다린다', async () => {
+    const { store, storage, modelFactory, queue } = await setup();
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    const r1 = queue.hold();
+    const r2 = queue.hold();
+    queue.enqueue(setKey('s1', 0, 0));
+    r1();
+    r1();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(modelFactory).not.toHaveBeenCalled();
+    r2();
+    await analysisOf(store, setKey('s1', 0, 0));
+    expect(modelFactory).toHaveBeenCalledTimes(1);
   });
 });
