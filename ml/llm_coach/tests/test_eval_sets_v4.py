@@ -28,7 +28,6 @@ def test_v4_sets_load_and_check():
             assert not r["made_up_numbers"], c["id"]
 
 
-
 # 옛 세트는 동결: 내용이 한 글자라도 바뀌면 걸린다(줄바꿈 \r\n은 \n으로 맞춰 센다). T4 수정 1회차에서 줄 수 검사를 해시로 바꿈.
 OLD_SET_SHA1 = {
     "eval_cases.jsonl": "5c4bef49c70193e4768d0b5cb26c947161c5c9c8",

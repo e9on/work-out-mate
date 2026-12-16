@@ -69,7 +69,16 @@ describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 �
     deadlift: { min: 40, max: 200, step: 5 },
   };
   /** T4 수정 1회차: 덤벨 두 개 합이 지나치게 무거운 운동의 최대(2배 범위에서 줄임). */
-  const REALISTIC_MAX: Partial<Record<ExerciseId, { max: number }>> = { dumbbellFly: { max: 32 }, lateralRaise: { max: 20 }, dumbbellCurl: { max: 32 }, hammerCurl: { max: 36 } };
+  const REALISTIC_MAX: Partial<Record<ExerciseId, { max: number }>> = {
+    dumbbellFly: { max: 32 }, lateralRaise: { max: 20 }, dumbbellCurl: { max: 32 }, hammerCurl: { max: 36 },
+    shoulderPress: { max: 44 }, overheadTricepsExtension: { max: 30 }, // 덤벨 숄더 프레스(두 개 합)·오버헤드 익스텐션(하나)
+  };
+
+  test('무거운 덤벨 운동의 학습 생성기 최대는 REALISTIC_MAX다(T4 수정 1회차)', () => {
+    for (const [ex, { max }] of Object.entries(REALISTIC_MAX) as [ExerciseId, { max: number }][]) {
+      expect(WEIGHT_RANGES[ex]?.dumbbell?.max, ex).toBe(max);
+    }
+  });
   const ALL = Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[];
 
   test('학습 생성기는 기본 도구의 범위를 쓴다. 덤벨 두 개 운동은 옛 범위의 2배(min·max·step 모두, 무거운 넷은 최대를 줄임), 나머지는 그대로', () => {
