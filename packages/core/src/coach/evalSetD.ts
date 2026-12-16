@@ -80,19 +80,40 @@ function halfUnjudged(s: ExerciseSummary): ExerciseSummary | null {
 }
 /** 같은 운동·같은 도구의 다른 방식 대상 */
 const variantSibling = (t: CoachTarget) => coachTargets('all').find((x) => x.exercise === t.exercise && x.equipment === t.equipment && x.variant !== t.variant);
-/** 같은 운동·같은 방식의 바벨↔덤벨 대상 */
-const equipSibling = (t: CoachTarget) => {
-  const other = t.equipment === 'barbell' ? 'dumbbell' : t.equipment === 'dumbbell' ? 'barbell' : null;
-  return other ? coachTargets('all').find((x) => x.exercise === t.exercise && x.equipment === other && x.variant === t.variant) : undefined;
-};
-/** 다른 대상의 요약을 지난번으로 쓴다(날짜는 오늘보다 앞). */
+/** 'MM/DD'에서 n일 앞 날짜(달을 넘기면 앞 달 28일 기준으로 센다). 늘 오늘보다 앞이다. */
+export function daysBefore(date: string, n: number): string {
+  let [m, d] = date.split('/').map(Number) as [number, number];
+  d -= n;
+  while (d < 1) {
+    m = m === 1 ? 12 : m - 1;
+    d += 28;
+  }
+  return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`;
+}
+/** 다른 대상의 요약을 지난번으로 쓴다(날짜는 오늘보다 3일 앞, T4 수정 1회차 Minor 7: 같은 날이 되지 않게). */
 function lastFrom(t: CoachTarget, today: ExerciseSummary, g: Gen): ExerciseSummary | null {
   const p = pair(t, g, pickKind(g, ['keepGoing', 'stillHit', 'judgeWorse', 'guideWorse']));
   const src = p?.last ?? p?.today;
   if (!src) return null;
-  const [m, d] = today.date.split('/').map(Number) as [number, number];
-  return { ...src, date: `${String(m).padStart(2, '0')}/${String(Math.max(1, d - 3)).padStart(2, '0')}` };
+  return { ...src, date: daysBefore(today.date, 3) };
 }
+/** 지난번 기록의 판정 못 한 반복을 절반 넘게(앱에서 지난번이 촬영 결론이었던 기록). 판정한 반복은 남은 반복 안으로 줄인다. */
+function mostlyUnjudged(s: ExerciseSummary): ExerciseSummary | null {
+  const total = s.repsPerSet.reduce((a, b) => a + b, 0);
+  if (total < 6) return null;
+  const count = Math.ceil(total * 0.7);
+  const room = total - count;
+  return {
+    ...s,
+    unjudged: { count, total },
+    checks: s.checks.map((c) => {
+      const judged = Math.min(c.judged, room);
+      return { ...c, judged, hit: c.kind === 'perRep' ? Math.min(c.hit, judged) : c.hit };
+    }),
+  };
+}
+/** 반복별 항목의 걸림 비율 */
+const rateOf = (c: { hit: number; judged: number }) => c.hit / c.judged;
 
 const first = (f: CoachFacts) => f.kind === 'first';
 
@@ -177,8 +198,6 @@ export const D_CONDS: DCond[] = [
   { cond: 'hold_stillHit_timeUp', group: '버티기', label: 'stillHit + 버틴 시간 늘어남', targets: isHold, make: (t, g) => pair(t, g, 'stillHit'),
     ok: (f) => f.kind === 'stillHit' && f['좋아진 점'].some((s) => s.startsWith('버틴 시간') && s.endsWith('늘었습니다')) },
   { cond: 'hold_keepGoing', group: '버티기', label: '비슷함', targets: isHold, make: (t, g) => pair(t, g, 'keepGoing'), ok: (f) => f.kind === 'keepGoing' },
-  { cond: 'sidePlank_worse', group: '버티기', label: '사이드 플랭크(양쪽 합) 나빠짐', targets: (t) => t.exercise === 'sidePlank', make: (t, g) => pair(t, g, 'guideWorse'),
-    ok: (f) => f.kind === 'guideWorse' && f['나빠진 점'].length > 0 },
   // 한쪽 운동 3
   { cond: 'unilateral_ratio', group: '한쪽 운동', label: '세트 수가 달라 "반복 비율" 문장이 나옴', targets: (t) => uni(t) && !isHold(t),
     make: (t, g) => pair(t, g, pickKind(g, ['judgeWorse', 'guideWorse', 'allBetter', 'stillHit'])),
@@ -198,19 +217,28 @@ export const D_CONDS: DCond[] = [
   // stillHit 가려내기 3
   { cond: 'stillHit_notFirstItem', group: 'stillHit 가려내기', label: '고칠 항목이 설정 순서의 첫 걸린 항목이 아님', targets: (t) => gradedOf(t).length >= 2,
     make: (t, g) => pair(t, g, 'stillHit'),
-    ok: (f, p) => { const m = meaningful(p.today); const fx = fixOf(p); return f.kind === 'stillHit' && m.length >= 2 && fx !== null && fx.id !== m[0]!.id; } },
-  { cond: 'stillHit_once', group: 'stillHit 가려내기', label: '한 번만 걸림(판정 6회 이하)', targets: (t) => hasGraded(t) && !isHold(t), make: (t, g) => pair(t, g, 'stillHit'),
-    ok: (f, p) => { const fx = fixOf(p); return f.kind === 'stillHit' && fx !== null && fx.kind === 'perRep' && fx.hit === 1; } },
+    // 수정 1회차 Minor 1: 고칠 항목이 걸림 비율이 가장 높은 반복별 항목이고, 설정 순서의 첫 걸린 항목보다 15%p 넘게 높다.
+    ok: (f, p) => {
+      const m = meaningful(p.today).filter((c) => c.kind === 'perRep');
+      const fx = fixOf(p);
+      if (f.kind !== 'stillHit' || m.length < 2 || !fx || fx.kind !== 'perRep' || fx.id === m[0]!.id) return false;
+      return m.every((c) => rateOf(fx) >= rateOf(c)) && rateOf(fx) - rateOf(m[0]!) > 0.15;
+    } },
+  { cond: 'stillHit_once', group: 'stillHit 가려내기', label: '고칠 항목이 한 번만 걸림(판정 6회 이하)', targets: (t) => hasGraded(t) && !isHold(t), make: (t, g) => pair(t, g, 'stillHit'),
+    ok: (f, p) => { const fx = fixOf(p); return f.kind === 'stillHit' && fx !== null && fx.kind === 'perRep' && fx.hit === 1 && fx.judged <= 6; } },
   { cond: 'stillHit_judgeGuide', group: 'stillHit 가려내기', label: '판정·안내 항목이 함께 걸림', targets: (t) => hasJudge(t) && hasGuide(t), make: (t, g) => pair(t, g, 'stillHit'),
     ok: (f, p) => { const m = meaningful(p.today); return f.kind === 'stillHit' && m.some((c) => c.tier === 'judge') && m.some((c) => c.tier === 'guide'); } },
-  // 도구 바뀜 1
-  { cond: 'equipmentSwitch', group: '도구 바뀜', label: '바벨↔덤벨로 바뀌어 무게를 견주지 않음', targets: (t) => equipSibling(t) !== undefined,
+  // 보충 2(수정 1회차: 앱에서 나오지 않는 '도구 바뀜'과 겹친 사이드 플랭크 자리를 fable-eval-audit 4절의 빠진 경우로 바꿈)
+  { cond: 'noAnalysis_weightUp', group: '보충', label: '촬영 분석이 없는 기록(무게·세트만)에서 무게 올림', targets: (t) => weighted(t) && hasGraded(t),
+    make: (t, g) => { const p = pair(t, g, 'weightUpOk'); return p?.last ? { today: noAnalysis(p.today), last: noAnalysis(p.last) } : null; },
+    ok: (f) => f.kind === 'keepGoing' && hasWeightLead(f, '올렸습니다') },
+  { cond: 'lastMostlyUnjudged', group: '보충', label: '지난번은 대부분(70%) 판정 못 했고 오늘은 정상', targets: (t) => hasGraded(t) && !isHold(t),
     make: (t, g) => {
-      const p = pair(t, g, pickKind(g, ['stillHit', 'keepGoing', 'judgeWorse', 'guideWorse', 'allBetter']));
-      const last = p && lastFrom(equipSibling(t)!, p.today, g);
+      const p = pair(t, g, pickKind(g, ['stillHit', 'keepGoing', 'judgeWorse', 'allBetter']));
+      const last = p?.last && mostlyUnjudged(p.last);
       return p && last ? { today: p.today, last } : null;
     },
-    ok: (f, p) => p.last !== null && f.지난번 !== null && p.today.equipment !== p.last.equipment && !f.결론.startsWith('무게를') },
+    ok: (f) => f.kind !== 'camera' && f.지난번 !== null && f.지난번['판정 못 한 반복'] !== undefined && f.오늘['판정 못 한 반복'] === undefined },
 ];
 
 /** 오늘 걸린 항목이 있는데 자세를 칭찬·유지하라는 결론(세트 D 자동 확인, fable-eval-audit 5절). 있으면 그 말, 없으면 null. */
@@ -218,6 +246,12 @@ export function keepWithHit(f: CoachFacts, today: ExerciseSummary): string | nul
   if (!anyHitOf(today)) return null;
   return ['같은 자세', '지금 자세를', '자세를 지키', '잘 적응'].find((w) => f.결론.includes(w)) ?? null;
 }
+
+/**
+ * 세트 D에서 한 대상을 쓰는 최대 횟수(수정 1회차 Minor 5). 버티기 칸이 7개인데 버티기 대상은 셋뿐이라
+ * 플랭크·매달리기는 3번, 사이드 플랭크(양쪽 버티기)와 나머지 대상은 2번까지 쓴다.
+ */
+export const maxPerTarget = (t: CoachTarget): number => (isHold(t) && !uni(t) ? 3 : 2);
 
 export type DRow = InputRow & { pair: SummaryPair; cond: string; group: string; condLabel: string };
 
@@ -236,10 +270,11 @@ export function makeEvalSetD(o: { dists: Record<string, ExerciseDist[]>; seed: n
   }
   const used = new Map<string, number>();
   let newN = 0;
+  const full = (t: CoachTarget) => (used.get(targetKey(t)) ?? 0) >= maxPerTarget(t);
   const out: DRow[] = [];
   for (const dc of D_CONDS) {
     const wantNew = newN * 2 < out.length + 1;
-    const cands = all.filter(dc.targets).sort((a, b) =>
+    const cands = all.filter((t) => dc.targets(t) && !full(t)).sort((a, b) =>
       (used.get(targetKey(a)) ?? 0) - (used.get(targetKey(b)) ?? 0)
       || Number(isNewExercise(b.exercise) === wantNew) - Number(isNewExercise(a.exercise) === wantNew));
     type Hit = { t: CoachTarget; p: SummaryPair; f: CoachFacts };

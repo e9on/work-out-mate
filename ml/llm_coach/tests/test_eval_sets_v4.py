@@ -1,4 +1,5 @@
 """coach-v4 T4: 새 평가 세트를 run_eval·checks·rescore가 그대로 읽고, build_sft가 v4 경로(따로 둔 val 몫)와 TS 지시문으로 조립하는지 본다."""
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -25,8 +26,21 @@ def test_v4_sets_load_and_check():
             r = check(c, c["input"]["결론"] + ".")
             assert r["must_ok"], c["id"]
             assert not r["made_up_numbers"], c["id"]
-    old = set().union(*({l for l in open(HERE / f, encoding="utf-8") if l.strip()} for f in ("eval_cases.jsonl", "eval_cases_b.jsonl", "eval_cases_c.jsonl")))
-    assert len(old) == 60  # 옛 세트는 동결(줄 수 그대로)
+
+
+
+# 옛 세트는 동결: 내용이 한 글자라도 바뀌면 걸린다(줄바꿈 \r\n은 \n으로 맞춰 센다). T4 수정 1회차에서 줄 수 검사를 해시로 바꿈.
+OLD_SET_SHA1 = {
+    "eval_cases.jsonl": "5c4bef49c70193e4768d0b5cb26c947161c5c9c8",
+    "eval_cases_b.jsonl": "802fff1b00ab023515f9c5a2fc01544082098c02",
+    "eval_cases_c.jsonl": "794da842a8c4ec99eafca124ca3770b5da85540a",
+}
+
+
+def test_old_sets_frozen_by_hash():
+    for name, want in OLD_SET_SHA1.items():
+        data = (HERE / name).read_bytes().replace(b"\r\n", b"\n")
+        assert hashlib.sha1(data).hexdigest() == want, name
 
 
 def test_v4_sets_are_official_in_rescore(tmp_path):

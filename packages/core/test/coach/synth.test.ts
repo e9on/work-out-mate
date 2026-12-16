@@ -68,16 +68,19 @@ describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 �
     romanianDeadlift: { min: 30, max: 140, step: 5 },
     deadlift: { min: 40, max: 200, step: 5 },
   };
+  /** T4 수정 1회차: 덤벨 두 개 합이 지나치게 무거운 운동의 최대(2배 범위에서 줄임). */
+  const REALISTIC_MAX: Partial<Record<ExerciseId, { max: number }>> = { dumbbellFly: { max: 32 }, lateralRaise: { max: 20 }, dumbbellCurl: { max: 32 }, hammerCurl: { max: 36 } };
   const ALL = Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[];
 
-  test('학습 생성기는 기본 도구의 범위를 쓴다. 덤벨 두 개 운동은 옛 범위의 2배(min·max·step 모두), 나머지는 그대로', () => {
+  test('학습 생성기는 기본 도구의 범위를 쓴다. 덤벨 두 개 운동은 옛 범위의 2배(min·max·step 모두, 무거운 넷은 최대를 줄임), 나머지는 그대로', () => {
     for (const ex of Object.keys(OLD) as ExerciseId[]) {
       const old = OLD[ex]!;
       const eq = equipmentsOf(ex)[0]!;
       // 런지의 기본 도구는 맨몸이지만, 도구 칸 없는 옛 기록의 무게는 덤벨 두 개 합으로 본다
       const twoDumbbells = (eq === 'dumbbell' && weightFieldLabel(ex, eq) === '덤벨 합계(kg)') || ex === 'lunge';
       const k = twoDumbbells ? 2 : 1;
-      expect(synthWeightRange(ex), ex).toEqual({ ...old, min: old.min * k, max: old.max * k, step: old.step * k });
+      const want = { ...old, min: old.min * k, max: old.max * k, step: old.step * k, ...REALISTIC_MAX[ex] };
+      expect(synthWeightRange(ex), ex).toEqual(want);
     }
   });
 
@@ -102,7 +105,7 @@ describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 �
 
   test('맨몸 작업 새 운동의 무게 범위: 인클라인 덤벨 프레스(두 개 합)·프리처 컬(하나)·카프 레이즈 덤벨(두 개 합)만 있다', () => {
     expect(WEIGHT_RANGES.inclineDumbbellPress).toEqual({ dumbbell: { min: 12, max: 72, step: 4 } });
-    expect(WEIGHT_RANGES.preacherCurl).toEqual({ dumbbell: { min: 4, max: 24, step: 2 } });
+    expect(WEIGHT_RANGES.preacherCurl).toEqual({ dumbbell: { min: 4, max: 20, step: 2 } });
     expect(WEIGHT_RANGES.calfRaise).toEqual({ dumbbell: { min: 8, max: 48, step: 4 } });
     for (const ex of ['invertedRow', 'hangingKneeRaise', 'sidePlank', 'nordicCurl', 'gluteBridge'] as const) expect(WEIGHT_RANGES[ex], ex).toBeUndefined();
   });

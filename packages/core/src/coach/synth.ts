@@ -119,13 +119,13 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     dumbbell: { min: 12, max: 80, step: 4 },
     barbell: { min: 30, max: 120, step: 2.5 },
   },
-  dumbbellFly: { dumbbell: { min: 8, max: 40, step: 4 } },
-  lateralRaise: { dumbbell: { min: 4, max: 28, step: 2 } },
+  dumbbellFly: { dumbbell: { min: 8, max: 32, step: 4 } }, // T4 수정 1회차: 한 손 4~16kg
+  lateralRaise: { dumbbell: { min: 4, max: 20, step: 2 } }, // T4 수정 1회차: 한 손 2~10kg
   dumbbellCurl: {
-    dumbbell: { min: 8, max: 44, step: 4 },
+    dumbbell: { min: 8, max: 32, step: 4 }, // T4 수정 1회차: 한 손 4~16kg(얼터네이트도 같다)
     barbell: { min: 10, max: 50, step: 2.5 },
   },
-  hammerCurl: { dumbbell: { min: 8, max: 44, step: 4 } },
+  hammerCurl: { dumbbell: { min: 8, max: 36, step: 4 } }, // T4 수정 1회차: 한 손 4~18kg
   ropePushdown: { cable: { min: 10, max: 45, step: 2.5 } },
   latPulldown: { cable: { min: 20, max: 90, step: 5 } },
   tbarRow: { barbell: { min: 10, max: 80, step: 5 } },
@@ -134,9 +134,9 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     dumbbell: { min: 12, max: 60, step: 4 },
   },
   deadlift: { barbell: { min: 40, max: 200, step: 5 } },
-  shoulderPress: { dumbbell: { min: 8, max: 48, step: 4 } },
+  shoulderPress: { dumbbell: { min: 8, max: 44, step: 4 } }, // T4 수정 1회차: 한 손 4~22kg
   overheadPress: { barbell: { min: 20, max: 80, step: 2.5 } },
-  overheadTricepsExtension: { dumbbell: { min: 6, max: 36, step: 2 } }, // 덤벨 하나를 두 손으로
+  overheadTricepsExtension: { dumbbell: { min: 6, max: 30, step: 2 } }, // 덤벨 하나를 두 손으로(T4 수정 1회차: 최대 30kg)
   oneArmRow: { dumbbell: { min: 8, max: 50, step: 2 } }, // 덤벨 하나
   bulgarianSplitSquat: {
     dumbbell: { min: 8, max: 48, step: 4 },
@@ -147,7 +147,7 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
   },
   inclineDumbbellPress: { dumbbell: { min: 12, max: 72, step: 4 } },
-  preacherCurl: { dumbbell: { min: 4, max: 24, step: 2 } }, // 덤벨 하나
+  preacherCurl: { dumbbell: { min: 4, max: 20, step: 2 } }, // 덤벨 하나(T4 수정 1회차: 최대 20kg)
   calfRaise: { dumbbell: { min: 8, max: 48, step: 4 } },
 };
 

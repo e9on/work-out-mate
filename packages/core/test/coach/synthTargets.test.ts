@@ -31,7 +31,9 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 그 밖에 코치 이름(뒷무릎 덜 내림·가슴 덜 내림 등) 바꿈, 버티기 걸린 사실 문장 꼴, 문턱 아래 걸림의 중립 권유, 무게 내림의 판정 항목 우선이 바뀌었다.
 // 2026-12-16 T3(e6a0491 → dbc12b7): 무게를 바꾼 weightUpOk·keepGoing(무게 내림) 결론의 "~kg으로 같은 방식으로"를 "~kg으로 지금처럼"으로 바꿔
 // 그 52줄의 결론·user만 바뀌었다. 줄 순서·kind·기록 칸은 그대로다.
-const HASH = 'dbc12b753624665b7c1b6d4a64566868eae2d639';
+// 2026-12-16 T4 수정 1회차(dbc12b7 → a674cb6): 덤벨 플라이·사이드 레터럴·덤벨 컬·해머 컬의 무게 최대를 줄여(두 손 합 32·20·32·36kg)
+// 그 운동 줄의 무게 값과 그 무게를 담은 결론·나빠진 점이 바뀌었다(뽑는 칸 수가 줄어 난수 순서도 밀린다).
+const HASH = 'a674cb6142eabf467d3c59cf971c710273c2cac7';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

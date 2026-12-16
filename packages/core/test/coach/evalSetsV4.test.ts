@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { checkAnswer } from '../../src/coach/checkAnswer';
-import { D_CONDS, isNewExercise, keepWithHit } from '../../src/coach/evalSetD';
+import { D_CONDS, daysBefore, isNewExercise, keepWithHit, maxPerTarget } from '../../src/coach/evalSetD';
 import { KINDS, factsKey, factsKeysOf } from '../../src/coach/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ExerciseSummary } from '../../src/coach/types';
@@ -92,7 +92,32 @@ describe('v4 평가 세트', () => {
     expect(newN).toBeLessThanOrEqual(24);
     const groups = Object.fromEntries([...new Set(D_CONDS.map((d) => d.group))].map((g) => [g, sets.v4d.filter((c) => c.group === g).length]));
     expect(groups).toEqual({
-      '첫 기록': 6, '판정 못 함': 4, '무게 올림': 6, '무게 내림': 4, '맨몸 반복': 4, '버티기': 6, '한쪽 운동': 3, '무게 운동 보통': 3, 'stillHit 가려내기': 3, '도구 바뀜': 1,
+      '첫 기록': 6, '판정 못 함': 4, '무게 올림': 6, '무게 내림': 4, '맨몸 반복': 4, '버티기': 5, '한쪽 운동': 3, '무게 운동 보통': 3, 'stillHit 가려내기': 3, '보충': 2,
     });
+    // 수정 1회차 Minor 5: 대상마다 상한(사이드 플랭크 2번 이하)
+    const byTarget = new Map<string, number>();
+    for (const c of sets.v4d) {
+      const p = pairOf.get(`v4d/${c.id}`)!;
+      const k = `${p.today.exercise}/${p.today.equipment}/${p.today.variant}`;
+      byTarget.set(k, (byTarget.get(k) ?? 0) + 1);
+      expect(byTarget.get(k)!, k).toBeLessThanOrEqual(maxPerTarget({ exercise: p.today.exercise, equipment: p.today.equipment!, variant: p.today.variant! }));
+    }
+    expect(sets.v4d.filter((c) => c.exercise === 'sidePlank').length).toBeLessThanOrEqual(2);
+    // 지난번이 있으면 오늘보다 앞 날짜다(Minor 7)
+    for (const c of sets.v4d) {
+      const p = pairOf.get(`v4d/${c.id}`)!;
+      if (p.last) expect(p.last.date, c.id).not.toBe(p.today.date);
+    }
+  });
+
+  test('A4·B4·C4는 세트끼리 (운동, 결론) 짝이 겹치지 않는다', () => {
+    const pairs = [...sets.v4a, ...sets.v4b, ...sets.v4c].map((c) => `${c.exercise}/${c.kind}`);
+    expect(new Set(pairs).size).toBe(pairs.length);
+  });
+
+  test('daysBefore는 달을 넘겨도 늘 앞 날짜다', () => {
+    expect(daysBefore('07/18', 3)).toBe('07/15');
+    expect(daysBefore('03/02', 3)).toBe('02/27');
+    expect(daysBefore('01/01', 3)).toBe('12/26');
   });
 });

@@ -19,7 +19,7 @@
 //   --eval-cases-c <파일>  평가 입력에서 pickEvalCasesC(…, 20, A·B의 factsKey)로 20개를 골라 toEvalCase 형식으로 쓴다.
 // v4 평가 세트(coach-v4 T4, 다른 파일은 쓰지 않는다):
 //   --v4-eval-sets <폴더> [--seed 4001] [--eval-per-target 12]  대상 46개 × n개의 평가 입력 더미(옛 세트 A·B·C와 factsKey가 겹치지 않음)에서
-//     세트 A4(pickEvalCases)·B4(pickEvalCasesB, A4를 피함)·C4(pickEvalCasesC, A4·B4를 피함)를 20개씩 고르고, 세트 D 40개(makeEvalSetD, seed + 1)를
+//     세트 A4(pickEvalCases)·B4(pickEvalCasesB, A4를 피함)·C4(pickEvalCasesC, A4·B4를 피함)를 20개씩 고르고(앞 세트의 (운동, 결론) 짝은 뒤 세트에서 빼고 고름), 세트 D 40개(makeEvalSetD, seed + 1)를
 //     A·B·C·A4·B4·C4를 피해 만든다. eval_cases_v4{a,b,c,d}.jsonl과 쌍 파일 eval_cases_v4_pairs.jsonl({ id, set, today, last })을 쓴다. 이미 있으면 멈춘다.
 // stillHit 평가 입력(학습 입력·KINDS와 따로, 다른 파일은 쓰지 않는다):
 //   --stillhit-eval <파일> [--n 20] [--seed 7]  makeStillHitRows로 stillHit 입력 n개를 toEvalCase 형식으로 쓴다(공식 세트 A·B·C와 factsKey가 겹치지 않음).
@@ -257,10 +257,13 @@ function runV4EvalSets(dir: string) {
   const per = numArg('eval-per-target', '12', 1);
   const old = factsKeysOf(OLD_SETS.filter((f) => existsSync(f)).flatMap(readJsonl));
   const pool = makeInputRows({ dists, seed: s, split: 'eval', targets: coachTargets('all').map((target) => ({ target, n: per })), exclude: old });
+  // 수정 1회차 Minor 4: 앞 세트에 나온 (운동, 결론) 짝은 뒤 세트에서 고르지 않는다(덤벨 카프 레이즈 첫 기록이 세 번 들어갔다).
+  const ek = (r: { exercise: string; kind: string }) => `${r.exercise}/${r.kind}`;
+  const notIn = (rows: typeof pool) => { const u = new Set(rows.map(ek)); return pool.filter((r) => !u.has(ek(r))); };
   const a = pickEvalCases(pool, 20);
   const aCases = a.map(toEvalCase);
-  const b = pickEvalCasesB(pool, 20, aCases);
-  const c = pickEvalCasesC(pool, 20, new Set([...a, ...b].map((r) => factsKey(r.facts))));
+  const b = pickEvalCasesB(notIn(a), 20, aCases);
+  const c = pickEvalCasesC(notIn([...a, ...b]), 20, new Set([...a, ...b].map((r) => factsKey(r.facts))));
   const d = makeEvalSetD({ dists, seed: s + 1, exclude: new Set([...old, ...[...a, ...b, ...c].map((r) => factsKey(r.facts))]) });
   const sets = { a, b, c, d } as const;
   const keys = new Set<string>();
