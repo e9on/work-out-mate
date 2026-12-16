@@ -88,6 +88,14 @@ describe('Workout 화면', () => {
     expect(container.querySelector('.big-number')).toBeNull();
   });
 
+  it('화면 읽기: 횟수 상자는 "목표 12회 중 8회", 초 운동은 "8초 버팀"으로 읽힌다', () => {
+    const r12: Routine = { ...ROUTINE, exercises: [{ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 12 }, restSec: 60 }, ROUTINE.exercises[1]!] };
+    const { rerender } = renderWorkout(view({ set: setPart({ count: 8 }) }), r12);
+    expect(screen.getByRole('img', { name: '목표 12회 중 8회' })).toHaveClass('hud-count');
+    rerender(view({ exerciseIndex: 1, set: setPart({ heldMs: 8400 }) }));
+    expect(screen.getByRole('img', { name: '8초 버팀' })).toHaveClass('hud-count');
+  });
+
   it('초 운동은 "/목표" 없이 "N초"만 보인다', () => {
     const { container } = renderWorkout(view({ exerciseIndex: 1, set: setPart({ heldMs: 5000 }) }));
     expect(hudCount(container)).toBe('5초');
@@ -320,6 +328,14 @@ describe('Rest 화면: +30초와 원형 막대', () => {
     expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toBeEnabled();
     rerender(<Rest view={rv(REST_MAX_MS - 29_000, REST_MAX_MS)} {...props} />);
     expect(screen.getByRole('button', { name: '30초 더 쉬기' })).toBeDisabled();
+  });
+
+  it('화면 읽기: 원형 막대는 "남은 쉬는 시간 30초", 쪽 바꾸기는 "반대쪽으로 바꾸기까지 4초"로 읽힌다', () => {
+    const { rerender } = render(<Rest view={rv(30000, 60000)} {...props} />);
+    expect(screen.getByRole('img', { name: '남은 쉬는 시간 30초' })).toHaveClass('rest-ring');
+    const v = rv(3200, 5000);
+    rerender(<Rest view={{ ...v, rest: { ...v.rest!, switchSide: true } } as never} {...props} />);
+    expect(screen.getByRole('img', { name: '반대쪽으로 바꾸기까지 4초' })).toHaveClass('rest-ring');
   });
 
   it('남은 시간 숫자 옆에 초 글자가 없다', () => {

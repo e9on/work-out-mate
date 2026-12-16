@@ -38,7 +38,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
           <p className="rest-switch-hint">{sideFacing(next?.exercise, '오른쪽')}</p>
         </div>
       )}
-      <div className="rest-ring">
+      <div className="rest-ring" role="img" aria-label={switching ? `반대쪽으로 바꾸기까지 ${sec}초` : `남은 쉬는 시간 ${sec}초`}>
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle className="rest-ring-track" cx="100" cy="100" r={RADIUS} fill="none" strokeWidth="10" />
           <circle
