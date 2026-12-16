@@ -166,8 +166,9 @@ describe('주로 쓰는 근육·함께 쓰는 근육 데이터', () => {
     }
   });
 
-  it('근거를 확인하지 못한 운동은 이 셋이고, 스쿼트·턱걸이·해머 컬은 논문에서 확인한 근육이 나온다', () => {
-    expect(Object.keys(MUSCLE_GAPS).sort()).toEqual(['deadHang', 'hangingKneeRaise', 'oneArmRow']);
+  it('근거를 확인하지 못한 운동은 이 둘이고, 스쿼트·턱걸이·해머 컬은 논문에서 확인한 근육이 나온다', () => {
+    expect(Object.keys(MUSCLE_GAPS).sort()).toEqual(['deadHang', 'hangingKneeRaise']);
+    expect(formGuideFor('oneArmRow').muscles.map((m) => m.names)).toEqual([['등 가운데'], ['승모근 윗부분', '승모근 아랫부분']]);
     expect(formGuideFor('overheadTricepsExtension').muscles[0]!.names).toEqual(['팔 뒤쪽']);
     const squat = formGuideFor('squat', 'barbell');
     expect(squat.muscles[0]!.names).toEqual(['허벅지 앞', '엉덩이']);

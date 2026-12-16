@@ -139,7 +139,13 @@ export const EXERCISE_MUSCLES: Record<ExerciseId, ExerciseMuscles> = {
     primary: [{ name: '팔 뒤쪽', refs: ['maeo2023'] }],
     synergist: [],
   },
-  oneArmRow: { primary: [], synergist: [] },
+  oneArmRow: {
+    primary: [{ name: '등 가운데', refs: ['ekstrom2003'] }],
+    synergist: [
+      { name: '승모근 윗부분', refs: ['ekstrom2003'] },
+      { name: '승모근 아랫부분', refs: ['ekstrom2003'] },
+    ],
+  },
   bulgarianSplitSquat: {
     primary: [{ name: '허벅지 앞', refs: ['aygunpolat2025', 'wang2026'] }],
     synergist: [
@@ -206,8 +212,6 @@ export const EXERCISE_MUSCLES: Record<ExerciseId, ExerciseMuscles> = {
 export const MUSCLE_GAPS: Partial<Record<ExerciseId, string>> = {
   deadHang:
     '철봉 매달리기의 근육 활동 크기를 잰 논문을 찾지 못했다. 가진 논문은 손끝으로 모서리에 매달린 클라이머 연구이고 근육끼리 신호가 맞물리는 정도만 봤다.',
-  oneArmRow:
-    '벤치에 한 손·한 무릎을 받친 덤벨 로우를 잰 논문을 찾지 못했다. 가진 논문은 서서 하는 한 손 케이블 로우이고 당기는 쪽 근육 값을 운동별로 내지 않았다.',
   hangingKneeRaise:
-    '매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다.',
+    '매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다. 후보 논문(배 운동 근전도, 2006)은 원문에 접근할 권한이 없어 읽지 못했다.',
 };

@@ -822,6 +822,15 @@ export const GUIDE_PAPERS = {
     file: '올바른 자세 보기 근거/Maeo_2023_overhead_vs_neutral_triceps_hypertrophy.txt',
     peerReviewed: true,
   },
+  ekstrom2003: {
+    cite: 'Ekstrom 외 2003',
+    title: 'Surface Electromyographic Analysis of Exercises for the Trapezius and Serratus Anterior Muscles',
+    journal: 'Journal of Orthopaedic & Sports Physical Therapy',
+    year: 2003,
+    doi: '10.2519/jospt.2003.33.5.247',
+    file: '올바른 자세 보기 근거/Ekstrom_2003_trapezius_serratus_EMG.pdf',
+    peerReviewed: true,
+  },
 } as const satisfies Record<string, GuidePaper>;
 
 export type PaperId = keyof typeof GUIDE_PAPERS;
