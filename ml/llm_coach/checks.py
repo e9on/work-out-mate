@@ -221,8 +221,9 @@ def _num(n: str):
 
 
 _PAST_GROUPS = [
-    (("늘었", "늘어났", "늘어난", "증가했", "많아졌", "많아진", "잦아졌", "잦아진", "더 자주"), ("count", 1)),
-    (("줄었", "줄어들었", "줄어든", "감소했", "적어졌", "적어진"), ("count", -1)),
+    # 관형 꼴 '많아진·잦아진·적어진'은 넣지 않는다. '더 자주'는 지난 일 꼴 '더 자주 나왔'만 본다
+    (("늘었", "늘어났", "늘어난", "증가했", "많아졌", "잦아졌", "더 자주 나왔"), ("count", 1)),
+    (("줄었", "줄어들었", "줄어든", "감소했", "적어졌"), ("count", -1)),
     (("길어졌", "길어진"), ("length", 1)),
     (("짧아졌", "짧아진"), ("length", -1)),
     (("빨라졌", "빨라진"), ("speed", 1)),
@@ -232,7 +233,18 @@ _PAST_GROUPS = [
 ]
 _PAST_OF = {s: d for stems, d in _PAST_GROUPS for s in stems}
 _PAST_STEMS = sorted(_PAST_OF, key=lambda s: -len(s))
-_PAST_RE = re.compile(f"({'|'.join(_PAST_STEMS)})(?!는지|는가|다면|으면|을지|다고|다는)")
+_PAST_RE = re.compile(f"({'|'.join(_PAST_STEMS)})(?!는지|는가|다면|으면|을지)")
+# 인용(다고·다는) 뒤에 부정·유보가 오면 사실 서술이 아니다(fabrication.ts factVerb)
+_QUOTE = re.compile(r"^(?:다고|다는)")
+_HEDGE = re.compile(f"어렵|수{WS}*없|않|아니|아닙")
+
+
+def _fact_verb(clause: str, start: int, end: int):
+    m = _PAST_RE.search(clause[start:end])
+    if not m:
+        return None
+    after = clause[start + m.end():]
+    return None if (_QUOTE.search(after) and _HEDGE.search(after)) else m
 
 _N = r"(\d+(?:\.\d+)?)"
 _UNIT = f"{WS}*[^{WS_CHARS}\\d]{{0,4}}?{WS}*"
@@ -294,8 +306,7 @@ def _reversed_no_pair(f: dict, sents: list[str], keys: list[str]) -> bool:
                 e = exp.get(key)
                 if not e:
                     continue
-                seg = clause[end:hits[i + 1][1] if i + 1 < len(hits) else len(clause)]
-                m = _PAST_RE.search(seg)
+                m = _fact_verb(clause, end, hits[i + 1][1] if i + 1 < len(hits) else len(clause))
                 if not m:
                     continue
                 fam, sg = _PAST_OF[m.group(1)]
@@ -329,6 +340,11 @@ def _swapped_pair(f: dict, sents: list[str]) -> bool:
     return False
 
 
+def _first_clause(seg: str) -> str:
+    """숫자 쌍 뒤 구간의 첫 구절. 비면 다음 구절을 본다(fabrication.ts firstClause)."""
+    return next((p for p in _CLAUSE_SPLIT.split(seg) if _WS_TRIM.sub("", p) != ""), "")
+
+
 def _pair_arithmetic(sents: list[str]) -> bool:
     for s in sents:
         ps = _pairs_in(s)
@@ -337,7 +353,7 @@ def _pair_arithmetic(sents: list[str]) -> bool:
             if a == b or av is None or bv is None:
                 continue
             # 숫자 쌍과 같은 구절 안의 동사만 본다
-            seg = _CLAUSE_SPLIT.split(s[end:ps[i + 1][2] if i + 1 < len(ps) else len(s)])[0]
+            seg = _first_clause(s[end:ps[i + 1][2] if i + 1 < len(ps) else len(s)])
             m = _NUM_VERB_RE.search(seg)
             if m and _NUM_VERB_OF[m.group(0)] != _sign(bv - av):
                 return True
@@ -345,7 +361,7 @@ def _pair_arithmetic(sents: list[str]) -> bool:
             continue
         rs = list(_RATIO.finditer(s))
         for i, r in enumerate(rs):
-            seg = _CLAUSE_SPLIT.split(s[r.end():rs[i + 1].start() if i + 1 < len(rs) else len(s)])[0]
+            seg = _first_clause(s[r.end():rs[i + 1].start() if i + 1 < len(rs) else len(s)])
             m = _NUM_VERB_RE.search(seg)
             b0, d0 = _num(r.group(3)), _num(r.group(5))
             if not m or b0 is None or d0 is None:
@@ -381,7 +397,7 @@ _EVAL_RE = re.compile(f"(크게|많이){WS}*(좋아|나빠|늘|줄)")
 _CAUSE = ("때문", "덕분", "탓", "한 결과", "했더니", "로 인해")
 _EXCUSE = re.compile(r"(비교|평가|견주|말씀드|판단|알 수|확인)[^.!?]{0,20}?(어렵|수 없|않겠|않고|못합|못하겠)")
 _LOAD = re.compile(f"무게를{WS}*(조금{WS}*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)")
-_LOAD_NEG = re.compile(f"^(?:지{WS}*(?:말|마|않)|면{WS}*안)")
+_LOAD_NEG = re.compile(f"^(?:하)?(?:지{WS}*(?:말|마|않)|면{WS}*안)")
 
 _ADVICE_ENDS = ("바랍니다", "십시오", "좋겠습니다", "야 합니다")
 
@@ -392,8 +408,10 @@ def _is_advice(s: str, inp: str) -> bool:
 
 
 _LEAD_CONNECTIVE = re.compile(r"^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)")
-# "~어서·~아서"는 앞 구절이 서술일 때만 까닭 잇기로 본다
-_INNER_LINK = re.compile(f"^(.+?(?:니|니까|므로|었어서|았어서|였어서|했어서|많아서|적어서|없어서|있어서|있어)),{WS}")
+_INNER_LINK = re.compile(f"^(.+?(?:니|니까|므로|어서|아서|해서|있어)),{WS}")
+# 권유의 방법("천천히 앉아서,")은 까닭이 아니다(fabrication.ts METHOD_ASEO)
+_METHOD_ADV = ("천천히", "가볍게", "끝까지", "조금씩", "깊이", "곧게", "바르게", "단단히", "힘껏", "충분히", "부드럽게", "빠르게", "느리게", "길게")
+_METHOD_ASEO = re.compile(f"(?:^|{WS})(?:{'|'.join(_METHOD_ADV)}){WS}+[^{WS_CHARS}]*[^해{WS_CHARS}](?:아서|어서)$")
 _PARTICLES = ("에서는", "에서도", "으로는", "으로도", "에서", "으로", "보다", "까지", "부터", "처럼", "에는", "에도",
               "와", "과", "을", "를", "이", "가", "은", "는", "에", "로", "도", "의", "만")
 _STOP = ("다음", "운동", "오늘", "지난번", "반복", "세트", "자세", "기록", "무게", "것", "수", "있습니다", "합니다", "했습니다", "입니다")
@@ -471,7 +489,7 @@ def _connective(f: dict, sents: list[str], inp: str, keys: list[str]) -> bool:
             ante = sents[i - 1] if i > 0 else None
         else:
             m = _INNER_LINK.search(s)
-            if m:
+            if m and not _METHOD_ASEO.search(m.group(1)):
                 ante = m.group(1)
         if ante is not None and not _ante_ok(ante, s, f, keys):
             return True
@@ -549,6 +567,15 @@ def fabrication(f: dict, text: str) -> list[str]:
     def keyed(s):
         return bool(re.search(r"kg|무게", s)) or bool(_find_keys(s, keys))
 
+    def made_up_cause(s, w):
+        # 원인 앞 구절은 나빠진 점·결론 앞 문장과, 결과 구절은 결론과 겹쳐야 입력의 사실을 든 것이다
+        if w not in s or w in inp:
+            return False
+        i = s.index(w)
+        after = _content_tokens(s[i + len(w):])
+        ok = _overlap_half(_content_tokens(s[:i]), cause_context) and (not after or _overlap_half(after, f.get("결론", "")))
+        return not ok
+
     def unjudged():
         if not _is_camera(f):
             return False
@@ -574,10 +601,7 @@ def fabrication(f: dict, text: str) -> list[str]:
         "madeUpEval": any(w in text and w not in inp for w in _EVAL_WORDS)
         or any(m.group(0) not in inp for m in _EVAL_RE.finditer(text)),
         # 원인 앞 구절이 나빠진 점·결론 앞 문장과 겹치면 입력의 사실을 까닭으로 든 것이다
-        "madeUpCause": any(
-            keyed(s) and any(w in s and w not in inp and not _overlap_half(_content_tokens(s[:s.index(w)]), cause_context)
-                             for w in _CAUSE)
-            for s in sents),
+        "madeUpCause": any(keyed(s) and any(made_up_cause(s, w) for w in _CAUSE) for s in sents),
         "unjudgedExcuse": unjudged(),
         "bodyweightLoad": bodyweight(),
         "extraAdvice": sum(1 for s in sents if _is_advice(s, inp))

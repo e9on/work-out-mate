@@ -15,7 +15,8 @@ type Fixture = {
 const fx: Fixture = JSON.parse(
   readFileSync(fileURLToPath(new URL('../fixtures/coach_fabrication_cases.json', import.meta.url)), 'utf-8'),
 );
-const facts = (b: FactsInput): CoachFacts => ({ kind: 'keepGoing', ...b, mustTerms: [], forbidden: [] }) as CoachFacts;
+// kind 기본값을 넣지 않는다: kind 없는 예문(ropeCameraNoKind)은 파이썬과 같이 결론 문구로 판단한다
+const facts = (b: FactsInput): CoachFacts => ({ ...b, mustTerms: [], forbidden: [] }) as CoachFacts;
 
 describe('fabricationReasons: 예문(파이썬과 같은 판정)', () => {
   test.each(fx.cases.map((c) => [c.name, c] as const))('%s', (_n, c) => {

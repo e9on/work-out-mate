@@ -1,4 +1,4 @@
-import { WS, WS_CHARS, rstrip, splitSentences } from './sentences';
+import { WS, WS_CHARS, rstrip, splitSentences, trimWs } from './sentences';
 import type { CoachFacts, ConclusionKind } from './types';
 import { EXERCISE_NAME_KEYS, exerciseFromName } from './vocab';
 
@@ -112,8 +112,9 @@ function num(n: string): number | null {
 type Dir = { family: 'count' | 'length' | 'speed' | 'quality'; sign: 1 | -1 };
 /** 지난 일 꼴의 방향 동사(권유 꼴 "줄이는·줄여"는 넣지 않는다). 뒤에 "는지·다면"이 오면 사실 서술이 아니다. */
 const PAST_GROUPS: [string[], Dir][] = [
-  [['늘었', '늘어났', '늘어난', '증가했', '많아졌', '많아진', '잦아졌', '잦아진', '더 자주'], { family: 'count', sign: 1 }],
-  [['줄었', '줄어들었', '줄어든', '감소했', '적어졌', '적어진'], { family: 'count', sign: -1 }],
+  // 관형 꼴 '많아진·잦아진·적어진'은 넣지 않는다("많아진 무게에도"). '더 자주'는 지난 일 꼴 '더 자주 나왔'만 본다
+  [['늘었', '늘어났', '늘어난', '증가했', '많아졌', '잦아졌', '더 자주 나왔'], { family: 'count', sign: 1 }],
+  [['줄었', '줄어들었', '줄어든', '감소했', '적어졌'], { family: 'count', sign: -1 }],
   [['길어졌', '길어진'], { family: 'length', sign: 1 }],
   [['짧아졌', '짧아진'], { family: 'length', sign: -1 }],
   [['빨라졌', '빨라진'], { family: 'speed', sign: 1 }],
@@ -123,7 +124,17 @@ const PAST_GROUPS: [string[], Dir][] = [
 ];
 const PAST_OF = new Map(PAST_GROUPS.flatMap(([stems, d]) => stems.map((s) => [s, d] as const)));
 const PAST_STEMS = [...PAST_OF.keys()].sort((a, b) => b.length - a.length);
-const PAST_RE = new RegExp(`(${PAST_STEMS.join('|')})(?!는지|는가|다면|으면|을지|다고|다는)`, 'u');
+const PAST_RE = new RegExp(`(${PAST_STEMS.join('|')})(?!는지|는가|다면|으면|을지)`, 'u');
+/** "줄었다고 보기는 어렵습니다"처럼 인용(다고·다는) 뒤에 부정·유보가 오면 사실 서술이 아니다. "줄었다는 점이 좋습니다"는 사실 서술이다. */
+const QUOTE = /^(?:다고|다는)/u;
+const HEDGE = new RegExp(`어렵|수${WS}*없|않|아니|아닙`, 'u');
+/** clause[from, to) 구간의 첫 방향 동사. 인용 + 유보 꼴이면 null. */
+function factVerb(clause: string, from: number, to: number): RegExpExecArray | null {
+  const m = PAST_RE.exec(clause.slice(from, to));
+  if (!m) return null;
+  const after = clause.slice(from + m.index + m[0].length);
+  return QUOTE.test(after) && HEDGE.test(after) ? null : m;
+}
 const isNumericFamily = (d: Dir) => d.family === 'count' || d.family === 'length';
 
 const N = String.raw`(\p{Nd}+(?:\.\p{Nd}+)?)`;
@@ -197,8 +208,7 @@ function hasReversedNoPair(f: FactsInput, sents: string[], keys: string[]): bool
         const h = hits[i]!;
         const e = exp.get(h.key);
         if (!e) continue;
-        const seg = clause.slice(h.end, i + 1 < hits.length ? hits[i + 1]!.start : clause.length);
-        const m = PAST_RE.exec(seg);
+        const m = factVerb(clause, h.end, i + 1 < hits.length ? hits[i + 1]!.start : clause.length);
         if (!m) continue;
         const d = PAST_OF.get(m[1]!)!;
         const same = e.verbs.get(d.family);
@@ -238,6 +248,11 @@ function hasSwappedPair(f: FactsInput, sents: string[]): boolean {
   return false;
 }
 
+/** 숫자 쌍 뒤 구간의 첫 구절. 쌍 바로 뒤에 쉼표가 와서 비면 다음 구절을 본다("7회에서 1회로, 크게 늘었습니다"). */
+function firstClause(seg: string): string {
+  return seg.split(CLAUSE_SPLIT).find((p) => trimWs(p) !== '') ?? '';
+}
+
 function hasPairArithmetic(sents: string[]): boolean {
   for (const s of sents) {
     const ps = pairsIn(s);
@@ -247,7 +262,7 @@ function hasPairArithmetic(sents: string[]): boolean {
       const b = num(p.b);
       if (p.a === p.b || a === null || b === null) continue;
       // 숫자 쌍과 같은 구절 안의 동사만 본다("1회에서 7회로 바뀌었고 뒤꿈치 들림 반복은 감소했습니다")
-      const seg = s.slice(p.end, i + 1 < ps.length ? ps[i + 1]!.start : s.length).split(CLAUSE_SPLIT)[0]!;
+      const seg = firstClause(s.slice(p.end, i + 1 < ps.length ? ps[i + 1]!.start : s.length));
       const m = NUM_VERB_RE.exec(seg);
       if (m && NUM_VERB_OF.get(m[0]) !== sign(b - a)) return true;
     }
@@ -256,7 +271,7 @@ function hasPairArithmetic(sents: string[]): boolean {
     for (let i = 0; i < rs.length; i++) {
       const r = rs[i]!;
       const end = r.index! + r[0].length;
-      const seg = s.slice(end, i + 1 < rs.length ? rs[i + 1]!.index! : s.length).split(CLAUSE_SPLIT)[0]!;
+      const seg = firstClause(s.slice(end, i + 1 < rs.length ? rs[i + 1]!.index! : s.length));
       const m = NUM_VERB_RE.exec(seg);
       const b0 = num(r[3]!);
       const d0 = num(r[5]!);
@@ -298,7 +313,7 @@ const CAUSE = ['때문', '덕분', '탓', '한 결과', '했더니', '로 인해
 const EXCUSE = /(비교|평가|견주|말씀드|판단|알 수|확인)[^.!?]{0,20}?(어렵|수 없|않겠|않고|못합|못하겠)/u;
 const LOAD = new RegExp(`무게를${WS}*(조금${WS}*)?(더하|더해|더할|올리|올려|올릴|늘리|늘려|높이|높여|추가)`, 'gu');
 /** 무게 권고 바로 뒤의 부정("무게를 더하지 말고"). */
-const LOAD_NEG = new RegExp(`^(?:지${WS}*(?:말|마|않)|면${WS}*안)`, 'u');
+const LOAD_NEG = new RegExp(`^(?:하)?(?:지${WS}*(?:말|마|않)|면${WS}*안)`, 'u');
 
 // ---- 권유 ----
 
@@ -309,8 +324,10 @@ function isAdvice(s: string, inp: string): boolean {
 }
 
 const LEAD_CONNECTIVE = /^(그래서|그러니까|그러니|그러므로|따라서|이처럼|이에 따라)/u;
-// "~어서·~아서"는 앞 구절이 서술일 때만 까닭 잇기로 본다("천천히 앉아서,"는 권유의 방법이다).
-const INNER_LINK = new RegExp(`^(.+?(?:니|니까|므로|었어서|았어서|였어서|했어서|많아서|적어서|없어서|있어서|있어)),${WS}`, 'u');
+const INNER_LINK = new RegExp(`^(.+?(?:니|니까|므로|어서|아서|해서|있어)),${WS}`, 'u');
+/** 권유의 방법("천천히 앉아서,"): 방법 부사 바로 뒤 동작 동사의 '-아서·-어서'. 하다 꼴('부족해서')과 주어 붙은 서술('통증이 늘어서')은 까닭으로 본다. */
+const METHOD_ADV = ['천천히', '가볍게', '끝까지', '조금씩', '깊이', '곧게', '바르게', '단단히', '힘껏', '충분히', '부드럽게', '빠르게', '느리게', '길게'];
+const METHOD_ASEO = new RegExp(`(?:^|${WS})(?:${METHOD_ADV.join('|')})${WS}+[^${WS_CHARS}]*[^해${WS_CHARS}](?:아서|어서)$`, 'u');
 const PARTICLES = ['에서는', '에서도', '으로는', '으로도', '에서', '으로', '보다', '까지', '부터', '처럼', '에는', '에도', '와', '과', '을', '를', '이', '가', '은', '는', '에', '로', '도', '의', '만'];
 const STOP = ['다음', '운동', '오늘', '지난번', '반복', '세트', '자세', '기록', '무게', '것', '수', '있습니다', '합니다', '했습니다', '입니다'];
 
@@ -375,7 +392,7 @@ function hasConnective(f: FactsInput, sents: string[], inp: string, keys: string
     if (LEAD_CONNECTIVE.test(s)) ante = i > 0 ? sents[i - 1]! : null;
     else {
       const m = INNER_LINK.exec(s);
-      if (m) ante = m[1]!;
+      if (m && !METHOD_ASEO.test(m[1]!)) ante = m[1]!;
     }
     if (ante !== null && !anteOk(ante, s, f, keys)) return true;
   }
@@ -465,10 +482,17 @@ export function fabricationReasons(f0: FactsInput, text: string): FabricationRea
     madeUpEval:
       EVAL_WORDS.some((w) => text.includes(w) && !inp.includes(w)) || [...text.matchAll(EVAL_RE)].some((m) => !inp.includes(m[0])),
     // "덜 앉음 반복이 늘었기 때문에 …"처럼 원인 앞 구절이 나빠진 점·결론 앞 문장과 겹치면 입력의 사실을 까닭으로 든 것이다
+    // 결과 구절도 결론과 겹쳐야 한다("늘었기 때문에 무릎 부상 위험이 커졌습니다"는 지어낸 결과다)
     madeUpCause: sents.some(
       (s) =>
         keyed(s) &&
-        CAUSE.some((w) => s.includes(w) && !inp.includes(w) && !overlapHalf(contentTokens(s.slice(0, s.indexOf(w))), causeContext)),
+        CAUSE.some((w) => {
+          if (!s.includes(w) || inp.includes(w)) return false;
+          const i = s.indexOf(w);
+          const after = contentTokens(s.slice(i + w.length));
+          const ok = overlapHalf(contentTokens(s.slice(0, i)), causeContext) && (after.length === 0 || overlapHalf(after, f.결론));
+          return !ok;
+        }),
     ),
     // 첫 기록에서 "지난번 기록이 없어 비교하지 않고"는 사실이라 걸지 않는다.
     unjudgedExcuse:
