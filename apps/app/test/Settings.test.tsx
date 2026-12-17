@@ -9,6 +9,7 @@ import type { EngineView } from '../src/workout/engine';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
 import { DEFAULT_SETTINGS, type SetVideo, type VideoClip } from '../src/form/types';
+import { APP_VERSION, GIT_COMMIT, versionLabel } from '../src/appVersion';
 
 const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 학습 데이터로 쓰는 데 동의합니다.';
 
@@ -26,6 +27,13 @@ describe('Settings 새 디자인', () => {
     expect(screen.getByText(CONSENT_TEXT)).toBeInTheDocument();
     expect(sw).toHaveAccessibleDescription(expect.stringContaining(CONSENT_TEXT));
     expect(sw).toHaveAccessibleDescription(expect.stringContaining('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.'));
+  });
+
+  it('맨 아래에 앱 버전을 보인다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    await screen.findByRole('switch', { name: '영상 저장' });
+    expect(screen.getByText(versionLabel(APP_VERSION, GIT_COMMIT))).toBeInTheDocument();
   });
 
   it('영상 저장 토글은 switch 역할로 찾을 수 있다', async () => {

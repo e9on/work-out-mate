@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// 앱 버전은 apps/app/package.json의 version 한 곳에서 읽는다(규칙: docs/versioning.md).
+// versionCode = 주×10000 + 부×100 + 고침. src/appVersion.ts의 androidVersionCode와 같은 식이다.
+def appVersionName = new groovy.json.JsonSlurper().parse(file('../../package.json')).version.toString()
+def appVersionMatch = (appVersionName =~ /^(\d+)\.(\d+)\.(\d+)$/)
+if (!appVersionMatch.matches()) throw new GradleException("버전 형식이 틀렸습니다: $appVersionName")
+def (appMajor, appMinor, appPatch) = [1, 2, 3].collect { appVersionMatch.group(it) as int }
+if (appMinor >= 100 || appPatch >= 100) throw new GradleException("부·고침 번호는 100 미만이어야 합니다: $appVersionName")
+def appVersionCode = appMajor * 10000 + appMinor * 100 + appPatch
+
 // LLM 코치: llama.cpp 스냅드래곤 빌드(.so)가 있는 폴더. -PllamaDir=... 로 바꿀 수 있다.
 // 이 폴더가 없으면(예: CI) 네이티브 빌드를 건너뛴다. 그때 앱은 켜지지만 Llm 플러그인은 load에서 실패한다.
 def llamaDir = (project.findProperty('llamaDir') ?: 'D:/work-out-mate-data/llm/android_sd/llama-b12950').toString()
@@ -19,8 +28,8 @@ android {
         applicationId "com.workoutmate.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

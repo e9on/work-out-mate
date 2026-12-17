@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { relaxCspForDev } from './csp.ts';
+import { buildDefines } from './buildInfo.ts';
 
 /**
  * onnxruntime-web 번들이 폴백용으로 해시 이름의 wasm(약 21MB)을 dist/assets에 한 번 더 넣는다.
@@ -21,5 +22,6 @@ function dropOrtWasmDuplicate(): Plugin {
 
 export default defineConfig({
   plugins: [react(), relaxCspForDev(), dropOrtWasmDuplicate()],
+  define: buildDefines(),
   server: { port: 5175, strictPort: true },
 });
