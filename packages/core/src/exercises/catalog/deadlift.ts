@@ -37,6 +37,24 @@ export const DEADLIFT = defineExercise({
     synergist: [{ name: '허벅지 앞', refs: ['martinfuentes2020'] }],
   },
   spec: DEADLIFT_SPEC,
+  coach: {
+    vocab: ['데드리프트', '앉'],
+    evidence: {
+      byCheck: {
+        barDistance: { text: '바를 발 중앙 위로 수직에 가깝게 움직이는 것이 기준입니다', source: 'Shoji 2025' },
+        // hipsFirst(엉덩이 먼저 솟음)는 ①·②에 직접 근거가 없어 기준 문장만 둔다(C3).
+        hipsFirst: { text: '엉덩이와 어깨가 함께 올라오도록 드는 것이 기준입니다', source: '기준 문장(근거 논문 없음): 판정 기준 문서의 자세 설명' },
+      },
+    },
+    itemActions: {
+      lockout: { action: '맨 위에서 엉덩이를 끝까지 펴', terms: ['끝까지 펴'] },
+      hipsFirst: { action: '엉덩이와 어깨를 함께 올리', terms: ['함께 올리'] },
+    },
+    itemNames: {
+      lockout: '위에서 엉덩이 덜 폄',
+    },
+    weightRanges: { barbell: { min: 40, max: 200, step: 5 } },
+  },
   tracker: {
     id: 'deadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     // 준비 자세는 바닥에서 바를 잡고 숙인 자세: 몸통이 수평에서 20° 넘게 일어나 있음(티바로우와 같음)

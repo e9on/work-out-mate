@@ -32,6 +32,20 @@ export const OVERHEAD_PRESS = defineExercise({
     ],
   },
   spec: OVERHEAD_PRESS_SPEC,
+  coach: {
+    vocab: ['오버헤드 프레스'],
+    evidence: {
+      byCheck: {
+        lockout: { text: '맨 위에서는 팔꿈치를 끝까지 펴 바를 머리 위로 미는 것이 기준입니다', source: '기준 문장(근거 논문 없음): 판정 기준 문서의 자세 설명' },
+        // 근거 논문 없음: 원리 문장만 둔다(출처 표에도 논문을 걸지 않는다)
+        kneeDip: { text: '무릎을 편 채 어깨 힘으로 미는 것이 기준이며, 다리로 튕겨 밀면 어깨가 할 일을 다리가 대신합니다', source: '원리 문장(근거 논문 없음): 판정 기준 문서의 무릎 반동 설명' },
+      },
+    },
+    itemActions: {
+      kneeDip: { action: '무릎을 편 채 밀어 올리', terms: ['무릎'] },
+    },
+    weightRanges: { barbell: { min: 20, max: 80, step: 2.5 } },
+  },
   tracker: {
     id: 'overheadPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady,

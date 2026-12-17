@@ -1,6 +1,7 @@
 // 운동 카탈로그 항목: pullup
 import { COMMON, IDLE_END_MS, deadHangHolding, meanVisibleArms } from '../signals';
 import { PULLUP_SPEC } from '../../form/specs/pullup';
+import { EVIDENCE } from '../../coach/evidenceText';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 사용자 결정: 턱걸이는 팔꿈치 각도로만 판별한다(코·손목·철봉 위치는 보지 않음).
@@ -41,6 +42,27 @@ export const PULLUP = defineExercise({
     ],
   },
   spec: PULLUP_SPEC,
+  coach: {
+    vocab: ['턱걸이', '풀업', '철봉', '매달', '버티'],
+    evidence: {
+      byCheck: {
+        hangExtension: { text: EVIDENCE.pullup_bottom, source: 'Wolf 2025, Havers 2025' },
+        topReach: { text: '연구들은 턱이나 코가 봉 위로 올라간 자세를 꼭대기로 보았습니다', source: 'Snarr 2017, Hayashi 2026' },
+        topElbow: { text: '꼭대기에서는 팔꿈치를 충분히 굽혀 몸을 끝까지 끌어올리는 것이 기준입니다', source: 'dos Santos 2026' },
+      },
+      byVariant: {
+        chinup: { note: '매달린 시작 자세에서 어깨가 바깥으로 크게 돌아 어깨 충돌 위험이 커질 수 있으므로, 친업이 쉽다고 어깨에 편한 것은 아닙니다', source: 'Prinold·Bull 2016(3차원 분석, 언더그립 매달림에서 위팔이 어깨뼈 면에서 크게 벗어남)' },
+      },
+    },
+    itemActions: {
+      hangExtension: { action: '매달린 자세에서 팔을 끝까지 펴', terms: ['끝까지 펴'] },
+      topReach: { action: '턱이 봉 위로 올라올 때까지 당기', terms: ['당기', '봉 위'] },
+      topElbow: { action: '꼭대기에서 팔꿈치를 더 굽히', terms: ['굽히'] },
+      lowering: { action: '천천히 내려오', terms: ['천천히'] },
+    },
+    reps: [3, 10, 3],
+  },
+  camera: { bar: true },
   tracker: {
     id: 'pullup', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: meanVisibleArms, startPose: deadHangHolding,

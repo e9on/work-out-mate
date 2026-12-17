@@ -32,6 +32,22 @@ export const INVERTED_ROW = defineExercise({
     synergist: [{ name: '팔 앞쪽', refs: ['snarr2013'] }],
   },
   spec: INVERTED_ROW_SPEC,
+  coach: {
+    // 이름에서 오탐이 적은 말만 둔다.
+    // '인버티드' 안에 '버티'가 들어 있지만 입력의 운동 이름에 늘 있어 인버티드 로우 답에서는 걸리지 않는다('버티'는 넣지 않는다).
+    // '로우'는 '티바로우' 안에 들어 있어 넣지 않는다(원암 로우와 같은 이유).
+    vocab: ['인버티드'],
+    evidence: {
+      byCheck: {
+        pullHeight: { text: '가슴이 손 높이에 닿을 때까지 당기는 것이 기준이며, 연구에서 이렇게 당길 때 넓은 등 근육과 등 가운데 근육이 많이 일했습니다', source: 'Snarr·Esco 2013(가슴이 손 높이까지 당김, 근육 전기 신호. 근육 크기 연구 없음)' },
+        bodyLine: { text: '몸을 곧게 편 채 당기는 것이 기본 자세이며, 상체를 숙이고 당기는 운동보다 허리 아래쪽 압박이 낮았습니다', source: '기본 자세: 판정 기준 문서(임시 값). 허리 압박: Fenwick 2009' },
+      },
+    },
+    itemActions: {
+      bodyLine: { action: '엉덩이 높이를 그대로 유지하', terms: ['엉덩이 높이'] },
+      pullHeight: { action: '가슴이 손 높이에 올 때까지 당기', terms: ['당기', '손 높이'] },
+    },
+  },
   tracker: {
     id: 'invertedRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: notUprightReady,

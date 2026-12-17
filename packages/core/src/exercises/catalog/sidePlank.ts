@@ -31,6 +31,19 @@ export const SIDE_PLANK = defineExercise({
   },
   unilateralGuideSentence: '받치는 팔꿈치 쪽에서 가슴이 카메라를 향하게 하시길 바랍니다.',
   spec: SIDE_PLANK_SPEC,
+  coach: {
+    // 플랭크 말('플랭크'·'버티')을 같이 쓴다. 플랭크 답에 '사이드 플랭크'가 나오면 걸린다
+    vocab: ['사이드 플랭크', '플랭크', '버티'],
+    evidence: {
+      byCheck: {
+        hipLine: { text: '어깨와 엉덩이와 발목을 일직선으로 유지하는 것이 기준이며, 이 자세에서 옆구리 바깥 근육과 엉덩이 옆 근육이 많이 일했습니다', source: 'Youdas 외 2014(근육 전기 신호, 일직선은 눈으로 판정)' },
+        holdTime: { text: '허리 압박은 윗몸 일으키기보다 낮았고, 처음에는 무릎을 짚은 쉬운 단계로 시작하는 방법이 권장됩니다', source: 'McGill 1998(허리 압박, 무릎 짚은 사이드 플랭크 권고)' },
+      },
+    },
+    itemActions: {
+      hipLine: { action: '엉덩이 높이를 그대로 유지하', terms: ['엉덩이 높이'] },
+    },
+  },
   tracker: {
     id: 'sidePlank', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
     holding: sidePlankHolding, hold: HOLD_CFG,

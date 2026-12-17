@@ -32,6 +32,21 @@ export const DUMBBELL_FLY = defineExercise({
     synergist: [{ name: '팔 앞쪽', refs: ['solstad2020'] }],
   },
   spec: DUMBBELL_FLY_SPEC,
+  coach: {
+    vocab: ['플라이', '앉'],
+    evidence: {
+      byCheck: {
+        elbowKeep: { text: '팔꿈치를 살짝 굽힌 각도로 고정하고 동작 내내 일정하게 두는 것이 기준입니다', source: 'Solstad 2020' },
+        depth: { text: '위팔이 바닥과 평행해질 때까지 내려 아래 구간을 통제하는 것이 기준입니다', source: 'Bergquist 2018' },
+        bounce: { text: '부하는 아래 구간에 몰리므로 아래에서 튕기지 않고 통제하는 것이 중요합니다', source: 'Solstad 2020, Bergquist 2018' },
+      },
+    },
+    itemActions: {
+      bounce: { action: '맨 아래에서 튕기지 않고 팔을 모으', terms: ['튕기'] },
+      elbowKeep: { action: '팔꿈치 각도를 고정하', terms: ['팔꿈치 각도'] },
+    },
+    weightRanges: { dumbbell: { min: 8, max: 32, step: 4 } }, // T4 수정 1회차: 한 손 4~16kg
+  },
   tracker: {
     id: 'dumbbellFly', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => meanVisible(f, L_FLY, R_FLY), ready: lyingReady,

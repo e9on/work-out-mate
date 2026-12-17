@@ -30,6 +30,16 @@ export const PREACHER_CURL = defineExercise({
   },
   unilateralGuideSentence: '받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다.',
   spec: PREACHER_CURL_SPEC,
+  coach: {
+    // 프리처 벤치에 앉아서 한다. '받침대'는 인클라인 푸시업 설명에도 나와 넣지 않는다
+    vocab: ['프리처', '앉'],
+    evidence: {
+      byCheck: {
+        bottomExtension: { text: '받침대에 위팔을 대고 팔이 펴진 쪽 절반 범위로만 한 팔이 굽혀진 쪽 절반만 한 팔보다 팔꿈치 가까운 쪽 이두가 더 커졌으므로, 아래에서 팔꿈치를 끝까지 펴는 것이 기준입니다', source: 'Pedrosa 2023, Zabaleta-Korta 2023(본문 일부)' },
+      },
+    },
+    weightRanges: { dumbbell: { min: 4, max: 20, step: 2 } }, // 덤벨 하나(T4 수정 1회차: 최대 20kg)
+  },
   tracker: {
     id: 'preacherCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: bentReady,

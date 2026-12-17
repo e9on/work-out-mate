@@ -35,6 +35,23 @@ export const DUMBBELL_BENCH = defineExercise({
     synergist: [{ name: '어깨 옆쪽', refs: ['saeterbakken2021'] }],
   },
   spec: DUMBBELL_BENCH_SPEC,
+  coach: {
+    vocab: ['벤치프레스', '앉'],
+    evidence: {
+      byCheck: {
+        depth: { text: '근육 크기를 잰 연구는 모두 무게를 가슴 깊이까지 내려 가슴 근육이 늘어난 자세를 지났습니다', source: 'Ogasawara 2012, Chaves 2020' },
+        bounce: { text: '내림을 통제하고 아래에서 튕기지 않는 방식이 권장됩니다', source: 'Androulakis Korakakis 2023' },
+        descent: { text: '내림을 통제하고 아래에서 튕기지 않는 방식이 권장됩니다', source: 'Androulakis Korakakis 2023' },
+      },
+    },
+    itemActions: {
+      bounce: { action: '맨 아래에서 튕기지 않고 밀어 올리', terms: ['튕기'] },
+    },
+    weightRanges: {
+      dumbbell: { min: 12, max: 80, step: 4 },
+      barbell: { min: 30, max: 120, step: 2.5 },
+    },
+  },
   tracker: {
     id: 'dumbbellBench', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: meanVisibleArms, ready: lyingReady,

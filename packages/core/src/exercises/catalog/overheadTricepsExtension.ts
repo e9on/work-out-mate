@@ -30,6 +30,19 @@ export const OVERHEAD_TRICEPS_EXTENSION = defineExercise({
     synergist: [],
   },
   spec: OVERHEAD_TRICEPS_EXTENSION_SPEC,
+  coach: {
+    vocab: ['트라이셉스 익스텐션'],
+    evidence: {
+      byCheck: {
+        stretch: { text: '케이블로 한 연구에서 팔을 머리 위로 든 채 팔꿈치를 깊게 굽혔다가 끝까지 펴는 방식이 팔을 몸 옆에 둔 방식보다 삼두 긴갈래를 더 키웠습니다', source: 'Maeo 2023(케이블, 운동 안 하던 사람. 반대 결과 Stasinaki 2018)' },
+        upperArmDrift: { text: '위팔은 머리 옆에 세워 두고 팔꿈치만 움직이는 것이 기준입니다', source: '기준 문장(근거 논문 없음): 판정 기준 문서의 위팔 움직임 설명' },
+      },
+    },
+    itemActions: {
+      upperArmDrift: { action: '위팔을 머리 옆에 고정하', terms: ['위팔'] },
+    },
+    weightRanges: { dumbbell: { min: 6, max: 30, step: 2 } }, // 덤벨 하나를 두 손으로(T4 수정 1회차: 최대 30kg)
+  },
   tracker: {
     id: 'overheadTricepsExtension', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady,

@@ -29,6 +29,21 @@ export const ROPE_PUSHDOWN = defineExercise({
     synergist: [],
   },
   spec: ROPE_PUSHDOWN_SPEC,
+  coach: {
+    vocab: ['푸시다운', '로프'],
+    evidence: {
+      // torsoSwing은 C2에 따라 공통 문장(COMMON_BY_CHECK)을 쓴다
+      byCheck: {
+        stretch: { text: '팔꿈치를 굽힌 쪽, 곧 삼두가 늘어난 쪽에서 하는 반복이 전체 범위 반복과 같은 근성장을 냈습니다', source: 'Wolf 2025' },
+        upperArmForward: { text: '연구의 기준 자세는 위팔을 몸통 옆에 붙인 자세입니다', source: 'Augustin 2025' },
+      },
+    },
+    itemActions: {
+      torsoSwing: { action: '몸통 반동 없이 누르', terms: ['반동'] },
+      upperArmForward: { action: '위팔을 몸통 옆에 붙이', terms: ['위팔'] },
+    },
+    weightRanges: { cable: { min: 10, max: 45, step: 2.5 } },
+  },
   tracker: {
     id: 'ropePushdown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: uprightReady,

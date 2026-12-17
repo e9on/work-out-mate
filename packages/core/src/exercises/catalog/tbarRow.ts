@@ -26,6 +26,20 @@ export const TBAR_ROW = defineExercise({
     synergist: [{ name: '허리 근육', refs: ['fenwick2009'] }],
   },
   spec: TBAR_ROW_SPEC,
+  coach: {
+    vocab: ['티바로우', '티바'],
+    evidence: {
+      byCheck: {
+        bottomExtension: { text: '다른 상체 운동에서 근육이 늘어난 자세를 지나는 것이 근성장에 중요했고, 같은 원리로 아래에서 팔을 다 폅니다', source: 'Wolf 2025' },
+        torsoChange: { text: '허리를 곧게 두라고 해도 허리가 굽기 쉬워, 이 운동은 허리 부담이 큰 편입니다', source: 'Fenwick 2009' },
+      },
+    },
+    itemActions: {
+      bottomExtension: { action: '아래에서 팔을 끝까지 펴', terms: ['끝까지 펴'] },
+      torsoChange: { action: '몸통 각도를 고정하', terms: ['몸통 각도'] },
+    },
+    weightRanges: { barbell: { min: 10, max: 80, step: 5 } },
+  },
   tracker: {
     id: 'tbarRow', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: bentReady,

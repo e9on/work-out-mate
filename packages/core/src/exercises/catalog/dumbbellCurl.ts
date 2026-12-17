@@ -1,6 +1,7 @@
 // 운동 카탈로그 항목: dumbbellCurl
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, uprightReady } from '../signals';
 import { DUMBBELL_CURL_SPEC } from '../../form/specs/curl';
+import { EVIDENCE } from '../../coach/evidenceText';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
@@ -36,6 +37,20 @@ export const DUMBBELL_CURL = defineExercise({
     synergist: [{ name: '아래팔', refs: ['uysal2026', 'coratella2023'] }],
   },
   spec: DUMBBELL_CURL_SPEC,
+  coach: {
+    vocab: ['덤벨 컬', '앉'],
+    evidence: {
+      byCheck: {
+        bottomExtension: { text: EVIDENCE.curl_rom, source: 'Sato 2021, Pedrosa 2023' },
+        // C2: "차이를 만들지 않았습니다"로 끝나면 "위팔을 고정하라"는 결론을 깎으므로 기본 자세를 뒤에 잇는다(반동은 공통 문장 COMMON_BY_CHECK).
+        upperArmDrift: { text: '위팔 각도는 이두 두께 성장에 차이를 만들지 않았지만, 위팔을 고정하고 팔꿈치만 움직이는 것을 기본 자세로 합니다', source: 'Attarieh 2025, Larsen 2026(뒤 절은 판정 기준 문서의 기본 자세)' },
+      },
+    },
+    weightRanges: {
+      dumbbell: { min: 8, max: 32, step: 4 }, // T4 수정 1회차: 한 손 4~16kg(얼터네이트도 같다)
+      barbell: { min: 10, max: 50, step: 2.5 },
+    },
+  },
   tracker: {
     id: 'dumbbellCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady,

@@ -33,6 +33,27 @@ export const BULGARIAN_SPLIT_SQUAT = defineExercise({
   },
   unilateralGuideSentence: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
   spec: BULGARIAN_SPLIT_SQUAT_SPEC,
+  coach: {
+    // 불가리안은 런지와 같은 항목(보폭·뒷무릎·앞무릎)을 보고 런지처럼 "앉듯이" 내려가며, 이름에 '스쿼트'가 들어 있다
+    vocab: ['불가리안', '스쿼트', '보폭', '뒷무릎', '앞무릎', '앉'],
+    evidence: {
+      byCheck: {
+        depth: { text: '뒷무릎이 바닥에 닿을 때까지 내려가면 앞무릎이 직각에 가깝게 굽습니다', source: 'Aygun-Polat 2025, Song 2023' },
+        shortStep: { text: '앞 정강이가 거의 수직에 가깝도록 앞발을 멀리 두는 것이 기준입니다', source: 'Escamilla 2025, Escamilla 2022(런지 값을 빌림)' },
+        backKnee: { text: '연구에서는 뒷무릎이 바닥에 닿을 때까지 내려갔습니다', source: 'Aygun-Polat 2025' },
+        torsoLean: { text: '몸통을 앞으로 숙이면 엉덩이와 허벅지 뒤 근육을 더 쓰므로, 숙이는 정도는 목표에 따라 고르면 됩니다', source: 'Aygun-Polat 2025' },
+      },
+    },
+    itemActions: {
+      depth: { action: '더 깊이 내려가', terms: ['깊이'] },
+      shortStep: { action: '보폭을 더 넓히', terms: ['보폭'] },
+      backKnee: { action: '뒷무릎을 바닥 가까이까지 내리', terms: ['뒷무릎'] },
+    },
+    weightRanges: {
+      dumbbell: { min: 8, max: 48, step: 4 },
+      barbell: { min: 20, max: 80, step: 5 },
+    },
+  },
   tracker: {
     id: 'bulgarianSplitSquat', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady,

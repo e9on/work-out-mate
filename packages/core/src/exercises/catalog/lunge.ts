@@ -41,6 +41,27 @@ export const LUNGE = defineExercise({
   },
   unilateralGuideSentence: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
   spec: LUNGE_SPEC,
+  coach: {
+    vocab: ['런지', '보폭', '뒷무릎', '앞무릎', '앉'],
+    evidence: {
+      byCheck: {
+        shortStep: { text: '보폭을 다리 길이 정도로 하면 짧은 보폭보다 엉덩이 근육과 허벅지 뒤 근육이 더 많이 쓰였습니다', source: 'Escamilla 2025, Song 2023' },
+        backKnee: { text: '뒷무릎은 바닥 가까이까지 내리는 것이 기준입니다', source: '종합 보고서 3-8 ①' },
+        depth: { text: '보폭이 긴 런지에서는 앞무릎을 거의 직각까지 굽혔습니다', source: 'Escamilla 2025, Song 2023' },
+        torsoLean: { text: '몸통을 앞으로 조금 더 숙이면 엉덩이 근육이 더 많이 쓰였습니다', source: 'Aygun-Polat 2025' },
+      },
+    },
+    itemActions: {
+      depth: { action: '더 깊이 내려가', terms: ['깊이'] },
+      shortStep: { action: '보폭을 더 넓히', terms: ['보폭'] },
+      backKnee: { action: '뒷무릎을 바닥 가까이까지 내리', terms: ['뒷무릎'] },
+    },
+    weightRanges: {
+      bodyweight: { min: 8, max: 48, step: 4, optional: 0.4 }, // 옛 기록(도구 칸 없음): 덤벨 두 개 합
+      dumbbell: { min: 8, max: 48, step: 4 },
+      barbell: { min: 20, max: 80, step: 5 },
+    },
+  },
   tracker: {
     id: 'lunge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady,

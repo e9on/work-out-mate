@@ -29,6 +29,17 @@ export const CALF_RAISE = defineExercise({
     synergist: [{ name: '종아리 깊은 근육', refs: ['kinoshita2023'] }],
   },
   spec: CALF_RAISE_SPEC,
+  coach: {
+    // '뒤꿈치'는 스쿼트·푸시업 근거에도 나와, '종아리'는 일상 신체어라 다른 운동 답에도 나올 수 있어 넣지 않는다
+    vocab: ['카프', '레이즈'],
+    evidence: {
+      // 카프 레이즈는 판정 항목이 없다(근거 한 줄은 noCheck)
+      byCheck: {},
+      noCheck: { text: '무릎을 편 채 서서 한 쪽이 무릎을 굽힌 자세보다 종아리 바깥 근육을 훨씬 더 키웠으므로, 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다', source: 'Kinoshita 외 2023(선 자세 대 앉은 자세 기계 운동, 맨몸 부하는 모름)' },
+    },
+    weightRanges: { dumbbell: { min: 8, max: 48, step: 4 } },
+  },
+  camera: { lowCoach: '낮은 곳에' },
   tracker: {
     id: 'calfRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_CALF, R_CALF), ready: uprightReady,

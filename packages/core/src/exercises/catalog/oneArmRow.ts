@@ -31,6 +31,20 @@ export const ONE_ARM_ROW = defineExercise({
   },
   unilateralGuideSentence: '당기는 팔이 카메라를 향하게 서시길 바랍니다.',
   spec: ONE_ARM_ROW_SPEC,
+  coach: {
+    // '로우'는 '티바로우' 안에 들어 있어 원암 로우 낱말로 두지 않는다(티바로우 답이 걸린다).
+    vocab: ['원암'],
+    evidence: {
+      byCheck: {
+        pullHeight: { text: '팔꿈치를 충분히 굽혀 덤벨을 몸 쪽으로 끝까지 당기는 것이 기준입니다', source: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명' },
+        torsoChange: { text: '몸을 벤치에 받치고 하므로 당기는 동안 몸통은 거의 그대로여야 합니다', source: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명' },
+      },
+    },
+    itemActions: {
+      torsoChange: { action: '몸통을 그대로 두고 당기', terms: ['몸통'] },
+    },
+    weightRanges: { dumbbell: { min: 8, max: 50, step: 2 } }, // 덤벨 하나
+  },
   tracker: {
     id: 'oneArmRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: notUprightReady,

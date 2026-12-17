@@ -33,6 +33,21 @@ export const PLANK = defineExercise({
     synergist: [{ name: '어깨 앞쪽', refs: ['saglam2025'] }],
   },
   spec: PLANK_SPEC,
+  coach: {
+    vocab: ['플랭크', '버티'],
+    evidence: {
+      byCheck: {
+        // hipShift(엉덩이 처짐·들림)는 왜 중요한지 말하는 연구 근거가 ①·②에 없어 기준 문장만 둔다(C3, 허용 범위 숫자는 쓰지 않는다).
+        // 첫 항목이 1순위 근거라 elbowUnder를 먼저 둔다(T2 전과 같은 1순위).
+        elbowUnder: { text: '팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다', source: 'Park 2016' },
+        hipShift: { text: '어깨부터 발목까지 몸을 곧게 펴 엉덩이 높이를 그대로 유지하는 것이 기준입니다', source: '기준 문장(근거 논문 없음): 판정 기준 문서의 자세 설명' },
+      },
+    },
+    itemActions: {
+      hipShift: { action: '엉덩이 높이를 그대로 유지하', terms: ['엉덩이 높이'] },
+      elbowUnder: { action: '팔꿈치를 어깨 바로 아래에 두', terms: ['어깨 바로 아래', '어깨 아래'] },
+    },
+  },
   tracker: {
     id: 'plank', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
     holding: plankHolding, hold: HOLD_CFG,

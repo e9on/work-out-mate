@@ -25,6 +25,25 @@ export const NEGATIVE = defineExercise({
     synergist: [],
   },
   spec: NEGATIVE_SPEC,
+  coach: {
+    vocab: ['네거티브', '턱걸이', '철봉', '매달', '버티'],
+    evidence: {
+      byCheck: {
+        descent: { text: '꼭대기에서 팔이 다 펴질 때까지 천천히 내려오는 훈련으로 턱걸이 근력이 늘었습니다', source: 'Vigouroux 2024' },
+        endExtension: { text: '내려오는 끝은 팔이 다 펴져 매달린 자세가 기준입니다', source: 'Vigouroux 2024' },
+        startHeight: { text: '시작은 턱이 손보다 위에 있고 팔꿈치를 다 굽힌 자세가 기준입니다', source: 'Vigouroux 2024' },
+        endDrop: { text: '느리게 내려오는 것이 근육 성장에 유리하다는 정리가 있습니다', source: 'Wilk 2021' },
+      },
+    },
+    itemActions: {
+      descent: { action: '더 천천히 내려오', terms: ['천천히'] },
+      endExtension: { action: '팔이 다 펴질 때까지 내려오', terms: ['다 펴', '펴질'] },
+      startHeight: { action: '턱이 봉 위에 있는 높이에서 시작하', terms: ['봉 위', '시작'] },
+      endDrop: { action: '끝까지 같은 속도로 내려오', terms: ['같은 속도'] },
+    },
+    reps: [3, 6, 2],
+  },
+  camera: { bar: true },
   tracker: {
     id: 'negative', kind: 'reps', mode: 'fixed', start: 'visible', idleEndMs: 8000,
     signal: meanVisibleArms,

@@ -30,6 +30,18 @@ export const SHOULDER_PRESS = defineExercise({
     synergist: [{ name: '승모근 윗부분', refs: ['luczak2013'] }],
   },
   spec: SHOULDER_PRESS_SPEC,
+  coach: {
+    // 숄더 프레스는 등받이 벤치에 앉아서 한다
+    vocab: ['숄더 프레스', '앉'],
+    evidence: {
+      byCheck: {
+        depth: { text: '위팔이 바닥과 평행하고 아래팔이 설 때까지 덤벨을 내리는 것이 기준입니다', source: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명' },
+        lockout: { text: '맨 위에서는 팔꿈치를 끝까지 펴 덤벨을 머리 위로 미는 것이 기준입니다', source: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명' },
+        symmetry: { text: '두 팔을 같은 높이로 함께 내리고 함께 미는 것이 기준입니다', source: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명' },
+      },
+    },
+    weightRanges: { dumbbell: { min: 8, max: 44, step: 4 } }, // T4 수정 1회차: 한 손 4~22kg
+  },
   tracker: {
     id: 'shoulderPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: meanVisibleArms, ready: uprightReady,

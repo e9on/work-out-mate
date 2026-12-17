@@ -25,6 +25,21 @@ export const HANGING_KNEE_RAISE = defineExercise({
   muscleGap:
     '매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다. 후보 논문(배 운동 근전도, 2006)은 원문에 접근할 권한이 없어 읽지 못했다.',
   spec: HANGING_KNEE_RAISE_SPEC,
+  coach: {
+    // 철봉에 매달려 한다(턱걸이·매달리기 말 '매달'·'철봉'을 같이 쓴다). '레이즈'는 레터럴·카프 레이즈와 같이 쓴다
+    vocab: ['행잉', '레이즈', '매달', '철봉'],
+    evidence: {
+      byCheck: {
+        raiseHeight: { text: '무릎을 엉덩이 높이까지 올리는 것이 기준이며, 무릎을 굽혀 올려도 다리를 편 채 올릴 때보다 허리 부담이 줄지 않았습니다', source: '높이: 판정 기준 문서(임시 값). 허리 부담: McGill 1998' },
+        swing: { text: '몸을 흔들어 반동으로 올리면 복근이 할 일을 반동이 대신하므로, 몸을 흔들지 않고 올리는 것이 기준입니다', source: '원리 문장(근거 논문 없음): 판정 기준 문서의 몸 흔들림 설명' },
+      },
+    },
+    itemActions: {
+      raiseHeight: { action: '무릎을 엉덩이 높이까지 올리', terms: ['엉덩이 높이'] },
+      swing: { action: '몸이 흔들리지 않게 하', terms: ['흔들'] },
+    },
+  },
+  camera: { bar: true },
   tracker: {
     id: 'hangingKneeRaise', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), startPose: sideHangHolding,

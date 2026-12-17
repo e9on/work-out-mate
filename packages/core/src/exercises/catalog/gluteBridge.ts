@@ -28,6 +28,18 @@ export const GLUTE_BRIDGE = defineExercise({
     synergist: [{ name: '허리 근육', refs: ['escamilla2024'] }],
   },
   spec: GLUTE_BRIDGE_SPEC,
+  coach: {
+    vocab: ['글루트', '브리지'],
+    evidence: {
+      byCheck: {
+        // 맨몸 글루트 브리지로 근육 크기를 잰 연구가 없어 기준 문장만 둔다
+        lockout: { text: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되도록 엉덩이를 올리는 것이 기준입니다', source: '목표 자세: 판정 기준 문서(임시 값). 근육 크기 연구 없음' },
+      },
+    },
+    itemActions: {
+      lockout: { action: '엉덩이를 끝까지 올리', terms: ['끝까지 올리', '엉덩이'] },
+    },
+  },
   tracker: {
     id: 'gluteBridge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: lyingReady,

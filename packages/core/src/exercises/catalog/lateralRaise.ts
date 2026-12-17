@@ -1,6 +1,7 @@
 // 운동 카탈로그 항목: lateralRaise
 import { CALIBRATE, COMMON, IDLE_END_MS, L_RAISE, R_RAISE, meanVisible, uprightReady } from '../signals';
 import { LATERAL_RAISE_SPEC } from '../../form/specs/lateralRaise';
+import { EVIDENCE } from '../../coach/evidenceText';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
@@ -35,6 +36,22 @@ export const LATERAL_RAISE = defineExercise({
     ],
   },
   spec: LATERAL_RAISE_SPEC,
+  coach: {
+    vocab: ['레터럴', '레이즈', '앉'],
+    evidence: {
+      byCheck: {
+        height: { text: '팔을 옆으로 수평까지 올리는 방법으로 어깨 옆 근육 두께가 늘었습니다', source: 'Larsen 2025' },
+        elbowBent: { text: '팔꿈치를 편 채 드는 것이 기준이며, 많이 굽히면 어깨 옆 근육이 덜 쓰였습니다', source: 'Larsen 2025, Coratella 2020' },
+        shrug: { text: EVIDENCE.shrug, source: 'Coratella 2020(EVIDENCE.shrug)' },
+      },
+    },
+    itemActions: {
+      height: { action: '팔을 어깨 높이까지 올리', terms: ['어깨 높이'] },
+      elbowBent: { action: '팔꿈치를 편 채 들어 올리', terms: ['팔꿈치를 편'] },
+      shrug: { action: '어깨를 으쓱하지 않고 들어 올리', terms: ['으쓱'] },
+    },
+    weightRanges: { dumbbell: { min: 4, max: 20, step: 2 } }, // T4 수정 1회차: 한 손 2~10kg
+  },
   tracker: {
     id: 'lateralRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => meanVisible(f, L_RAISE, R_RAISE), ready: uprightReady,

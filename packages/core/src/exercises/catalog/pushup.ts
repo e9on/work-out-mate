@@ -1,6 +1,7 @@
 // 운동 카탈로그 항목: pushup
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, lyingReady, notUprightReady } from '../signals';
 import { PUSHUP_SPEC } from '../../form/specs/pushup';
+import { EVIDENCE } from '../../coach/evidenceText';
 import { defineExercise, type ExerciseDef } from './types';
 
 export const PUSHUP = defineExercise({
@@ -36,6 +37,29 @@ export const PUSHUP = defineExercise({
     synergist: [{ name: '날개뼈 옆 근육', refs: ['kang2014', 'kowalski2021'] }],
   },
   spec: PUSHUP_SPEC,
+  coach: {
+    vocab: ['푸시업', '팔굽혀펴기'],
+    evidence: {
+      byCheck: {
+        depth: { text: '효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다', source: '종합 보고서 3-2 ①(근육 크기 연구 공통 방식)' },
+        chestFloor: { text: '가슴을 바닥 가까이까지 내린 푸시업을 실패 가까이 하면 가슴 근육이 무게 운동만큼 컸습니다', source: 'Kikuchi 2017' },
+        lockout: { text: '연구들은 위 자세에서 팔꿈치를 완전히 펴는 것을 기준으로 했습니다', source: '종합 보고서 3-2 ②(여러 연구)' },
+        bodyLine: { text: EVIDENCE.pushup_line, source: 'Intziegianni 2026' },
+        knees: { text: '부하는 능력에 맞추면 되며, 무릎을 대면 가벼워집니다', source: 'van den Tillaar 2019' },
+      },
+      byVariant: {
+        incline: { checks: { depth: '손을 높은 곳에 짚어도 바닥 푸시업과 같은 깊이까지 팔꿈치를 굽히는 것이 기준입니다' }, source: '기준 문장(인클라인 깊이 연구 없음): 판정 기준 문서가 바닥 푸시업 기준 숫자를 그대로 씀' },
+      },
+      extra: [EVIDENCE.pushup_line],
+    },
+    itemActions: {
+      depth: { action: '가슴을 더 깊이 내리', terms: ['깊이', '내리'] },
+      chestFloor: { action: '가슴을 바닥 가까이까지 내리', terms: ['바닥 가까이', '가슴'] },
+      bodyLine: { action: '머리부터 발끝까지 몸을 곧게 유지하', terms: ['곧게', '일직선'] },
+      descent: { action: '더 천천히 내려가', terms: ['천천히'] },
+      lockout: { action: '위에서 팔을 끝까지 펴', terms: ['끝까지 펴'] },
+    },
+  },
   tracker: {
     id: 'pushup', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: lyingReady,

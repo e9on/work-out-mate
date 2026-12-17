@@ -35,6 +35,35 @@ export const ROMANIAN_DEADLIFT = defineExercise({
     synergist: [{ name: '허리 근육', refs: ['coratella2022'] }],
   },
   spec: ROMANIAN_DEADLIFT_SPEC,
+  coach: {
+    vocab: ['루마니안', '데드리프트', '엉덩이로 접', '앉'],
+    evidence: {
+      byCheck: {
+        kneeBend: { text: '이 운동은 무릎을 살짝 굽힌 채 고정하고 엉덩이로 접는 운동입니다', source: 'Lee 2018' },
+        depth: { text: '최소 무릎 아래까지 내리는 방식으로 허벅지 뒤 근육이 커졌습니다', source: 'Crawford 2025' },
+        barDistance: { text: '바를 다리에 붙여 내리는 것이 기준입니다', source: 'Crawford 2025' },
+        descent: { text: '연구에서는 바를 천천히 통제하며 내리는 방식으로 훈련했습니다', source: 'Crawford 2025' },
+      },
+      byEquipment: {
+        dumbbell: {
+          barDistance: '무게를 다리에 붙여 내리는 것이 기준입니다',
+          descent: '연구에서는 무게를 천천히 통제하며 내리는 방식으로 훈련했습니다',
+        },
+      },
+    },
+    itemActions: {
+      kneeBend: { action: '무릎을 살짝만 굽힌 채 고정하', terms: ['무릎'] },
+      depth: { action: '무릎 아래까지 내리', terms: ['무릎 아래'] },
+      lockout: { action: '맨 위에서 엉덩이를 끝까지 펴', terms: ['끝까지 펴'] },
+    },
+    itemNames: {
+      lockout: '위에서 엉덩이 덜 폄',
+    },
+    weightRanges: {
+      barbell: { min: 30, max: 140, step: 5 },
+      dumbbell: { min: 12, max: 60, step: 4 },
+    },
+  },
   tracker: {
     id: 'romanianDeadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: uprightReady,

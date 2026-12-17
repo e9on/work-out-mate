@@ -1,6 +1,7 @@
 // 운동 카탈로그 항목: squat
 import { CALIBRATE, COMMON, IDLE_END_MS, L_LEG, R_LEG, betterSideAngle, uprightReady } from '../signals';
 import { SQUAT_SPEC } from '../../form/specs/squat';
+import { EVIDENCE } from '../../coach/evidenceText';
 import { defineExercise, type ExerciseDef } from './types';
 
 export const SQUAT = defineExercise({
@@ -39,6 +40,31 @@ export const SQUAT = defineExercise({
     synergist: [{ name: '허벅지 안쪽', refs: ['plotkin2023'] }],
   },
   spec: SQUAT_SPEC,
+  coach: {
+    name: '스쿼트',
+    vocab: ['스쿼트', '앉'],
+    evidence: {
+      byCheck: {
+        depth: { text: EVIDENCE.squat_depth, source: 'Schoenfeld & Grgic 2020, Krause Neto 2025' },
+        heel: { text: EVIDENCE.heel, source: 'Myer 2014' },
+        trunkTibia: { text: '상체와 정강이 기울기 차이는 엉덩이와 무릎 중 어디를 더 쓰는지 보여 줄 뿐 오류가 아닙니다', source: 'Straub & Powers 2024' },
+      },
+      extra: [EVIDENCE.squat_parallel],
+    },
+    itemActions: {
+      depth: { action: '더 깊이 앉', terms: ['깊이', '앉'] },
+      heel: { action: '뒤꿈치를 바닥에 붙이', terms: ['뒤꿈치'] },
+      descent: { action: '더 천천히 내려가', terms: ['천천히'] },
+    },
+    itemNames: {
+      // 스쿼트 빠른 내림은 세트 평균 내려가는 시간이라 값(초)과 이름을 맞춘다
+      descent: '평균 내려가는 시간',
+    },
+    weightRanges: {
+      barbell: { min: 20, max: 140, step: 2.5, optional: 0.6 }, // 무게 없으면 맨몸 스쿼트
+      dumbbell: { min: 8, max: 40, step: 2 }, // 고블릿: 덤벨 하나
+    },
+  },
   tracker: {
     id: 'squat', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady,

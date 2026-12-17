@@ -34,6 +34,18 @@ export const INCLINE_DUMBBELL_PRESS = defineExercise({
     ],
   },
   spec: INCLINE_DUMBBELL_PRESS_SPEC,
+  coach: {
+    // 기운 벤치에 앉아 등을 기댄다. '인클라인'만 두면 인클라인 푸시업 이름과 겹치므로 '인클라인 덤벨'로 둔다
+    vocab: ['인클라인 덤벨', '앉'],
+    evidence: {
+      byCheck: {
+        // 근거 연구는 레일에 고정된 기계(스미스 머신)로 했다: 덤벨로 옮긴 것은 판단이라는 단서를 문장에 남긴다
+        depth: { text: '레일에 고정된 기계로 한 예비 연구에서 기운 벤치에서 가슴까지 내렸다가 끝까지 미는 훈련이 평평한 벤치보다 위쪽 가슴을 더 두껍게 키웠으며, 덤벨로도 같다고 보는 것은 판단입니다', source: 'Chaves 2020(스미스 머신 인클라인, 운동 안 하던 사람, 덤벨로 옮긴 것은 판단)' },
+        lockout: { text: '맨 위에서는 팔꿈치를 끝까지 펴는 것이 기준이며, 연구에서도 팔꿈치를 끝까지 폈습니다', source: 'Chaves 2020(끝까지 폄)' },
+      },
+    },
+    weightRanges: { dumbbell: { min: 12, max: 72, step: 4 } },
+  },
   tracker: {
     id: 'inclineDumbbellPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: notUprightReady,

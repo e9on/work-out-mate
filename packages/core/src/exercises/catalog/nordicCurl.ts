@@ -29,6 +29,23 @@ export const NORDIC_CURL = defineExercise({
     synergist: [{ name: '허벅지 안쪽 가는 근육', refs: ['maeo2024'] }],
   },
   spec: NORDIC_CURL_SPEC,
+  coach: {
+    // '햄스트링'은 루마니안 데드리프트 답에도 나올 수 있어 넣지 않는다
+    vocab: ['노르딕'],
+    evidence: {
+      byCheck: {
+        // 첫 항목이 1순위 근거(관련 항목 없는 결론): 허벅지 뒤쪽 전체가 아니라 무릎을 굽히는 근육 운동이라고 말한다
+        lowerTime: { text: '몸을 곧게 편 채 천천히 내려가는 훈련으로 무릎을 굽히는 근육이 커졌으며, 늘어난 것은 주로 허벅지 뒤 안쪽 근육이었습니다', source: 'Maeo 외 2024(무릎 굽힘근 부피, 안쪽 근육 위주)' },
+        hipBreak: { text: '엉덩이를 뒤로 빼고 내려가면 지렛대가 짧아져 허벅지 뒤 근육이 덜 일하므로, 엉덩이를 굽히지 않고 몸을 곧게 편 채 천천히 내려가는 것이 기준입니다', source: '원리 문장: 판정 기준 문서의 엉덩이 꺾임 설명(숫자를 준 논문 없음)' },
+      },
+    },
+    itemActions: {
+      hipBreak: { action: '엉덩이를 굽히지 않고 몸을 곧게 편 채 내려가', terms: ['곧게'] },
+    },
+    // "처음에는 짧은 범위로" 안내하는 운동이라 "실패 가까이까지 반복"을 권하지 않는다(A7)
+    skipFailureAdvice: true,
+  },
+  camera: { lowCoach: '낮고 먼 곳에' },
   tracker: {
     id: 'nordicCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: thighTiltWorld, ready: uprightReady,

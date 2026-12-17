@@ -31,6 +31,26 @@ export const HIP_THRUST = defineExercise({
     synergist: [{ name: '엉덩이 옆', refs: ['plotkin2023'] }],
   },
   spec: HIP_THRUST_SPEC,
+  coach: {
+    vocab: ['힙 쓰러스트'],
+    evidence: {
+      byCheck: {
+        lockout: { text: '맨 위에서 어깨와 엉덩이와 무릎이 일직선이 되는 것이 목표이며, 연구에서 엉덩이 근육 성장은 대표적인 하체 운동과 비슷했습니다', source: '목표 자세: 판정 기준 문서(임시 값). 근육 크기: Plotkin 2023' },
+        shinAngle: { text: '맨 위에서 정강이가 거의 수직이 되도록 발 위치를 잡는 것이 기준입니다', source: 'Escamilla 2025, Escamilla 2022(런지의 정강이 범위를 빌림)' },
+      },
+    },
+    itemActions: {
+      lockout: { action: '엉덩이를 끝까지 올리', terms: ['끝까지 올리', '엉덩이'] },
+      shinAngle: { action: '맨 위에서 정강이가 곧게 서도록 발 위치를 잡', terms: ['정강이', '발 위치'] },
+    },
+    itemNames: {
+      lockout: '엉덩이 덜 올림',
+    },
+    weightRanges: {
+      barbell: { min: 40, max: 180, step: 5 },
+      dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
+    },
+  },
   tracker: {
     id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady,

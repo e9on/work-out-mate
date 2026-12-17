@@ -34,6 +34,21 @@ export const LAT_PULLDOWN = defineExercise({
     ],
   },
   spec: LAT_PULLDOWN_SPEC,
+  coach: {
+    vocab: ['랫풀다운', '앉'],
+    evidence: {
+      byCheck: {
+        topExtension: { text: '위에서 팔꿈치를 다 펴 근육이 늘어난 자세를 지나는 것이 중요합니다', source: 'Wolf 2025' },
+        behindNeck: { text: '바를 목 뒤로 당기면 들 수 있는 무게가 줄고 등 근육도 덜 쓰였으므로 가슴 쪽으로 당깁니다', source: 'Padovan 2024' },
+      },
+    },
+    itemActions: {
+      torsoSwing: { action: '몸통 반동 없이 당기', terms: ['반동'] },
+      topExtension: { action: '위에서 팔꿈치를 끝까지 펴', terms: ['끝까지 펴'] },
+      behindNeck: { action: '바를 가슴 쪽으로 당기', terms: ['가슴 쪽'] },
+    },
+    weightRanges: { cable: { min: 20, max: 90, step: 5 } },
+  },
   tracker: {
     id: 'latPulldown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: uprightReady,

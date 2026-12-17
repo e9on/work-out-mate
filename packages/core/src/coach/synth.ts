@@ -1,4 +1,5 @@
 import { EXERCISES, type ExerciseId } from '../exercises/definitions';
+import { CATALOG, type ExerciseEntry, type WeightRange } from '../exercises/catalog';
 import type { CheckResult } from '../form/engine';
 import { specFor, type CheckSpec, type Equipment, type ExerciseSpec, type Op, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
@@ -9,6 +10,8 @@ import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import { passes, isGraded, type Change } from './shared';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
+
+const ENTRIES: readonly ExerciseEntry[] = CATALOG;
 
 /**
  * 코치 LLM 학습·평가 입력 만들기(순수 함수, 난수는 주입한다).
@@ -96,7 +99,6 @@ function sampleQuantile(v: { p10: number; p50: number; p90: number }, rng: Rng):
 
 // ---- 운동별 무게·세트 ----
 
-type WeightRange = { min: number; max: number; step: number; optional?: number };
 /**
  * 무게 범위(kg), 운동·도구별. 덤벨은 앱의 무게 칸과 같게 두 손 합 기준이다(2026-12-11 사용자 결정).
  * - 덤벨 두 개 운동: 옛 한 손 기준 범위의 2배(min·max·step 모두 2배라 뽑는 칸 수는 같고 무게만 2배가 된다).
@@ -105,52 +107,11 @@ type WeightRange = { min: number; max: number; step: number; optional?: number }
  *   예외: 런지의 기본 도구는 맨몸이지만, 도구 칸 없는 옛 기록·학습 데이터는 '런지'에 무게(덤벨 두 개 합)를 적었으므로 맨몸 칸에 둔다.
  * - optional = 무게를 드는 확률(없으면 늘 듦).
  * 학습 생성기(synth)는 기본 도구의 범위만 쓴다(synthWeightRange). 다른 도구 범위는 재학습 때 쓴다.
+ * 값은 운동 파일의 coach.weightRanges. 운동 순서는 CATALOG(순서 A)이고 이 표를 순회하는 곳은 없다(찾기만 한다).
  */
-export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment, WeightRange>>>> = {
-  squat: {
-    barbell: { min: 20, max: 140, step: 2.5, optional: 0.6 }, // 무게 없으면 맨몸 스쿼트
-    dumbbell: { min: 8, max: 40, step: 2 }, // 고블릿: 덤벨 하나
-  },
-  lunge: {
-    bodyweight: { min: 8, max: 48, step: 4, optional: 0.4 }, // 옛 기록(도구 칸 없음): 덤벨 두 개 합
-    dumbbell: { min: 8, max: 48, step: 4 },
-    barbell: { min: 20, max: 80, step: 5 },
-  },
-  dumbbellBench: {
-    dumbbell: { min: 12, max: 80, step: 4 },
-    barbell: { min: 30, max: 120, step: 2.5 },
-  },
-  dumbbellFly: { dumbbell: { min: 8, max: 32, step: 4 } }, // T4 수정 1회차: 한 손 4~16kg
-  lateralRaise: { dumbbell: { min: 4, max: 20, step: 2 } }, // T4 수정 1회차: 한 손 2~10kg
-  dumbbellCurl: {
-    dumbbell: { min: 8, max: 32, step: 4 }, // T4 수정 1회차: 한 손 4~16kg(얼터네이트도 같다)
-    barbell: { min: 10, max: 50, step: 2.5 },
-  },
-  hammerCurl: { dumbbell: { min: 8, max: 36, step: 4 } }, // T4 수정 1회차: 한 손 4~18kg
-  ropePushdown: { cable: { min: 10, max: 45, step: 2.5 } },
-  latPulldown: { cable: { min: 20, max: 90, step: 5 } },
-  tbarRow: { barbell: { min: 10, max: 80, step: 5 } },
-  romanianDeadlift: {
-    barbell: { min: 30, max: 140, step: 5 },
-    dumbbell: { min: 12, max: 60, step: 4 },
-  },
-  deadlift: { barbell: { min: 40, max: 200, step: 5 } },
-  shoulderPress: { dumbbell: { min: 8, max: 44, step: 4 } }, // T4 수정 1회차: 한 손 4~22kg
-  overheadPress: { barbell: { min: 20, max: 80, step: 2.5 } },
-  overheadTricepsExtension: { dumbbell: { min: 6, max: 30, step: 2 } }, // 덤벨 하나를 두 손으로(T4 수정 1회차: 최대 30kg)
-  oneArmRow: { dumbbell: { min: 8, max: 50, step: 2 } }, // 덤벨 하나
-  bulgarianSplitSquat: {
-    dumbbell: { min: 8, max: 48, step: 4 },
-    barbell: { min: 20, max: 80, step: 5 },
-  },
-  hipThrust: {
-    barbell: { min: 40, max: 180, step: 5 },
-    dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
-  },
-  inclineDumbbellPress: { dumbbell: { min: 12, max: 72, step: 4 } },
-  preacherCurl: { dumbbell: { min: 4, max: 20, step: 2 } }, // 덤벨 하나(T4 수정 1회차: 최대 20kg)
-  calfRaise: { dumbbell: { min: 8, max: 48, step: 4 } },
-};
+export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment, WeightRange>>>> = Object.fromEntries(
+  ENTRIES.flatMap((e) => (e.coach.weightRanges ? [[e.id, e.coach.weightRanges]] : [])),
+);
 
 /** 운동·도구의 무게 범위. 없으면 undefined(무게 없음). */
 export function weightRange(ex: ExerciseId, eq: Equipment): WeightRange | undefined {
@@ -180,11 +141,10 @@ const INFO_RANGE: Record<string, [number, number]> = {
   torsoLean: [0, 20],
 };
 
-/** 세트 첫 반복 수 범위와 최소 반복 수. 없으면 [6, 15, 5](한쪽 운동은 한쪽 [6, 12, 5]). */
-export const REPS: Partial<Record<ExerciseId, [number, number, number]>> = {
-  pullup: [3, 10, 3],
-  negative: [3, 6, 2],
-};
+/** 세트 첫 반복 수 범위와 최소 반복 수. 없으면 [6, 15, 5](한쪽 운동은 한쪽 [6, 12, 5]). 값은 운동 파일의 coach.reps. */
+export const REPS: Partial<Record<ExerciseId, [number, number, number]>> = Object.fromEntries(
+  ENTRIES.flatMap((e) => (e.coach.reps ? [[e.id, [...e.coach.reps]]] : [])),
+);
 
 type Shape = { repsPerSet: number[]; sides?: { left: number[]; right: number[] }; heldSec: number | null; reps: number };
 

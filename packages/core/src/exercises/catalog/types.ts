@@ -50,6 +50,12 @@ export type ExerciseDef = RepExerciseDef | HoldExerciseDef;
 /** 방식별 반복 세기 정의 덮어쓰기(exerciseDefFor가 tracker 위에 얹는다) */
 export type VariantTracker = { ready?: AdaptiveRepExerciseDef['ready'] };
 
+/** 무게 범위(kg). optional = 무게를 드는 확률(없으면 늘 듦). coach/synth.ts WEIGHT_RANGES 값 */
+export type WeightRange = { min: number; max: number; step: number; optional?: number };
+
+/** 근거 한 문장과 그 출처(출처는 코치 말에 쓰지 않는다) */
+export type EvidenceLine = { readonly text: string; readonly source: string };
+
 /** 운동 카탈로그 항목 하나. 뒤 작업이 칸을 더한다. */
 export interface ExerciseEntry {
   readonly id: string;
@@ -85,6 +91,42 @@ export interface ExerciseEntry {
   readonly unilateralGuideSentence?: string;
   /** 판정 스펙(form/specs/<파일>의 *_SPEC) */
   readonly spec: ExerciseSpec;
+  /** 코치(LLM 학습 데이터·결론 문단)가 쓰는 운동별 표. 순서가 학습 데이터에 나오므로 옛 표 순서 그대로 둔다 */
+  readonly coach: {
+    /** 코치 학습 이름(COACH_EXERCISE_NAMES). label과 다를 때만(스쿼트 '스쿼트') */
+    readonly name?: string;
+    /** 그 운동에만 쓰는 말(EXERCISE_VOCAB[id], 순서 그대로 vocab.json에 나온다) */
+    readonly vocab: readonly string[];
+    readonly evidence: {
+      /** 판정 항목 id → 근거(EVIDENCE_BY_CHECK·_SOURCES). 첫 항목이 그 운동의 1순위 근거라 키 순서 그대로 */
+      readonly byCheck: Readonly<Record<string, EvidenceLine>>;
+      /** 판정 항목이 없는 운동의 근거(EVIDENCE_NO_CHECK·_SOURCES, calfRaise) */
+      readonly noCheck?: EvidenceLine;
+      /** 기본이 아닌 방식의 근거(EVIDENCE_BY_VARIANT·_SOURCES) */
+      readonly byVariant?: Partial<Record<Variant, { readonly note?: string; readonly checks?: Readonly<Record<string, string>>; readonly source?: string }>>;
+      /** 기본이 아닌 도구로 바뀌는 근거(EVIDENCE_BY_CHECK_EQUIPMENT) */
+      readonly byEquipment?: Partial<Record<Equipment, Readonly<Record<string, string>>>>;
+      /** 결론 문단 길이 채움 근거(template.ts EXTRA_EVIDENCE) */
+      readonly extra?: readonly string[];
+    };
+    /** 항목 id → 할 일 구절과 핵심어(ITEM_ACTIONS의 '<운동 id>.<항목 id>' 키). 없는 항목은 items.ts의 공통 키를 쓴다 */
+    readonly itemActions?: Readonly<Record<string, { readonly action: string; readonly terms: readonly string[] }>>;
+    /** 항목 id → 코치 입력 항목 이름(COACH_NAMES의 '<운동 id>.<항목 id>' 키). 없으면 items.ts의 label 키를 쓴다 */
+    readonly itemNames?: Readonly<Record<string, string>>;
+    /** 도구별 무게 범위(WEIGHT_RANGES[id]) */
+    readonly weightRanges?: Partial<Record<Equipment, WeightRange>>;
+    /** 세트 첫 반복 수 범위와 최소 반복 수(synth REPS[id]). 없으면 [6, 15, 5] */
+    readonly reps?: readonly [number, number, number];
+    /** 안전 안내와 상관없이 "실패 가까이까지 반복"을 권하지 않는다(nordicCurl) */
+    readonly skipFailureAdvice?: true;
+  };
+  /** 코치 촬영 권고(buildFacts cameraAdvice). 앱 자리 잡기 화면 문구와는 따로다 */
+  readonly camera?: {
+    /** 철봉 운동(BAR_EXERCISES) */
+    readonly bar?: true;
+    /** 측면 보기에서 폰을 낮게 두는 문구(LOW_CAMERA, '몸 바로 옆 ' 뒤에 붙는다) */
+    readonly lowCoach?: string;
+  };
 }
 
 /** ExerciseEntry에 없는 칸(오타 등)을 never로 막는다 */

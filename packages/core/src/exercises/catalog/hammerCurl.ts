@@ -37,6 +37,15 @@ export const HAMMER_CURL = defineExercise({
     synergist: [],
   },
   spec: HAMMER_CURL_SPEC,
+  coach: {
+    vocab: ['해머 컬', '앉'],
+    evidence: {
+      byCheck: {
+        bottomExtension: { text: '이 운동만 따로 잰 연구는 없어, 아래에서 팔꿈치를 끝까지 펴는 구간이 이두 성장에 유리했던 근거를 옮겨 씁니다', source: 'Sato 2021, Pedrosa 2023(덤벨 컬 근거를 옮겨 씀)' },
+      },
+    },
+    weightRanges: { dumbbell: { min: 8, max: 36, step: 4 } }, // T4 수정 1회차: 한 손 4~18kg
+  },
   tracker: {
     id: 'hammerCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady,
