@@ -90,24 +90,24 @@ describe('새 운동 촬영 안내', () => {
   it('불가리안은 왼쪽 다리를 카메라 쪽으로, 가벼운 무게부터 안내한다', () => {
     render(<Placement view={waiting} routine={routineOf('bulgarianSplitSquat', 'dumbbell')} />);
     expect(screen.getByText('왼쪽 다리가 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('숄더 프레스는 정면에서, 앉아서 하도록 안내한다', () => {
     render(<Placement view={waiting} routine={routineOf('shoulderPress')} />);
     expect(screen.getByText('정면에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('등받이 있는 벤치에 앉아서 하시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('등받이 있는 벤치에 앉아서 하시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('오버헤드 프레스는 랙 안에서 안전 바를 맞추도록 안내한다', () => {
     render(<Placement view={waiting} routine={routineOf('overheadPress')} />);
-    expect(screen.getByText('랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('힙 쓰러스트는 엉덩이가 가리지 않게 안내한다', () => {
     render(<Placement view={waiting} routine={routineOf('hipThrust')} />);
     expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다.')).toBeInTheDocument();
   });
 });
 
@@ -131,7 +131,7 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     render(<Placement view={waiting} routine={routineOf('calfRaise')} />);
     expect(screen.queryByRole('note', { name: '안전 안내' })).toBeNull();
     expect(screen.getByText('옆에서 낮게 두시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('행잉 니 레이즈는 철봉 안내와 함께 옆에서 찍게 안내한다', () => {
@@ -164,7 +164,7 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     render(<Placement view={waiting} routine={routineOf('sidePlank')} />);
     expect(screen.getByText('정면에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
     expect(screen.getByText('왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('노르딕 컬은 낮고 멀리, 프리처 컬은 일하는 팔 쪽 옆에서 찍게 안내한다', () => {

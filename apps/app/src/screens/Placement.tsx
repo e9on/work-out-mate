@@ -36,13 +36,13 @@ const LOW_CAMERA: Partial<Record<ExerciseId, string>> = { calfRaise: '낮게', n
 
 /** 운동별로 더하는 자세·준비 안내(판정 기준 문서의 안내 문구). 안전 안내(safetyNote)는 따로 늘 보인다 */
 const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
-  shoulderPress: '등받이 있는 벤치에 앉아서 하시길 바랍니다',
-  overheadPress: '랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다',
-  bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다',
-  hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다',
-  invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다',
-  calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다',
-  sidePlank: '어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다',
+  shoulderPress: '등받이 있는 벤치에 앉아서 하시길 바랍니다.',
+  overheadPress: '랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다.',
+  bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다.',
+  hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다.',
+  invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다.',
+  calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.',
+  sidePlank: '어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다.',
 };
 
 /** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */
