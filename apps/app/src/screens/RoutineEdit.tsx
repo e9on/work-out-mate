@@ -1,5 +1,6 @@
 import { BackHandlerOn } from '../platform/backButton';
 import { Sheet } from './Sheet';
+import { FormGuide } from './FormGuide';
 import { useRef, useState } from 'react';
 import { EXERCISES, equipmentsOf, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
@@ -80,6 +81,8 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
   const [toAdd, setToAdd] = useState<ExerciseId>('squat');
   const [errors, setErrors] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  /** "자세 보기"를 연 운동 줄 */
+  const [guideRow, setGuideRow] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   // 새 루틴 id는 한 번만 만든다(저장을 여러 번 눌러도 같은 id로 덮어쓴다).
@@ -319,6 +322,9 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
                 <button type="button" className="btn btn-ghost re-move" aria-label={`${n}번 아래로`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
                   <Chevron />
                 </button>
+                <button type="button" className="btn btn-ghost btn-sm re-guide" onClick={() => setGuideRow(i)}>
+                  {n}번 자세 보기
+                </button>
                 <button type="button" className="btn btn-ghost btn-sm re-remove" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                   {n}번 제거
                 </button>
@@ -357,6 +363,9 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
       </button>
 
       {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
+      {guideRow !== null && rows[guideRow] && (
+        <FormGuide exercise={rows[guideRow]!.exercise} equipment={rows[guideRow]!.equipment} variant={rows[guideRow]!.variant} onClose={() => setGuideRow(null)} />
+      )}
       {confirming && (
         <Sheet role="alertdialog" labelledBy="del-title">
           <p id="del-title" className="sheet-title">

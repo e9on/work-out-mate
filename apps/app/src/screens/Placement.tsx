@@ -6,6 +6,7 @@ import { equipmentOf, exerciseName, isUnilateralItem, variantOf } from '../domai
 import { ALTERNATING_FACING, leftFacing, shootFrom, shootViews } from '../domain/phrases';
 import { PlacementMap, postureOf, type MapView } from './PlacementMap';
 import { updateSettings } from '../form/updateSettings';
+import { FormGuide } from './FormGuide';
 
 export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
 
@@ -92,6 +93,8 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
   // 운동별 "다시 보지 않기". 설정을 읽을 때까지(mediaStore가 있을 때) 그리지 않아 숨긴 운동의 안내가 깜빡이지 않게 한다.
   const [hidden, setHidden] = useState<ExerciseId[] | null>(mediaStore ? null : []);
   const [neverFor, setNeverFor] = useState<number | null>(null);
+  /** 열린 "올바른 자세 보기"(운동 순서). 운동이 바뀌면 저절로 닫힌다 */
+  const [guideOpen, setGuideOpen] = useState<number | null>(null);
   useEffect(() => {
     if (!mediaStore) {
       setHidden([]);
@@ -195,6 +198,9 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
             </button>
           </div>
         )}
+        <button type="button" className="btn btn-ghost placement-form-guide" onClick={() => setGuideOpen(idx)}>
+          올바른 자세 보기
+        </button>
         <button type="button" className="btn btn-primary" onClick={confirm}>
           확인
         </button>
@@ -205,6 +211,9 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
           </label>
         )}
       </div>
+      {guideOpen === idx && (
+        <FormGuide exercise={ex.exercise} equipment={equipmentOf(ex)} variant={variantOf(ex)} onClose={() => setGuideOpen(null)} />
+      )}
     </div>
   );
 }

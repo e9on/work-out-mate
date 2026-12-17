@@ -1,0 +1,157 @@
+/* "올바른 자세 보기": 화면 전체를 덮는 창. 사진(시작·끝) → 쓰는 근육 → 촬영 → 요령 묶음 */
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 16px 32px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+}
+.guide-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guide-kicker {
+  margin: 0;
+  color: var(--accent);
+}
+.guide-title {
+  margin: 4px 0 14px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  word-break: keep-all;
+}
+
+/* 사진: 두 장이면 나란히, 한 장이면 넓게 */
+.guide-frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.guide-frames-one {
+  grid-template-columns: 1fr;
+}
+.guide-frame {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--s1);
+}
+.guide-frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.guide-frame figcaption {
+  padding: 6px 10px 8px;
+  color: var(--muted);
+}
+
+/* 묶음 */
+.guide-sec {
+  margin-top: 22px;
+}
+.guide-sec-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.guide-camera {
+  margin: 0 0 6px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.guide-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-item {
+  position: relative;
+  padding: 10px 0 10px 16px;
+  border-top: 1px solid var(--line);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.guide-item::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 1.15em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.guide-chip {
+  display: table;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-pill);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* 쓰는 근육: 색 점은 근육 그림의 색(주로 진한 초록, 함께 옅은 초록)과 맞춘다 */
+.guide-muscle-rows {
+  margin: 0;
+}
+.guide-muscle-row {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+}
+.guide-muscle-row dt {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 8.5em;
+  color: var(--muted);
+}
+.guide-muscle-row dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: keep-all;
+}
+.guide-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.guide-muscle-primary .guide-swatch {
+  background: #008b3f;
+}
+.guide-muscle-synergist .guide-swatch {
+  background: #9ead75;
+}
+.guide-maps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.guide-maps img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-lg);
+  background: #17171a;
+}
+
+/* 들어오는 버튼 */
+.placement-form-guide {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.re-guide {
+  color: var(--accent);
+}
