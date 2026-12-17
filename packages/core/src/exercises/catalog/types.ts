@@ -153,13 +153,24 @@ export interface ExerciseEntry {
   };
 }
 
-/** ExerciseEntry에 없는 칸(오타 등)을 never로 막는다 */
-type NoExtraKeys<E> = Record<Exclude<keyof E, keyof ExerciseEntry>, never>;
+/** T에 없는 칸(오타 등)을 never로 막는다 */
+type Exact<E, T> = Record<Exclude<keyof E, keyof T>, never>;
+
+type CoachBlock = ExerciseEntry['coach'];
+type CameraBlock = NonNullable<ExerciseEntry['camera']>;
+
+/** coach 안 칸과 coach.evidence 안 칸의 오타를 막는다 */
+type NoExtraCoachKeys<C> = Exact<C, CoachBlock> & (C extends { readonly evidence: infer V } ? { readonly evidence: Exact<V, CoachBlock['evidence']> } : unknown);
+
+/** ExerciseEntry에 없는 칸(오타 등)을 never로 막는다. 맨 위 칸과 coach, coach.evidence, camera 안 칸을 본다 */
+type NoExtraKeys<E> = Exact<E, ExerciseEntry> &
+  (E extends { readonly coach: infer C } ? { readonly coach: NoExtraCoachKeys<C> } : unknown) &
+  (E extends { readonly camera: infer K } ? { readonly camera: Exact<NonNullable<K>, CameraBlock> } : unknown);
 
 /**
  * 운동 항목을 만든다. 값을 그대로 돌려주되 리터럴 타입(id, kind 등)을 지킨다.
- * ExerciseEntry에 없는 칸은 타입 오류다. tracker 안의 칸 검사는 각 파일의 `satisfies ExerciseDef`가 맡는다.
+ * ExerciseEntry에 없는 칸(맨 위, coach, coach.evidence, camera 안)은 타입 오류다. tracker 안의 칸 검사는 각 파일의 `satisfies ExerciseDef`가 맡는다.
  */
-export function defineExercise<const E extends ExerciseEntry & NoExtraKeys<E>>(e: E): E {
+export function defineExercise<const E extends ExerciseEntry>(e: E & NoExtraKeys<E>): E {
   return e;
 }
