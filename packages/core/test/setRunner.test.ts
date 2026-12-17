@@ -573,6 +573,173 @@ describe('SetRunner: 수정 1회차', () => {
       expect(fin.reason).toBe('released');
       expect(Math.abs(fin.result.heldMs - 4000)).toBeLessThanOrEqual(100);
     });
+
+    // ---- 경계 경우(Task 6: 나누기 전에 현재 동작을 고정한다) ----
+    it('경계1: 사이에 매달린 프레임 없이 연달아 두 번 pause·resume', () => {
+      const r = deadHang();
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 3000), 'elbow', HANG));
+      const t0 = c.t;
+      r.pause(t0);
+      r.resume(t0 + 5000);
+      r.pause(t0 + 5000);
+      r.resume(t0 + 8000);
+      expect(r.heldMs).toBe(2970); // 매달린 프레임이 아직 없으니 일시정지 시간은 빠지지 않는다
+      c.t = t0 + 8000;
+      feed(r, c.frames(hold(170, 3000), 'elbow', HANG), out);
+      expect(r.heldMs).toBe(5973); // 두 번의 일시정지(5초+3초)가 한꺼번에 빠진다
+      feed(r, c.frames(hold(170, 1500), 'elbow'), out);
+      expect(finishedOf(out)!.result.heldMs).toBe(6006);
+      expect(holdsOf(out)).toEqual([1, 2, 3, 4, 5, 6]);
+    });
+
+    it('경계2: 사이에 매달린 프레임이 있는 두 번 pause·resume', () => {
+      const r = deadHang();
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 3000), 'elbow', HANG));
+      const t0 = c.t;
+      r.pause(t0);
+      r.resume(t0 + 5000);
+      c.t = t0 + 5000;
+      feed(r, c.frames(hold(170, 2000), 'elbow', HANG), out);
+      expect(r.heldMs).toBe(4983);
+      const t1 = c.t;
+      r.pause(t1);
+      r.resume(t1 + 4000);
+      c.t = t1 + 4000;
+      feed(r, c.frames(hold(170, 2000), 'elbow', HANG), out);
+      expect(r.heldMs).toBe(6996);
+      feed(r, c.frames(hold(170, 1500), 'elbow'), out);
+      expect(finishedOf(out)!.result.heldMs).toBe(7029);
+      expect(holdsOf(out)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it('경계3: resume 직후 heldMs는 HoldTimer 값(rawAtResume)과 같고, 매달린 프레임이 오기 전에는 줄지 않는다', () => {
+      const r = deadHang();
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 3000), 'elbow', HANG));
+      const raw = heldNow(r);
+      r.pause(c.t);
+      r.resume(c.t + 10000);
+      c.t += 10000;
+      expect(raw).toBe(2970);
+      expect(r.heldMs).toBe(2970);
+      expect(heldNow(r)).toBe(2970);
+      // 매달림이 풀린 프레임(grace 안): HoldTimer 값이 그대로여서 증가분이 없다
+      feed(r, c.frames(hold(170, 3 * DT), 'elbow'), out);
+      // 매달림이 풀린 프레임이어도 HoldTimer 값은 프레임 시각을 따라 늘어(13003) 그 증가분만큼 일시정지 시간이 빠진다.
+      expect(heldNow(r)).toBe(13003);
+      expect(r.heldMs).toBe(3003);
+      feed(r, c.frames(hold(170, 3 * DT), 'elbow', HANG), out);
+      expect(heldNow(r)).toBe(13168);
+      expect(r.heldMs).toBe(3168);
+    });
+
+    it('경계4: 0ms 일시정지(pause와 resume이 같은 시각)', () => {
+      const r = deadHang();
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 3000), 'elbow', HANG));
+      const before = r.heldMs;
+      r.pause(c.t);
+      r.resume(c.t);
+      expect(before).toBe(2970);
+      expect(r.heldMs).toBe(2970);
+      feed(r, c.frames(hold(170, 3000), 'elbow', HANG), out);
+      expect(r.heldMs).toBe(5973);
+      expect(holdsOf(out)).toEqual([1, 2, 3, 4, 5]);
+      feed(r, c.frames(hold(170, 1500), 'elbow'), out);
+      expect(finishedOf(out)!.result.heldMs).toBe(6006);
+    });
+
+    it('경계5: 목표 초 직전에 일시정지', () => {
+      const r = new SetRunner({ exercise: 'deadHang', target: { kind: 'seconds', seconds: 5 } });
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 4900), 'elbow', HANG));
+      expect(r.heldMs).toBe(4884);
+      expect(types(out)).toEqual(['start', 'hold', 'hold', 'hold', 'hold']);
+      r.pause(c.t);
+      r.resume(c.t + 10000);
+      c.t += 10000;
+      feed(r, c.frames(hold(170, 300), 'elbow', HANG), out);
+      expect(r.heldMs).toBe(5214);
+      expect(types(out)).toEqual(['start', 'hold', 'hold', 'hold', 'hold', 'hold', 'goalReached']);
+      feed(r, c.frames(hold(170, 500), 'elbow', HANG), out);
+      expect(r.heldMs).toBe(5742);
+      expect(types(out).filter((x) => x === 'goalReached')).toHaveLength(1); // 목표 알림은 한 번만
+      expect(holdsOf(out)).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it('경계6: 일시정지 중에 멈춤(resume 없이)', () => {
+      const r = deadHang();
+      const c = new Clock();
+      feed(r, c.frames(hold(170, 4000), 'elbow', HANG));
+      const before = heldNow(r);
+      r.pause(c.t);
+      const ev = r.stop(c.t + 10000);
+      // 일시정지 중 stop도 세트는 끝나고, heldMs는 일시정지 전 값이다. paused는 resume이 없어 true로 남는다.
+      expect(before).toBe(3993);
+      expect(ev.map((e) => e.type)).toEqual(['finished']);
+      expect(r.result!.heldMs).toBe(3993);
+      expect(r.result!.endReason).toBe('manual');
+      expect(r.phase).toBe('finished');
+      expect(r.paused).toBe(true);
+    });
+
+    it('경계7: 준비 단계(start 전)에서 일시정지', () => {
+      const r = deadHang();
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 3 * DT), 'elbow'));
+      r.pause(c.t);
+      r.resume(c.t + 10000);
+      expect(r.phase).toBe('waitingReady');
+      expect(r.heldMs).toBe(0);
+      expect(r.paused).toBe(false);
+      c.t += 10000;
+      feed(r, c.frames(hold(170, 2000), 'elbow', HANG), out);
+      expect(r.phase).toBe('active');
+      expect(first(out, 'start')!.t).toBe(10429); // resume 시각(c.t+10000) 뒤 새로 300ms 매달려야 시작한다
+      expect(types(out)).toEqual(['start', 'hold']);
+      expect(r.heldMs).toBe(1980); // 준비 단계의 일시정지는 매달린 시간에서 빼지 않는다
+    });
+
+    it('경계8: 짧게 매달렸다 긴 일시정지 뒤 매달리면 heldMs가 음수로 가지 않는다', () => {
+      const r = deadHang();
+      const c = new Clock();
+      const out = feed(r, c.frames(hold(170, 400), 'elbow', HANG));
+      expect(r.heldMs).toBe(396);
+      r.pause(c.t);
+      r.resume(c.t + 30000);
+      c.t += 30000;
+      feed(r, c.frames(hold(170, 2 * DT), 'elbow', HANG), out);
+      expect(heldNow(r)).toBe(30462);
+      expect(r.heldMs).toBe(462); // 30초 일시정지가 빠져도 0 밑으로 내려가지 않는다
+      feed(r, c.frames(hold(170, 1500), 'elbow'), out);
+      expect(finishedOf(out)!.result.heldMs).toBe(495);
+    });
+
+    it('경계9: resume 직후 grace 경계(500ms) 전후의 tick', () => {
+      const mk = () => {
+        const r = deadHang();
+        const c = new Clock();
+        feed(r, c.frames(hold(170, 3000), 'elbow', HANG));
+        const lastFrameT = c.t - DT;
+        r.pause(c.t);
+        r.resume(c.t + 10000);
+        return { r, lastFrameT, base: lastFrameT + 10000 };
+      };
+      for (const dt of [499, 500]) {
+        const { r, base } = mk(); // base = 마지막 프레임 시각 + 일시정지 10초
+        const ev = r.tick(base + dt);
+        if (dt === 499) {
+          expect(ev).toEqual([]);
+          expect(r.phase).toBe('active');
+        } else {
+          expect(ev.map((e) => e.type)).toEqual(['finished']);
+          expect(r.result!.endT).toBe(13470);
+          expect(r.result!.heldMs).toBe(2970);
+        }
+      }
+    });
   });
 
   it('start 뒤 pause 5초 → resume: backToReady는 resume 시각 + 20초(복귀 여유)', () => {
