@@ -5,6 +5,7 @@ import { isExerciseId, type ExerciseId } from '../exercises/definitions';
 import { CATALOG, ENTRY_BY_ID, type ExerciseEntry } from '../exercises/catalog';
 import { safetyNote } from '../exercises/equipment';
 import { resolveItem } from '../exercises/resolveItem';
+import { resolveVariant } from '../exercises/variant';
 import { evidenceFor, type EvidenceOpts } from './evidence';
 import { coachName, itemWords, type ItemWords } from './items';
 import { passes, isGraded, type Change } from './shared';
@@ -210,8 +211,8 @@ type Compare = {
 
 /** 두 요약의 방식이 같은가(없는 칸은 그 운동의 기본 방식으로 해석) */
 function sameVariant(t: ExerciseSummary, l: ExerciseSummary): boolean {
-  const variantOfSummary = (s: ExerciseSummary) => resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined, variant: s.variant }).variant;
-  return variantOfSummary(t) === variantOfSummary(l);
+  // resolveItem은 모르는 운동 id에서 resolveEquipment가 TypeError를 던지므로 쓰지 않는다(resolveVariant는 'standard'를 낸다).
+  return resolveVariant(t.exercise, t.variant, t.equipment) === resolveVariant(l.exercise, l.variant, l.equipment);
 }
 
 function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
