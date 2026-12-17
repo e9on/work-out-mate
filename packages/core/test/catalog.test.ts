@@ -6,8 +6,9 @@ import { registerBuiltinSpecs } from '../src/form/specs';
 import { equipmentsOf, resolveEquipment, safetyNote, isUnilateral, weightFieldLabel } from '../src/exercises/equipment';
 import { variantsOf } from '../src/exercises/variant';
 import { skipsFailureAdvice } from '../src/coach/buildFacts';
-import { EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_SOURCES } from '../src/coach/evidence';
+import { EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_NO_CHECK } from '../src/coach/evidence';
 import { EXERCISE_NAME_KEYS } from '../src/coach/vocab';
+import { ITEM_ACTIONS } from '../src/coach/items';
 
 registerBuiltinSpecs();
 
@@ -109,5 +110,46 @@ describe('운동 카탈로그 — 코치 표(Task 7)', () => {
     for (const ex of Object.keys(EVIDENCE_BY_CHECK) as ExerciseId[]) {
       expect(Object.keys(EVIDENCE_BY_CHECK_SOURCES[ex]), ex).toEqual(Object.keys(EVIDENCE_BY_CHECK[ex]));
     }
+  });
+});
+
+describe('운동 카탈로그 — 새 운동 빠뜨림 검사(Task 9)', () => {
+  // 사진 파일·근육 지도 파일이 실제로 있는지는 apps/app/test/guideImages.test.ts가 이미 확인한다(이미 있음).
+  test('모든 판정·안내 항목(info 제외) id에 코치 할 일 말(ITEM_ACTIONS)이 있다(운동 키 또는 공통 키)', () => {
+    const missing: string[] = [];
+    for (const e of CATALOG) {
+      for (const c of e.spec.checks.filter((k) => k.tier !== 'info')) {
+        if (!ITEM_ACTIONS[`${e.id}.${c.id}`] && !ITEM_ACTIONS[c.id]) missing.push(`${e.id}.${c.id}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  // 근거는 항목마다 꼭 있어야 하지 않다(evidence.ts: 근거가 없는 항목은 비워 둔다). 그래서 운동마다 하나 이상 있는지와
+  // 적어 둔 항목 id가 실제 판정 항목인지(오타)를 확인한다.
+  test('운동마다 근거가 하나 이상 있고(항목이 0개면 noCheck), 근거의 항목 id는 실제 판정 항목이다', () => {
+    const bad: string[] = [];
+    for (const e of CATALOG) {
+      const ids = new Set(e.spec.checks.map((c) => c.id));
+      const keys = Object.keys(EVIDENCE_BY_CHECK[e.id as ExerciseId] ?? {});
+      if (e.spec.checks.length === 0) {
+        if (!EVIDENCE_NO_CHECK[e.id as ExerciseId]) bad.push(`${e.id}: 항목이 없는데 noCheck도 없다`);
+      } else if (keys.length === 0) {
+        bad.push(`${e.id}: 근거가 하나도 없다`);
+      }
+      for (const k of keys) if (!ids.has(k)) bad.push(`${e.id}: 근거 키 ${k}가 판정 항목이 아니다`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test('guide 문장의 checks는 그 운동 판정 스펙의 항목 id 안에 있다', () => {
+    const bad: string[] = [];
+    for (const e of CATALOG) {
+      const ids = new Set(e.spec.checks.map((c) => c.id));
+      for (const sec of ['setup', 'movement', 'mistakes'] as const) {
+        for (const line of e.guide[sec]) for (const id of line.checks) if (!ids.has(id)) bad.push(`${e.id}.${sec}: ${id}`);
+      }
+    }
+    expect(bad).toEqual([]);
   });
 });
