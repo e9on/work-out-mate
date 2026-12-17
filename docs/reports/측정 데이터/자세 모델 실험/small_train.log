@@ -1,0 +1,5 @@
+seed 0: epochs 19 best 4 (early_stop, 2.3s) | val loss 0.1891 F1 kneeIn=0.000 shallow=0.583 feetWide=0.000 trunkLean=0.000
+seed 1: epochs 24 best 9 (early_stop, 3.0s) | val loss 0.0910 F1 kneeIn=0.000 shallow=0.903 feetWide=0.000 trunkLean=0.000
+seed 2: epochs 19 best 4 (early_stop, 2.5s) | val loss 0.1623 F1 kneeIn=0.000 shallow=0.381 feetWide=0.000 trunkLean=0.000
+val 요약: {"kneeIn_f1": {"mean": 0.0, "std": 0.0, "values": [0.0, 0.0, 0.0]}, "shallow_f1": {"mean": 0.6225038402457758, "std": 0.21500872727172218, "values": [0.5833333333333334, 0.9032258064516129, 0.38095238095238093]}, "feetWide_f1": {"mean": 0.0, "std": 0.0, "values": [0.0, 0.0, 0.0]}, "trunkLean_f1": {"mean": 0.0, "std": 0.0, "values": [0.0, 0.0, 0.0]}, "app_style_rule_columns.errors_caught_rate": {"mean": 0.4901960784313726, "std": 0.2464667664701281, "values": [0.4117647058823529, 0.8235294117647058, 0.23529411764705882]}, "app_style_rule_columns.clean_flagged_rate": {"mean": 0.0, "std": 0.0, "values": [0.0, 0.0, 0.0]}}
+test 지표는 파일에만 저장: C:\Coding\work-out-mate\ml\runs\small/seed*/metrics.json, C:\Coding\work-out-mate\ml\runs\small/summary.json

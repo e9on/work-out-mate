@@ -1,0 +1,38 @@
+{
+ "v3e_q4_k_m": {
+  "sets": {
+   "A4": false,
+   "B4": false,
+   "C4": false,
+   "D4": false
+  },
+  "pass": false
+ },
+ "v4_f16": {
+  "sets": {
+   "A4": false,
+   "B4": false,
+   "C4": false,
+   "D4": false
+  },
+  "pass": false
+ },
+ "v4_q4_k_m": {
+  "sets": {
+   "A4": true,
+   "B4": true,
+   "C4": false,
+   "D4": false
+  },
+  "pass": false
+ },
+ "v4_q8_0": {
+  "sets": {
+   "A4": false,
+   "B4": false,
+   "C4": false,
+   "D4": false
+  },
+  "pass": false
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "candidate": 0,
+  "name": "rules",
+  "status": "ok",
+  "splits": {
+    "val": 171,
+    "test": 231
+  }
+}

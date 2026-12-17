@@ -1,0 +1,1018 @@
++ cd C:/Coding/work-out-mate
++ G=D:/work-out-mate-data/llm/gguf_coach
++ S=D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe
++ M='v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf'
++ export PYTHONIOENCODING=utf-8
++ PYTHONIOENCODING=utf-8
++ L=C:/Coding/work-out-mate/ml/llm_coach
++ O=D:/work-out-mate-data/llm/v4_eval
++ for s in v4a v4b v4c v4d
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl D:/work-out-mate-data/llm/v4_eval_v4a
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4a --ref v4_f16
+v4_f16 lunge_camera_0011 ok
+v4_f16 hipThrust_first_0026 ok
+v4_f16 dumbbellCurl_weightUpWorse_0005 ok
+v4_f16 overheadTricepsExtension_weightUpOk_0010 ok
+v4_f16 dumbbellBench_weightDownBetter_0009 ok
+v4_f16 squat_judgeWorse_0006 ok
+v4_f16 pushup_guideWorse_0007 ok
+v4_f16 pullup_stillHit_0048 ok
+v4_f16 deadlift_fatigue_0004 ok
+v4_f16 hammerCurl_allBetter_0030 ok
+v4_f16 bulgarianSplitSquat_keepGoing_0014 ok
+v4_f16 gluteBridge_camera_0038 ok
+v4_f16 calfRaise_first_0060 ok
+v4_f16 shoulderPress_weightUpWorse_0020 ok
+v4_f16 latPulldown_weightUpOk_0016 ok
+v4_f16 romanianDeadlift_weightDownBetter_0012 ok
+v4_f16 negative_judgeWorse_0033 ok
+v4_f16 hangingKneeRaise_guideWorse_0018 ok
+v4_f16 ropePushdown_stillHit_0056 ok
+v4_f16 preacherCurl_fatigue_0095 ok
+SUMMARY v4_f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl', 'pc_gen_tps_median': 59.6, 'python_prelim_pass': True}
+v4_q8_0 lunge_camera_0011 ok
+v4_q8_0 hipThrust_first_0026 ok
+v4_q8_0 dumbbellCurl_weightUpWorse_0005 ok
+v4_q8_0 overheadTricepsExtension_weightUpOk_0010 ok
+v4_q8_0 dumbbellBench_weightDownBetter_0009 ok
+v4_q8_0 squat_judgeWorse_0006 ok
+v4_q8_0 pushup_guideWorse_0007 ok
+v4_q8_0 pullup_stillHit_0048 ok
+v4_q8_0 deadlift_fatigue_0004 ok
+v4_q8_0 hammerCurl_allBetter_0030 ok
+v4_q8_0 bulgarianSplitSquat_keepGoing_0014 ok
+v4_q8_0 gluteBridge_camera_0038 ok
+v4_q8_0 calfRaise_first_0060 ok
+v4_q8_0 shoulderPress_weightUpWorse_0020 ok
+v4_q8_0 latPulldown_weightUpOk_0016 ok
+v4_q8_0 romanianDeadlift_weightDownBetter_0012 ok
+v4_q8_0 negative_judgeWorse_0033 ok
+v4_q8_0 hangingKneeRaise_guideWorse_0018 ok
+v4_q8_0 ropePushdown_stillHit_0056 ok
+v4_q8_0 preacherCurl_fatigue_0095 ok
+SUMMARY v4_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl', 'pc_gen_tps_median': 102.7, 'python_prelim_pass': True}
+v4_q4_k_m lunge_camera_0011 ok
+v4_q4_k_m hipThrust_first_0026 ok
+v4_q4_k_m dumbbellCurl_weightUpWorse_0005 ok
+v4_q4_k_m overheadTricepsExtension_weightUpOk_0010 ok
+v4_q4_k_m dumbbellBench_weightDownBetter_0009 ok
+v4_q4_k_m squat_judgeWorse_0006 ok
+v4_q4_k_m pushup_guideWorse_0007 ok
+v4_q4_k_m pullup_stillHit_0048 ok
+v4_q4_k_m deadlift_fatigue_0004 ok
+v4_q4_k_m hammerCurl_allBetter_0030 ok
+v4_q4_k_m bulgarianSplitSquat_keepGoing_0014 ok
+v4_q4_k_m gluteBridge_camera_0038 ok
+v4_q4_k_m calfRaise_first_0060 ok
+v4_q4_k_m shoulderPress_weightUpWorse_0020 ok
+v4_q4_k_m latPulldown_weightUpOk_0016 ok
+v4_q4_k_m romanianDeadlift_weightDownBetter_0012 ok
+v4_q4_k_m negative_judgeWorse_0033 ok
+v4_q4_k_m hangingKneeRaise_guideWorse_0018 ok
+v4_q4_k_m ropePushdown_stillHit_0056 ok
+v4_q4_k_m preacherCurl_fatigue_0095 ok
+SUMMARY v4_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl', 'pc_gen_tps_median': 146.9, 'python_prelim_pass': True}
+v3e_q4_k_m lunge_camera_0011 ok
+v3e_q4_k_m hipThrust_first_0026 ok
+v3e_q4_k_m dumbbellCurl_weightUpWorse_0005 ok
+v3e_q4_k_m overheadTricepsExtension_weightUpOk_0010 ok
+v3e_q4_k_m dumbbellBench_weightDownBetter_0009 ok
+v3e_q4_k_m squat_judgeWorse_0006 ok
+v3e_q4_k_m pushup_guideWorse_0007 ok
+v3e_q4_k_m pullup_stillHit_0048 ok
+v3e_q4_k_m deadlift_fatigue_0004 ok
+v3e_q4_k_m hammerCurl_allBetter_0030 ok
+v3e_q4_k_m bulgarianSplitSquat_keepGoing_0014 ok
+v3e_q4_k_m gluteBridge_camera_0038 ok
+v3e_q4_k_m calfRaise_first_0060 ok
+v3e_q4_k_m shoulderPress_weightUpWorse_0020 ok
+v3e_q4_k_m latPulldown_weightUpOk_0016 ok
+v3e_q4_k_m romanianDeadlift_weightDownBetter_0012 ok
+v3e_q4_k_m negative_judgeWorse_0033 ok
+v3e_q4_k_m hangingKneeRaise_guideWorse_0018 ok
+v3e_q4_k_m ropePushdown_stillHit_0056 ok
+v3e_q4_k_m preacherCurl_fatigue_0095 ok
+SUMMARY v3e_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl', 'pc_gen_tps_median': 146.8, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.95 | -0.05 | 0.0 | 불합격 | 146.8 |
+| v4_f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.6 |
+| v4_q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 146.9 |
+| v4_q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.7 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_v4a/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4a/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4a/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4a/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4a/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4a/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4a/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4a/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4a/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4a/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4a/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4a/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 19, 실패 1
+실패 사유별: {"unjudgedExcuse":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4a/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_v4a --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4a.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_v4a/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.95 | -0.05 | 0.0 | 불합격 | 146.8 |
+| v4_f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.6 |
+| v4_q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 146.9 |
+| v4_q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.7 |
+rescored 4
++ for s in v4a v4b v4c v4d
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl D:/work-out-mate-data/llm/v4_eval_v4b
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4b --ref v4_f16
+v4_f16 deadlift_camera_0076 ok
+v4_f16 lunge_first_0002 ok
+v4_f16 hipThrust_weightUpWorse_0015 ok
+v4_f16 romanianDeadlift_weightUpOk_0042 ok
+v4_f16 dumbbellCurl_weightDownBetter_0003 ok
+v4_f16 pullup_judgeWorse_0034 ok
+v4_f16 squat_guideWorse_0021 ok
+v4_f16 overheadTricepsExtension_stillHit_0025 ok
+v4_f16 latPulldown_fatigue_0027 ok
+v4_f16 overheadPress_allBetter_0119 ok
+v4_f16 ropePushdown_keepGoing_0043 ok
+v4_f16 hangingKneeRaise_camera_0104 ok
+v4_f16 bulgarianSplitSquat_first_0035 ok
+v4_f16 dumbbellFly_weightUpWorse_0037 ok
+v4_f16 oneArmRow_weightUpOk_0070 ok
+v4_f16 tbarRow_weightDownBetter_0049 ok
+v4_f16 dumbbellBench_judgeWorse_0039 ok
+v4_f16 preacherCurl_guideWorse_0040 ok
+v4_f16 sidePlank_stillHit_0058 ok
+v4_f16 pushup_fatigue_0097 ok
+SUMMARY v4_f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4b.jsonl', 'pc_gen_tps_median': 59.6, 'python_prelim_pass': True}
+v4_q8_0 deadlift_camera_0076 ok
+v4_q8_0 lunge_first_0002 ok
+v4_q8_0 hipThrust_weightUpWorse_0015 ok
+v4_q8_0 romanianDeadlift_weightUpOk_0042 ok
+v4_q8_0 dumbbellCurl_weightDownBetter_0003 ok
+v4_q8_0 pullup_judgeWorse_0034 ok
+v4_q8_0 squat_guideWorse_0021 ok
+v4_q8_0 overheadTricepsExtension_stillHit_0025 ok
+v4_q8_0 latPulldown_fatigue_0027 ok
+v4_q8_0 overheadPress_allBetter_0119 ok
+v4_q8_0 ropePushdown_keepGoing_0043 ok
+v4_q8_0 hangingKneeRaise_camera_0104 ok
+v4_q8_0 bulgarianSplitSquat_first_0035 ok
+v4_q8_0 dumbbellFly_weightUpWorse_0037 ok
+v4_q8_0 oneArmRow_weightUpOk_0070 ok
+v4_q8_0 tbarRow_weightDownBetter_0049 ok
+v4_q8_0 dumbbellBench_judgeWorse_0039 ok
+v4_q8_0 preacherCurl_guideWorse_0040 ok
+v4_q8_0 sidePlank_stillHit_0058 ok
+v4_q8_0 pushup_fatigue_0097 ok
+SUMMARY v4_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4b.jsonl', 'pc_gen_tps_median': 102.9, 'python_prelim_pass': True}
+v4_q4_k_m deadlift_camera_0076 ok
+v4_q4_k_m lunge_first_0002 ok
+v4_q4_k_m hipThrust_weightUpWorse_0015 ok
+v4_q4_k_m romanianDeadlift_weightUpOk_0042 ok
+v4_q4_k_m dumbbellCurl_weightDownBetter_0003 ok
+v4_q4_k_m pullup_judgeWorse_0034 ok
+v4_q4_k_m squat_guideWorse_0021 ok
+v4_q4_k_m overheadTricepsExtension_stillHit_0025 ok
+v4_q4_k_m latPulldown_fatigue_0027 ok
+v4_q4_k_m overheadPress_allBetter_0119 ok
+v4_q4_k_m ropePushdown_keepGoing_0043 ok
+v4_q4_k_m hangingKneeRaise_camera_0104 ok
+v4_q4_k_m bulgarianSplitSquat_first_0035 ok
+v4_q4_k_m dumbbellFly_weightUpWorse_0037 ok
+v4_q4_k_m oneArmRow_weightUpOk_0070 ok
+v4_q4_k_m tbarRow_weightDownBetter_0049 ok
+v4_q4_k_m dumbbellBench_judgeWorse_0039 ok
+v4_q4_k_m preacherCurl_guideWorse_0040 ok
+v4_q4_k_m sidePlank_stillHit_0058 ok
+v4_q4_k_m pushup_fatigue_0097 ok
+SUMMARY v4_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4b.jsonl', 'pc_gen_tps_median': 147.0, 'python_prelim_pass': True}
+v3e_q4_k_m deadlift_camera_0076 ok
+v3e_q4_k_m lunge_first_0002 ok
+v3e_q4_k_m hipThrust_weightUpWorse_0015 ok
+v3e_q4_k_m romanianDeadlift_weightUpOk_0042 ok
+v3e_q4_k_m dumbbellCurl_weightDownBetter_0003 ok
+v3e_q4_k_m pullup_judgeWorse_0034 ok
+v3e_q4_k_m squat_guideWorse_0021 ok
+v3e_q4_k_m overheadTricepsExtension_stillHit_0025 ok
+v3e_q4_k_m latPulldown_fatigue_0027 ok
+v3e_q4_k_m overheadPress_allBetter_0119 ok
+v3e_q4_k_m ropePushdown_keepGoing_0043 ok
+v3e_q4_k_m hangingKneeRaise_camera_0104 ok
+v3e_q4_k_m bulgarianSplitSquat_first_0035 ok
+v3e_q4_k_m dumbbellFly_weightUpWorse_0037 ok
+v3e_q4_k_m oneArmRow_weightUpOk_0070 ok
+v3e_q4_k_m tbarRow_weightDownBetter_0049 ok
+v3e_q4_k_m dumbbellBench_judgeWorse_0039 ok
+v3e_q4_k_m preacherCurl_guideWorse_0040 ok
+v3e_q4_k_m sidePlank_stillHit_0058 ok
+v3e_q4_k_m pushup_fatigue_0097 ok
+SUMMARY v3e_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4b.jsonl', 'pc_gen_tps_median': 147.0, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.95 | -0.05 | 0.0 | 불합격 | 147.0 |
+| v4_f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.6 |
+| v4_q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 147.0 |
+| v4_q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.9 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_v4b/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4b/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4b/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4b/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4b/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4b/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4b/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4b/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4b/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4b/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4b/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4b/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 19, 실패 1
+실패 사유별: {"unjudgedExcuse":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4b/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_v4b --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4b.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_v4b/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.95 | -0.05 | 0.0 | 불합격 | 147.0 |
+| v4_f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.6 |
+| v4_q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 147.0 |
+| v4_q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.9 |
+rescored 4
++ for s in v4a v4b v4c v4d
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl D:/work-out-mate-data/llm/v4_eval_v4c
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4c --ref v4_f16
+v4_f16 pullup_camera_0087 ok
+v4_f16 overheadTricepsExtension_first_0044 ok
+v4_f16 bulgarianSplitSquat_weightUpWorse_0024 ok
+v4_f16 dumbbellFly_weightUpOk_0071 ok
+v4_f16 overheadPress_weightDownBetter_0028 ok
+v4_f16 pushup_judgeWorse_0061 ok
+v4_f16 deadlift_guideWorse_0013 ok
+v4_f16 squat_stillHit_0001 ok
+v4_f16 lunge_fatigue_0019 ok
+v4_f16 hipThrust_allBetter_0032 ok
+v4_f16 sidePlank_keepGoing_0053 ok
+v4_f16 romanianDeadlift_camera_0157 ok
+v4_f16 oneArmRow_first_0105 ok
+v4_f16 lateralRaise_weightUpWorse_0054 ok
+v4_f16 dumbbellBench_weightUpOk_0073 ok
+v4_f16 ropePushdown_weightDownBetter_0047 ok
+v4_f16 dumbbellCurl_judgeWorse_0094 ok
+v4_f16 nordicCurl_guideWorse_0045 ok
+v4_f16 preacherCurl_stillHit_0074 ok
+v4_f16 hammerCurl_fatigue_0107 ok
+SUMMARY v4_f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4c.jsonl', 'pc_gen_tps_median': 59.6, 'python_prelim_pass': True}
+v4_q8_0 pullup_camera_0087 ok
+v4_q8_0 overheadTricepsExtension_first_0044 ok
+v4_q8_0 bulgarianSplitSquat_weightUpWorse_0024 ok
+v4_q8_0 dumbbellFly_weightUpOk_0071 ok
+v4_q8_0 overheadPress_weightDownBetter_0028 ok
+v4_q8_0 pushup_judgeWorse_0061 ok
+v4_q8_0 deadlift_guideWorse_0013 ok
+v4_q8_0 squat_stillHit_0001 ok
+v4_q8_0 lunge_fatigue_0019 ok
+v4_q8_0 hipThrust_allBetter_0032 ok
+v4_q8_0 sidePlank_keepGoing_0053 ok
+v4_q8_0 romanianDeadlift_camera_0157 ok
+v4_q8_0 oneArmRow_first_0105 ok
+v4_q8_0 lateralRaise_weightUpWorse_0054 ok
+v4_q8_0 dumbbellBench_weightUpOk_0073 ok
+v4_q8_0 ropePushdown_weightDownBetter_0047 ok
+v4_q8_0 dumbbellCurl_judgeWorse_0094 ok
+v4_q8_0 nordicCurl_guideWorse_0045 ok
+v4_q8_0 preacherCurl_stillHit_0074 ok
+v4_q8_0 hammerCurl_fatigue_0107 ok
+SUMMARY v4_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4c.jsonl', 'pc_gen_tps_median': 102.9, 'python_prelim_pass': True}
+v4_q4_k_m pullup_camera_0087 ok
+v4_q4_k_m overheadTricepsExtension_first_0044 ok
+v4_q4_k_m bulgarianSplitSquat_weightUpWorse_0024 ok
+v4_q4_k_m dumbbellFly_weightUpOk_0071 ok
+v4_q4_k_m overheadPress_weightDownBetter_0028 ok
+v4_q4_k_m pushup_judgeWorse_0061 ok
+v4_q4_k_m deadlift_guideWorse_0013 ok
+v4_q4_k_m squat_stillHit_0001 ok
+v4_q4_k_m lunge_fatigue_0019 ok
+v4_q4_k_m hipThrust_allBetter_0032 ok
+v4_q4_k_m sidePlank_keepGoing_0053 ok
+v4_q4_k_m romanianDeadlift_camera_0157 ok
+v4_q4_k_m oneArmRow_first_0105 ok
+v4_q4_k_m lateralRaise_weightUpWorse_0054 ok
+v4_q4_k_m dumbbellBench_weightUpOk_0073 ok
+v4_q4_k_m ropePushdown_weightDownBetter_0047 ok
+v4_q4_k_m dumbbellCurl_judgeWorse_0094 ok
+v4_q4_k_m nordicCurl_guideWorse_0045 ok
+v4_q4_k_m preacherCurl_stillHit_0074 ok
+v4_q4_k_m hammerCurl_fatigue_0107 ok
+SUMMARY v4_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4c.jsonl', 'pc_gen_tps_median': 146.8, 'python_prelim_pass': True}
+v3e_q4_k_m pullup_camera_0087 ok
+v3e_q4_k_m overheadTricepsExtension_first_0044 ok
+v3e_q4_k_m bulgarianSplitSquat_weightUpWorse_0024 ok
+v3e_q4_k_m dumbbellFly_weightUpOk_0071 ok
+v3e_q4_k_m overheadPress_weightDownBetter_0028 ok
+v3e_q4_k_m pushup_judgeWorse_0061 ok
+v3e_q4_k_m deadlift_guideWorse_0013 ok
+v3e_q4_k_m squat_stillHit_0001 ok
+v3e_q4_k_m lunge_fatigue_0019 ok
+v3e_q4_k_m hipThrust_allBetter_0032 ok
+v3e_q4_k_m sidePlank_keepGoing_0053 ok
+v3e_q4_k_m romanianDeadlift_camera_0157 ok
+v3e_q4_k_m oneArmRow_first_0105 ok
+v3e_q4_k_m lateralRaise_weightUpWorse_0054 ok
+v3e_q4_k_m dumbbellBench_weightUpOk_0073 ok
+v3e_q4_k_m ropePushdown_weightDownBetter_0047 ok
+v3e_q4_k_m dumbbellCurl_judgeWorse_0094 ok
+v3e_q4_k_m nordicCurl_guideWorse_0045 ok
+v3e_q4_k_m preacherCurl_stillHit_0074 ok
+v3e_q4_k_m hammerCurl_fatigue_0107 ok
+SUMMARY v3e_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4c.jsonl', 'pc_gen_tps_median': 146.9, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.9 | -0.1 | 0.0 | 불합격 | 146.9 |
+| v4_f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.6 |
+| v4_q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 146.8 |
+| v4_q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.9 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_v4c/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4c/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4c/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4c/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4c/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4c/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4c/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4c/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4c/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4c/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4c/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4c/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 18, 실패 2
+실패 사유별: {"connective":1,"unjudgedExcuse":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4c/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_v4c --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4c.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_v4c/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.9 | -0.1 | 0.0 | 불합격 | 146.9 |
+| v4_f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.6 |
+| v4_q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 146.8 |
+| v4_q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.9 |
+rescored 4
++ for s in v4a v4b v4c v4d
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl D:/work-out-mate-data/llm/v4_eval_v4d
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4d --ref v4_f16
+v4_f16 squat_first_d01 ok
+v4_f16 preacherCurl_first_d02 ok
+v4_f16 bulgarianSplitSquat_first_d03 ok
+v4_f16 plank_first_d04 ok
+v4_f16 overheadTricepsExtension_first_d05 ok
+v4_f16 hammerCurl_first_d06 ok
+v4_f16 oneArmRow_camera_d07 ok
+v4_f16 deadHang_camera_d08 ok
+v4_f16 overheadPress_camera_d09 ok
+v4_f16 ropePushdown_guideWorse_d10 ok
+v4_f16 shoulderPress_weightUpOk_d11 ok
+v4_f16 dumbbellCurl_weightUpOk_d12 ok
+v4_f16 lateralRaise_weightUpWorse_d13 ok
+v4_f16 squat_weightUpWorse_d14 ok
+v4_f16 inclineDumbbellPress_stillHit_d15 ok
+v4_f16 dumbbellCurl_guideWorse_d16 ok
+v4_f16 hipThrust_weightDownBetter_d17 ok
+v4_f16 dumbbellCurl_weightDownBetter_d18 ok
+v4_f16 dumbbellBench_judgeWorse_d19 ok
+v4_f16 bulgarianSplitSquat_keepGoing_d20 ok
+v4_f16 hangingKneeRaise_allBetter_d21 ok
+v4_f16 invertedRow_allBetter_d22 ok
+v4_f16 gluteBridge_keepGoing_d23 ok
+v4_f16 pushup_fatigue_d24 ok
+v4_f16 sidePlank_allBetter_d25 ok
+v4_f16 plank_guideWorse_d26 ok
+v4_f16 sidePlank_guideWorse_d27 ok
+v4_f16 deadHang_stillHit_d28 ok
+v4_f16 plank_keepGoing_d29 ok
+v4_f16 lunge_guideWorse_d30 ok
+v4_f16 hammerCurl_judgeWorse_d31 ok
+v4_f16 bulgarianSplitSquat_allBetter_d32 ok
+v4_f16 hipThrust_fatigue_d33 ok
+v4_f16 deadlift_keepGoing_d34 ok
+v4_f16 calfRaise_keepGoing_d35 ok
+v4_f16 squat_stillHit_d36 ok
+v4_f16 nordicCurl_stillHit_d37 ok
+v4_f16 pullup_stillHit_d38 ok
+v4_f16 hammerCurl_keepGoing_d39 ok
+v4_f16 romanianDeadlift_keepGoing_d40 ok
+SUMMARY v4_f16 {'n': 40, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 40, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 40, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4d.jsonl', 'pc_gen_tps_median': 59.7, 'python_prelim_pass': True}
+v4_q8_0 squat_first_d01 ok
+v4_q8_0 preacherCurl_first_d02 ok
+v4_q8_0 bulgarianSplitSquat_first_d03 ok
+v4_q8_0 plank_first_d04 ok
+v4_q8_0 overheadTricepsExtension_first_d05 ok
+v4_q8_0 hammerCurl_first_d06 ok
+v4_q8_0 oneArmRow_camera_d07 ok
+v4_q8_0 deadHang_camera_d08 ok
+v4_q8_0 overheadPress_camera_d09 ok
+v4_q8_0 ropePushdown_guideWorse_d10 ok
+v4_q8_0 shoulderPress_weightUpOk_d11 ok
+v4_q8_0 dumbbellCurl_weightUpOk_d12 ok
+v4_q8_0 lateralRaise_weightUpWorse_d13 ok
+v4_q8_0 squat_weightUpWorse_d14 ok
+v4_q8_0 inclineDumbbellPress_stillHit_d15 ok
+v4_q8_0 dumbbellCurl_guideWorse_d16 ok
+v4_q8_0 hipThrust_weightDownBetter_d17 ok
+v4_q8_0 dumbbellCurl_weightDownBetter_d18 ok
+v4_q8_0 dumbbellBench_judgeWorse_d19 ok
+v4_q8_0 bulgarianSplitSquat_keepGoing_d20 ok
+v4_q8_0 hangingKneeRaise_allBetter_d21 ok
+v4_q8_0 invertedRow_allBetter_d22 ok
+v4_q8_0 gluteBridge_keepGoing_d23 ok
+v4_q8_0 pushup_fatigue_d24 ok
+v4_q8_0 sidePlank_allBetter_d25 ok
+v4_q8_0 plank_guideWorse_d26 ok
+v4_q8_0 sidePlank_guideWorse_d27 ok
+v4_q8_0 deadHang_stillHit_d28 ok
+v4_q8_0 plank_keepGoing_d29 ok
+v4_q8_0 lunge_guideWorse_d30 ok
+v4_q8_0 hammerCurl_judgeWorse_d31 ok
+v4_q8_0 bulgarianSplitSquat_allBetter_d32 ok
+v4_q8_0 hipThrust_fatigue_d33 ok
+v4_q8_0 deadlift_keepGoing_d34 ok
+v4_q8_0 calfRaise_keepGoing_d35 ok
+v4_q8_0 squat_stillHit_d36 ok
+v4_q8_0 nordicCurl_stillHit_d37 ok
+v4_q8_0 pullup_stillHit_d38 ok
+v4_q8_0 hammerCurl_keepGoing_d39 ok
+v4_q8_0 romanianDeadlift_keepGoing_d40 ok
+SUMMARY v4_q8_0 {'n': 40, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 40, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 40, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4d.jsonl', 'pc_gen_tps_median': 103.1, 'python_prelim_pass': True}
+v4_q4_k_m squat_first_d01 ok
+v4_q4_k_m preacherCurl_first_d02 ok
+v4_q4_k_m bulgarianSplitSquat_first_d03 ok
+v4_q4_k_m plank_first_d04 ok
+v4_q4_k_m overheadTricepsExtension_first_d05 ok
+v4_q4_k_m hammerCurl_first_d06 ok
+v4_q4_k_m oneArmRow_camera_d07 ok
+v4_q4_k_m deadHang_camera_d08 ok
+v4_q4_k_m overheadPress_camera_d09 ok
+v4_q4_k_m ropePushdown_guideWorse_d10 ok
+v4_q4_k_m shoulderPress_weightUpOk_d11 ok
+v4_q4_k_m dumbbellCurl_weightUpOk_d12 ok
+v4_q4_k_m lateralRaise_weightUpWorse_d13 ok
+v4_q4_k_m squat_weightUpWorse_d14 ok
+v4_q4_k_m inclineDumbbellPress_stillHit_d15 ok
+v4_q4_k_m dumbbellCurl_guideWorse_d16 ok
+v4_q4_k_m hipThrust_weightDownBetter_d17 ok
+v4_q4_k_m dumbbellCurl_weightDownBetter_d18 ok
+v4_q4_k_m dumbbellBench_judgeWorse_d19 ok
+v4_q4_k_m bulgarianSplitSquat_keepGoing_d20 ok
+v4_q4_k_m hangingKneeRaise_allBetter_d21 ok
+v4_q4_k_m invertedRow_allBetter_d22 ok
+v4_q4_k_m gluteBridge_keepGoing_d23 ok
+v4_q4_k_m pushup_fatigue_d24 ok
+v4_q4_k_m sidePlank_allBetter_d25 ok
+v4_q4_k_m plank_guideWorse_d26 ok
+v4_q4_k_m sidePlank_guideWorse_d27 ok
+v4_q4_k_m deadHang_stillHit_d28 ok
+v4_q4_k_m plank_keepGoing_d29 ok
+v4_q4_k_m lunge_guideWorse_d30 ok
+v4_q4_k_m hammerCurl_judgeWorse_d31 ok
+v4_q4_k_m bulgarianSplitSquat_allBetter_d32 ok
+v4_q4_k_m hipThrust_fatigue_d33 ok
+v4_q4_k_m deadlift_keepGoing_d34 ok
+v4_q4_k_m calfRaise_keepGoing_d35 ok
+v4_q4_k_m squat_stillHit_d36 ok
+v4_q4_k_m nordicCurl_stillHit_d37 ok
+v4_q4_k_m pullup_stillHit_d38 ok
+v4_q4_k_m hammerCurl_keepGoing_d39 ok
+v4_q4_k_m romanianDeadlift_keepGoing_d40 ok
+SUMMARY v4_q4_k_m {'n': 40, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 40, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 40, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4d.jsonl', 'pc_gen_tps_median': 147.7, 'python_prelim_pass': True}
+v3e_q4_k_m squat_first_d01 ok
+v3e_q4_k_m preacherCurl_first_d02 ok
+v3e_q4_k_m bulgarianSplitSquat_first_d03 ok
+v3e_q4_k_m plank_first_d04 ok
+v3e_q4_k_m overheadTricepsExtension_first_d05 ok
+v3e_q4_k_m hammerCurl_first_d06 ok
+v3e_q4_k_m oneArmRow_camera_d07 ok
+v3e_q4_k_m deadHang_camera_d08 ok
+v3e_q4_k_m overheadPress_camera_d09 ok
+v3e_q4_k_m ropePushdown_guideWorse_d10 ok
+v3e_q4_k_m shoulderPress_weightUpOk_d11 ok
+v3e_q4_k_m dumbbellCurl_weightUpOk_d12 ok
+v3e_q4_k_m lateralRaise_weightUpWorse_d13 ok
+v3e_q4_k_m squat_weightUpWorse_d14 ok
+v3e_q4_k_m inclineDumbbellPress_stillHit_d15 ok
+v3e_q4_k_m dumbbellCurl_guideWorse_d16 ok
+v3e_q4_k_m hipThrust_weightDownBetter_d17 ok
+v3e_q4_k_m dumbbellCurl_weightDownBetter_d18 ok
+v3e_q4_k_m dumbbellBench_judgeWorse_d19 ok
+v3e_q4_k_m bulgarianSplitSquat_keepGoing_d20 ok
+v3e_q4_k_m hangingKneeRaise_allBetter_d21 ok
+v3e_q4_k_m invertedRow_allBetter_d22 ok
+v3e_q4_k_m gluteBridge_keepGoing_d23 ok
+v3e_q4_k_m pushup_fatigue_d24 ok
+v3e_q4_k_m sidePlank_allBetter_d25 ok
+v3e_q4_k_m plank_guideWorse_d26 ok
+v3e_q4_k_m sidePlank_guideWorse_d27 ok
+v3e_q4_k_m deadHang_stillHit_d28 ok
+v3e_q4_k_m plank_keepGoing_d29 ok
+v3e_q4_k_m lunge_guideWorse_d30 ok
+v3e_q4_k_m hammerCurl_judgeWorse_d31 ok
+v3e_q4_k_m bulgarianSplitSquat_allBetter_d32 ok
+v3e_q4_k_m hipThrust_fatigue_d33 ok
+v3e_q4_k_m deadlift_keepGoing_d34 ok
+v3e_q4_k_m calfRaise_keepGoing_d35 ok
+v3e_q4_k_m squat_stillHit_d36 ok
+v3e_q4_k_m nordicCurl_stillHit_d37 ok
+v3e_q4_k_m pullup_stillHit_d38 ok
+v3e_q4_k_m hammerCurl_keepGoing_d39 ok
+v3e_q4_k_m romanianDeadlift_keepGoing_d40 ok
+SUMMARY v3e_q4_k_m {'n': 40, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 40, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 40, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4d.jsonl', 'pc_gen_tps_median': 147.6, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 40 | 0.975 | -0.025 | 0.0 | 불합격 | 147.6 |
+| v4_f16 | 40 | 1.0 | 0.0 | 0.0 | 불합격 | 59.7 |
+| v4_q4_k_m | 40 | 1.0 | 0.0 | 0.0 | 불합격 | 147.7 |
+| v4_q8_0 | 40 | 1.0 | 0.0 | 0.0 | 불합격 | 103.1 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_v4d/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4d/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4d/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 40개: 통과 40, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4d/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4d/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4d/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 40개: 통과 40, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4d/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4d/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4d/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 40개: 통과 40, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4d/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl --answers D:/work-out-mate-data/llm/v4_eval_v4d/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_v4d/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 40개: 통과 39, 실패 1
+실패 사유별: {"unjudgedExcuse":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_v4d/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_v4d --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_v4d.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_v4d/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 40 | 0.975 | -0.025 | 0.0 | 불합격 | 147.6 |
+| v4_f16 | 40 | 1.0 | 0.0 | 0.0 | 불합격 | 59.7 |
+| v4_q4_k_m | 40 | 1.0 | 0.0 | 0.0 | 불합격 | 147.7 |
+| v4_q8_0 | 40 | 1.0 | 0.0 | 0.0 | 불합격 | 103.1 |
+rescored 4
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl D:/work-out-mate-data/llm/v4_eval_oldA
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldA --ref v4_f16
+v4_f16 romanianDeadlift_camera_0012 ok
+v4_f16 lunge_first_0003 ok
+v4_f16 ropePushdown_weightUpWorse_0001 ok
+v4_f16 dumbbellCurl_weightUpOk_0027 ok
+v4_f16 squat_weightDownBetter_0007 ok
+v4_f16 pushup_judgeWorse_0014 ok
+v4_f16 deadHang_guideWorse_0035 ok
+v4_f16 deadlift_fatigue_0034 ok
+v4_f16 tbarRow_allBetter_0011 ok
+v4_f16 dumbbellFly_keepGoing_0002 ok
+v4_f16 pullup_camera_0021 ok
+v4_f16 negative_first_0006 ok
+v4_f16 latPulldown_weightUpWorse_0016 ok
+v4_f16 lateralRaise_weightUpOk_0065 ok
+v4_f16 hammerCurl_weightDownBetter_0028 ok
+v4_f16 dumbbellBench_judgeWorse_0033 ok
+v4_f16 plank_guideWorse_0087 ok
+v4_f16 ropePushdown_fatigue_0047 ok
+v4_f16 hammerCurl_allBetter_0041 ok
+v4_f16 deadHang_keepGoing_0005 ok
+SUMMARY v4_f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.793, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 59.5, 'python_prelim_pass': False}
+v4_q8_0 romanianDeadlift_camera_0012 ok
+v4_q8_0 lunge_first_0003 ok
+v4_q8_0 ropePushdown_weightUpWorse_0001 ok
+v4_q8_0 dumbbellCurl_weightUpOk_0027 ok
+v4_q8_0 squat_weightDownBetter_0007 ok
+v4_q8_0 pushup_judgeWorse_0014 ok
+v4_q8_0 deadHang_guideWorse_0035 ok
+v4_q8_0 deadlift_fatigue_0034 ok
+v4_q8_0 tbarRow_allBetter_0011 ok
+v4_q8_0 dumbbellFly_keepGoing_0002 ok
+v4_q8_0 pullup_camera_0021 ok
+v4_q8_0 negative_first_0006 ok
+v4_q8_0 latPulldown_weightUpWorse_0016 ok
+v4_q8_0 lateralRaise_weightUpOk_0065 ok
+v4_q8_0 hammerCurl_weightDownBetter_0028 ok
+v4_q8_0 dumbbellBench_judgeWorse_0033 ok
+v4_q8_0 plank_guideWorse_0087 ok
+v4_q8_0 ropePushdown_fatigue_0047 ok
+v4_q8_0 hammerCurl_allBetter_0041 ok
+v4_q8_0 deadHang_keepGoing_0005 ok
+SUMMARY v4_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.788, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 102.4, 'python_prelim_pass': False}
+v4_q4_k_m romanianDeadlift_camera_0012 ok
+v4_q4_k_m lunge_first_0003 ok
+v4_q4_k_m ropePushdown_weightUpWorse_0001 ok
+v4_q4_k_m dumbbellCurl_weightUpOk_0027 ok
+v4_q4_k_m squat_weightDownBetter_0007 ok
+v4_q4_k_m pushup_judgeWorse_0014 ok
+v4_q4_k_m deadHang_guideWorse_0035 ok
+v4_q4_k_m deadlift_fatigue_0034 ok
+v4_q4_k_m tbarRow_allBetter_0011 ok
+v4_q4_k_m dumbbellFly_keepGoing_0002 ok
+v4_q4_k_m pullup_camera_0021 ok
+v4_q4_k_m negative_first_0006 ok
+v4_q4_k_m latPulldown_weightUpWorse_0016 ok
+v4_q4_k_m lateralRaise_weightUpOk_0065 ok
+v4_q4_k_m hammerCurl_weightDownBetter_0028 ok
+v4_q4_k_m dumbbellBench_judgeWorse_0033 ok
+v4_q4_k_m plank_guideWorse_0087 ok
+v4_q4_k_m ropePushdown_fatigue_0047 ok
+v4_q4_k_m hammerCurl_allBetter_0041 ok
+v4_q4_k_m deadHang_keepGoing_0005 ok
+SUMMARY v4_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.789, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 145.7, 'python_prelim_pass': False}
+v3e_q4_k_m romanianDeadlift_camera_0012 ok
+v3e_q4_k_m lunge_first_0003 ok
+v3e_q4_k_m ropePushdown_weightUpWorse_0001 ok
+v3e_q4_k_m dumbbellCurl_weightUpOk_0027 ok
+v3e_q4_k_m squat_weightDownBetter_0007 ok
+v3e_q4_k_m pushup_judgeWorse_0014 ok
+v3e_q4_k_m deadHang_guideWorse_0035 ok
+v3e_q4_k_m deadlift_fatigue_0034 ok
+v3e_q4_k_m tbarRow_allBetter_0011 ok
+v3e_q4_k_m dumbbellFly_keepGoing_0002 ok
+v3e_q4_k_m pullup_camera_0021 ok
+v3e_q4_k_m negative_first_0006 ok
+v3e_q4_k_m latPulldown_weightUpWorse_0016 ok
+v3e_q4_k_m lateralRaise_weightUpOk_0065 ok
+v3e_q4_k_m hammerCurl_weightDownBetter_0028 ok
+v3e_q4_k_m dumbbellBench_judgeWorse_0033 ok
+v3e_q4_k_m plank_guideWorse_0087 ok
+v3e_q4_k_m ropePushdown_fatigue_0047 ok
+v3e_q4_k_m hammerCurl_allBetter_0041 ok
+v3e_q4_k_m deadHang_keepGoing_0005 ok
+SUMMARY v3e_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.753, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 145.7, 'python_prelim_pass': False}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 145.7 |
+| v4_f16 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 59.5 |
+| v4_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 145.7 |
+| v4_q8_0 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 102.4 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_oldA/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldA/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldA/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldA/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldA/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldA/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldA/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldA/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldA/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldA/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldA/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldA/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20,"unjudgedExcuse":1,"madeUpEval":1,"connective":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldA/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_oldA --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_oldA/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 145.7 |
+| v4_f16 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 59.5 |
+| v4_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 145.7 |
+| v4_q8_0 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 102.4 |
+rescored 4
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl D:/work-out-mate-data/llm/v4_eval_oldB
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldB --ref v4_f16
+v4_f16 pushup_camera_0037 ok
+v4_f16 squat_first_0024 ok
+v4_f16 dumbbellCurl_weightUpWorse_0019 ok
+v4_f16 lunge_weightUpOk_0004 ok
+v4_f16 dumbbellFly_weightDownBetter_0013 ok
+v4_f16 negative_judgeWorse_0032 ok
+v4_f16 latPulldown_guideWorse_0036 ok
+v4_f16 ropePushdown_fatigue_0051 ok
+v4_f16 deadHang_allBetter_0067 ok
+v4_f16 tbarRow_keepGoing_0020 ok
+v4_f16 dumbbellBench_camera_0044 ok
+v4_f16 pullup_first_0048 ok
+v4_f16 deadlift_weightUpWorse_0023 ok
+v4_f16 romanianDeadlift_weightUpOk_0117 ok
+v4_f16 lateralRaise_weightDownBetter_0015 ok
+v4_f16 hammerCurl_judgeWorse_0108 ok
+v4_f16 plank_guideWorse_0138 ok
+v4_f16 pushup_fatigue_0049 ok
+v4_f16 lunge_allBetter_0074 ok
+v4_f16 deadHang_keepGoing_0031 ok
+SUMMARY v4_f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.788, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 59.5, 'python_prelim_pass': False}
+v4_q8_0 pushup_camera_0037 ok
+v4_q8_0 squat_first_0024 ok
+v4_q8_0 dumbbellCurl_weightUpWorse_0019 ok
+v4_q8_0 lunge_weightUpOk_0004 ok
+v4_q8_0 dumbbellFly_weightDownBetter_0013 ok
+v4_q8_0 negative_judgeWorse_0032 ok
+v4_q8_0 latPulldown_guideWorse_0036 ok
+v4_q8_0 ropePushdown_fatigue_0051 ok
+v4_q8_0 deadHang_allBetter_0067 ok
+v4_q8_0 tbarRow_keepGoing_0020 ok
+v4_q8_0 dumbbellBench_camera_0044 ok
+v4_q8_0 pullup_first_0048 ok
+v4_q8_0 deadlift_weightUpWorse_0023 ok
+v4_q8_0 romanianDeadlift_weightUpOk_0117 ok
+v4_q8_0 lateralRaise_weightDownBetter_0015 ok
+v4_q8_0 hammerCurl_judgeWorse_0108 ok
+v4_q8_0 plank_guideWorse_0138 ok
+v4_q8_0 pushup_fatigue_0049 ok
+v4_q8_0 lunge_allBetter_0074 ok
+v4_q8_0 deadHang_keepGoing_0031 ok
+SUMMARY v4_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.792, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 102.5, 'python_prelim_pass': False}
+v4_q4_k_m pushup_camera_0037 ok
+v4_q4_k_m squat_first_0024 ok
+v4_q4_k_m dumbbellCurl_weightUpWorse_0019 ok
+v4_q4_k_m lunge_weightUpOk_0004 ok
+v4_q4_k_m dumbbellFly_weightDownBetter_0013 ok
+v4_q4_k_m negative_judgeWorse_0032 ok
+v4_q4_k_m latPulldown_guideWorse_0036 ok
+v4_q4_k_m ropePushdown_fatigue_0051 ok
+v4_q4_k_m deadHang_allBetter_0067 ok
+v4_q4_k_m tbarRow_keepGoing_0020 ok
+v4_q4_k_m dumbbellBench_camera_0044 ok
+v4_q4_k_m pullup_first_0048 ok
+v4_q4_k_m deadlift_weightUpWorse_0023 ok
+v4_q4_k_m romanianDeadlift_weightUpOk_0117 ok
+v4_q4_k_m lateralRaise_weightDownBetter_0015 ok
+v4_q4_k_m hammerCurl_judgeWorse_0108 ok
+v4_q4_k_m plank_guideWorse_0138 ok
+v4_q4_k_m pushup_fatigue_0049 ok
+v4_q4_k_m lunge_allBetter_0074 ok
+v4_q4_k_m deadHang_keepGoing_0031 ok
+SUMMARY v4_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.797, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 145.8, 'python_prelim_pass': False}
+v3e_q4_k_m pushup_camera_0037 ok
+v3e_q4_k_m squat_first_0024 ok
+v3e_q4_k_m dumbbellCurl_weightUpWorse_0019 ok
+v3e_q4_k_m lunge_weightUpOk_0004 ok
+v3e_q4_k_m dumbbellFly_weightDownBetter_0013 ok
+v3e_q4_k_m negative_judgeWorse_0032 ok
+v3e_q4_k_m latPulldown_guideWorse_0036 ok
+v3e_q4_k_m ropePushdown_fatigue_0051 ok
+v3e_q4_k_m deadHang_allBetter_0067 ok
+v3e_q4_k_m tbarRow_keepGoing_0020 ok
+v3e_q4_k_m dumbbellBench_camera_0044 ok
+v3e_q4_k_m pullup_first_0048 ok
+v3e_q4_k_m deadlift_weightUpWorse_0023 ok
+v3e_q4_k_m romanianDeadlift_weightUpOk_0117 ok
+v3e_q4_k_m lateralRaise_weightDownBetter_0015 ok
+v3e_q4_k_m hammerCurl_judgeWorse_0108 ok
+v3e_q4_k_m plank_guideWorse_0138 ok
+v3e_q4_k_m pushup_fatigue_0049 ok
+v3e_q4_k_m lunge_allBetter_0074 ok
+v3e_q4_k_m deadHang_keepGoing_0031 ok
+SUMMARY v3e_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.736, 'foreign_answers': 0, 'len_ok': 19, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 146.0, 'python_prelim_pass': False}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 146.0 |
+| v4_f16 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 59.5 |
+| v4_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 145.8 |
+| v4_q8_0 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 102.5 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_oldB/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldB/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldB/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldB/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldB/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldB/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldB/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldB/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldB/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldB/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldB/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldB/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20,"unjudgedExcuse":2,"shortName":1,"length":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldB/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_oldB --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_oldB/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 146.0 |
+| v4_f16 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 59.5 |
+| v4_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 145.8 |
+| v4_q8_0 | 20 | 0.0 | 0.0 | 0.0 | 불합격 | 102.5 |
+rescored 4
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl D:/work-out-mate-data/llm/v4_eval_oldC
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models v4_f16=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-F16.gguf v4_q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q8_0.gguf v4_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v4/lora_v4-Q4_K_M.gguf v3e_q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v3e/lora_v3e-Q4_K_M.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldC --ref v4_f16
+v4_f16 shoulderPress_camera_0002 ok
+v4_f16 overheadPress_first_0005 ok
+v4_f16 squat_weightUpWorse_0015 ok
+v4_f16 romanianDeadlift_weightUpOk_0010 ok
+v4_f16 dumbbellBench_weightDownBetter_0007 ok
+v4_f16 pullup_judgeWorse_0047 ok
+v4_f16 gluteBridge_guideWorse_0009 ok
+v4_f16 bulgarianSplitSquat_fatigue_0006 ok
+v4_f16 hangingKneeRaise_allBetter_0032 ok
+v4_f16 preacherCurl_keepGoing_0001 ok
+v4_f16 calfRaise_camera_0008 ok
+v4_f16 oneArmRow_first_0012 ok
+v4_f16 overheadTricepsExtension_weightUpWorse_0024 ok
+v4_f16 lunge_weightUpOk_0030 ok
+v4_f16 hipThrust_weightDownBetter_0046 ok
+v4_f16 dumbbellCurl_judgeWorse_0113 ok
+v4_f16 invertedRow_guideWorse_0059 ok
+v4_f16 pushup_fatigue_0020 ok
+v4_f16 nordicCurl_allBetter_0079 ok
+v4_f16 sidePlank_keepGoing_0093 ok
+SUMMARY v4_f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.791, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_c.jsonl', 'pc_gen_tps_median': 59.5, 'python_prelim_pass': False}
+v4_q8_0 shoulderPress_camera_0002 ok
+v4_q8_0 overheadPress_first_0005 ok
+v4_q8_0 squat_weightUpWorse_0015 ok
+v4_q8_0 romanianDeadlift_weightUpOk_0010 ok
+v4_q8_0 dumbbellBench_weightDownBetter_0007 ok
+v4_q8_0 pullup_judgeWorse_0047 ok
+v4_q8_0 gluteBridge_guideWorse_0009 ok
+v4_q8_0 bulgarianSplitSquat_fatigue_0006 ok
+v4_q8_0 hangingKneeRaise_allBetter_0032 ok
+v4_q8_0 preacherCurl_keepGoing_0001 ok
+v4_q8_0 calfRaise_camera_0008 ok
+v4_q8_0 oneArmRow_first_0012 ok
+v4_q8_0 overheadTricepsExtension_weightUpWorse_0024 ok
+v4_q8_0 lunge_weightUpOk_0030 ok
+v4_q8_0 hipThrust_weightDownBetter_0046 ok
+v4_q8_0 dumbbellCurl_judgeWorse_0113 ok
+v4_q8_0 invertedRow_guideWorse_0059 ok
+v4_q8_0 pushup_fatigue_0020 ok
+v4_q8_0 nordicCurl_allBetter_0079 ok
+v4_q8_0 sidePlank_keepGoing_0093 ok
+SUMMARY v4_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.796, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_c.jsonl', 'pc_gen_tps_median': 102.8, 'python_prelim_pass': False}
+v4_q4_k_m shoulderPress_camera_0002 ok
+v4_q4_k_m overheadPress_first_0005 ok
+v4_q4_k_m squat_weightUpWorse_0015 ok
+v4_q4_k_m romanianDeadlift_weightUpOk_0010 ok
+v4_q4_k_m dumbbellBench_weightDownBetter_0007 ok
+v4_q4_k_m pullup_judgeWorse_0047 ok
+v4_q4_k_m gluteBridge_guideWorse_0009 ok
+v4_q4_k_m bulgarianSplitSquat_fatigue_0006 ok
+v4_q4_k_m hangingKneeRaise_allBetter_0032 ok
+v4_q4_k_m preacherCurl_keepGoing_0001 ok
+v4_q4_k_m calfRaise_camera_0008 ok
+v4_q4_k_m oneArmRow_first_0012 ok
+v4_q4_k_m overheadTricepsExtension_weightUpWorse_0024 ok
+v4_q4_k_m lunge_weightUpOk_0030 ok
+v4_q4_k_m hipThrust_weightDownBetter_0046 ok
+v4_q4_k_m dumbbellCurl_judgeWorse_0113 ok
+v4_q4_k_m invertedRow_guideWorse_0059 ok
+v4_q4_k_m pushup_fatigue_0020 ok
+v4_q4_k_m nordicCurl_allBetter_0079 ok
+v4_q4_k_m sidePlank_keepGoing_0093 ok
+SUMMARY v4_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.795, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_c.jsonl', 'pc_gen_tps_median': 147.1, 'python_prelim_pass': False}
+v3e_q4_k_m shoulderPress_camera_0002 ok
+v3e_q4_k_m overheadPress_first_0005 ok
+v3e_q4_k_m squat_weightUpWorse_0015 ok
+v3e_q4_k_m romanianDeadlift_weightUpOk_0010 ok
+v3e_q4_k_m dumbbellBench_weightDownBetter_0007 ok
+v3e_q4_k_m pullup_judgeWorse_0047 ok
+v3e_q4_k_m gluteBridge_guideWorse_0009 ok
+v3e_q4_k_m bulgarianSplitSquat_fatigue_0006 ok
+v3e_q4_k_m hangingKneeRaise_allBetter_0032 ok
+v3e_q4_k_m preacherCurl_keepGoing_0001 ok
+v3e_q4_k_m calfRaise_camera_0008 ok
+v3e_q4_k_m oneArmRow_first_0012 ok
+v3e_q4_k_m overheadTricepsExtension_weightUpWorse_0024 ok
+v3e_q4_k_m lunge_weightUpOk_0030 ok
+v3e_q4_k_m hipThrust_weightDownBetter_0046 ok
+v3e_q4_k_m dumbbellCurl_judgeWorse_0113 ok
+v3e_q4_k_m invertedRow_guideWorse_0059 ok
+v3e_q4_k_m pushup_fatigue_0020 ok
+v3e_q4_k_m nordicCurl_allBetter_0079 ok
+v3e_q4_k_m sidePlank_keepGoing_0093 ok
+SUMMARY v3e_q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 0.742, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_c.jsonl', 'pc_gen_tps_median': 146.9, 'python_prelim_pass': False}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 146.9 |
+| v4_f16 | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 59.5 |
+| v4_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 147.1 |
+| v4_q8_0 | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 102.8 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v4_eval_oldC/ts
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldC/v4_f16.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldC/ts/v4_f16.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldC/ts/v4_f16.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldC/v4_q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldC/ts/v4_q8_0.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldC/ts/v4_q8_0.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldC/v4_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldC/ts/v4_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldC/ts/v4_q4_k_m.checked.jsonl
++ for f in v4_f16 v4_q8_0 v4_q4_k_m v3e_q4_k_m
++ npm run -s coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl --answers D:/work-out-mate-data/llm/v4_eval_oldC/v3e_q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v4_eval_oldC/ts/v3e_q4_k_m.checked.jsonl
+답 파일 1개, 검사한 답 20개: 통과 0, 실패 20
+실패 사유별: {"danakka":20,"connective":2,"impliedPrevious":1,"unjudgedExcuse":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v4_eval_oldC/ts/v3e_q4_k_m.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v4_eval_oldC --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_c.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v4_eval_oldC/ts --ref v4_f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v3e_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 146.9 |
+| v4_f16 | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 59.5 |
+| v4_q4_k_m | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 147.1 |
+| v4_q8_0 | 20 | 0.0 | 0.0 | 0.0 | 참고만 | 102.8 |
+rescored 4
++ echo ALLDONE
+ALLDONE

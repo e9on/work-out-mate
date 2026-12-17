@@ -1,0 +1,155 @@
+{
+  "stage": "mb_partial",
+  "seed": 1,
+  "source_checkpoint": "C:\\Coding\\work-out-mate\\ml\\runs\\mb_partial\\seed1\\squat\\model.pt",
+  "exercises": {
+    "squat": {
+      "test_own": {
+        "n": 44,
+        "threshold": 0.5,
+        "per_error": {
+          "kneeIn": {
+            "precision": 0.5,
+            "recall": 0.08333333333333333,
+            "f1": 0.14285714285714285,
+            "tp": 1,
+            "fp": 1,
+            "fn": 11
+          },
+          "shallow": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tp": 0,
+            "fp": 5,
+            "fn": 4
+          },
+          "feetWide": {
+            "precision": 0.0,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 1,
+            "fn": 0
+          },
+          "trunkLean": {
+            "precision": 0.0,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 5,
+            "fn": 0
+          }
+        },
+        "app_style": {
+          "errors_total": 16,
+          "errors_caught": 1,
+          "errors_caught_rate": 0.0625,
+          "clean_total": 28,
+          "clean_flagged": 4,
+          "clean_flagged_rate": 0.14285714285714285
+        },
+        "app_style_rule_columns": {
+          "errors_total": 16,
+          "errors_caught": 1,
+          "errors_caught_rate": 0.0625,
+          "clean_total": 28,
+          "clean_flagged": 4,
+          "clean_flagged_rate": 0.14285714285714285
+        },
+        "any_error": {
+          "n": 44,
+          "n_pos": 16,
+          "n_neg": 28,
+          "auc": 0.6919642857142857,
+          "precision": 0.2,
+          "recall": 0.0625,
+          "f1": 0.09523809523809523,
+          "tp": 1,
+          "fp": 4,
+          "fn": 15,
+          "errors_total": 16,
+          "errors_caught": 1,
+          "errors_caught_rate": 0.0625,
+          "clean_total": 28,
+          "clean_flagged": 4,
+          "clean_flagged_rate": 0.14285714285714285
+        },
+        "any_error_note": "예측 = 종류 칸 4개 지적의 OR, 점수 = 종류 칸 확률 최댓값"
+      },
+      "test_own2": {
+        "n": 20,
+        "threshold": 0.5,
+        "per_error": {
+          "kneeIn": {
+            "precision": 0.0,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 10,
+            "fn": 0
+          },
+          "shallow": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0
+          },
+          "feetWide": {
+            "precision": 0.0,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 10,
+            "fn": 0
+          },
+          "trunkLean": {
+            "precision": 0.0,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 10,
+            "fn": 0
+          }
+        },
+        "app_style": {
+          "errors_total": 10,
+          "errors_caught": 10,
+          "errors_caught_rate": 1.0,
+          "clean_total": 10,
+          "clean_flagged": 0,
+          "clean_flagged_rate": 0.0
+        },
+        "app_style_rule_columns": {
+          "errors_total": 10,
+          "errors_caught": 10,
+          "errors_caught_rate": 1.0,
+          "clean_total": 10,
+          "clean_flagged": 0,
+          "clean_flagged_rate": 0.0
+        },
+        "any_error": {
+          "n": 20,
+          "n_pos": 10,
+          "n_neg": 10,
+          "auc": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "errors_total": 10,
+          "errors_caught": 10,
+          "errors_caught_rate": 1.0,
+          "clean_total": 10,
+          "clean_flagged": 0,
+          "clean_flagged_rate": 0.0
+        },
+        "any_error_note": "예측 = 종류 칸 4개 지적의 OR, 점수 = 종류 칸 확률 최댓값"
+      }
+    }
+  }
+}

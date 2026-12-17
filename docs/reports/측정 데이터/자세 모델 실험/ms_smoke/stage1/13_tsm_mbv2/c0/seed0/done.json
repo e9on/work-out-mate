@@ -1,0 +1,28 @@
+{
+  "candidate": 13,
+  "name": "tsm_mbv2",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 34.2,
+  "vram": {
+    "peak_allocated_gib": 0.95,
+    "peak_reserved_gib": 1.32
+  },
+  "val_score": 0.550419853051432,
+  "conf": {
+    "freeze": "probe",
+    "lr": 0.001,
+    "batch_size": 64
+  },
+  "epochs_run": 1,
+  "best_epoch": 1,
+  "batch_size": 64,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

@@ -1,0 +1,543 @@
+{
+ "reps": {
+  "squat": {
+   "diagonal/bad": 313,
+   "front/bad": 314,
+   "side/bad": 311,
+   "diagonal/good": 306,
+   "front/good": 334,
+   "side/good": 324
+  },
+  "abs": {
+   "diagonal/bad": 161,
+   "front/bad": 317,
+   "side/bad": 138,
+   "diagonal/good": 191,
+   "front/good": 297,
+   "side/good": 40
+  },
+  "row": {
+   "diagonal/bad": 368,
+   "front/bad": 282,
+   "side/bad": 343,
+   "diagonal/good": 340,
+   "front/good": 271,
+   "side/good": 338
+  },
+  "curl": {
+   "diagonal/bad": 357,
+   "front/bad": 414,
+   "side/bad": 262,
+   "diagonal/good": 304,
+   "front/good": 351,
+   "side/good": 191
+  },
+  "pushup": {
+   "diagonal/bad": 188,
+   "front/bad": 205,
+   "side/bad": 212,
+   "diagonal/good": 263,
+   "front/good": 306,
+   "side/good": 250
+  },
+  "shoulderPress": {
+   "side/good": 261,
+   "front/bad": 258,
+   "side/bad": 225,
+   "diagonal/good": 271,
+   "front/good": 260,
+   "diagonal/bad": 269
+  },
+  "triceps": {
+   "diagonal/bad": 304,
+   "front/bad": 405,
+   "side/bad": 378,
+   "diagonal/good": 289,
+   "front/good": 310,
+   "side/good": 301
+  }
+ },
+ "n_reps": {
+  "squat": 1902,
+  "abs": 1144,
+  "row": 1942,
+  "curl": 1879,
+  "pushup": 1424,
+  "shoulderPress": 1544,
+  "triceps": 1987
+ },
+ "n_videos_with_reps": {
+  "abs": 102,
+  "curl": 149,
+  "pushup": 142,
+  "row": 130,
+  "shoulderPress": 139,
+  "squat": 148,
+  "triceps": 149
+ },
+ "n_excluded_videos": {
+  "squat": 2,
+  "abs": 48,
+  "row": 14,
+  "curl": 1,
+  "pushup": 2,
+  "shoulderPress": 11,
+  "triceps": 5
+ },
+ "excluded": [
+  {
+   "file": "subject_012_squat_bad_side.mp4",
+   "reason": "반복 0회(찾은 1개 모두 4.0초 초과)",
+   "exercise": "squat"
+  },
+  {
+   "file": "subject_021_squat_good_side.mp4",
+   "reason": "반복 0회(찾은 1개 모두 4.0초 초과)",
+   "exercise": "squat"
+  },
+  {
+   "file": "subject_001_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_003_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_004_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_004_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_005_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_005_abs_bad_front.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_005_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_005_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_005_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_006_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_006_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_008_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_010_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_010_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_011_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_012_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_013_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_014_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_015_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_016_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_016_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_016_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_017_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_017_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_017_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_018_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_018_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_019_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_019_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_020_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_020_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_020_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_020_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_abs_bad_front.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_abs_good_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_abs_good_front.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_023_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_023_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_abs_bad_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_abs_good_side.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_026_abs_bad_diagonal.mp4",
+   "exercise": "abs",
+   "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_007_back_good_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_013_back_good_side.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_014_back_bad_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_014_back_good_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_015_back_good_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_020_back_bad_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_back_bad_diagonal.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_back_bad_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_back_bad_side.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_021_back_good_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_023_back_bad_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_023_back_good_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_back_bad_front.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_back_bad_side.mp4",
+   "exercise": "row",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_022_bicep_curl_bad_diagonal.mp4",
+   "exercise": "curl",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_005_push_up_bad_side.mp4",
+   "exercise": "pushup",
+   "reason": "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_019_push_up_bad_diagonal.mp4",
+   "exercise": "pushup",
+   "reason": "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_001_shoulder_bad_diagonal.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_001_shoulder_bad_front.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_001_shoulder_bad_side.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_001_shoulder_good_diagonal.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_001_shoulder_good_front.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_002_shoulder_bad_diagonal.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_003_shoulder_good_side.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_008_shoulder_good_side.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_009_shoulder_good_side.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_015_shoulder_bad_diagonal.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_shoulder_good_diagonal.mp4",
+   "exercise": "shoulderPress",
+   "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_019_tricep_bad_diagonal.mp4",
+   "exercise": "triceps",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_023_tricep_bad_diagonal.mp4",
+   "exercise": "triceps",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_023_tricep_good_diagonal.mp4",
+   "exercise": "triceps",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_024_tricep_bad_diagonal.mp4",
+   "exercise": "triceps",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  },
+  {
+   "file": "subject_025_tricep_bad_diagonal.mp4",
+   "exercise": "triceps",
+   "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+  }
+ ],
+ "needs_check": [
+  "subject_002_shoulder_bad_front.mp4",
+  "subject_005_push_up_good_diagonal.mp4",
+  "subject_007_push_up_bad_side.mp4",
+  "subject_008_tricep_bad_front.mp4",
+  "subject_008_tricep_bad_side.mp4",
+  "subject_009_tricep_good_side.mp4",
+  "subject_012_squat_bad_diagonal.mp4",
+  "subject_014_push_up_bad_front.mp4",
+  "subject_015_abs_bad_diagonal.mp4",
+  "subject_015_push_up_bad_front.mp4",
+  "subject_019_push_up_bad_front.mp4",
+  "subject_019_push_up_bad_side.mp4",
+  "subject_019_push_up_good_diagonal.mp4",
+  "subject_019_push_up_good_front.mp4",
+  "subject_019_push_up_good_side.mp4",
+  "subject_021_push_up_good_diagonal.mp4",
+  "subject_022_bicep_curl_bad_front.mp4",
+  "subject_024_push_up_good_side.mp4",
+  "subject_026_shoulder_bad_side.mp4"
+ ],
+ "min_range_by_signal": {
+  "pelvis_height": 0.15,
+  "shoulder_height": 0.1,
+  "elbow_angle": 30.0,
+  "wrist_height": 0.3,
+  "trunk_angle": 15.0,
+  "hip_angle": 20.0,
+  "ankle_spread": 0.15,
+  "ankle_height": 0.15
+ },
+ "needs_check_range": [
+  3,
+  30
+ ],
+ "pose_dirs": [
+  "C:\\Coding\\work-out-mate\\ml\\data\\interim\\pose\\mendeley_mv7",
+  "C:\\Coding\\work-out-mate\\ml\\data\\interim\\mendeley_pose"
+ ]
+}

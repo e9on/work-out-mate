@@ -1,0 +1,57 @@
+{
+  "exercise": "plank",
+  "seed": 1,
+  "threshold": 0.5,
+  "train_info": {
+    "epochs_run": 10,
+    "best_epoch": 10,
+    "stopped_by": "fixed_epochs",
+    "val_loss": null,
+    "n_train": 780,
+    "n_val": 0,
+    "seconds": 0.7,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7735035465313838
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.44209390649428737
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.29283709594836604
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.27371605886862826
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2620314583182335
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.23647257456412682
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.2200430562862983
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.17028259887145117
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.14362886891915247
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.20005973657736412
+      }
+    ]
+  },
+  "val": null
+}

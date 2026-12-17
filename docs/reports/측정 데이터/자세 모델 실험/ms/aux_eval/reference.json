@@ -1,0 +1,126 @@
+{
+  "note": "참고 평가(순위 제외): 사진 한 장을 64프레임으로 반복해 관절 모델만 채점. 학습에 쓰지 않은 외부 사진.",
+  "threshold": "val에서 정한 anyError 임계값",
+  "candidates": {
+    "11_motionagformer": {
+      "kodaliyash": {
+        "n": 600,
+        "n_pos": 300,
+        "n_neg": 300,
+        "auc": 0.7903222222222221,
+        "recall": 0.9566666666666667,
+        "normal_false_alarm_rate": 0.81,
+        "n_no_person": 0,
+        "n_listed": 600
+      },
+      "jeremydeane": {
+        "n": 600,
+        "n_pos": 300,
+        "n_neg": 300,
+        "auc": 0.4228888888888889,
+        "recall": 0.9533333333333334,
+        "normal_false_alarm_rate": 0.78,
+        "n_no_person": 0,
+        "n_listed": 600
+      },
+      "ramesh": {
+        "n": 900,
+        "n_pos": 600,
+        "n_neg": 300,
+        "auc": 0.7755444444444444,
+        "recall": 0.7616666666666667,
+        "normal_false_alarm_rate": 0.38333333333333336,
+        "n_no_person": 0,
+        "n_listed": 900
+      },
+      "all": {
+        "n": 2100,
+        "n_pos": 1200,
+        "n_neg": 900,
+        "auc": 0.6580527777777777,
+        "recall": 0.8583333333333333,
+        "normal_false_alarm_rate": 0.6577777777777778
+      }
+    },
+    "09_motionbert_probe": {
+      "kodaliyash": {
+        "n": 600,
+        "n_pos": 300,
+        "n_neg": 300,
+        "auc": 0.6748888888888889,
+        "recall": 0.97,
+        "normal_false_alarm_rate": 0.9666666666666667,
+        "n_no_person": 0,
+        "n_listed": 600
+      },
+      "jeremydeane": {
+        "n": 600,
+        "n_pos": 300,
+        "n_neg": 300,
+        "auc": 0.2675444444444444,
+        "recall": 0.96,
+        "normal_false_alarm_rate": 0.8866666666666667,
+        "n_no_person": 0,
+        "n_listed": 600
+      },
+      "ramesh": {
+        "n": 900,
+        "n_pos": 600,
+        "n_neg": 300,
+        "auc": 0.47961666666666664,
+        "recall": 0.4266666666666667,
+        "normal_false_alarm_rate": 0.47333333333333333,
+        "n_no_person": 0,
+        "n_listed": 900
+      },
+      "all": {
+        "n": 2100,
+        "n_pos": 1200,
+        "n_neg": 900,
+        "auc": 0.405137037037037,
+        "recall": 0.6958333333333333,
+        "normal_false_alarm_rate": 0.7755555555555556
+      }
+    },
+    "10_motionbert_full": {
+      "kodaliyash": {
+        "n": 600,
+        "n_pos": 300,
+        "n_neg": 300,
+        "auc": 0.38316666666666666,
+        "recall": 0.9066666666666666,
+        "normal_false_alarm_rate": 0.98,
+        "n_no_person": 0,
+        "n_listed": 600
+      },
+      "jeremydeane": {
+        "n": 600,
+        "n_pos": 300,
+        "n_neg": 300,
+        "auc": 0.34456666666666663,
+        "recall": 0.7433333333333333,
+        "normal_false_alarm_rate": 0.7333333333333333,
+        "n_no_person": 0,
+        "n_listed": 600
+      },
+      "ramesh": {
+        "n": 900,
+        "n_pos": 600,
+        "n_neg": 300,
+        "auc": 0.6904,
+        "recall": 0.6433333333333333,
+        "normal_false_alarm_rate": 0.35,
+        "n_no_person": 0,
+        "n_listed": 900
+      },
+      "all": {
+        "n": 2100,
+        "n_pos": 1200,
+        "n_neg": 900,
+        "auc": 0.4496796296296296,
+        "recall": 0.7341666666666666,
+        "normal_false_alarm_rate": 0.6877777777777778
+      }
+    }
+  }
+}

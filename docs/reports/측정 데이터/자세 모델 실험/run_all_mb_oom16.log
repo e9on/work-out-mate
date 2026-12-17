@@ -1,0 +1,51 @@
+VRAM 상한 6.41GiB (남은 6.91GiB - 여유 0.5GiB)
+[rules] 이미 끝남 — 건너뜀
+[small] seed 0 이미 끝남 — 건너뜀
+[small] seed 1 이미 끝남 — 건너뜀
+[small] seed 2 이미 끝남 — 건너뜀
+[small] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\small\summary.json
+[mb_probe] seed 0 squat: epochs 100 best 100 (max_epochs, 1095.3s) | val loss 0.5328 F1 kneeIn=0.000 shallow=0.455 feetWide=0.000 trunkLean=0.000
+[mb_probe] seed 1 squat: epochs 100 best 100 (max_epochs, 1089.9s) | val loss 0.5325 F1 kneeIn=0.000 shallow=0.455 feetWide=0.000 trunkLean=0.000
+[mb_probe] seed 2 squat: epochs 100 best 100 (max_epochs, 1090.3s) | val loss 0.5330 F1 kneeIn=0.000 shallow=0.455 feetWide=0.000 trunkLean=0.000
+[mb_probe] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\mb_probe\summary.json
+[mb_partial] seed 0 squat: epochs 17 best 2 (early_stop, 347.8s) | val loss 0.2154 F1 kneeIn=0.000 shallow=0.000 feetWide=0.000 trunkLean=0.000
+[mb_partial] seed 1 squat: epochs 17 best 2 (early_stop, 347.8s) | val loss 0.2137 F1 kneeIn=0.000 shallow=0.000 feetWide=0.000 trunkLean=0.000
+[mb_partial] seed 2 squat: epochs 16 best 1 (early_stop, 327.5s) | val loss 0.2209 F1 kneeIn=0.000 shallow=0.000 feetWide=0.000 trunkLean=0.000
+[mb_partial] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\mb_partial\summary.json
+Traceback (most recent call last):
+  File "C:\Coding\work-out-mate\ml\scripts\run_all.py", line 440, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "C:\Coding\work-out-mate\ml\scripts\run_all.py", line 425, in main
+    run_seed(name, cfg, k, data, runs, weights, wfile)
+  File "C:\Coding\work-out-mate\ml\scripts\run_all.py", line 309, in run_seed
+    r = tr.train_model(model, tdata, tcfg, seed, out / ex)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Coding\work-out-mate\ml\wom_ml\train.py", line 241, in train_model
+    info = fit(model, data["train"], data.get("val"), cfg, seed, out_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Coding\work-out-mate\ml\wom_ml\train.py", line 174, in fit
+    loss = _masked_bce(model(Xtr_t[idx], ex), ytr_t[idx], pos_weight)
+                       ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Coding\work-out-mate\ml\wom_ml\models\motionbert.py", line 222, in forward
+    return self.heads[exercise](self.features(x))
+                                ^^^^^^^^^^^^^^^^
+  File "C:\Coding\work-out-mate\ml\wom_ml\models\motionbert.py", line 216, in features
+    rep = self.backbone(x, return_rep=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Coding\work-out-mate\ml\third_party\MotionBERT\lib\model\DSTformer.py", line 349, in forward
+    x = x_st * alpha[:,:,0:1] + x_ts * alpha[:,:,1:2]
+                                ~~~~~^~~~~~~~~~~~~~~~
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 18.00 MiB. GPU 0 has a total capacity of 8.00 GiB of which 294.52 MiB is free. 6.41 GiB allowed; Of the allocated memory 6.37 GiB is allocated by PyTorch, and 41.39 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

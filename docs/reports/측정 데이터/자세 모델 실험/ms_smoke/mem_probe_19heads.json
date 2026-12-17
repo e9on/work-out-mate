@@ -1,0 +1,74 @@
+{
+  "09_motionbert_probe/c0": {
+    "status": "ok",
+    "batch_size": 64,
+    "amp": false,
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "peak_allocated_gib": 4.64
+  },
+  "09_motionbert_probe/c1": {
+    "status": "ok",
+    "batch_size": 64,
+    "amp": false,
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "peak_allocated_gib": 4.64
+  },
+  "09_motionbert_probe/c2": {
+    "status": "ok",
+    "batch_size": 64,
+    "amp": false,
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "peak_allocated_gib": 4.64
+  },
+  "10_motionbert_full/c0": {
+    "status": "ok",
+    "batch_size": 12,
+    "amp": false,
+    "freeze": "full",
+    "head_hidden": 512,
+    "peak_allocated_gib": 5.82
+  },
+  "10_motionbert_full/c1": {
+    "status": "ok",
+    "batch_size": 12,
+    "amp": false,
+    "freeze": "full",
+    "head_hidden": 512,
+    "peak_allocated_gib": 5.86
+  },
+  "11_motionagformer/c0": {
+    "status": "ok",
+    "batch_size": 64,
+    "amp": false,
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "peak_allocated_gib": 4.29
+  },
+  "11_motionagformer/c1": {
+    "status": "ok",
+    "batch_size": 64,
+    "amp": false,
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "peak_allocated_gib": 4.29
+  },
+  "11_motionagformer/c2": {
+    "status": "ok",
+    "batch_size": 8,
+    "amp": true,
+    "freeze": "full",
+    "head_hidden": 512,
+    "peak_allocated_gib": 5.25
+  },
+  "11_motionagformer/c3": {
+    "status": "ok",
+    "batch_size": 8,
+    "amp": true,
+    "freeze": "full",
+    "head_hidden": 512,
+    "peak_allocated_gib": 5.27
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "candidate": 7,
+  "name": "ctrgcn",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 528.2,
+  "vram": {
+    "peak_allocated_gib": 2.26,
+    "peak_reserved_gib": 3.59
+  },
+  "val_score": 0.6009259323741859,
+  "run_hash": "29db46e90c39eea0",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "base": 64,
+    "dropout": 0.1,
+    "lr": 0.001
+  },
+  "epochs_run": 6,
+  "best_epoch": 1,
+  "batch_size": 64,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

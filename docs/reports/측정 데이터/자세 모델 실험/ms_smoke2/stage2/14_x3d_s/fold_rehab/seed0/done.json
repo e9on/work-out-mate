@@ -1,0 +1,31 @@
+{
+  "candidate": 14,
+  "name": "x3d_s",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 20.7,
+  "vram": {
+    "peak_allocated_gib": 1.78,
+    "peak_reserved_gib": 3.4
+  },
+  "val_score": 0.5455963140173666,
+  "run_hash": "ae05a2f4a50fa07f",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "freeze": "full",
+    "lr": 0.0001
+  },
+  "epochs_run": 1,
+  "best_epoch": 1,
+  "batch_size": 8,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

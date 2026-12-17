@@ -1,0 +1,81 @@
+{
+  "base": "C:/llmtrain/base",
+  "qlora": false,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti",
+  "config": {
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "lr": 0.0002,
+    "schedule": "cosine",
+    "warmup_ratio": 0.03,
+    "epochs": 3,
+    "max_len": 1280,
+    "batch": 2,
+    "grad_accum": 8,
+    "bf16": true,
+    "gradient_checkpointing": true,
+    "seed": 42,
+    "max_steps": null
+  },
+  "trainable_params": 23003136,
+  "train_data": {
+    "lines": 3881,
+    "used": 3881,
+    "skipped_too_long": 0,
+    "skipped_broken": 0,
+    "too_long_lines": [],
+    "too_long_by_exercise": {}
+  },
+  "val_data": {
+    "lines": 204,
+    "used": 204,
+    "skipped_too_long": 0,
+    "skipped_broken": 0,
+    "too_long_lines": [],
+    "too_long_by_exercise": {}
+  },
+  "steps_per_epoch": 243,
+  "total_steps": 729,
+  "epochs": [
+    {
+      "epoch": 1,
+      "steps": 243,
+      "train_loss": 0.1665631979559345,
+      "val_loss": 0.1323498161416262,
+      "seconds": 6696.348248243332
+    },
+    {
+      "epoch": 2,
+      "steps": 486,
+      "train_loss": 0.10879668555785141,
+      "val_loss": 0.12065174533208789,
+      "seconds": 2682.660208463669
+    },
+    {
+      "epoch": 3,
+      "steps": 729,
+      "train_loss": 0.08521087035900754,
+      "val_loss": 0.12109624310065988,
+      "seconds": 2442.306946992874
+    }
+  ],
+  "steps_done": 729,
+  "best_epoch": 2,
+  "best_val_loss": 0.12065174533208789,
+  "seconds_total": 11821.680404901505,
+  "val_seconds_total": 123.86599826812744,
+  "seconds_per_step": 16.04588395806824,
+  "max_memory_gb": 5.240228176116943,
+  "finished": true
+}

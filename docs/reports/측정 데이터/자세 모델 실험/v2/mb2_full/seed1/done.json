@@ -1,0 +1,11 @@
+{
+  "stage": "mb2_full",
+  "seed": 1,
+  "seconds": 2723.5,
+  "vram": {
+    "peak_allocated_gib": 5.28,
+    "peak_reserved_gib": 5.61
+  },
+  "batch_size": 12,
+  "oom_retries": []
+}

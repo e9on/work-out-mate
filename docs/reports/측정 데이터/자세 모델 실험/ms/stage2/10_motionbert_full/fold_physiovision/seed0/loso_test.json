@@ -1,0 +1,115 @@
+{
+  "candidate": 10,
+  "name": "motionbert_full",
+  "conf": {
+    "head_hidden": 512,
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "status": "ok",
+  "smoke": false,
+  "run_hash": "3d155ba3abf0c116",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "val_score": 0.7237525625031841,
+  "split": "loso_test",
+  "exercises": {
+    "curl": {
+      "n": 43,
+      "n_pos": 27,
+      "n_neg": 16,
+      "any_auc": 0.5138888888888888,
+      "recall": 1.0,
+      "normal_false_alarm_rate": 1.0,
+      "any_error": {
+        "n": 43,
+        "n_pos": 27,
+        "n_neg": 16,
+        "auc": 0.5138888888888888,
+        "precision": 0.627906976744186,
+        "recall": 1.0,
+        "f1": 0.7714285714285715,
+        "tp": 27,
+        "fp": 16,
+        "fn": 0,
+        "errors_total": 27,
+        "errors_caught": 27,
+        "errors_caught_rate": 1.0,
+        "clean_total": 16,
+        "clean_flagged": 16,
+        "clean_flagged_rate": 1.0,
+        "normal_false_alarm_rate": 1.0
+      },
+      "kind_f1": {
+        "drag": 0.0,
+        "half": 0.0,
+        "heave": 0.25,
+        "swing": null
+      },
+      "per_error": {
+        "drag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 2,
+          "fn": 6
+        },
+        "half": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 3,
+          "fn": 7
+        },
+        "heave": {
+          "precision": 1.0,
+          "recall": 0.14285714285714285,
+          "f1": 0.25,
+          "tp": 1,
+          "fp": 0,
+          "fn": 6
+        },
+        "swing": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 7
+        }
+      },
+      "by_source": {
+        "physiovision": {
+          "n": 43,
+          "n_pos": 27,
+          "n_neg": 16,
+          "auc": 0.5138888888888888,
+          "precision": 0.627906976744186,
+          "recall": 1.0,
+          "f1": 0.7714285714285715,
+          "tp": 27,
+          "fp": 16,
+          "fn": 0,
+          "errors_total": 27,
+          "errors_caught": 27,
+          "errors_caught_rate": 1.0,
+          "clean_total": 16,
+          "clean_flagged": 16,
+          "clean_flagged_rate": 1.0,
+          "normal_false_alarm_rate": 1.0,
+          "person_split": false
+        }
+      }
+    }
+  },
+  "mean_any_auc": 0.5138888888888888,
+  "mean_over": [
+    "curl"
+  ],
+  "excluded_from_mean": {},
+  "n_unscorable_dropped": 430,
+  "kind_f1_mean": 0.0625
+}

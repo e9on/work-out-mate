@@ -1,0 +1,41 @@
+
+  ml\runs\v2\rules\run_rules.cjs  9.4kb
+
+Done in 3ms
+VRAM 상한 6.41GiB (남은 6.91GiB - 여유 0.5GiB)
+[rules] 규칙 판정 끝, 지표는 파일에만: C:\Coding\work-out-mate\ml\runs\v2\rules\metrics.json
+[small] seed 0 squat: epochs 40 best 25 (early_stop, 15.6s, 선택 auc) | val AUC 평균 0.824 anyError AUC 0.622
+[small] seed 0 lunge: epochs 70 best 55 (early_stop, 6.5s, 선택 auc) | val AUC 평균 0.966 anyError AUC 0.928
+[small] seed 0 plank: epochs 39 best 24 (early_stop, 1.9s, 선택 auc) | val AUC 평균 0.927 anyError AUC 0.810
+[small] seed 1 squat: epochs 47 best 32 (early_stop, 16.1s, 선택 auc) | val AUC 평균 0.834 anyError AUC 0.680
+[small] seed 1 lunge: epochs 39 best 24 (early_stop, 3.6s, 선택 auc) | val AUC 평균 0.958 anyError AUC 0.898
+[small] seed 1 plank: epochs 21 best 6 (early_stop, 1.0s, 선택 auc) | val AUC 평균 0.926 anyError AUC 0.830
+[small] seed 2 squat: epochs 30 best 15 (early_stop, 10.4s, 선택 auc) | val AUC 평균 0.789 anyError AUC 0.610
+[small] seed 2 lunge: epochs 41 best 26 (early_stop, 3.8s, 선택 auc) | val AUC 평균 0.941 anyError AUC 0.904
+[small] seed 2 plank: epochs 39 best 24 (early_stop, 1.9s, 선택 auc) | val AUC 평균 0.968 anyError AUC 0.942
+[small] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\v2\small\summary.json
+[raw_lr] seed 0 squat: C 1.0 (5.6s) | val AUC 평균 0.839 anyError AUC 0.672
+[raw_lr] seed 0 lunge: C 0.01 (1.0s) | val AUC 평균 0.819 anyError AUC 0.690
+[raw_lr] seed 0 plank: C 1.0 (0.3s) | val AUC 평균 0.868 anyError AUC 0.660
+[raw_lr] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\v2\raw_lr\summary.json
+[mb2_probe] seed 0 squat: epochs 51 best 31 (early_stop, 26.6s, 선택 auc) | val AUC 평균 0.905 anyError AUC 0.663
+[mb2_probe] seed 0 lunge: epochs 49 best 29 (early_stop, 7.8s, 선택 auc) | val AUC 평균 0.889 anyError AUC 0.760
+[mb2_probe] seed 0 plank: epochs 65 best 45 (early_stop, 5.8s, 선택 auc) | val AUC 평균 0.909 anyError AUC 0.770
+[mb2_probe] seed 1 squat: epochs 53 best 33 (early_stop, 27.1s, 선택 auc) | val AUC 평균 0.905 anyError AUC 0.649
+[mb2_probe] seed 1 lunge: epochs 69 best 49 (early_stop, 10.4s, 선택 auc) | val AUC 평균 0.902 anyError AUC 0.795
+[mb2_probe] seed 1 plank: epochs 26 best 6 (early_stop, 2.5s, 선택 auc) | val AUC 평균 0.934 anyError AUC 0.849
+[mb2_probe] seed 2 squat: epochs 68 best 48 (early_stop, 34.6s, 선택 auc) | val AUC 평균 0.905 anyError AUC 0.644
+[mb2_probe] seed 2 lunge: epochs 38 best 18 (early_stop, 6.0s, 선택 auc) | val AUC 평균 0.885 anyError AUC 0.748
+[mb2_probe] seed 2 plank: epochs 44 best 24 (early_stop, 4.5s, 선택 auc) | val AUC 평균 0.920 anyError AUC 0.805
+[mb2_probe] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\v2\mb2_probe\summary.json
+[mb2_full] seed 0 squat: epochs 20 best 10 (early_stop, 2204.6s, 선택 auc) | val AUC 평균 0.891 anyError AUC 0.641
+[mb2_full] seed 0 lunge: 배치 12에서 OOM → 배치 8로 다시 학습
+[mb2_full] seed 0 lunge: epochs 27 best 17 (early_stop, 738.2s, 선택 auc) | val AUC 평균 0.985 anyError AUC 0.957
+[mb2_full] seed 0 plank: epochs 13 best 3 (early_stop, 175.0s, 선택 auc) | val AUC 평균 0.915 anyError AUC 0.792
+[mb2_full] seed 1 squat: epochs 15 best 5 (early_stop, 1655.1s, 선택 auc) | val AUC 평균 0.888 anyError AUC 0.632
+[mb2_full] seed 1 lunge: epochs 28 best 18 (early_stop, 787.8s, 선택 auc) | val AUC 평균 0.980 anyError AUC 0.949
+[mb2_full] seed 1 plank: epochs 18 best 8 (early_stop, 248.1s, 선택 auc) | val AUC 평균 0.924 anyError AUC 0.808
+[mb2_full] seed 2 squat: epochs 22 best 12 (early_stop, 2424.7s, 선택 auc) | val AUC 평균 0.912 anyError AUC 0.647
+[mb2_full] seed 2 lunge: epochs 19 best 9 (early_stop, 535.3s, 선택 auc) | val AUC 평균 0.982 anyError AUC 0.953
+[mb2_full] seed 2 plank: epochs 20 best 10 (early_stop, 275.5s, 선택 auc) | val AUC 평균 0.921 anyError AUC 0.806
+[mb2_full] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\v2\mb2_full\summary.json

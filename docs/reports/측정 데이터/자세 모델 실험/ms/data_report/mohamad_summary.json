@@ -1,0 +1,21 @@
+{
+ "n_reps": {
+  "correct": 50,
+  "wrong": 52
+ },
+ "n_videos": {
+  "correct": 50,
+  "wrong": 50
+ },
+ "n_excluded": {
+  "correct": 0,
+  "wrong": 0,
+  "total": 0
+ },
+ "excluded": [],
+ "n_subjects": 100,
+ "reps_per_video_hist": {
+  "1": 98,
+  "2": 2
+ }
+}

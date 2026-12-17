@@ -1,0 +1,46 @@
+VRAM 상한 6.41GiB (남은 6.91GiB - 여유 0.5GiB)
+AttentiveSkel 포함(attn_decision)
+메모리 09_motionbert_probe/c0: {'status': 'ok', 'batch_size': 64, 'amp': False, 'freeze': 'probe', 'head_hidden': 2048, 'peak_allocated_gib': 4.64}
+메모리 10_motionbert_full/c0: {'status': 'ok', 'batch_size': 12, 'amp': False, 'freeze': 'full', 'head_hidden': 512, 'peak_allocated_gib': 5.82}
+C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\timm\models\layers\__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+메모리 11_motionagformer/c0: {'status': 'ok', 'batch_size': 64, 'amp': False, 'freeze': 'probe', 'head_hidden': 2048, 'peak_allocated_gib': 4.29}
+
+  ml\runs\ms_smoke\stage1\00_rules\run_rules.cjs  9.4kb
+
+Done in 93ms
+[00_rules] val 스쿼트 재현율 0.6296296296296297 / 정상 헛경보율 0.6153846153846154
+[01_feat_lr c0 seed0] val 운동 평균 AUC 0.6106 (ok, 10.5초)
+[02_feat_lgbm c0 seed0] val 운동 평균 AUC 0.6657 (ok, 0.9초)
+[03_gru c0 seed0] val 운동 평균 AUC 0.5049 (ok, 0.7초)
+[04_tcn c0 seed0] val 운동 평균 AUC 0.6124 (ok, 0.3초)
+C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[05_transformer c0 seed0] val 운동 평균 AUC 0.6640 (ok, 0.3초)
+[06_stgcn c0 seed0] val 운동 평균 AUC 0.5312 (ok, 1.8초)
+[07_ctrgcn c0 seed0] val 운동 평균 AUC 0.5715 (ok, 3.1초)
+[08_efficientgcn_b0 c0 seed0] val 운동 평균 AUC 0.6139 (ok, 0.8초)
+[09_motionbert_probe c0 seed0] val 운동 평균 AUC 0.5201 (ok, 9.7초)
+[10_motionbert_full c0 seed0] val 운동 평균 AUC 0.5853 (ok, 21.5초)
+[11_motionagformer c0 seed0] val 운동 평균 AUC 0.5509 (ok, 18.8초)
+[12_posec3d c0 seed0] val 운동 평균 AUC 0.6170 (ok, 26.4초)
+[13_tsm_mbv2 c0 seed0] val 운동 평균 AUC 0.5504 (ok, 34.2초)
+[14_x3d_s c0 seed0] val 운동 평균 AUC 0.6557 (ok, 8.5초)
+W1127 14:54:35.468000 32052 site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+Loading weights:   0%|          | 0/186 [00:00<?, ?it/s]Loading weights: 100%|██████████| 186/186 [00:00<00:00, 20667.07it/s]
+[15_videomae_s c0 seed0] val 운동 평균 AUC 0.4482 (ok, 14.9초)
+순위 1: 02 feat_lgbm c0 val 0.6657 ± 0.0000 (시드 1)
+순위 2: 05 transformer c0 val 0.6640 ± 0.0000 (시드 1)
+순위 3: 14 x3d_s c0 val 0.6557 ± 0.0000 (시드 1)
+순위 4: 12 posec3d c0 val 0.6170 ± 0.0000 (시드 1)
+순위 5: 08 efficientgcn_b0 c0 val 0.6139 ± 0.0000 (시드 1)
+순위 6: 04 tcn c0 val 0.6124 ± 0.0000 (시드 1)
+순위 7: 01 feat_lr c0 val 0.6106 ± 0.0000 (시드 1)
+순위 8: 10 motionbert_full c0 val 0.5853 ± 0.0000 (시드 1)
+순위 9: 07 ctrgcn c0 val 0.5715 ± 0.0000 (시드 1)
+순위 10: 11 motionagformer c0 val 0.5509 ± 0.0000 (시드 1)
+순위 11: 13 tsm_mbv2 c0 val 0.5504 ± 0.0000 (시드 1)
+순위 12: 06 stgcn c0 val 0.5312 ± 0.0000 (시드 1)
+순위 13: 09 motionbert_probe c0 val 0.5201 ± 0.0000 (시드 1)
+순위 14: 03 gru c0 val 0.5049 ± 0.0000 (시드 1)
+순위 15: 15 videomae_s c0 val 0.4482 ± 0.0000 (시드 1)

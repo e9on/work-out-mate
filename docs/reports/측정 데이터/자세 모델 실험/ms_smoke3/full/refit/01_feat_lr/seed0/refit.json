@@ -1,0 +1,39 @@
+{
+  "candidate": 1,
+  "name": "feat_lr",
+  "conf": {
+    "C": 0.01
+  },
+  "seed": 0,
+  "status": "ok",
+  "refit_hash": "bf845d0ff2689841",
+  "select_run_hash": "45ef995c243a6cf0",
+  "select_dir": "D:\\work-out-mate-data\\ml-runs\\ms_smoke3\\full\\select\\01_feat_lr\\c1\\seed0",
+  "epochs": null,
+  "exercises": [
+    "pushup",
+    "squat"
+  ],
+  "seconds": 0.4,
+  "thresholds": {
+    "pushup": {
+      "anyError": 0.5065090230626508
+    },
+    "squat": {
+      "kneeIn": 0.4789589379557331,
+      "shallow": 0.7297978389215247,
+      "feetWide": 0.6439054105201014,
+      "trunkLean": 0.2804178858623081,
+      "anyError": 0.5032171660785862
+    }
+  },
+  "threshold_source": "고른 설정 실행의 val(같은 시드)",
+  "info": {
+    "n_train": {
+      "pushup": 256,
+      "squat": 249
+    },
+    "seconds": 0.3,
+    "guard": "people"
+  }
+}

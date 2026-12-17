@@ -1,0 +1,18 @@
+{
+  "candidate": 1,
+  "name": "feat_lr",
+  "conf": {
+    "C": 0.01
+  },
+  "seed": 0,
+  "status": "ok",
+  "refit_hash": "bf845d0ff2689841",
+  "select_run_hash": "45ef995c243a6cf0",
+  "select_dir": "D:\\work-out-mate-data\\ml-runs\\ms_smoke3\\full\\select\\01_feat_lr\\c1\\seed0",
+  "epochs": null,
+  "exercises": [
+    "pushup",
+    "squat"
+  ],
+  "seconds": 0.4
+}

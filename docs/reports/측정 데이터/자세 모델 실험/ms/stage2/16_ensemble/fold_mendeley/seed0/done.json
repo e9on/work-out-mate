@@ -1,0 +1,19 @@
+{
+  "candidate": 16,
+  "name": "ensemble",
+  "members": {
+    "joint": 10,
+    "video": 15
+  },
+  "seed": 0,
+  "status": "ok",
+  "member_hashes": {
+    "10_motionbert_full": "3d155ba3abf0c116",
+    "15_videomae_s": "ce306163ef736d20"
+  },
+  "val_score": 0.9358666333666336,
+  "n_rows": {
+    "val": 289,
+    "loso_test": 2831
+  }
+}

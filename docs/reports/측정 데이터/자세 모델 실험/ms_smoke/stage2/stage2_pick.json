@@ -1,0 +1,17 @@
+{
+  "joint": [
+    2,
+    5,
+    12,
+    8
+  ],
+  "video": [
+    14,
+    13
+  ],
+  "ensemble": {
+    "joint": 2,
+    "video": 14
+  },
+  "from": "stage1_rank.json(val만)"
+}

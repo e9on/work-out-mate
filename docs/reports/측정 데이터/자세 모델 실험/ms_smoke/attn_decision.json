@@ -1,0 +1,43 @@
+{
+  "include": true,
+  "exercises": [
+    "squat",
+    "deadlift"
+  ],
+  "seed": 0,
+  "numbers": {
+    "2": {
+      "include": {
+        "by_exercise": {
+          "squat": 0.5618279569892473,
+          "deadlift": null
+        },
+        "mean": 0.5618279569892473
+      },
+      "exclude": {
+        "by_exercise": {
+          "squat": 0.5779569892473119,
+          "deadlift": null
+        },
+        "mean": 0.5779569892473119
+      }
+    },
+    "4": {
+      "include": {
+        "by_exercise": {
+          "squat": 0.6209677419354839,
+          "deadlift": null
+        },
+        "mean": 0.6209677419354839
+      },
+      "exclude": {
+        "by_exercise": {
+          "squat": 0.5358015640273704,
+          "deadlift": null
+        },
+        "mean": 0.5358015640273704
+      }
+    }
+  },
+  "rule": "두 후보 모두에서 AttentiveSkel 포함 쪽 val(스쿼트·데드리프트 anyError AUC 평균)이 낮으면 제외, 아니면 포함"
+}

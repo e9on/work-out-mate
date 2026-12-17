@@ -1,0 +1,101 @@
+{
+ "reps": 3618,
+ "excluded": 6,
+ "reasons": {
+  "몸이 검출된 프레임 없음": 6
+ },
+ "subjects": 45,
+ "reps_by_view": {
+  "front": 1811,
+  "side": 1807
+ },
+ "excluded_by_view": {
+  "front": 1,
+  "side": 5
+ },
+ "by_movement": {
+  "m01": {
+   "normal": 49,
+   "error": 220,
+   "excluded": 1
+  },
+  "m02": {
+   "normal": 156,
+   "error": 114,
+   "excluded": 0
+  },
+  "m03": {
+   "normal": 52,
+   "error": 218,
+   "excluded": 0
+  },
+  "m04": {
+   "normal": 54,
+   "error": 216,
+   "excluded": 0
+  },
+  "m05": {
+   "normal": 50,
+   "error": 220,
+   "excluded": 0
+  },
+  "m06": {
+   "normal": 56,
+   "error": 214,
+   "excluded": 0
+  },
+  "m07": {
+   "normal": 14,
+   "error": 76,
+   "excluded": 0
+  },
+  "m08": {
+   "normal": 24,
+   "error": 66,
+   "excluded": 0
+  },
+  "m09": {
+   "normal": 102,
+   "error": 168,
+   "excluded": 0
+  },
+  "m10": {
+   "normal": 100,
+   "error": 165,
+   "excluded": 5
+  },
+  "m11": {
+   "normal": 40,
+   "error": 234,
+   "excluded": 0
+  },
+  "m12": {
+   "normal": 22,
+   "error": 228,
+   "excluded": 0
+  },
+  "m13": {
+   "normal": 6,
+   "error": 228,
+   "excluded": 0
+  },
+  "m14": {
+   "normal": 0,
+   "error": 260,
+   "excluded": 0
+  },
+  "m15": {
+   "normal": 0,
+   "error": 266,
+   "excluded": 0
+  }
+ },
+ "nan_reps": 0,
+ "mean_valid_joint_frac": 0.9694,
+ "mean_empty_frame_frac": 0.0306,
+ "frames_min_median_max": [
+  34,
+  131,
+  545
+ ]
+}

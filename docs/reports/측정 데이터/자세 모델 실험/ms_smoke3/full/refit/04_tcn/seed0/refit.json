@@ -1,0 +1,48 @@
+{
+  "candidate": 4,
+  "name": "tcn",
+  "conf": {
+    "channels": 128,
+    "levels": 4,
+    "kernel": 5,
+    "dropout": 0.2,
+    "lr": 0.001
+  },
+  "seed": 0,
+  "status": "ok",
+  "refit_hash": "3aa3457f357b6121",
+  "select_run_hash": "8991af40f761a5f2",
+  "select_dir": "D:\\work-out-mate-data\\ml-runs\\ms_smoke3\\full\\select\\04_tcn\\c0\\seed0",
+  "epochs": 1,
+  "exercises": [
+    "pushup",
+    "squat"
+  ],
+  "seconds": 0.4,
+  "thresholds": {
+    "pushup": {
+      "anyError": 0.5815686583518982
+    },
+    "squat": {
+      "kneeIn": 0.5025943517684937,
+      "shallow": 0.4034239202737808,
+      "feetWide": 0.3641008883714676,
+      "trunkLean": 0.37671488523483276,
+      "anyError": 0.5205446779727936
+    }
+  },
+  "threshold_source": "고른 설정 실행의 val(같은 시드)",
+  "info": {
+    "epochs_run": 1,
+    "stopped_by": "fixed_epochs",
+    "n_train": {
+      "pushup": 256,
+      "squat": 249
+    },
+    "batch_size": 64,
+    "oom_retries": [],
+    "seconds": 0.3,
+    "guard": "people",
+    "amp": false
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "candidate": 15,
+  "name": "videomae_s",
+  "conf": {
+    "freeze": "full",
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "refit_hash": "0513eca3c282d2e5",
+  "latency": {
+    "backend": "onnxruntime",
+    "threads": 1,
+    "n": 50,
+    "ms_p50": 1034.8827500129119,
+    "ms_p90": 1059.1416398528963,
+    "size_mb": 85.92868995666504,
+    "exercise_head": "squat",
+    "note": "CPU 1스레드, 반복 1회(배치 1), 모델 forward만. 관절 모델은 RTMPose·반복 자르기 제외(후보 사이에 같다), 영상 모델은 프레임 읽기·사람 상자 자르기·RTMPose 제외(uint8->실수 정규화는 forward 안이면 포함), PoseC3D 열 지도는 모델 안이면 포함. 후보 1·2(특징+LR/LightGBM)는 ONNX가 아니라 파이썬 predict(각도 특징 계산 포함).",
+    "input": "더미 입력(무작위, 배치 1). final·본인 데이터 아님"
+  },
+  "note": "full에서 고른 설정으로 다시 학습한 모델(refit)로 잰 값(설계 6.7 (4) 보충)"
+}

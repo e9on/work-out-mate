@@ -1,0 +1,161 @@
+{
+  "metric": "소스 빼기 채점의 (운동, 소스) 쌍별 anyError AUC 평균, 시드 평균. 영상 후보와 16번의 loso는 영상 클립이 있는 행이라 관절 후보의 loso_video_subset과 같은 행이다",
+  "candidates": {
+    "02_feat_lgbm": {
+      "loso": {
+        "mean": 0.6110729729150781,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.6110729729150781
+        }
+      },
+      "loso_video_subset": {
+        "mean": 0.6110729729150781,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.6110729729150781
+        }
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.6422064777327935,
+              "squat": 0.6118618618618619
+            },
+            "loso_test_video": {
+              "pushup": 0.6422064777327935,
+              "squat": 0.6118618618618619
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.5791505791505791
+            },
+            "loso_test_video": {
+              "squat": 0.5791505791505791
+            }
+          }
+        }
+      }
+    },
+    "04_tcn": {
+      "loso": {
+        "mean": 0.5103816584079742,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5103816584079742
+        }
+      },
+      "loso_video_subset": {
+        "mean": 0.5103816584079742,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5103816584079742
+        }
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.604504048582996,
+              "squat": 0.4864864864864865
+            },
+            "loso_test_video": {
+              "pushup": 0.604504048582996,
+              "squat": 0.4864864864864865
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.44015444015444016
+            },
+            "loso_test_video": {
+              "squat": 0.44015444015444016
+            }
+          }
+        }
+      }
+    },
+    "14_x3d_s": {
+      "loso": {
+        "mean": 0.5280614743334041,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5280614743334041
+        }
+      },
+      "loso_video_subset": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.4901315789473684,
+              "squat": 0.5362862862862863
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.5577665577665578
+            }
+          }
+        }
+      }
+    },
+    "16_ensemble": {
+      "loso": {
+        "mean": 0.6215644022661566,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.6215644022661566
+        }
+      },
+      "loso_video_subset": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.645748987854251,
+              "squat": 0.6356356356356356
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.5833085833085833
+            }
+          }
+        }
+      }
+    }
+  },
+  "rules_squat": {
+    "mendeley": {
+      "status": "ok",
+      "n": 128,
+      "recall": 0.581081081081081,
+      "normal_false_alarm_rate": 0.5370370370370371
+    },
+    "rehab": {
+      "status": "ok",
+      "n": 128,
+      "recall": 0.6756756756756757,
+      "normal_false_alarm_rate": 0.7582417582417582
+    }
+  }
+}

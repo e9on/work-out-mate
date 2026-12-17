@@ -1,0 +1,22 @@
+{
+  "candidate": 4,
+  "name": "tcn",
+  "conf": {
+    "channels": 128,
+    "levels": 4,
+    "kernel": 5,
+    "dropout": 0.2,
+    "lr": 0.001
+  },
+  "seed": 0,
+  "status": "ok",
+  "refit_hash": "3aa3457f357b6121",
+  "select_run_hash": "8991af40f761a5f2",
+  "select_dir": "D:\\work-out-mate-data\\ml-runs\\ms_smoke3\\full\\select\\04_tcn\\c0\\seed0",
+  "epochs": 1,
+  "exercises": [
+    "pushup",
+    "squat"
+  ],
+  "seconds": 0.4
+}

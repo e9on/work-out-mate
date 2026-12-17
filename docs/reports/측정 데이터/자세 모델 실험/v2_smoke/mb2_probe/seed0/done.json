@@ -1,0 +1,11 @@
+{
+  "stage": "mb2_probe",
+  "seed": 0,
+  "seconds": 84.8,
+  "vram": {
+    "peak_allocated_gib": 3.91,
+    "peak_reserved_gib": 5.68
+  },
+  "batch_size": 64,
+  "oom_retries": []
+}

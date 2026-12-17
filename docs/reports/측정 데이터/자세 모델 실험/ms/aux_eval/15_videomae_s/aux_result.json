@@ -1,0 +1,193 @@
+{
+  "candidate": 15,
+  "name": "videomae_s",
+  "conf": {
+    "freeze": "full",
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "aux_hash": "24959b51b132c1a6",
+  "flip_rate": {
+    "flip": 0.0545,
+    "crop5": 0.0535,
+    "bright20": 0.017,
+    "skip1": 0.0375
+  },
+  "flip_detail": {
+    "flip": {
+      "squat": {
+        "changed": 9,
+        "n": 243
+      },
+      "pushup": {
+        "changed": 46,
+        "n": 335
+      },
+      "shoulderPress": {
+        "changed": 0,
+        "n": 229
+      },
+      "lunge": {
+        "changed": 1,
+        "n": 192
+      },
+      "row": {
+        "changed": 5,
+        "n": 273
+      },
+      "abs": {
+        "changed": 0,
+        "n": 167
+      },
+      "triceps": {
+        "changed": 0,
+        "n": 221
+      },
+      "curl": {
+        "changed": 46,
+        "n": 325
+      },
+      "deadlift": {
+        "changed": 2,
+        "n": 15
+      }
+    },
+    "crop5": {
+      "squat": {
+        "changed": 14,
+        "n": 243
+      },
+      "pushup": {
+        "changed": 33,
+        "n": 335
+      },
+      "shoulderPress": {
+        "changed": 0,
+        "n": 229
+      },
+      "lunge": {
+        "changed": 0,
+        "n": 192
+      },
+      "row": {
+        "changed": 7,
+        "n": 273
+      },
+      "abs": {
+        "changed": 1,
+        "n": 167
+      },
+      "triceps": {
+        "changed": 1,
+        "n": 221
+      },
+      "curl": {
+        "changed": 51,
+        "n": 325
+      },
+      "deadlift": {
+        "changed": 0,
+        "n": 15
+      }
+    },
+    "bright20": {
+      "squat": {
+        "changed": 6,
+        "n": 243
+      },
+      "pushup": {
+        "changed": 14,
+        "n": 335
+      },
+      "shoulderPress": {
+        "changed": 0,
+        "n": 229
+      },
+      "lunge": {
+        "changed": 1,
+        "n": 192
+      },
+      "row": {
+        "changed": 1,
+        "n": 273
+      },
+      "abs": {
+        "changed": 0,
+        "n": 167
+      },
+      "triceps": {
+        "changed": 0,
+        "n": 221
+      },
+      "curl": {
+        "changed": 11,
+        "n": 325
+      },
+      "deadlift": {
+        "changed": 1,
+        "n": 15
+      }
+    },
+    "skip1": {
+      "squat": {
+        "changed": 12,
+        "n": 243
+      },
+      "pushup": {
+        "changed": 29,
+        "n": 335
+      },
+      "shoulderPress": {
+        "changed": 0,
+        "n": 229
+      },
+      "lunge": {
+        "changed": 2,
+        "n": 192
+      },
+      "row": {
+        "changed": 2,
+        "n": 273
+      },
+      "abs": {
+        "changed": 3,
+        "n": 167
+      },
+      "triceps": {
+        "changed": 0,
+        "n": 221
+      },
+      "curl": {
+        "changed": 26,
+        "n": 325
+      },
+      "deadlift": {
+        "changed": 1,
+        "n": 15
+      }
+    }
+  },
+  "flip_n": 2000,
+  "latency": {
+    "backend": "onnxruntime",
+    "threads": 1,
+    "n": 50,
+    "ms_p50": 1034.8723499337211,
+    "ms_p90": 1054.9157100496814,
+    "size_mb": 85.92868995666504,
+    "exercise_head": "squat",
+    "note": "CPU 1스레드, 반복 1회(배치 1), 모델 forward만. 관절 모델은 RTMPose·반복 자르기 제외(후보 사이에 같다), 영상 모델은 프레임 읽기·사람 상자 자르기·RTMPose 제외(uint8->실수 정규화는 forward 안이면 포함), PoseC3D 열 지도는 모델 안이면 포함. 후보 1·2(특징+LR/LightGBM)는 ONNX가 아니라 파이썬 predict(각도 특징 계산 포함)."
+  },
+  "n_reps": {
+    "squat": 260,
+    "pushup": 353,
+    "shoulderPress": 242,
+    "lunge": 206,
+    "row": 286,
+    "abs": 177,
+    "triceps": 236,
+    "curl": 337,
+    "deadlift": 16,
+    "plank": 7
+  }
+}

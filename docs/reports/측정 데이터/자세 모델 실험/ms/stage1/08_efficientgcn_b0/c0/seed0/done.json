@@ -1,0 +1,32 @@
+{
+  "candidate": 8,
+  "name": "efficientgcn_b0",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 195.8,
+  "vram": {
+    "peak_allocated_gib": 0.92,
+    "peak_reserved_gib": 2.61
+  },
+  "val_score": 0.5926067730197819,
+  "run_hash": "6f1a23ed8cb3537f",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "variant": "B0",
+    "dropout": 0.1,
+    "lr": 0.001
+  },
+  "epochs_run": 13,
+  "best_epoch": 8,
+  "batch_size": 64,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

@@ -1,0 +1,442 @@
+{
+  "metric": "val 운동별 anyError AUC의 운동 평균(같은 가중치), 시드 평균",
+  "ranking": [
+    {
+      "id": 2,
+      "name": "feat_lgbm",
+      "input": "feature",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "num_leaves": 7,
+        "learning_rate": 0.05,
+        "n_estimators": 100
+      },
+      "val_mean": 0.6657179000632512,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.5345238095238095,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6657179000632512,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 1
+    },
+    {
+      "id": 5,
+      "name": "transformer",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "dim": 128,
+        "depth": 4,
+        "heads_attn": 4,
+        "dropout": 0.1,
+        "lr": 0.0005
+      },
+      "val_mean": 0.6640302455292968,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.49590017825311944,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6640302455292968,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 2
+    },
+    {
+      "id": 14,
+      "name": "x3d_s",
+      "input": "video",
+      "family": "video",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "freeze": "probe",
+        "lr": 0.001,
+        "batch_size": 64
+      },
+      "val_mean": 0.6556905083220872,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": null,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6556905083220872,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 3
+    },
+    {
+      "id": 12,
+      "name": "posec3d",
+      "input": "heatmap",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "base_channels": 32,
+        "dropout": 0.5,
+        "lr": 0.001
+      },
+      "val_mean": 0.6170344934161347,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.2715367965367965,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6170344934161347,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 4
+    },
+    {
+      "id": 8,
+      "name": "efficientgcn_b0",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "variant": "B0",
+        "dropout": 0.1,
+        "lr": 0.001
+      },
+      "val_mean": 0.6138584612730723,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.3566666666666667,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6138584612730723,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 5
+    },
+    {
+      "id": 4,
+      "name": "tcn",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "channels": 128,
+        "levels": 4,
+        "kernel": 5,
+        "dropout": 0.2,
+        "lr": 0.001
+      },
+      "val_mean": 0.6124446552814674,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.3311915535444947,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6124446552814674,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 6
+    },
+    {
+      "id": 1,
+      "name": "feat_lr",
+      "input": "feature",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "C": 0.003
+      },
+      "val_mean": 0.6106419987349778,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.38015873015873014,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6106419987349778,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 7
+    },
+    {
+      "id": 10,
+      "name": "motionbert_full",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "head_hidden": 512,
+        "lr": 0.0001
+      },
+      "val_mean": 0.5853189149560117,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.35753968253968255,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5853189149560117,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 8
+    },
+    {
+      "id": 7,
+      "name": "ctrgcn",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "base": 64,
+        "dropout": 0.1,
+        "lr": 0.001
+      },
+      "val_mean": 0.5714999856247485,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.26516422157401054,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5714999856247485,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 9
+    },
+    {
+      "id": 11,
+      "name": "motionagformer",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "freeze": "probe",
+        "head_hidden": 2048,
+        "lr": 0.001,
+        "batch_size": 64
+      },
+      "val_mean": 0.5509092346616066,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.3244607843137255,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5509092346616066,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 10
+    },
+    {
+      "id": 13,
+      "name": "tsm_mbv2",
+      "input": "video",
+      "family": "video",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "freeze": "probe",
+        "lr": 0.001,
+        "batch_size": 64
+      },
+      "val_mean": 0.550419853051432,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": null,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.550419853051432,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 11
+    },
+    {
+      "id": 6,
+      "name": "stgcn",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "base": 64,
+        "dropout": 0.1,
+        "lr": 0.001
+      },
+      "val_mean": 0.5311585374619057,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.3337858949561077,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5311585374619057,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 12
+    },
+    {
+      "id": 9,
+      "name": "motionbert_probe",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "head_hidden": 2048,
+        "lr": 0.001
+      },
+      "val_mean": 0.5200545540796964,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.445,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5200545540796964,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 13
+    },
+    {
+      "id": 3,
+      "name": "gru",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "hidden": 128,
+        "dropout": 0.2,
+        "lr": 0.001
+      },
+      "val_mean": 0.5048577568857455,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.35023122456529776,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5048577568857455,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 14
+    },
+    {
+      "id": 15,
+      "name": "videomae_s",
+      "input": "video",
+      "family": "video",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "freeze": "probe",
+        "lr": 0.001,
+        "batch_size": 64
+      },
+      "val_mean": 0.44816314289998505,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": null,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.44816314289998505,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "rank": 15
+    }
+  ],
+  "skipped": []
+}

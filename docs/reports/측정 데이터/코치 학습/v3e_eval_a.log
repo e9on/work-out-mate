@@ -1,0 +1,114 @@
+f16 romanianDeadlift_camera_0012 ok
+f16 lunge_first_0003 ok
+f16 ropePushdown_weightUpWorse_0001 ok
+f16 dumbbellCurl_weightUpOk_0027 ok
+f16 squat_weightDownBetter_0007 ok
+f16 pushup_judgeWorse_0014 ok
+f16 deadHang_guideWorse_0035 ok
+f16 deadlift_fatigue_0034 ok
+f16 tbarRow_allBetter_0011 ok
+f16 dumbbellFly_keepGoing_0002 ok
+f16 pullup_camera_0021 ok
+f16 negative_first_0006 ok
+f16 latPulldown_weightUpWorse_0016 ok
+f16 lateralRaise_weightUpOk_0065 ok
+f16 hammerCurl_weightDownBetter_0028 ok
+f16 dumbbellBench_judgeWorse_0033 ok
+f16 plank_guideWorse_0087 ok
+f16 ropePushdown_fatigue_0047 ok
+f16 hammerCurl_allBetter_0041 ok
+f16 deadHang_keepGoing_0005 ok
+SUMMARY f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 59.8, 'python_prelim_pass': True}
+q8_0 romanianDeadlift_camera_0012 ok
+q8_0 lunge_first_0003 ok
+q8_0 ropePushdown_weightUpWorse_0001 ok
+q8_0 dumbbellCurl_weightUpOk_0027 ok
+q8_0 squat_weightDownBetter_0007 ok
+q8_0 pushup_judgeWorse_0014 ok
+q8_0 deadHang_guideWorse_0035 ok
+q8_0 deadlift_fatigue_0034 ok
+q8_0 tbarRow_allBetter_0011 ok
+q8_0 dumbbellFly_keepGoing_0002 ok
+q8_0 pullup_camera_0021 ok
+q8_0 negative_first_0006 ok
+q8_0 latPulldown_weightUpWorse_0016 ok
+q8_0 lateralRaise_weightUpOk_0065 ok
+q8_0 hammerCurl_weightDownBetter_0028 ok
+q8_0 dumbbellBench_judgeWorse_0033 ok
+q8_0 plank_guideWorse_0087 ok
+q8_0 ropePushdown_fatigue_0047 ok
+q8_0 hammerCurl_allBetter_0041 ok
+q8_0 deadHang_keepGoing_0005 ok
+SUMMARY q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 102.9, 'python_prelim_pass': True}
+q5_k_m romanianDeadlift_camera_0012 ok
+q5_k_m lunge_first_0003 ok
+q5_k_m ropePushdown_weightUpWorse_0001 ok
+q5_k_m dumbbellCurl_weightUpOk_0027 ok
+q5_k_m squat_weightDownBetter_0007 ok
+q5_k_m pushup_judgeWorse_0014 ok
+q5_k_m deadHang_guideWorse_0035 ok
+q5_k_m deadlift_fatigue_0034 ok
+q5_k_m tbarRow_allBetter_0011 ok
+q5_k_m dumbbellFly_keepGoing_0002 ok
+q5_k_m pullup_camera_0021 ok
+q5_k_m negative_first_0006 ok
+q5_k_m latPulldown_weightUpWorse_0016 ok
+q5_k_m lateralRaise_weightUpOk_0065 ok
+q5_k_m hammerCurl_weightDownBetter_0028 ok
+q5_k_m dumbbellBench_judgeWorse_0033 ok
+q5_k_m plank_guideWorse_0087 ok
+q5_k_m ropePushdown_fatigue_0047 ok
+q5_k_m hammerCurl_allBetter_0041 ok
+q5_k_m deadHang_keepGoing_0005 ok
+SUMMARY q5_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 132.7, 'python_prelim_pass': True}
+q4_k_m romanianDeadlift_camera_0012 ok
+q4_k_m lunge_first_0003 ok
+q4_k_m ropePushdown_weightUpWorse_0001 ok
+q4_k_m dumbbellCurl_weightUpOk_0027 ok
+q4_k_m squat_weightDownBetter_0007 ok
+q4_k_m pushup_judgeWorse_0014 ok
+q4_k_m deadHang_guideWorse_0035 ok
+q4_k_m deadlift_fatigue_0034 ok
+q4_k_m tbarRow_allBetter_0011 ok
+q4_k_m dumbbellFly_keepGoing_0002 ok
+q4_k_m pullup_camera_0021 ok
+q4_k_m negative_first_0006 ok
+q4_k_m latPulldown_weightUpWorse_0016 ok
+q4_k_m lateralRaise_weightUpOk_0065 ok
+q4_k_m hammerCurl_weightDownBetter_0028 ok
+q4_k_m dumbbellBench_judgeWorse_0033 ok
+q4_k_m plank_guideWorse_0087 ok
+q4_k_m ropePushdown_fatigue_0047 ok
+q4_k_m hammerCurl_allBetter_0041 ok
+q4_k_m deadHang_keepGoing_0005 ok
+SUMMARY q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 146.7, 'python_prelim_pass': True}
+q4_0 romanianDeadlift_camera_0012 ok
+q4_0 lunge_first_0003 ok
+q4_0 ropePushdown_weightUpWorse_0001 ok
+q4_0 dumbbellCurl_weightUpOk_0027 ok
+q4_0 squat_weightDownBetter_0007 ok
+q4_0 pushup_judgeWorse_0014 ok
+q4_0 deadHang_guideWorse_0035 ok
+q4_0 deadlift_fatigue_0034 ok
+q4_0 tbarRow_allBetter_0011 ok
+q4_0 dumbbellFly_keepGoing_0002 ok
+q4_0 pullup_camera_0021 ok
+q4_0 negative_first_0006 ok
+q4_0 latPulldown_weightUpWorse_0016 ok
+q4_0 lateralRaise_weightUpOk_0065 ok
+q4_0 hammerCurl_weightDownBetter_0028 ok
+q4_0 dumbbellBench_judgeWorse_0033 ok
+q4_0 plank_guideWorse_0087 ok
+q4_0 ropePushdown_fatigue_0047 ok
+q4_0 hammerCurl_allBetter_0041 ok
+q4_0 deadHang_keepGoing_0005 ok
+SUMMARY q4_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 162.1, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 59.8 |
+| q4_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 162.1 |
+| q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 146.7 |
+| q5_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 132.7 |
+| q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 102.9 |
+ALL DONE

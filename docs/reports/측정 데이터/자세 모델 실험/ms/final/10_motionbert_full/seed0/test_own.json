@@ -1,0 +1,102 @@
+{
+  "exercises": {
+    "squat": {
+      "n": 44,
+      "n_pos": 16,
+      "n_neg": 28,
+      "any_auc": 0.5535714285714286,
+      "recall": 0.75,
+      "normal_false_alarm_rate": 0.6428571428571429,
+      "any_error": {
+        "n": 44,
+        "n_pos": 16,
+        "n_neg": 28,
+        "auc": 0.5535714285714286,
+        "precision": 0.4,
+        "recall": 0.75,
+        "f1": 0.5217391304347827,
+        "tp": 12,
+        "fp": 18,
+        "fn": 4,
+        "errors_total": 16,
+        "errors_caught": 12,
+        "errors_caught_rate": 0.75,
+        "clean_total": 28,
+        "clean_flagged": 18,
+        "clean_flagged_rate": 0.6428571428571429,
+        "normal_false_alarm_rate": 0.6428571428571429
+      },
+      "kind_f1": {
+        "kneeIn": 0.0,
+        "shallow": null,
+        "feetWide": null,
+        "trunkLean": null
+      },
+      "per_error": {
+        "kneeIn": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 12
+        },
+        "shallow": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4
+        },
+        "feetWide": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 44,
+          "fn": 0
+        },
+        "trunkLean": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "by_source": {
+        "own": {
+          "n": 44,
+          "n_pos": 16,
+          "n_neg": 28,
+          "auc": 0.5535714285714286,
+          "precision": 0.4,
+          "recall": 0.75,
+          "f1": 0.5217391304347827,
+          "tp": 12,
+          "fp": 18,
+          "fn": 4,
+          "errors_total": 16,
+          "errors_caught": 12,
+          "errors_caught_rate": 0.75,
+          "clean_total": 28,
+          "clean_flagged": 18,
+          "clean_flagged_rate": 0.6428571428571429,
+          "normal_false_alarm_rate": 0.6428571428571429,
+          "person_split": true
+        }
+      }
+    }
+  },
+  "mean_any_auc": 0.5535714285714286,
+  "mean_over": [
+    "squat"
+  ],
+  "excluded_from_mean": {},
+  "n_unscorable_dropped": 0,
+  "kind_f1_mean": 0.0,
+  "status": "ok",
+  "exercises_without_head": []
+}

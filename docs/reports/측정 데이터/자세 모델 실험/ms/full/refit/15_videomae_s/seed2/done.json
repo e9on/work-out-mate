@@ -1,0 +1,30 @@
+{
+  "candidate": 15,
+  "name": "videomae_s",
+  "conf": {
+    "freeze": "full",
+    "lr": 0.0001
+  },
+  "seed": 2,
+  "status": "ok",
+  "refit_hash": "4346b9704a2715c4",
+  "select_run_hash": "0209dc5bd2db1958",
+  "select_dir": "C:\\Coding\\work-out-mate\\ml\\runs\\ms\\full\\select\\15_videomae_s\\c1\\seed2",
+  "epochs": 7,
+  "exercises": [
+    "abs",
+    "curl",
+    "deadlift",
+    "lunge",
+    "pushup",
+    "rehab_armAbduction",
+    "rehab_armVW",
+    "rehab_legAbduction",
+    "rehab_tablePushup",
+    "row",
+    "shoulderPress",
+    "squat",
+    "triceps"
+  ],
+  "seconds": 8200.0
+}

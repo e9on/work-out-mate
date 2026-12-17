@@ -1,0 +1,34 @@
+{
+  "candidate": 5,
+  "name": "transformer",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 69.8,
+  "vram": {
+    "peak_allocated_gib": 0.24,
+    "peak_reserved_gib": 0.33
+  },
+  "val_score": 0.6384666430086606,
+  "run_hash": "6d3012247e358396",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "dim": 128,
+    "depth": 4,
+    "heads_attn": 4,
+    "dropout": 0.1,
+    "lr": 0.0005
+  },
+  "epochs_run": 18,
+  "best_epoch": 13,
+  "batch_size": 64,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

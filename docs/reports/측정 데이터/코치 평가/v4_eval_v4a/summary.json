@@ -1,0 +1,62 @@
+{
+ "v4_f16": {
+  "n": 20,
+  "made_up_answers": 0,
+  "forbidden_answers": 0,
+  "must_ok": 20,
+  "danakka_mean": 1.0,
+  "foreign_answers": 0,
+  "len_ok": 20,
+  "markdown_answers": 0,
+  "citation_answers": 0,
+  "other_exercise_answers": 0,
+  "cases": "C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl",
+  "pc_gen_tps_median": 59.6,
+  "python_prelim_pass": true
+ },
+ "v4_q8_0": {
+  "n": 20,
+  "made_up_answers": 0,
+  "forbidden_answers": 0,
+  "must_ok": 20,
+  "danakka_mean": 1.0,
+  "foreign_answers": 0,
+  "len_ok": 20,
+  "markdown_answers": 0,
+  "citation_answers": 0,
+  "other_exercise_answers": 0,
+  "cases": "C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl",
+  "pc_gen_tps_median": 102.7,
+  "python_prelim_pass": true
+ },
+ "v4_q4_k_m": {
+  "n": 20,
+  "made_up_answers": 0,
+  "forbidden_answers": 0,
+  "must_ok": 20,
+  "danakka_mean": 1.0,
+  "foreign_answers": 0,
+  "len_ok": 20,
+  "markdown_answers": 0,
+  "citation_answers": 0,
+  "other_exercise_answers": 0,
+  "cases": "C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl",
+  "pc_gen_tps_median": 146.9,
+  "python_prelim_pass": true
+ },
+ "v3e_q4_k_m": {
+  "n": 20,
+  "made_up_answers": 0,
+  "forbidden_answers": 0,
+  "must_ok": 20,
+  "danakka_mean": 1.0,
+  "foreign_answers": 0,
+  "len_ok": 20,
+  "markdown_answers": 0,
+  "citation_answers": 0,
+  "other_exercise_answers": 0,
+  "cases": "C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_v4a.jsonl",
+  "pc_gen_tps_median": 146.8,
+  "python_prelim_pass": true
+ }
+}

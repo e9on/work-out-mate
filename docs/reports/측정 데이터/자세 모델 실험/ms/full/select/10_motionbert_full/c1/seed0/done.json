@@ -1,0 +1,31 @@
+{
+  "candidate": 10,
+  "name": "motionbert_full",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 5987.2,
+  "vram": {
+    "peak_allocated_gib": 5.87,
+    "peak_reserved_gib": 6.35
+  },
+  "val_score": 0.7452586014716612,
+  "run_hash": "b2192702a1c6a708",
+  "profile": "full",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "head_hidden": 512,
+    "lr": 0.0003
+  },
+  "epochs_run": 9,
+  "best_epoch": 3,
+  "batch_size": 12,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

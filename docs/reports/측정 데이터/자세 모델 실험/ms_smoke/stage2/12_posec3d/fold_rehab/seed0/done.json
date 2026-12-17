@@ -1,0 +1,28 @@
+{
+  "candidate": 12,
+  "name": "posec3d",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 26.4,
+  "vram": {
+    "peak_allocated_gib": 5.97,
+    "peak_reserved_gib": 6.29
+  },
+  "val_score": 0.5802014745853864,
+  "conf": {
+    "base_channels": 32,
+    "dropout": 0.5,
+    "lr": 0.001
+  },
+  "epochs_run": 1,
+  "best_epoch": 1,
+  "batch_size": 32,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

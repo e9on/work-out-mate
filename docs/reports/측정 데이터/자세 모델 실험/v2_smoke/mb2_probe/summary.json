@@ -1,0 +1,1233 @@
+{
+  "squat": {
+    "seeds": [
+      0
+    ],
+    "best_epoch": [
+      2
+    ],
+    "select_used": [
+      "auc"
+    ],
+    "val": {
+      "kneeIn_f1": {
+        "mean": 0.5333333333333333,
+        "std": 0.0,
+        "values": [
+          0.5333333333333333
+        ]
+      },
+      "shallow_f1": {
+        "mean": 0.6857142857142857,
+        "std": 0.0,
+        "values": [
+          0.6857142857142857
+        ]
+      },
+      "feetWide_f1": {
+        "mean": 0.7999999999999999,
+        "std": 0.0,
+        "values": [
+          0.7999999999999999
+        ]
+      },
+      "trunkLean_f1": {
+        "mean": 0.40625,
+        "std": 0.0,
+        "values": [
+          0.40625
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.7342047930283223,
+        "std": 0.0,
+        "values": [
+          0.7342047930283223
+        ]
+      },
+      "kneeIn_auc": {
+        "mean": 0.8530864197530864,
+        "std": 0.0,
+        "values": [
+          0.8530864197530864
+        ]
+      },
+      "shallow_auc": {
+        "mean": 0.743009565857248,
+        "std": 0.0,
+        "values": [
+          0.743009565857248
+        ]
+      },
+      "feetWide_auc": {
+        "mean": 0.8607407407407407,
+        "std": 0.0,
+        "values": [
+          0.8607407407407407
+        ]
+      },
+      "trunkLean_auc": {
+        "mean": 0.6881104033970276,
+        "std": 0.0,
+        "values": [
+          0.6881104033970276
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.6131307388655282,
+        "std": 0.0,
+        "values": [
+          0.6131307388655282
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.6131307388655282,
+        "std": 0.0,
+        "values": [
+          0.6131307388655282
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.7342047930283223,
+        "std": 0.0,
+        "values": [
+          0.7342047930283223
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 0.9796511627906976,
+        "std": 0.0,
+        "values": [
+          0.9796511627906976
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 0.8745387453874539,
+        "std": 0.0,
+        "values": [
+          0.8745387453874539
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 0.9796511627906976,
+        "std": 0.0,
+        "values": [
+          0.9796511627906976
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 0.8745387453874539,
+        "std": 0.0,
+        "values": [
+          0.8745387453874539
+        ]
+      },
+      "app_style_rule_columns.errors_caught_rate": {
+        "mean": 0.6557377049180327,
+        "std": 0.0,
+        "values": [
+          0.6557377049180327
+        ]
+      },
+      "app_style_rule_columns.clean_flagged_rate": {
+        "mean": 0.10317460317460317,
+        "std": 0.0,
+        "values": [
+          0.10317460317460317
+        ]
+      }
+    },
+    "test_ec3d": {
+      "kneeIn_f1": {
+        "mean": 0.07142857142857142,
+        "std": 0.0,
+        "values": [
+          0.07142857142857142
+        ]
+      },
+      "shallow_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_f1": {
+        "mean": 0.3125,
+        "std": 0.0,
+        "values": [
+          0.3125
+        ]
+      },
+      "trunkLean_f1": {
+        "mean": 0.2708333333333333,
+        "std": 0.0,
+        "values": [
+          0.2708333333333333
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.8076923076923077,
+        "std": 0.0,
+        "values": [
+          0.8076923076923077
+        ]
+      },
+      "kneeIn_auc": {
+        "mean": 0.8353846153846154,
+        "std": 0.0,
+        "values": [
+          0.8353846153846154
+        ]
+      },
+      "shallow_auc": {
+        "mean": 0.9881481481481481,
+        "std": 0.0,
+        "values": [
+          0.9881481481481481
+        ]
+      },
+      "feetWide_auc": {
+        "mean": 0.8470769230769231,
+        "std": 0.0,
+        "values": [
+          0.8470769230769231
+        ]
+      },
+      "trunkLean_auc": {
+        "mean": 0.5007142857142857,
+        "std": 0.0,
+        "values": [
+          0.5007142857142857
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.6358095238095238,
+        "std": 0.0,
+        "values": [
+          0.6358095238095238
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.6358095238095238,
+        "std": 0.0,
+        "values": [
+          0.6358095238095238
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.8076923076923077,
+        "std": 0.0,
+        "values": [
+          0.8076923076923077
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style_rule_columns.errors_caught_rate": {
+        "mean": 0.022222222222222223,
+        "std": 0.0,
+        "values": [
+          0.022222222222222223
+        ]
+      },
+      "app_style_rule_columns.clean_flagged_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "values": [
+          0.0
+        ]
+      }
+    },
+    "test_own": {
+      "kneeIn_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.5333333333333333,
+        "std": 0.0,
+        "values": [
+          0.5333333333333333
+        ]
+      },
+      "kneeIn_auc": {
+        "mean": 0.5625,
+        "std": 0.0,
+        "values": [
+          0.5625
+        ]
+      },
+      "shallow_auc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "feetWide_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.609375,
+        "std": 0.0,
+        "values": [
+          0.609375
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.609375,
+        "std": 0.0,
+        "values": [
+          0.609375
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.5333333333333333,
+        "std": 0.0,
+        "values": [
+          0.5333333333333333
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style_rule_columns.errors_caught_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "values": [
+          0.0
+        ]
+      },
+      "app_style_rule_columns.clean_flagged_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "values": [
+          0.0
+        ]
+      }
+    },
+    "test_own2": {
+      "kneeIn_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.6666666666666666,
+        "std": 0.0,
+        "values": [
+          0.6666666666666666
+        ]
+      },
+      "kneeIn_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_auc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "feetWide_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_auc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.auc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.6666666666666666,
+        "std": 0.0,
+        "values": [
+          0.6666666666666666
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style_rule_columns.errors_caught_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "values": [
+          0.0
+        ]
+      },
+      "app_style_rule_columns.clean_flagged_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "values": [
+          0.0
+        ]
+      }
+    },
+    "test_mendeley": {
+      "kneeIn_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.6377551020408163,
+        "std": 0.0,
+        "values": [
+          0.6377551020408163
+        ]
+      },
+      "kneeIn_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.6683192378730436,
+        "std": 0.0,
+        "values": [
+          0.6683192378730436
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.6683192378730436,
+        "std": 0.0,
+        "values": [
+          0.6683192378730436
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.6377551020408163,
+        "std": 0.0,
+        "values": [
+          0.6377551020408163
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 0.984251968503937,
+        "std": 0.0,
+        "values": [
+          0.984251968503937
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 0.8641975308641975,
+        "std": 0.0,
+        "values": [
+          0.8641975308641975
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 0.984251968503937,
+        "std": 0.0,
+        "values": [
+          0.984251968503937
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 0.8641975308641975,
+        "std": 0.0,
+        "values": [
+          0.8641975308641975
+        ]
+      },
+      "app_style_rule_columns.errors_caught_rate": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "app_style_rule_columns.clean_flagged_rate": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      }
+    },
+    "test_rehab": {
+      "kneeIn_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.7547169811320755,
+        "std": 0.0,
+        "values": [
+          0.7547169811320755
+        ]
+      },
+      "kneeIn_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "shallow_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "feetWide_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "trunkLean_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.748125,
+        "std": 0.0,
+        "values": [
+          0.748125
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.748125,
+        "std": 0.0,
+        "values": [
+          0.748125
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.7547169811320755,
+        "std": 0.0,
+        "values": [
+          0.7547169811320755
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 0.65,
+        "std": 0.0,
+        "values": [
+          0.65
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 0.65,
+        "std": 0.0,
+        "values": [
+          0.65
+        ]
+      },
+      "app_style_rule_columns.errors_caught_rate": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "app_style_rule_columns.clean_flagged_rate": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      }
+    }
+  },
+  "lunge": {
+    "seeds": [
+      0
+    ],
+    "best_epoch": [
+      2
+    ],
+    "select_used": [
+      "auc"
+    ],
+    "val": {
+      "shallow_f1": {
+        "mean": 0.8679245283018867,
+        "std": 0.0,
+        "values": [
+          0.8679245283018867
+        ]
+      },
+      "kneeOverToe_f1": {
+        "mean": 0.6710526315789473,
+        "std": 0.0,
+        "values": [
+          0.6710526315789473
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.8223350253807106,
+        "std": 0.0,
+        "values": [
+          0.8223350253807106
+        ]
+      },
+      "shallow_auc": {
+        "mean": 0.9727272727272728,
+        "std": 0.0,
+        "values": [
+          0.9727272727272728
+        ]
+      },
+      "kneeOverToe_auc": {
+        "mean": 0.756017316017316,
+        "std": 0.0,
+        "values": [
+          0.756017316017316
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.5402794411177645,
+        "std": 0.0,
+        "values": [
+          0.5402794411177645
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.5402794411177645,
+        "std": 0.0,
+        "values": [
+          0.5402794411177645
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.8223350253807106,
+        "std": 0.0,
+        "values": [
+          0.8223350253807106
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 0.9700598802395209,
+        "std": 0.0,
+        "values": [
+          0.9700598802395209
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 0.8666666666666667,
+        "std": 0.0,
+        "values": [
+          0.8666666666666667
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 0.9700598802395209,
+        "std": 0.0,
+        "values": [
+          0.9700598802395209
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 0.8666666666666667,
+        "std": 0.0,
+        "values": [
+          0.8666666666666667
+        ]
+      }
+    },
+    "test_ec3d": {
+      "shallow_f1": {
+        "mean": 0.8,
+        "std": 0.0,
+        "values": [
+          0.8
+        ]
+      },
+      "kneeOverToe_f1": {
+        "mean": 0.6388888888888888,
+        "std": 0.0,
+        "values": [
+          0.6388888888888888
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.7692307692307693,
+        "std": 0.0,
+        "values": [
+          0.7692307692307693
+        ]
+      },
+      "shallow_auc": {
+        "mean": 0.988909090909091,
+        "std": 0.0,
+        "values": [
+          0.988909090909091
+        ]
+      },
+      "kneeOverToe_auc": {
+        "mean": 0.7874545454545454,
+        "std": 0.0,
+        "values": [
+          0.7874545454545454
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.6588333333333334,
+        "std": 0.0,
+        "values": [
+          0.6588333333333334
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.6588333333333334,
+        "std": 0.0,
+        "values": [
+          0.6588333333333334
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.7692307692307693,
+        "std": 0.0,
+        "values": [
+          0.7692307692307693
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      }
+    },
+    "test_rehab": {
+      "shallow_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "kneeOverToe_f1": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.591304347826087,
+        "std": 0.0,
+        "values": [
+          0.591304347826087
+        ]
+      },
+      "shallow_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "kneeOverToe_auc": {
+        "mean": null,
+        "std": null,
+        "values": [
+          null
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.5963438735177866,
+        "std": 0.0,
+        "values": [
+          0.5963438735177866
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.5963438735177866,
+        "std": 0.0,
+        "values": [
+          0.5963438735177866
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.591304347826087,
+        "std": 0.0,
+        "values": [
+          0.591304347826087
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 0.7727272727272727,
+        "std": 0.0,
+        "values": [
+          0.7727272727272727
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 0.8043478260869565,
+        "std": 0.0,
+        "values": [
+          0.8043478260869565
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 0.7727272727272727,
+        "std": 0.0,
+        "values": [
+          0.7727272727272727
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 0.8043478260869565,
+        "std": 0.0,
+        "values": [
+          0.8043478260869565
+        ]
+      }
+    }
+  },
+  "plank": {
+    "seeds": [
+      0
+    ],
+    "best_epoch": [
+      2
+    ],
+    "select_used": [
+      "auc"
+    ],
+    "val": {
+      "archedBack_f1": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "hunchBack_f1": {
+        "mean": 0.8910891089108911,
+        "std": 0.0,
+        "values": [
+          0.8910891089108911
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.8,
+        "std": 0.0,
+        "values": [
+          0.8
+        ]
+      },
+      "archedBack_auc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "hunchBack_auc": {
+        "mean": 0.9568595041322314,
+        "std": 0.0,
+        "values": [
+          0.9568595041322314
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.4968595041322314,
+        "std": 0.0,
+        "values": [
+          0.4968595041322314
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.4968595041322314,
+        "std": 0.0,
+        "values": [
+          0.4968595041322314
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.8,
+        "std": 0.0,
+        "values": [
+          0.8
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      }
+    },
+    "test_ec3d": {
+      "archedBack_f1": {
+        "mean": 0.9574468085106383,
+        "std": 0.0,
+        "values": [
+          0.9574468085106383
+        ]
+      },
+      "hunchBack_f1": {
+        "mean": 0.6363636363636364,
+        "std": 0.0,
+        "values": [
+          0.6363636363636364
+        ]
+      },
+      "anyError_f1": {
+        "mean": 0.8372093023255813,
+        "std": 0.0,
+        "values": [
+          0.8372093023255813
+        ]
+      },
+      "archedBack_auc": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "hunchBack_auc": {
+        "mean": 0.9994444444444445,
+        "std": 0.0,
+        "values": [
+          0.9994444444444445
+        ]
+      },
+      "anyError_auc": {
+        "mean": 0.5003174603174603,
+        "std": 0.0,
+        "values": [
+          0.5003174603174603
+        ]
+      },
+      "any_error.auc": {
+        "mean": 0.5003174603174603,
+        "std": 0.0,
+        "values": [
+          0.5003174603174603
+        ]
+      },
+      "any_error.f1": {
+        "mean": 0.8372093023255813,
+        "std": 0.0,
+        "values": [
+          0.8372093023255813
+        ]
+      },
+      "any_error.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "any_error.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.errors_caught_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      },
+      "app_style.clean_flagged_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "values": [
+          1.0
+        ]
+      }
+    }
+  }
+}

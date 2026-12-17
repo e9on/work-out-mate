@@ -1,0 +1,9 @@
+{
+  "stage": "mb_probe",
+  "seed": 0,
+  "seconds": 1100.6,
+  "vram": {
+    "peak_allocated_gib": 2.22,
+    "peak_reserved_gib": 3.73
+  }
+}

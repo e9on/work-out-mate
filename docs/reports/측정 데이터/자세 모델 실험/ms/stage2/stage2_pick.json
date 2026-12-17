@@ -1,0 +1,27 @@
+{
+  "joint": [
+    10,
+    11,
+    9
+  ],
+  "video": [
+    15
+  ],
+  "ensemble": {
+    "joint": 10,
+    "video": 15
+  },
+  "from": "stage1_rank.json(val만)",
+  "folds": [
+    "ec3d",
+    "fms",
+    "mendeley",
+    "mohamad",
+    "physiovision",
+    "rehab",
+    "zenodo"
+  ],
+  "stage1_complete": true,
+  "stage1_incomplete": [],
+  "stage1_skipped": []
+}

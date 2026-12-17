@@ -1,0 +1,203 @@
+{
+  "test_own": {
+    "n": 44,
+    "per_error": {
+      "kneeIn": {
+        "precision": 1.0,
+        "recall": 0.4166666666666667,
+        "f1": 0.5882352941176471,
+        "tp": 5,
+        "fp": 0,
+        "fn": 7
+      },
+      "shallow": {
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1": 0.8,
+        "tp": 4,
+        "fp": 2,
+        "fn": 0
+      }
+    },
+    "app_style_rule_columns": {
+      "errors_total": 16,
+      "errors_caught": 9,
+      "errors_caught_rate": 0.5625,
+      "clean_total": 28,
+      "clean_flagged": 2,
+      "clean_flagged_rate": 0.07142857142857142
+    },
+    "any_error": {
+      "n": 44,
+      "n_pos": 16,
+      "n_neg": 28,
+      "auc": null,
+      "precision": 0.8181818181818182,
+      "recall": 0.5625,
+      "f1": 0.6666666666666666,
+      "tp": 9,
+      "fp": 2,
+      "fn": 7,
+      "errors_total": 16,
+      "errors_caught": 9,
+      "errors_caught_rate": 0.5625,
+      "clean_total": 28,
+      "clean_flagged": 2,
+      "clean_flagged_rate": 0.07142857142857142
+    },
+    "skipped": {
+      "noPerson": 9,
+      "oneLeg": 1
+    },
+    "columns_with_rules": [
+      "kneeIn",
+      "shallow"
+    ],
+    "columns_without_rules": [
+      "feetWide",
+      "trunkLean"
+    ]
+  },
+  "test_own2": {
+    "n": 20,
+    "per_error": {
+      "kneeIn": {
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0
+      },
+      "shallow": {
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 4,
+        "fp": 0,
+        "fn": 6
+      }
+    },
+    "app_style_rule_columns": {
+      "errors_total": 10,
+      "errors_caught": 4,
+      "errors_caught_rate": 0.4,
+      "clean_total": 10,
+      "clean_flagged": 0,
+      "clean_flagged_rate": 0.0
+    },
+    "any_error": {
+      "n": 20,
+      "n_pos": 10,
+      "n_neg": 10,
+      "auc": null,
+      "precision": 1.0,
+      "recall": 0.4,
+      "f1": 0.5714285714285715,
+      "tp": 4,
+      "fp": 0,
+      "fn": 6,
+      "errors_total": 10,
+      "errors_caught": 4,
+      "errors_caught_rate": 0.4,
+      "clean_total": 10,
+      "clean_flagged": 0,
+      "clean_flagged_rate": 0.0
+    },
+    "skipped": {
+      "noPerson": 0,
+      "oneLeg": 0
+    },
+    "columns_with_rules": [
+      "kneeIn",
+      "shallow"
+    ],
+    "columns_without_rules": [
+      "feetWide",
+      "trunkLean"
+    ]
+  },
+  "test_mendeley": {
+    "n": 289,
+    "per_error": null,
+    "app_style_rule_columns": null,
+    "any_error": {
+      "n": 289,
+      "n_pos": 127,
+      "n_neg": 162,
+      "auc": null,
+      "precision": 0.5902777777777778,
+      "recall": 0.6692913385826772,
+      "f1": 0.6273062730627307,
+      "tp": 85,
+      "fp": 59,
+      "fn": 42,
+      "errors_total": 127,
+      "errors_caught": 85,
+      "errors_caught_rate": 0.6692913385826772,
+      "clean_total": 162,
+      "clean_flagged": 59,
+      "clean_flagged_rate": 0.36419753086419754
+    },
+    "skipped": {
+      "noPerson": 0,
+      "oneLeg": 0
+    },
+    "columns_with_rules": [
+      "kneeIn",
+      "shallow"
+    ],
+    "columns_without_rules": [
+      "feetWide",
+      "trunkLean"
+    ]
+  },
+  "test_rehab": {
+    "n": 80,
+    "per_error": null,
+    "app_style_rule_columns": null,
+    "any_error": {
+      "n": 80,
+      "n_pos": 40,
+      "n_neg": 40,
+      "auc": null,
+      "precision": 0.4838709677419355,
+      "recall": 0.75,
+      "f1": 0.5882352941176471,
+      "tp": 30,
+      "fp": 32,
+      "fn": 10,
+      "errors_total": 40,
+      "errors_caught": 30,
+      "errors_caught_rate": 0.75,
+      "clean_total": 40,
+      "clean_flagged": 32,
+      "clean_flagged_rate": 0.8
+    },
+    "skipped": {
+      "noPerson": 0,
+      "oneLeg": 9
+    },
+    "columns_with_rules": [
+      "kneeIn",
+      "shallow"
+    ],
+    "columns_without_rules": [
+      "feetWide",
+      "trunkLean"
+    ]
+  },
+  "_info": {
+    "extra_reps_not_in_data": {
+      "test_mendeley": 0,
+      "test_rehab": 0
+    },
+    "n_reps": {
+      "test_own": 44,
+      "test_own2": 20,
+      "test_mendeley": 289,
+      "test_rehab": 80
+    },
+    "note": "규칙 anyError = kneeIn 또는 shallow 지적. REHAB은 발 점이 없어 뒤꿈치 판정 안 함(규칙 출력에도 없음)."
+  }
+}

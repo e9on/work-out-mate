@@ -1,0 +1,96 @@
+{
+  "stage": "raw_lr",
+  "seed": 0,
+  "split": "test_own",
+  "model_from": "_refit\\model.npz",
+  "device": "cpu",
+  "note": "test_own(44회) 가운데 anyError 정답이 0인 반복을 group별로 나눠 anyError 지적 수를 센 값. normal만 '진짜 오류 없는 반복'이고, kneeForward·heel·fast는 실제로 틀린 자세지만 머리에 칸이 없어 정답 0이다.",
+  "rules": {
+    "youden": {
+      "threshold_anyError": 0.03582260163970215,
+      "threshold_from": "metrics_youden.json",
+      "by_group": {
+        "normal": {
+          "n": 12,
+          "flagged": 8,
+          "rate": 0.6666666666666666
+        },
+        "kneeForward": {
+          "n": 8,
+          "flagged": 3,
+          "rate": 0.375
+        },
+        "heel": {
+          "n": 4,
+          "flagged": 4,
+          "rate": 1.0
+        },
+        "fast": {
+          "n": 4,
+          "flagged": 4,
+          "rate": 1.0
+        },
+        "all_clean": {
+          "n": 28,
+          "flagged": 19,
+          "rate": 0.6785714285714286
+        },
+        "errors": {
+          "n": 16,
+          "caught": 13,
+          "rate": 0.8125
+        }
+      },
+      "check_vs_file": {
+        "recount_clean_flagged": 19,
+        "file_clean_flagged": 19,
+        "recount_errors_caught": 13,
+        "file_errors_caught": 13,
+        "match": true
+      }
+    },
+    "f1": {
+      "threshold_anyError": 0.015393492630629887,
+      "threshold_from": "metrics_f1.json",
+      "by_group": {
+        "normal": {
+          "n": 12,
+          "flagged": 10,
+          "rate": 0.8333333333333334
+        },
+        "kneeForward": {
+          "n": 8,
+          "flagged": 4,
+          "rate": 0.5
+        },
+        "heel": {
+          "n": 4,
+          "flagged": 4,
+          "rate": 1.0
+        },
+        "fast": {
+          "n": 4,
+          "flagged": 4,
+          "rate": 1.0
+        },
+        "all_clean": {
+          "n": 28,
+          "flagged": 22,
+          "rate": 0.7857142857142857
+        },
+        "errors": {
+          "n": 16,
+          "caught": 14,
+          "rate": 0.875
+        }
+      },
+      "check_vs_file": {
+        "recount_clean_flagged": 22,
+        "file_clean_flagged": 22,
+        "recount_errors_caught": 14,
+        "file_errors_caught": 14,
+        "match": true
+      }
+    }
+  }
+}

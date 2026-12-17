@@ -1,0 +1,51 @@
+{
+  "hasyim": {
+    "squat": "squat",
+    "push-up": "pushup",
+    "deadlift": "deadlift",
+    "romanian deadlift": null,
+    "barbell biceps curl": "curl",
+    "hammer curl": "curl",
+    "shoulder press": "shoulderPress",
+    "t bar row": "row",
+    "tricep Pushdown": "triceps",
+    "tricep dips": null,
+    "plank": "plank",
+    "bench press": null,
+    "incline bench press": null,
+    "decline bench press": null,
+    "chest fly machine": null,
+    "hip thrust": null,
+    "lat pulldown": null,
+    "lateral raise": null,
+    "leg extension": null,
+    "leg raises": null,
+    "pull Up": null,
+    "russian twist": null
+  },
+  "mmfit": {
+    "squats": "squat",
+    "lunges": "lunge",
+    "pushups": "pushup",
+    "bicep_curls": "curl",
+    "dumbbell_shoulder_press": "shoulderPress",
+    "dumbbell_rows": "row",
+    "tricep_extensions": "triceps",
+    "situps": "abs",
+    "lateral_raise": null,
+    "jumping_jacks": null
+  },
+  "n_reps": {
+    "squat": 260,
+    "pushup": 353,
+    "shoulderPress": 242,
+    "lunge": 206,
+    "row": 286,
+    "abs": 177,
+    "triceps": 236,
+    "curl": 337,
+    "deadlift": 16,
+    "plank": 7
+  },
+  "rule": "대응 없는 운동은 흔들림 평가에서 뺀다(가까운 머리에 억지로 넣지 않음)"
+}
