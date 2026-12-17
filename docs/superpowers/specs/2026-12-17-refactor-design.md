@@ -158,7 +158,7 @@
 - `noteKey`와 `retryReasonOf`가 순환 import를 피하려고 `speaker.ts`에 있다. 따로 파일로 옮길 수 있다.
 - `Placement`의 `guideSeen`, `coachQueue`, `setCapture`는 아직 설정을 직접 읽고 쓴다. `useSettings`는 설정 화면의 접근만 모았다.
 - 설정 훅 `useSettings`는 `screens/`에, 그것을 쓰는 `useFirstRun`은 `app/`에 있다. 같은 종류의 훅이 두 폴더에 나뉘어 있어 `form/` 아래로 모을 수 있다.
-- id 번호를 두 자리로 만드는 `padStart`가 `evalSetD.ts`와 `synth.ts`에 세 곳 남아 있다. 날짜용은 합쳤고, 이것은 뜻이 달라 그대로 두었다.
+- id 번호 앞을 0으로 채우는 `padStart`가 `evalSetD.ts`(두 자리)와 `synth.ts`(네 자리 두 곳)에 남아 있다. 날짜용은 합쳤고, 이것은 뜻이 달라 그대로 두었다.
 
 고치지 않은 옛 동작(버그 후보)이다. 리팩터링은 동작을 바꾸지 않아야 해서 그대로 두었고, 시험으로 현재 동작을 고정해 두었다. `SetRunner.stop()`은 일시정지 중이면 끝 시각을 `max(t, lastT)`로 잡고 `pausedAt`을 지우지 않는다. 이는 주석의 설명과 다르다. 매달림이 풀린 grace 안의 프레임에서도 `raw` 값이 늘어난다. `RepPlayer`에서 먼저 누른 저장이 늦게 실패하면 그 뒤에 성공한 저장까지 화면에서 되돌려져 저장소와 어긋난다. 코치 대기열의 `dispose`는 생성 시간 한도(60초) 타이머를 지우지 않는다.
 
