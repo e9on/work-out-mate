@@ -11,6 +11,7 @@ import { SHALLOW_LABEL, summarizeFindings, summaryHint, type FindingSummaryRow }
 import { withVerdict } from '../domain/repLabel';
 import { judgementView } from '../domain/judgementView';
 import { JudgementFindings } from './JudgementFindings';
+import { FindingRow, NoteLine } from './FindingRow';
 
 /** 요약 줄. judgeId가 있으면 스쿼트 외 운동의 판정 항목 줄이다 */
 type SummaryRow = FindingSummaryRow & { judgeId?: string };
@@ -249,9 +250,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
           <>
             <p className="form-reason">{REASON_PHRASES.noPerson}</p>
             {a.notes.map((n) => (
-              <p className="form-note" key={n.kind}>
-                <span className="form-icon form-icon-info" aria-hidden="true">ⓘ</span> {notePhrase(n)}
-              </p>
+              <NoteLine key={n.kind}>{notePhrase(n)}</NoteLine>
             ))}
           </>
         );
@@ -264,30 +263,19 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
               const offset = startT !== undefined && videoStart !== undefined ? (startT - videoStart) / 1000 : null;
               const verdict = data.labels.get(`${a.key}#${f.index}`)?.verdicts.find((v) => v.kind === f.kind);
               return (
-                <div className="form-finding" key={`${f.index}-${f.kind}`}>
-                  <span className="form-finding-main">
-                    <span className="form-icon form-icon-warn" aria-hidden="true">⚠</span>
-                    <span className="form-finding-text">{findingLine(f.index, offset, FINDING_PHRASES[f.kind])}</span>
-                  </span>
-                  {/* 영상이 정리됐어도 재생 화면이 클립 재생이나 삭제 안내를 맡는다 */}
-                  {onPlay && (
-                    <button type="button" className="btn btn-ghost btn-sm form-play" aria-label={`${f.index}번째 다시 보기`} onClick={() => onPlay(a.key, f.index)}>
-                      ▶
-                    </button>
-                  )}
-                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === true} onClick={() => void vote(a, f.index, f.kind, true)}>
-                    맞음
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === false} onClick={() => void vote(a, f.index, f.kind, false)}>
-                    틀림
-                  </button>
-                </div>
+                <FindingRow
+                  key={`${f.index}-${f.kind}`}
+                  index={f.index}
+                  onPlay={onPlay && (() => onPlay(a.key, f.index))}
+                  agree={verdict?.agree}
+                  onVote={(agree) => void vote(a, f.index, f.kind, agree)}
+                >
+                  {findingLine(f.index, offset, FINDING_PHRASES[f.kind])}
+                </FindingRow>
               );
             })}
             {a.notes.map((n) => (
-              <p className="form-note" key={n.kind}>
-                <span className="form-icon form-icon-info" aria-hidden="true">ⓘ</span> {notePhrase(n)}
-              </p>
+              <NoteLine key={n.kind}>{notePhrase(n)}</NoteLine>
             ))}
             {unjudged > 0 && <p className="form-reason">{unjudgedText(unjudged)}</p>}
           </>

@@ -8,10 +8,8 @@ import { deleteVideosOf } from '../form/deleteVideos';
 import { ConfirmDialog } from './ConfirmDialog';
 import type { MediaStore } from '../ports/mediaStore';
 import type { CoachQueue } from '../coach/coachQueue';
-import { CoachNotes } from './CoachNotes';
-import { FormFindings } from './FormFindings';
+import { SessionReport } from './SessionReport';
 import { SetTable } from './SetTable';
-import { SessionStats } from './SessionStats';
 import { hasWeightField, SetWeightEdit } from './SetWeightEdit';
 import { retryText } from '../domain/messages';
 
@@ -80,21 +78,20 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
           <p>
             {formatDateTime(session.endedAt)} · {session.completed ? '완료' : '미완료'}
           </p>
-          <SessionStats session={session} />
-          {mediaStore && coachQueue && <CoachNotes store={mediaStore} queue={coachQueue} session={session} />}
-          {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} />}
-          {editingWeight ? (
-            <SetWeightEdit sets={session.sets} onSave={saveWeights} onCancel={() => setEditingWeight(false)} />
-          ) : (
-            <>
-              <SetTable sets={session.sets} />
-              {session.sets.some(hasWeightField) && (
-                <button type="button" className="btn btn-ghost btn-sm session-detail-weight" onClick={() => setEditingWeight(true)}>
-                  무게 고치기
-                </button>
-              )}
-            </>
-          )}
+          <SessionReport session={session} mediaStore={mediaStore} analysisQueue={analysisQueue} coachQueue={coachQueue} onPlay={onPlay}>
+            {editingWeight ? (
+              <SetWeightEdit sets={session.sets} onSave={saveWeights} onCancel={() => setEditingWeight(false)} />
+            ) : (
+              <>
+                <SetTable sets={session.sets} />
+                {session.sets.some(hasWeightField) && (
+                  <button type="button" className="btn btn-ghost btn-sm session-detail-weight" onClick={() => setEditingWeight(true)}>
+                    무게 고치기
+                  </button>
+                )}
+              </>
+            )}
+          </SessionReport>
         </>
       )}
       {notice && <p role="status">{notice}</p>}

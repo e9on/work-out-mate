@@ -1,4 +1,5 @@
 import { useBackHandler } from '../platform/backButton';
+import { VerdictButtons } from './FindingRow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HALPE, registerBuiltinSpecs, specFor, type Equipment, type KpFrame, type SetJudgement, type Variant, type WorkoutSession } from '@wom/core';
 import { parseSetKey, type RepLabel, type SetAnalysis, type SetKey } from '../form/types';
@@ -363,12 +364,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
                 AI 판정: <span className="player-verdict-kind">{name}</span>
               </p>
               <div className="player-verdict-buttons">
-                <button type="button" className="btn btn-sm player-vote" aria-pressed={verdict?.agree === true} onClick={() => vote(k, true)}>
-                  맞음
-                </button>
-                <button type="button" className="btn btn-sm player-vote" aria-pressed={verdict?.agree === false} onClick={() => vote(k, false)}>
-                  틀림
-                </button>
+                <VerdictButtons className="btn btn-sm player-vote" agree={verdict?.agree} onVote={(agree) => vote(k, agree)} />
               </div>
             </div>
           );

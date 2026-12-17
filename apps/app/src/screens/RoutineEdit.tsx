@@ -1,5 +1,4 @@
-import { BackHandlerOn } from '../platform/backButton';
-import { Sheet } from './Sheet';
+import { ConfirmDialog } from './ConfirmDialog';
 import { FormGuide } from './FormGuide';
 import { useRef, useState } from 'react';
 import { EXERCISES, equipmentsOf, isExerciseId, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
@@ -363,24 +362,17 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         저장
       </button>
 
-      {confirming && <BackHandlerOn onBack={() => setConfirming(false)} />}
       {guideRow !== null && rows[guideRow] && (
         <FormGuide exercise={rows[guideRow]!.exercise} equipment={rows[guideRow]!.equipment} variant={rows[guideRow]!.variant} onClose={() => setGuideRow(null)} />
       )}
       {confirming && (
-        <Sheet role="alertdialog" labelledBy="del-title">
-          <p id="del-title" className="sheet-title">
-            이 루틴을 삭제하겠습니까? 되돌릴 수 없습니다.
-          </p>
-          <div className="sheet-actions">
-            <button type="button" className="btn btn-danger" onClick={remove}>
-              삭제
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)}>
-              취소
-            </button>
-          </div>
-        </Sheet>
+        <ConfirmDialog
+          titleId="del-title"
+          title="이 루틴을 삭제하겠습니까? 되돌릴 수 없습니다."
+          confirmLabel="삭제"
+          onConfirm={remove}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </main>
   );
