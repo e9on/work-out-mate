@@ -1,0 +1,544 @@
+{
+ "combos": {
+  "squat/barbell/standard": {
+   "exerciseLabel": "바벨 스쿼트",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "squat/dumbbell/standard": {
+   "exerciseLabel": "고블릿 스쿼트",
+   "weightFieldLabel": "덤벨 무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "squat/bodyweight/standard": {
+   "exerciseLabel": "맨몸 스쿼트",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "pushup/bodyweight/standard": {
+   "exerciseLabel": "푸시업",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "pushup/bodyweight/incline": {
+   "exerciseLabel": "인클라인 푸시업",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "dumbbellBench/dumbbell/standard": {
+   "exerciseLabel": "덤벨 벤치프레스",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "dumbbellBench/barbell/standard": {
+   "exerciseLabel": "바벨 벤치프레스",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": "안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.",
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "pullup/bodyweight/overhand": {
+   "exerciseLabel": "턱걸이",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "overhand"
+  },
+  "pullup/bodyweight/chinup": {
+   "exerciseLabel": "친업",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "overhand"
+  },
+  "negative/bodyweight/standard": {
+   "exerciseLabel": "네거티브",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "deadHang/bodyweight/standard": {
+   "exerciseLabel": "매달리기",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "plank/bodyweight/standard": {
+   "exerciseLabel": "플랭크",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "lunge/bodyweight/standard": {
+   "exerciseLabel": "런지",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "lunge/dumbbell/standard": {
+   "exerciseLabel": "덤벨 런지",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "lunge/barbell/standard": {
+   "exerciseLabel": "바벨 런지",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "dumbbellFly/dumbbell/standard": {
+   "exerciseLabel": "덤벨 플라이",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "lateralRaise/dumbbell/standard": {
+   "exerciseLabel": "사이드 레터럴 레이즈",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "dumbbellCurl/dumbbell/standard": {
+   "exerciseLabel": "덤벨 컬",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "dumbbellCurl/dumbbell/alternating": {
+   "exerciseLabel": "얼터네이트 덤벨 컬",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "dumbbellCurl/barbell/standard": {
+   "exerciseLabel": "바벨 컬",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "hammerCurl/dumbbell/standard": {
+   "exerciseLabel": "해머 컬",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "hammerCurl/dumbbell/alternating": {
+   "exerciseLabel": "얼터네이트 해머 컬",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "romanianDeadlift/barbell/standard": {
+   "exerciseLabel": "바벨 루마니안 데드리프트",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "romanianDeadlift/dumbbell/standard": {
+   "exerciseLabel": "덤벨 루마니안 데드리프트",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "deadlift/barbell/standard": {
+   "exerciseLabel": "바벨 데드리프트",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "ropePushdown/cable/standard": {
+   "exerciseLabel": "로프 트라이셉스 푸시다운",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "latPulldown/cable/standard": {
+   "exerciseLabel": "랫풀다운",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "tbarRow/barbell/standard": {
+   "exerciseLabel": "티바로우",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": true,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "shoulderPress/dumbbell/standard": {
+   "exerciseLabel": "덤벨 숄더 프레스",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "overheadPress/barbell/standard": {
+   "exerciseLabel": "바벨 오버헤드 프레스",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "overheadTricepsExtension/dumbbell/standard": {
+   "exerciseLabel": "덤벨 오버헤드 트라이셉스 익스텐션",
+   "weightFieldLabel": "덤벨 무게(kg)",
+   "safetyNote": "덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.",
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "oneArmRow/dumbbell/standard": {
+   "exerciseLabel": "원암 덤벨 로우",
+   "weightFieldLabel": "덤벨 무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "bulgarianSplitSquat/bodyweight/standard": {
+   "exerciseLabel": "불가리안 스플릿 스쿼트",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "bulgarianSplitSquat/dumbbell/standard": {
+   "exerciseLabel": "덤벨 불가리안 스플릿 스쿼트",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "bulgarianSplitSquat/barbell/standard": {
+   "exerciseLabel": "바벨 불가리안 스플릿 스쿼트",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "hipThrust/barbell/standard": {
+   "exerciseLabel": "바벨 힙 쓰러스트",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "hipThrust/dumbbell/standard": {
+   "exerciseLabel": "덤벨 힙 쓰러스트",
+   "weightFieldLabel": "덤벨 무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "invertedRow/bodyweight/standard": {
+   "exerciseLabel": "인버티드 로우",
+   "weightFieldLabel": null,
+   "safetyNote": "튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.",
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "inclineDumbbellPress/dumbbell/standard": {
+   "exerciseLabel": "인클라인 덤벨 프레스",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "preacherCurl/dumbbell/standard": {
+   "exerciseLabel": "덤벨 프리처 컬",
+   "weightFieldLabel": "덤벨 무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "hangingKneeRaise/bodyweight/standard": {
+   "exerciseLabel": "행잉 니 레이즈",
+   "weightFieldLabel": null,
+   "safetyNote": "허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.",
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "sidePlank/bodyweight/standard": {
+   "exerciseLabel": "사이드 플랭크",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "calfRaise/bodyweight/standard": {
+   "exerciseLabel": "카프 레이즈",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "calfRaise/dumbbell/standard": {
+   "exerciseLabel": "덤벨 카프 레이즈",
+   "weightFieldLabel": "덤벨 합계(kg)",
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "nordicCurl/bodyweight/standard": {
+   "exerciseLabel": "노르딕 햄스트링 컬",
+   "weightFieldLabel": null,
+   "safetyNote": "두 발목을 단단히 고정하고 앞쪽 바닥에 푹신한 매트를 깔아 두어야 합니다. 처음에는 세트와 반복 수를 적게 하고 몇 주에 걸쳐 차츰 늘려야 합니다.",
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  },
+  "gluteBridge/bodyweight/standard": {
+   "exerciseLabel": "글루트 브리지",
+   "weightFieldLabel": null,
+   "safetyNote": null,
+   "isUnilateral": false,
+   "inV2CoachScope": false,
+   "coachUsesLlm": true,
+   "resolveVariant": "standard"
+  }
+ },
+ "resolveEquipment": {
+  "squat": {
+   "w0": "bodyweight",
+   "w60": "barbell"
+  },
+  "pushup": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "dumbbellBench": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "pullup": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "negative": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "deadHang": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "plank": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "lunge": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "dumbbellFly": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "lateralRaise": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "dumbbellCurl": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "hammerCurl": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "romanianDeadlift": {
+   "w0": "barbell",
+   "w60": "barbell"
+  },
+  "deadlift": {
+   "w0": "barbell",
+   "w60": "barbell"
+  },
+  "ropePushdown": {
+   "w0": "cable",
+   "w60": "cable"
+  },
+  "latPulldown": {
+   "w0": "cable",
+   "w60": "cable"
+  },
+  "tbarRow": {
+   "w0": "barbell",
+   "w60": "barbell"
+  },
+  "shoulderPress": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "overheadPress": {
+   "w0": "barbell",
+   "w60": "barbell"
+  },
+  "overheadTricepsExtension": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "oneArmRow": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "bulgarianSplitSquat": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "hipThrust": {
+   "w0": "barbell",
+   "w60": "barbell"
+  },
+  "invertedRow": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "inclineDumbbellPress": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "preacherCurl": {
+   "w0": "dumbbell",
+   "w60": "dumbbell"
+  },
+  "hangingKneeRaise": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "sidePlank": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "calfRaise": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "nordicCurl": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  },
+  "gluteBridge": {
+   "w0": "bodyweight",
+   "w60": "bodyweight"
+  }
+ }
+}
