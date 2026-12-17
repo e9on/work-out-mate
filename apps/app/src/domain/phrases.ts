@@ -14,17 +14,17 @@ export const limbOf = (id: ExerciseId | undefined): string => (id && LEG_UNILATE
  * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다. 프리처 컬은 앉아서 하므로 서라고 하지 않는다.
  */
 export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른쪽'): string {
-  if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하십시오`;
-  if (id === 'oneArmRow') return `${side} 팔로 당기십시오. 당기는 팔이 카메라를 향하게 서십시오`;
+  if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다`;
+  if (id === 'oneArmRow') return `${side} 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다`;
   // 프리처 컬은 받침대에 앉아서 하고, 받침대가 일하는 팔을 가리지 않게 그 팔 쪽 옆에서 찍는다
-  if (id === 'preacherCurl') return `${side} 팔로 하십시오. 받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으십시오`;
-  return `${side} ${limbOf(id)} 카메라를 향하게 서십시오`;
+  if (id === 'preacherCurl') return `${side} 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다`;
+  return `${side} ${limbOf(id)} 카메라를 향하게 서시길 바랍니다`;
 }
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
 export const leftFacing = (id: ExerciseId): string => sideFacing(id, '왼쪽');
 
 /** 번갈아 방식의 촬영·시작 안내(양팔을 정면에서 본다). 쪽 전환 안내는 없다 */
-export const ALTERNATING_FACING = '정면에서 양팔이 다 보이게 서십시오. 한 팔씩 번갈아 드십시오';
+export const ALTERNATING_FACING = '정면에서 양팔이 다 보이게 서서 한 팔씩 번갈아 들어 올리시길 바랍니다';
 
 /** 준비 자세가 아닐 때 찍는 방향 안내. 운동 설정의 기본 보기를 따르고, 설정이 없으면 옆 */
 const VIEW_PHRASE: Partial<Record<View, string>> = { front: '정면에서', feet: '발 쪽에서', side: '옆에서' };
@@ -76,10 +76,10 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
       switch (e.diagnosis) {
         case 'notReady': {
           const ex = ctx.routine.exercises[exerciseIndex];
-          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex && variantOf(ex))} 찍으십시오`;
+          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex && variantOf(ex))} 찍으시길 바랍니다`;
         }
         case 'notVisible':
-          return '몸이 화면에 다 보이게 하십시오';
+          return '몸이 화면에 다 보이게 하시길 바랍니다';
         case 'calibratedByDefault':
           return '준비 자세를 잡지 못해 기본값으로 셉니다';
         default: {
@@ -88,7 +88,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
         }
       }
     case 'backToReady':
-      return '준비가 되면 다시 자세를 잡으십시오';
+      return '준비가 되면 다시 자세를 잡으시길 바랍니다';
     default: {
       const _never: never = e;
       return _never;
@@ -132,7 +132,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
     case 'restEnd':
       return null;
     case 'switchSide':
-      return `반대쪽으로 바꾸십시오. ${sideFacing(ctx.routine.exercises[e.exerciseIndex]?.exercise, '오른쪽')}`;
+      return `반대쪽으로 바꾸시길 바랍니다. ${sideFacing(ctx.routine.exercises[e.exerciseIndex]?.exercise, '오른쪽')}`;
     case 'routineEnd':
       return e.session.completed ? '루틴 완료, 수고했습니다' : '운동을 마쳤습니다';
     default: {

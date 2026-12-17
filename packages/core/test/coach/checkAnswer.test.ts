@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { checkAnswer, cleanAnswer } from '../../src/coach/checkAnswer';
+import { checkAnswer, cleanAnswer, hasTerm } from '../../src/coach/checkAnswer';
 import type { CoachFacts } from '../../src/coach/types';
 import { loadEvalCases, SQ_WEIGHT_UP_WORSE } from './evalCases';
 
@@ -40,7 +40,27 @@ const f = base;
 const okText =
   '지난번보다 무게를 55kg에서 60kg으로 올렸습니다. 그런데 덜 앉은 반복이 1회에서 7회로 늘었습니다. ' +
   '평행보다 깊게 앉을수록 둔근과 내전근이 더 컸습니다. 아직 무게를 올릴 때가 아닙니다. ' +
-  '다음 운동은 55kg으로 평행 깊이를 먼저 지키십시오.';
+  '다음 운동은 55kg으로 평행 깊이를 먼저 지키시길 바랍니다.';
+
+// 최종 검토 M4: 핵심어·금지어 낱말 맞춤. 파이썬 tests/test_checks.py와 같은 예문(coach_fabrication_cases.json termCases)을 읽는다
+const termCases: { name: string; term: string; text: string; hit: boolean }[] = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../fixtures/coach_fabrication_cases.json', import.meta.url)), 'utf-8'),
+).termCases;
+
+describe('hasTerm(숫자 앞 경계)', () => {
+  test.each(termCases.map((c) => [c.name, c] as const))('%s', (_n, c) => {
+    expect(hasTerm(c.text, c.term)).toBe(c.hit);
+  });
+
+  test('checkAnswer: 핵심어 20kg은 120kg에 맞지 않고, 금지어 60kg을 유지는 160kg을 유지에 걸리지 않는다', () => {
+    const must = factsWith({ mustTerms: ['20kg'], forbidden: [] });
+    expect(checkAnswer(must, okText.replace('55kg으로 평행', '120kg으로 평행')).reasons).toContain('missingMust');
+    expect(checkAnswer(must, okText.replace('55kg으로 평행', '20kg으로 평행')).reasons).not.toContain('missingMust');
+    const ban = factsWith({ mustTerms: [], forbidden: ['60kg을 유지'] });
+    expect(checkAnswer(ban, okText + ' 160kg을 유지하지 마시길 바랍니다.').reasons).not.toContain('forbidden');
+    expect(checkAnswer(ban, okText + ' 60kg을 유지하시길 바랍니다.').reasons).toContain('forbidden');
+  });
+});
 
 describe('evalCases helper', () => {
   test('converts 20 eval cases to CoachFacts(kind·must·forbidden을 옮긴다)', () => {
@@ -57,6 +77,12 @@ describe('evalCases helper', () => {
 describe('checkAnswer', () => {
   test('ok text passes', () => {
     expect(checkAnswer(f, okText)).toEqual({ ok: true, text: okText, reasons: [] });
+  });
+
+  // 2026-12-16: 모든 문장은 '다.'로 끝낸다. 옛 말투 '~십시오'·물음 '~니까'로 끝나면 걸린다(checks.py와 같다)
+  test('only "니다" endings pass danakka', () => {
+    expect(checkAnswer(f, okText.replace('지키시길 바랍니다.', '지키십시오.')).reasons).toContain('danakka');
+    expect(checkAnswer(f, okText.replace('지키시길 바랍니다.', '지키시겠습니까?')).reasons).toContain('danakka');
   });
 
   test('matches python checks on 60 real answers', () => {
@@ -326,6 +352,12 @@ describe('review fixes (수정 3회차)', () => {
     ['덜 앉은 반복은 개선이 필요합니다.', false],
     ['덜 앉은 반복을 개선하십시오.', false],
     ['덜 앉은 반복을 개선하기 위해 천천히 앉으십시오.', false],
+    // 2026-12-16 새 말투: 권유 "~하시길 바랍니다"는 평가가 아니라 조언이다
+    ['덜 앉은 반복을 개선하시길 바랍니다.', false],
+    ['천천히 앉아 덜 앉은 반복을 개선해 보시길 바랍니다.', false],
+    ['덜 앉은 반복을 개선하는 데 집중하시길 바랍니다.', false],
+    // "하는 데"만으로는 조언이 아니다(결론 꼴 "하는 데 집중"만 조언으로 본다)
+    ['덜 앉은 반복을 개선하는 데 성공했습니다.', true],
   ])('%s → reversedJudgement=%s', (answer, expected) => {
     expect(reasons(answer).includes('reversedJudgement')).toBe(expected);
   });
@@ -384,7 +416,7 @@ describe('버티기 운동 세트 단위 문장', () => {
     지난번: { 날짜: '12/03', 세트: '버틴 시간 35초', '엉덩이 처짐': '2세트 중 1세트' },
     '좋아진 점': ['엉덩이 처짐이 나온 세트가 1세트에서 0세트로 줄었습니다'],
     '나빠진 점': [],
-    결론: '나빠진 항목 없이 좋아졌습니다. 다음 운동은 같은 자세로 조금 더 오래 버티십시오',
+    결론: '나빠진 항목 없이 좋아졌습니다. 다음 운동은 같은 자세로 조금 더 오래 버텨 보시길 바랍니다',
     근거: [],
     kind: 'allBetter',
     mustTerms: ['좋아'],
@@ -392,7 +424,7 @@ describe('버티기 운동 세트 단위 문장', () => {
   };
   const answer = (dir: string) =>
     '오늘 플랭크는 35초를 버텼고 지난번과 같았습니다. 엉덩이 처짐이 나온 세트가 ' + dir + ' ' +
-    '자세 기준이 좋아졌습니다. 나빠진 항목은 없었습니다. 다음 운동은 같은 자세로 조금 더 오래 버티십시오.';
+    '자세 기준이 좋아졌습니다. 나빠진 항목은 없었습니다. 다음 운동은 같은 자세로 조금 더 오래 버텨 보시길 바랍니다.';
 
   test('hold_sets_correct_passes', () => {
     const r = checkAnswer(holdFacts, answer('1세트에서 0세트로 줄었습니다.'));
@@ -415,7 +447,7 @@ describe('지난번 기록이 없는데 지난번을 말함 (impliedPrevious)', 
     지난번: null,
     '좋아진 점': [],
     '나빠진 점': [],
-    결론: '이번에는 34회를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오',
+    결론: '이번에는 34회를 판정하지 못했습니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다',
     근거: ['무릎을 편 채 서서 한 쪽이 무릎을 굽힌 자세보다 종아리 바깥 근육을 훨씬 더 키웠으므로, 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다'],
     mustTerms: ['화면'],
     forbidden: ['좋아졌', '나빠졌'],
@@ -423,7 +455,7 @@ describe('지난번 기록이 없는데 지난번을 말함 (impliedPrevious)', 
   };
   const head = '덤벨 카프 레이즈를 32kg으로 3세트 15·13·13회 하셨지만, 이번에는 41회 중 34회를 판정하지 못했습니다. ';
   const tail =
-    ' 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오.';
+    ' 무릎을 편 채 뒤꿈치를 끝까지 내렸다가 끝까지 드는 것이 기준입니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다.';
   const answer = (mid: string) => head + mid + tail;
 
   test.each([
@@ -432,17 +464,21 @@ describe('지난번 기록이 없는데 지난번을 말함 (impliedPrevious)', 
   ])('첫 기록에 지난번을 있는 듯 말하면 거른다: %s', (mid) => {
     const r = checkAnswer(firstFacts, answer(mid));
     expect(r.ok).toBe(false);
-    expect(r.reasons).toEqual(['impliedPrevious']);
+    // T3: 판정 못 함 결론에 붙인 "비교하지 않고/견주어 말씀드리지 않겠습니다"는 입력에 없는 까닭이라 unjudgedExcuse도 걸린다
+    expect(r.reasons).toEqual(['impliedPrevious', 'unjudgedExcuse']);
   });
 
   test.each([
     '지난번 기록이 없어 비교는 하지 않고 오늘 기록만 말씀드립니다.',
     '첫 기록이라 지난번과 비교하지 않고 오늘 기록만 말씀드립니다.',
     '비교할 지난번이 없어 오늘 기록만 말씀드립니다.',
-    '앞으로 이 기록이 다음 운동과 비교하는 기준이 됩니다.',
     '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다.',
   ])('없다·첫 기록이라고 하거나 앞일을 말하면 통과: %s', (mid) => {
     expect(checkAnswer(firstFacts, answer(mid)).reasons).toEqual([]);
+  });
+
+  test('앞일 문장은 impliedPrevious가 아니지만, "기준이 됩니다"는 입력에 없는 평가라 T3 madeUpEval에 걸린다', () => {
+    expect(checkAnswer(firstFacts, answer('앞으로 이 기록이 다음 운동과 비교하는 기준이 됩니다.')).reasons).toEqual(['madeUpEval']);
   });
 
   test('지난번 기록이 있으면 이 검사는 하지 않는다', () => {

@@ -69,7 +69,7 @@ describe('한쪽 운동 세트 이름', () => {
     const waiting = view({ set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null } });
     render(<Placement view={waiting} routine={barbell} />);
     expect(screen.getByRole('heading', { name: '바벨 컬' })).toBeInTheDocument();
-    expect(screen.queryByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeNull();
+    expect(screen.queryByText('왼쪽 팔이 카메라를 향하게 서시길 바랍니다')).toBeNull();
   });
 
   it('운동 중 화면: "덤벨 컬 2/3세트 오른쪽", 진행 막대는 루틴 세트 기준', () => {
@@ -96,11 +96,11 @@ describe('쪽 전환 대기 화면', () => {
   const sw = (exercise: 'dumbbellCurl' | 'lunge') =>
     view({ phase: 'rest', set: null, setIndex: 0, side: 'left', rest: { remainingMs: 4200, totalMs: 5000, switchSide: true, next: { exerciseIndex: 0, setIndex: 1, side: 'right', exercise, target: { kind: 'reps', reps: 10 } } } });
 
-  it('쉬는 시간 대신 "반대쪽으로 바꾸십시오"와 오른쪽 팔 안내, 남은 초, 바로 시작(+10초 없음)', () => {
+  it('쉬는 시간 대신 "반대쪽으로 바꾸시길 바랍니다"와 오른쪽 팔 안내, 남은 초, 바로 시작(+10초 없음)', () => {
     const { container } = render(<Rest view={sw('dumbbellCurl')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
     expect(screen.getByRole('region', { name: '반대쪽으로 바꾸기' })).toBeInTheDocument();
-    expect(screen.getByText('반대쪽으로 바꾸십시오')).toBeInTheDocument();
-    expect(screen.getByText('오른쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+    expect(screen.getByText('반대쪽으로 바꾸시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('오른쪽 팔이 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
     expect(container.querySelector('.rest-count')?.textContent).toBe('5');
     expect(screen.queryByText('쉬는 시간')).toBeNull();
     expect(screen.queryByRole('button', { name: '10초 더 쉬기' })).toBeNull();
@@ -109,7 +109,7 @@ describe('쪽 전환 대기 화면', () => {
 
   it('런지는 다리', () => {
     render(<Rest view={sw('lunge')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
-    expect(screen.getByText('오른쪽 다리가 카메라를 향하게 서십시오')).toBeInTheDocument();
+    expect(screen.getByText('오른쪽 다리가 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
   });
 });
 
@@ -120,21 +120,21 @@ describe('운동별 카메라 배치 안내와 대기 문구', () => {
   it('기본 시점이 정면인 운동(레터럴 레이즈)은 "정면에서", 발 쪽(덤벨 플라이)은 "발 쪽에서"', async () => {
     const { Placement } = await import('../src/screens/Placement');
     const r = render(<Placement view={waiting} routine={routineOf('lateralRaise')} />);
-    expect(screen.getByText('정면에서 허리 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('정면에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
     r.unmount();
     render(<Placement view={waiting} routine={routineOf('dumbbellFly')} />);
-    expect(screen.getByText('발 쪽에서 벤치 높이에 두십시오')).toBeInTheDocument();
+    expect(screen.getByText('발 쪽에서 벤치 높이에 두시길 바랍니다')).toBeInTheDocument();
   });
 
   it('한쪽 운동은 왼쪽 팔이 카메라를 향하게 서라고 더한다', async () => {
     const { Placement } = await import('../src/screens/Placement');
     render(<Placement view={waiting} routine={routineOf('dumbbellCurl')} />);
-    expect(screen.getByText('옆에서 허리 높이에 두십시오')).toBeInTheDocument();
-    expect(screen.getByText('왼쪽 팔이 카메라를 향하게 서십시오')).toBeInTheDocument();
+    expect(screen.getByText('옆에서 허리 높이에 두시길 바랍니다')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽 팔이 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
   });
 
-  it('데드리프트 준비 대기 중이면 "바를 잡고 바닥 자세를 잡으십시오"', () => {
+  it('데드리프트 준비 대기 중이면 "바를 잡고 바닥 자세를 잡으시길 바랍니다"', () => {
     const { container } = render(<Workout view={waiting} routine={routineOf('deadlift')} pose={new FakePose()} onPause={vi.fn()} onResume={vi.fn()} onSkip={vi.fn()} onStop={vi.fn()} onEndSet={vi.fn()} />);
-    expect(container.querySelector('.hud-status')?.textContent).toBe('바를 잡고 바닥 자세를 잡으십시오');
+    expect(container.querySelector('.hud-status')?.textContent).toBe('바를 잡고 바닥 자세를 잡으시길 바랍니다');
   });
 });

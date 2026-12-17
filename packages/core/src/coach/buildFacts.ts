@@ -1,7 +1,11 @@
 import type { CheckResult } from '../form/engine';
-import type { CheckSpec, Op } from '../form/spec';
+import { specFor, type CheckSpec, type Op, type View } from '../form/spec';
+import { registerBuiltinSpecs } from '../form/specs';
+import { EXERCISES, type ExerciseId } from '../exercises/definitions';
+import { resolveEquipment, safetyNote } from '../exercises/equipment';
 import { resolveVariant } from '../exercises/variant';
-import { evidenceFor } from './evidence';
+import { evidenceFor, type EvidenceOpts } from './evidence';
+import { coachName, itemWords, type ItemWords } from './items';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
 
 // 문턱값 — 앱 기준(숫자 근거 없음)
@@ -12,8 +16,17 @@ const EPS = 1e-9;
 const HOLD_STEP = 0.1; // 앱 기준: 버틴 시간 10%(Ruling 9)
 /** 버틴 시간 비교 항목 id(요약 checks에는 없고 비교 때만 만든다). */
 const HOLD_ID = 'heldSec';
-/** 버틴 시간 결론의 핵심어. '시간' 단독은 "쉬는 시간" 같은 말에도 걸려 넣지 않는다. */
-const HOLD_TERMS = ['버틴 시간', '버틴', '버티'];
+/** 버틴 시간 결론의 핵심어('버텨'는 결론 "버텨 보시길 바랍니다"에 맞춘다). '시간' 단독은 "쉬는 시간" 같은 말에도 걸려 넣지 않는다. */
+const HOLD_TERMS = ['버틴 시간', '버틴', '버티', '버텨'];
+// T2(2026-12-16) 문턱 — 앱 기준(숫자 근거 없음). Fable 규칙 검토 A8·A9·A10·A11의 제안값을 그대로 썼다.
+const STILL_MIN_HITS = 2; // A8: 반복별 항목은 오늘 2회 이상 걸리고
+const STILL_MIN_RATE = 0.2; // A8: 판정한 반복의 20% 이상 걸려야 결론(stillHit·첫 기록·무게 내림)을 바꾼다
+const FEW_JUDGED = 6; // 수정 1회차: 판정한 반복이 6회 이하이면 1회 걸림도 20% 이상이면 문턱을 넘은 것으로 본다(3회 중 1회, 5회 중 1회)
+const SET_HIT_RATE = 0.5; // A8: 고칠 항목을 고를 때 걸린 세트 평균 항목은 걸림 비율 50%로 본다
+const MIN_COMPARE_JUDGED = 5; // A11: 반복 운동은 양쪽 다 판정한 반복이 5회 이상일 때만 좋아짐·나빠짐을 본다
+const MIN_HIT_DIFF = 2; // A11: 걸린 횟수가 2회 이상 달라야 좋아짐·나빠짐
+const REPS_DIFF = 0.2; // A9: 총 반복 수가 지난번과 20% 넘게 다르면 "지난번과 비슷하게"를 쓰지 않는다
+const REPS_SHORT = 0.7; // A10: 총 반복 수가 지난번의 70%보다 적으면 "잘 적응"·"무게를 더하"를 쓰지 않는다
 
 type Change = 'better' | 'worse' | 'same';
 type Ratio = { count: number; total: number };
@@ -92,13 +105,29 @@ const INFO_UNITS_IN_RECORD = new Set<SummaryCheck['unit']>(['초', '배']);
 /** 버틴 시간 info 항목 id(플랭크·매달리기). */
 const HOLD_TIME_IDS = new Set(['holdTime']);
 
-/** 날짜, 무게, 세트, 판정 항목, 판정 못 한 반복. */
+const sumOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+/** 버티기 세트 수(세트마다 가짜 반복 1개, 한쪽 버티기는 왼·오 합 2). */
+const holdSets = (s: ExerciseSummary) => s.repsPerSet.length;
+/** 버틴 시간 이름: 둘 중 한 번이라도 2세트 이상이면 '버틴 시간 합'(앱은 세트의 버틴 시간을 모두 더한다, A14). */
+const holdName = (...ss: ExerciseSummary[]) => (ss.some((s) => holdSets(s) > 1) ? '버틴 시간 합' : '버틴 시간');
+
+/** 버티기 '세트' 칸: "3세트 버틴 시간 합 90초", 한쪽 버티기는 "3세트 양쪽 버틴 시간 합 90초", 1세트는 '합'을 뺀다(A14). */
+function holdSetText(s: ExerciseSummary): string {
+  const n = holdSets(s);
+  const what = `${s.sides ? '양쪽 ' : ''}버틴 시간${n > 1 ? ' 합' : ''} ${fmt1(s.heldSec!)}초`;
+  return n > 0 ? `${n}세트 ${what}` : what;
+}
+
+/** 버티기 반복별 항목이 한 세트도 안 나왔을 때의 기록 값("0세트"를 세는 말을 쓰지 않는다). */
+const holdNone = (n: number) => (n === 1 ? '1세트에서 나오지 않음' : `${n}세트 모두 나오지 않음`);
+
+/** 날짜, 무게, 세트, 판정 항목(코치 이름), 판정 못 한 반복. */
 function record(s: ExerciseSummary): Record<string, string> {
   const r: Record<string, string> = { 날짜: s.date };
   if (s.weightKg !== null) r['무게'] = `${fmtKg(s.weightKg)}kg`;
   const hold = s.heldSec !== null;
   // 앱 summarize가 한쪽 버티기(사이드 플랭크)는 두 쪽 시간을 더해 heldSec에 넣는다.
-  if (s.heldSec !== null) r['세트'] = s.sides ? `양쪽 버틴 시간 합 ${fmt1(s.heldSec)}초` : `버틴 시간 ${fmt1(s.heldSec)}초`;
+  if (s.heldSec !== null) r['세트'] = holdSetText(s);
   else if (s.sides && (s.sides.left.length > 0 || s.sides.right.length > 0)) {
     const n = Math.max(s.sides.left.length, s.sides.right.length);
     r['세트'] = `${n}세트 왼 ${s.sides.left.join('·')}회, 오 ${s.sides.right.join('·')}회`;
@@ -108,58 +137,70 @@ function record(s: ExerciseSummary): Record<string, string> {
     if (s.heldSec !== null && HOLD_TIME_IDS.has(c.id)) continue;
     if (c.tier === 'info') {
       // Ruling 10: info는 단위가 '초'·'배'인 것만 넣는다. 각도·단위 없는 info(스쿼트 유형·무릎 대고 함 등)는 LLM이 오해할 수 있어 뺀다.
+      // B4: 반복 속도 저하는 걸렸을 때만 싣는다(0.7배를 "저하"로 옮기지 않게).
+      if (c.id === 'fatigue' && c.hit <= 0) continue;
       if (c.value !== null && INFO_UNITS_IN_RECORD.has(c.unit)) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
     } else if (c.judged > 0) {
-      if (c.kind === 'perRep') r[c.label] = fmtRatio({ count: c.hit, total: c.judged }, hold);
-      else if (c.value !== null) r[c.label] = `${fmtValue(c.value, c.unit)}${c.unit}`;
+      const name = coachName(s.exercise, c);
+      if (c.kind === 'perRep') r[name] = hold && c.hit === 0 ? holdNone(c.judged) : fmtRatio({ count: c.hit, total: c.judged }, hold);
+      else if (c.value !== null) r[name] = `${fmtValue(c.value, c.unit)}${c.unit}`;
     }
   }
   if (s.unjudged && s.unjudged.count > 0) r[hold ? '판정 못 한 세트' : '판정 못 한 반복'] = fmtRatio(s.unjudged, hold);
   return r;
 }
 
-/** 걸림 비율이 10%p 이상 늘면 worse, 줄면 better. 둘 다 판정한 반복이 있을 때만. */
-function rateChange(t: SummaryCheck, l: SummaryCheck): Change {
+/**
+ * 걸림 비율이 10%p 이상 늘면 worse, 줄면 better. 둘 다 판정한 반복이 있을 때만.
+ * A11: 반복 운동은 판정한 반복이 양쪽 다 5회 이상이고 걸린 횟수가 2회 이상 달라야 한다(1세트 5회에서 한 번 차이로 "나빠졌다"가 되지 않게).
+ * 버티기(세트 단위, 1~3세트)는 비율만 본다.
+ */
+function rateChange(t: SummaryCheck, l: SummaryCheck, hold: boolean): Change {
   if (t.judged <= 0 || l.judged <= 0) return 'same';
+  if (!hold && (t.judged < MIN_COMPARE_JUDGED || l.judged < MIN_COMPARE_JUDGED || Math.abs(t.hit - l.hit) < MIN_HIT_DIFF)) return 'same';
   const d = t.hit / t.judged - l.hit / l.judged;
   if (d >= RATE_STEP - EPS) return 'worse';
   if (d <= -RATE_STEP + EPS) return 'better';
   return 'same';
 }
 
-/** 세트 항목: 걸림 여부가 바뀐 경우만(걸림 → 안 걸림 = better). */
+/** 세트 항목: 걸림 여부가 바뀐 경우만(걸림 → 안 걸림 = better). A16: 두 값이 같은 글자로 찍히면 바뀌지 않은 것으로 본다. */
 function setChange(t: SummaryCheck, l: SummaryCheck): Change {
   if (t.judged <= 0 || l.judged <= 0) return 'same';
   const th = t.hit > 0;
   const lh = l.hit > 0;
   if (th === lh) return 'same';
+  if (t.value !== null && l.value !== null && fmtValue(t.value, t.unit) === fmtValue(l.value, l.unit)) return 'same';
   return th ? 'worse' : 'better';
 }
 
-function perRepSentence(label: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
+function perRepSentence(name: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
   const verb = ch === 'worse' ? '늘었습니다' : '줄었습니다';
   const countAgrees = ch === 'worse' ? t.hit > l.hit : t.hit < l.hit;
-  // 버티기 운동은 세트 단위로 말한다("엉덩이 처짐이 나온 세트가 1세트에서 0세트로 줄었습니다").
+  // 버티기 운동은 세트 단위로 말하고, 0세트는 세지 않는다("지난번 1세트에서 나왔고 오늘은 나오지 않았습니다").
   if (hold) {
-    if (countAgrees) return `${label}${iga(label)} 나온 세트가 ${l.hit}세트에서 ${t.hit}세트로 ${verb}`;
-    return `${label}${iga(label)} 나온 세트 비율이 ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
+    if (ch === 'better' && t.hit === 0) return `${name}${iga(name)} 지난번 ${l.hit}세트에서 나왔고 오늘은 나오지 않았습니다`;
+    if (ch === 'worse' && l.hit === 0) return `${name}${iga(name)} 지난번에는 나오지 않았고 오늘은 ${t.hit}세트에서 나왔습니다`;
+    if (countAgrees) return `${name}${iga(name)} 나온 세트가 ${l.hit}세트에서 ${t.hit}세트로 ${verb}`;
+    return `${name}${iga(name)} 나온 세트 비율이 ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
   }
-  if (countAgrees) return `${label} 반복이 ${l.hit}회에서 ${t.hit}회로 ${verb}`;
+  if (countAgrees) return `${name} 반복이 ${l.hit}회에서 ${t.hit}회로 ${verb}`;
   // 반복 수가 달라 횟수와 비율 방향이 어긋나면 양쪽을 모두 쓴다.
-  return `${label} 반복 비율이 ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
+  return `${name} 반복 비율이 ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
 }
 
-function setSentence(label: string, t: SummaryCheck, l: SummaryCheck, ch: Change): string {
+function setSentence(name: string, t: SummaryCheck, l: SummaryCheck, ch: Change): string {
   const tail = ch === 'worse' ? '기준에 걸렸습니다' : '기준 안으로 들어왔습니다';
   if (t.value === null || l.value === null) {
-    return ch === 'worse' ? `${label}${iga(label)} 이번에는 기준에 걸렸습니다` : `${label}${iga(label)} 이번에는 기준에 걸리지 않았습니다`;
+    return ch === 'worse' ? `${name}${iga(name)} 이번에는 기준에 걸렸습니다` : `${name}${iga(name)} 이번에는 기준에 걸리지 않았습니다`;
   }
   const lv = `${fmtValue(l.value, l.unit)}${l.unit}`;
   const tv = `${fmtValue(t.value, t.unit)}${t.unit}`;
-  return `${label}${iga(label)} ${lv}에서 ${tv}${ro(tv)} 바뀌어 ${tail}`;
+  return `${name}${iga(name)} ${lv}에서 ${tv}${ro(tv)} 바뀌어 ${tail}`;
 }
 
-type Item = { check: SummaryCheck; change: Change; sentence: string };
+/** delta = 나빠진 정도(반복별 항목은 오늘 걸림 비율 − 지난번 걸림 비율, 세트 항목은 ±0.5, 버틴 시간은 줄어든 비율). 여럿 나빠지면 가장 큰 것을 고른다(A20). */
+type Item = { check: SummaryCheck; change: Change; sentence: string; delta: number };
 
 type Compare = {
   weight: 'up' | 'down' | 'same' | 'unknown';
@@ -183,47 +224,164 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   }
 
   // 공통 항목만 비교한다(지난번이나 오늘에만 있는 항목은 넣지 않는다). info는 넣지 않는다.
+  const hold = t.heldSec !== null;
   const lastById = new Map(l.checks.map((c) => [c.id, c]));
   const items: Item[] = [];
   for (const tc of t.checks) {
     if (tc.tier === 'info') continue;
     const lc = lastById.get(tc.id);
     if (!lc || lc.kind !== tc.kind || tc.judged <= 0 || lc.judged <= 0) continue;
-    const change = tc.kind === 'perRep' ? rateChange(tc, lc) : setChange(tc, lc);
-    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(tc.label, tc, lc, change, t.heldSec !== null) : setSentence(tc.label, tc, lc, change);
-    items.push({ check: tc, change, sentence });
+    const change = tc.kind === 'perRep' ? rateChange(tc, lc, hold) : setChange(tc, lc);
+    const name = coachName(t.exercise, tc);
+    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(name, tc, lc, change, hold) : setSentence(name, tc, lc, change);
+    const delta = tc.kind === 'perRep' ? tc.hit / tc.judged - lc.hit / lc.judged : change === 'worse' ? 0.5 : change === 'better' ? -0.5 : 0;
+    items.push({ check: tc, change, sentence, delta });
   }
   // Ruling 9: 버티기 운동은 버틴 시간을 guide 단계 항목처럼 비교한다(10% 이상 늘면 좋아짐, 줄면 나빠짐).
   if (t.heldSec !== null && l.heldSec !== null && l.heldSec > 0) {
     const r = t.heldSec / l.heldSec - 1;
     const change: Change = r >= HOLD_STEP - EPS ? 'better' : r <= -HOLD_STEP + EPS ? 'worse' : 'same';
-    const check: SummaryCheck = { id: HOLD_ID, label: '버틴 시간', tier: 'guide', kind: 'set', hit: 0, judged: 1, value: t.heldSec, unit: '초' };
-    const sentence = change === 'same' ? '' : `버틴 시간이 ${fmt1(l.heldSec)}초에서 ${fmt1(t.heldSec)}초로 ${change === 'better' ? '늘었습니다' : '줄었습니다'}`;
-    items.push({ check, change, sentence });
+    const name = holdName(t, l);
+    const check: SummaryCheck = { id: HOLD_ID, label: name, tier: 'guide', kind: 'set', hit: 0, judged: 1, value: t.heldSec, unit: '초' };
+    const sentence = change === 'same' ? '' : `${name}${iga(name)} ${fmt1(l.heldSec)}초에서 ${fmt1(t.heldSec)}초로 ${change === 'better' ? '늘었습니다' : '줄었습니다'}`;
+    items.push({ check, change, sentence, delta: -r });
   }
   return { weight, items };
 }
 
+const graded = (c: SummaryCheck) => c.tier !== 'info';
+const maxBy = <T>(xs: T[], f: (x: T) => number): T | undefined => xs.reduce<T | undefined>((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
+
 /**
- * set 항목의 행동 구절(id별). "X 기준을 지키"는 "빠른 내림 기준을 지키"처럼 거꾸로 읽힐 수 있어 할 일을 바로 말한다.
- * 기준 숫자는 입력에 없으므로 쓰지 않는다. terms = 답에 이 말이 있으면 결론을 전한 것으로 보는 핵심어(mustTerms에 더한다).
- * 지금 설정에서 set으로 쓰이는 judge·guide 항목은 스쿼트 descent(빠른 내림, setMean)뿐이다. 없는 id는 "X 기준을 지키"를 그대로 쓴다.
+ * 오늘 "의미 있게" 걸린 항목인가(A8 문턱, 앱 기준 — Fable 규칙 검토 A8의 제안값).
+ * - 반복별 항목: 걸린 반복이 2회 이상이면서 판정한 반복의 20% 이상. 판정한 반복이 6회 이하이면 1회라도 20% 이상이면.
+ * - 버티기의 반복별 항목(세트 단위, 1~3세트): 한 세트라도 나오면.
+ * - 세트 평균 항목: 걸렸으면.
+ * 문턱 아래로 걸린 항목은 결론을 바꾸지 않는다(기록 칸에는 그대로 남는다).
  */
-const SET_ACTIONS: Record<string, { phrase: string; terms: string[] }> = {
-  descent: { phrase: '더 천천히 내려가', terms: ['천천히'] },
-};
-const setAction = (c: SummaryCheck) => (c.kind === 'set' ? SET_ACTIONS[c.id] : undefined);
-/** 결론에 쓸 항목 말. perRep은 "X 반복을 줄이", set은 행동 구절(없으면 "X 기준을 지키"). */
-const fixPhrase = (c: SummaryCheck, hold = false) =>
-  c.kind === 'perRep' ? (hold ? `${c.label}${eul(c.label)} 줄이` : `${c.label} 반복을 줄이`) : setAction(c)?.phrase ?? `${c.label} 기준을 지키`;
-/** 항목 결론의 핵심어: label 핵심어 + 행동 구절 핵심어(결론에 label이 없어도 할 일을 말하면 통과). */
-const fixTerms = (c: SummaryCheck) => [...new Set([...keyTerms(c.label), ...(setAction(c)?.terms ?? [])])];
-/** perRep 항목이 늘었다는 말("X 반복이 늘었습니다" / 버티기는 "X이 나온 세트가 늘었습니다"). */
-const grewPhrase = (c: SummaryCheck, hold: boolean) => (hold ? `${c.label}${iga(c.label)} 나온 세트가 늘었습니다` : `${c.label} 반복이 늘었습니다`);
+function stillHits(c: SummaryCheck, hold: boolean): boolean {
+  if (!graded(c) || c.judged <= 0 || c.hit <= 0) return false;
+  if (c.kind === 'set') return true;
+  if (hold) return true;
+  const minHits = c.judged <= FEW_JUDGED ? 1 : STILL_MIN_HITS;
+  return c.hit >= minHits && c.hit / c.judged >= STILL_MIN_RATE - EPS;
+}
+const hitRate = (c: SummaryCheck) => (c.kind === 'perRep' ? c.hit / c.judged : SET_HIT_RATE);
+
+type Fix = { check: SummaryCheck; improved: boolean };
+
+/**
+ * 고칠 항목 고르기(stillHit·첫 기록·무게 내림이 같이 쓴다, A2·A3·A8).
+ * 순서: (1) 지난번보다 좋아지지 않은 항목 먼저(방금 크게 좋아진 항목을 고르지 않는다) (2) judge 단계 먼저
+ * (3) 오늘 걸린 비율이 큰 것(세트 평균 항목은 50%로 본다) (4) 설정 순서. 좋아진 항목만 남아 있으면 그것을 고르고 improved로 표시한다.
+ */
+function pickFix(s: ExerciseSummary, changeOf: (id: string) => Change | undefined): Fix | null {
+  const hold = s.heldSec !== null;
+  const cands = s.checks.map((c, i) => ({ c, i, better: changeOf(c.id) === 'better' })).filter((x) => stillHits(x.c, hold));
+  cands.sort((a, b) => Number(a.better) - Number(b.better)
+    || Number(a.c.tier !== 'judge') - Number(b.c.tier !== 'judge')
+    || hitRate(b.c) - hitRate(a.c)
+    || a.i - b.i);
+  const top = cands[0];
+  return top ? { check: top.c, improved: top.better } : null;
+}
+
+/** 평가 세트 만들기·시험용: 오늘 "의미 있게" 걸린 항목인가(stillHits와 같다). */
+export function meaningfulHit(s: ExerciseSummary, c: SummaryCheck): boolean {
+  return stillHits(c, s.heldSec !== null);
+}
+
+/** 평가 세트 만들기·시험용: buildCoachFacts가 고칠 항목으로 고르는 항목 id(첫 기록은 비교 없이, 나머지는 지난번과 견주어). 없으면 null. */
+export function coachFixId(today: ExerciseSummary, lastIn: ExerciseSummary | null): string | null {
+  const last = lastIn && sameVariant(today, lastIn) ? lastIn : null;
+  if (!last) return pickFix(today, () => undefined)?.check.id ?? null;
+  const c = compare(today, last);
+  return pickFix(today, (id) => c.items.find((i) => i.check.id === id)?.change)?.check.id ?? null;
+}
+
+/** 고칠 항목이 오늘 몇 회(세트) 나왔는지의 사실 문장(A9·평가 세트 검사 1-5의 1: stillHit 결론에 이유를 넣는다). */
+function hitFact(ex: string, f: Fix, hold: boolean): string {
+  const c = f.check;
+  const name = coachName(ex, c);
+  if (c.kind === 'set') {
+    if (c.value === null) return `${name}${iga(name)} 오늘 기준에 걸렸습니다`;
+    const v = `${fmtValue(c.value, c.unit)}${c.unit}`;
+    return `${name}${iga(name)} 오늘 ${v}${ro(v)} 기준에 걸렸습니다`;
+  }
+  if (hold) {
+    // 수정 1회차(Minor 1): "{이름}이 나온 세트가 …세트입니다"(이름이 길어도 주어가 하나로 읽힌다)
+    const n = `${c.judged}세트 중 ${c.hit}세트입니다`;
+    return f.improved ? `${name}${iga(name)} 나온 세트가 줄었지만 오늘도 ${n}` : `${name}${iga(name)} 나온 세트가 오늘 ${n}`;
+  }
+  const n = `${c.judged}회 중 ${c.hit}회 나왔습니다`;
+  return f.improved ? `${name} 반복이 줄었지만 오늘도 ${n}` : `${name} 반복이 오늘 ${n}`;
+}
+
+/** 할 일 구절과 핵심어. 표(items.ts)에 없는 항목(시험용 설정 등)은 이름으로 만든다. */
+function wordsOf(ex: string, c: SummaryCheck): ItemWords {
+  const w = itemWords(ex, c.id);
+  if (w) return w;
+  const name = coachName(ex, c);
+  return { action: c.kind === 'perRep' ? `${name}${eul(name)} 줄이` : `${name}${eul(name)} 고치`, terms: keyTerms(name) };
+}
+
+/** 철봉 운동(촬영 안내가 "철봉과 손이 보이게"다). */
+const BAR_EXERCISES = new Set<string>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
+/** 폰을 허리 높이가 아니라 낮게 두는 운동(앱 자리 잡기 화면 Placement.tsx의 LOW_CAMERA와 같다). */
+const LOW_CAMERA: Record<string, string> = { calfRaise: '낮은 곳에', nordicCurl: '낮고 먼 곳에' };
+const isKnownExercise = (ex: string): ex is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, ex);
+
+/**
+ * 촬영 권고(A6). 운동 설정의 기본 촬영 각도(판정 항목이 있는 각도 중 기본 각도 먼저)를 따른다. 앱 자리 잡기 화면과 같은 위치를 말한다.
+ * 측면 "몸 바로 옆 허리 높이에", 정면 "몸 정면 허리 높이에", 발 쪽 "발 쪽 벤치 높이에", 철봉 운동 정면 "몸 정면에".
+ */
+function cameraAdvice(s: ExerciseSummary): string {
+  let view: View = 'side';
+  if (isKnownExercise(s.exercise)) {
+    registerBuiltinSpecs(); // 멱등
+    const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
+    const spec = specFor(s.exercise, eq, s.variant);
+    if (spec) {
+      const usable = spec.views.filter((v) => v.checks.length > 0).map((v) => v.view);
+      view = usable.includes(spec.defaultView) ? spec.defaultView : (usable[0] ?? spec.defaultView);
+    }
+  }
+  const bar = BAR_EXERCISES.has(s.exercise);
+  const what = bar ? (view === 'front' ? '철봉과 몸 전체가' : '철봉부터 발끝까지') : '몸 전체가';
+  const place = view === 'front' ? (bar ? '몸 정면에' : '몸 정면 허리 높이에')
+    : view === 'feet' ? '발 쪽 벤치 높이에'
+      : view === 'head' ? '머리 쪽 벤치 높이에'
+        : view === 'back' ? '몸 뒤쪽 허리 높이에'
+          : view === 'diag45' ? '몸 비스듬한 앞쪽 허리 높이에'
+            : LOW_CAMERA[s.exercise] ? `몸 바로 옆 ${LOW_CAMERA[s.exercise]}` : bar ? '몸 바로 옆에' : '몸 바로 옆 허리 높이에';
+  return `다음 운동은 ${what} 화면에 들어오도록 폰을 ${place} 두시길 바랍니다`;
+}
+
+/**
+ * 앱이 "실패 지점까지 하지 않아야 합니다"라고 안내하는 운동·도구(바벨 벤치프레스, 오버헤드 트라이셉스 익스텐션)와
+ * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
+ */
+function noFailureAdvice(s: ExerciseSummary): boolean {
+  if (!isKnownExercise(s.exercise)) return false;
+  if (s.exercise === 'nordicCurl') return true;
+  const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
+  return safetyNote(s.exercise, eq)?.includes('실패 지점') ?? false;
+}
+
+/**
+ * 수정 1회차(Important 2b): 오늘 문턱 아래로라도 걸린 항목이 있을 때 자세 칭찬으로 읽히는 말. 이때는 "같은 방식으로 기록을 이어 가"처럼 중립 권유를 쓴다.
+ */
+const POSTURE_PRAISE = ['같은 자세', '지금 자세를', '자세를 지키'];
+/** 오늘 걸린 항목이 있는 결론에서 쓰면 안 되는 말(A17). */
+const NOT_KEEP = ['같은 자세', '지금 자세를 지키', '잘 적응', '무게를 더하', '무게를 올려 보'];
+/** 무게를 올린 뒤의 결론에서 "더 올리라"고 권하는 꼴(A15: "아직 무게를 더 올릴 때가 아닙니다"는 막지 않는다). */
+const NO_MORE_UP = ['무게를 더 올려 보', '무게를 더 올리시'];
 
 export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary | null): CoachFacts {
   // 방식이 다르면(친업과 오버그립 턱걸이) 지난번이 없는 것처럼 다룬다. 방식 칸 없는 옛 요약은 기본 방식이다
   const last = lastIn && sameVariant(today, lastIn) ? lastIn : null;
+  const ex = today.exercise;
+  const hold = today.heldSec !== null;
   const base = {
     운동: today.label,
     오늘: record(today),
@@ -238,16 +396,24 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     worse: string[],
     mustTerms: string[] = [],
     forbidden: string[] = [],
+    ev: EvidenceOpts = {},
   ): CoachFacts => ({
     ...base,
     '좋아진 점': better,
     '나빠진 점': worse,
     결론,
-    근거: evidenceFor(kind, today.exercise, checkIds, today.equipment, today.variant),
+    근거: evidenceFor(kind, ex, checkIds, today.equipment, today.variant, ev),
     kind,
-    mustTerms,
-    forbidden,
+    mustTerms: [...new Set(mustTerms)],
+    forbidden: [...new Set(forbidden)],
   });
+  const act = (c: SummaryCheck) => wordsOf(ex, c).action;
+  const fixTerms = (c: SummaryCheck) => wordsOf(ex, c).terms;
+  /** 오늘 판정한 자세 항목이 있는가(없으면 "같은 자세"라는 말을 쓰지 않는다, A2·A13). */
+  const posture = today.checks.some((x) => graded(x) && x.judged > 0);
+  /** 오늘 걸린 판정·안내 항목이 하나라도 있는가(문턱 아래 포함). 있으면 자세 칭찬 대신 중립 권유를 쓴다(수정 1회차 Important 2b). */
+  const anyHit = today.checks.some((x) => graded(x) && x.judged > 0 && x.hit > 0);
+  const praiseBan = anyHit ? POSTURE_PRAISE : [];
 
   // 1 camera
   const u = today.unjudged;
@@ -255,23 +421,28 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
     return finish(
       'camera',
       [],
-      `이번에는 ${u.count}${today.heldSec !== null ? '세트' : '회'}를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오`,
+      `이번에는 ${u.count}${hold ? '세트' : '회'}를 판정하지 못했습니다. ${cameraAdvice(today)}`,
       [], [], ['화면'], ['좋아졌', '나빠졌'],
     );
   }
 
-  // 2 first
+  // 2 first: 오늘 걸린 항목이 있으면(judge·guide, 반복별·세트 평균 모두) 그 항목을 고치라고 한다(A2).
   if (!last) {
-    const hit = today.checks.find((c) => c.tier === 'judge' && c.kind === 'perRep' && c.judged > 0 && c.hit > 0);
-    const 결론 = hit
-      ? `첫 기록입니다. 다음 운동에서는 ${fixPhrase(hit, today.heldSec !== null)}는 것을 목표로 하십시오`
-      : '첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 쌓으십시오';
-    return finish('first', hit ? [hit.id] : [], 결론, [], [], ['첫'], ['좋아졌', '나빠졌']);
+    const fix = pickFix(today, () => undefined);
+    const 결론 = fix
+      ? `첫 기록입니다. ${hitFact(ex, fix, hold)}. 다음 운동은 ${act(fix.check)}는 데 집중하시길 바랍니다`
+      : anyHit
+        ? '첫 기록입니다. 다음 운동에서도 같은 방식으로 기록을 이어 가시길 바랍니다'
+        : posture
+          ? '첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다'
+          : '첫 기록입니다. 다음 운동에서도 기록을 이어 가시길 바랍니다';
+    return finish('first', fix ? [fix.check.id] : [], 결론, [], [], ['첫'], fix ? ['좋아졌', '나빠졌', ...NOT_KEEP] : ['좋아졌', '나빠졌', ...praiseBan]);
   }
 
   const c = compare(today, last);
   const better = c.items.filter((i) => i.change === 'better').map((i) => i.sentence);
   const worse = c.items.filter((i) => i.change === 'worse').map((i) => i.sentence);
+  const changeOf = (id: string) => c.items.find((i) => i.check.id === id)?.change;
   const judgeWorse = c.items.filter((i) => i.check.tier === 'judge' && i.change === 'worse');
   const guideWorse = c.items.filter((i) => i.check.tier === 'guide' && i.change === 'worse');
   // 무게 결론의 비교 대상: 공통 judge 항목. 공통 judge 항목이 없는 운동은 guide 항목을 대신 쓴다(R3).
@@ -279,117 +450,153 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   const target = judgeItems.length > 0 ? judgeItems : c.items.filter((i) => i.check.tier === 'guide');
   const targetWorse = target.filter((i) => i.change === 'worse');
   const targetBetter = target.filter((i) => i.change === 'better');
+  const lk = last.weightKg !== null ? `${fmtKg(last.weightKg)}kg` : '';
+  const tk = today.weightKg !== null ? `${fmtKg(today.weightKg)}kg` : '';
+  // A9: 무게가 바뀌었으면 결론 앞에서 그 사실을 말한다("지난번과 비슷하게"를 붙이지 않는다).
+  const weightLead = c.weight === 'up' ? `무게를 ${lk}에서 ${tk}으로 올렸습니다. ` : c.weight === 'down' ? `무게를 ${lk}에서 ${tk}으로 내렸습니다. ` : '';
+  const weightPart = c.weight === 'up' || c.weight === 'down' ? `${tk}으로 ` : '';
+  // A9·A10: 총 반복 수(버티기는 보지 않는다)
+  const tReps = sumOf(today.repsPerSet);
+  const lReps = sumOf(last.repsPerSet);
+  const repsDiffer = !hold && lReps > 0 && Math.abs(tReps - lReps) / lReps > REPS_DIFF + EPS;
+  const repsShort = !hold && lReps > 0 && tReps < REPS_SHORT * lReps - EPS;
+  const fix = pickFix(today, changeOf);
+  const lastHoldGoal = () => (holdSets(last) > 1
+    ? `지난번처럼 버틴 시간 합 ${fmt1(last.heldSec!)}초를 채워 보시길 바랍니다`
+    : `지난번처럼 ${fmt1(last.heldSec!)}초를 버텨 보시길 바랍니다`);
 
-  // stillHit 후보: 오늘 기준에 걸린 judge·guide 항목. 버틴 시간(compare에서만 만든다)과 info(피로 등)는 넣지 않는다.
-  // judge를 guide보다 먼저, 같은 단계는 today.checks 순서.
-  const todayHit = (x: SummaryCheck) => (x.kind === 'perRep' ? x.judged > 0 && x.hit > 0 : x.hit > 0);
-  const still = today.checks.find((x) => x.tier === 'judge' && todayHit(x)) ?? today.checks.find((x) => x.tier === 'guide' && todayHit(x));
-  const stillHit = (lead: string, goodPoints: string[], forbidden: string[] = []) =>
-    finish('stillHit', [still!.id], `${lead} 다음 운동은 ${fixPhrase(still!, today.heldSec !== null)}는 데 집중하십시오`, goodPoints, worse, fixTerms(still!), forbidden);
+  /** stillHit: 오늘 걸린 사실 → 할 일. lead는 결론 앞 문장(무게 사실 등). */
+  const stillHit = (f: Fix, lead: string, goodPoints: string[], part: string, extraForbidden: string[] = []) =>
+    finish('stillHit', [f.check.id], `${lead}${hitFact(ex, f, hold)}. 다음 운동은 ${part}${act(f.check)}는 데 집중하시길 바랍니다`,
+      goodPoints, worse, [...fixTerms(f.check), ...(part ? [tk] : [])], [...NOT_KEEP, ...extraForbidden]);
 
-  // 3 무게 비교(올림이면 오늘·지난번 무게 모두 있음)
+  // 3 무게 올림(오늘·지난번 무게 모두 있음)
   if (c.weight === 'up') {
-    const lk = `${fmtKg(last.weightKg!)}kg`;
-    const tk = `${fmtKg(today.weightKg!)}kg`;
-    const first = targetWorse[0];
+    const first = maxBy(targetWorse, (i) => i.delta);
     if (first) {
       const cc = first.check;
-      const hold = cc.id === HOLD_ID;
-      const what = hold ? '버틴 시간이 줄었습니다'
-        : cc.kind === 'perRep' ? grewPhrase(cc, today.heldSec !== null) : `${cc.label}${iga(cc.label)} 기준에 걸렸습니다`;
-      const goal = hold ? `지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 먼저 목표로 하십시오`
-        : cc.kind === 'perRep' ? `${cc.label}${today.heldSec !== null ? eul(cc.label) : ' 반복을'} 먼저 줄이십시오`
-        : setAction(cc) ? `${setAction(cc)!.phrase}는 것을 먼저 목표로 하십시오` : `${cc.label} 기준을 먼저 지키십시오`;
-      return finish(
-        'weightUpWorse',
-        [cc.id],
-        `아직 무게를 올릴 때가 아닙니다. 다음 운동은 ${lk}으로 ${goal}`,
-        better,
-        [...worse, `무게를 ${lk}에서 ${tk}으로 올린 뒤 ${what}`],
-        [lk],
-        [`${tk}을 유지`, '무게를 더 올리'],
-      );
+      const holdItem = cc.id === HOLD_ID;
+      // A15: 같은 일을 두 번 말하지 않게 그 항목의 나빠진 문장에 무게 사실을 합친다.
+      const worseOut = worse.map((s) => (s === first.sentence ? `무게를 ${lk}에서 ${tk}으로 올린 뒤 ${s}` : s));
+      const a = holdItem ? `지난번처럼 ${holdName(today, last)} ${fmt1(last.heldSec!)}초를 채우` : act(cc);
+      // A15: 비교 대상이 안내(guide) 항목뿐이면 무게를 되돌리라고 하지 않는다(임시 기준 항목 하나로 무게를 내리게 하지 않는다).
+      if (judgeItems.length === 0 && !holdItem) {
+        return finish('weightUpWorse', [cc.id], `다음 운동도 ${tk}으로 하되 ${a}는 데 집중하시길 바랍니다`, better, worseOut,
+          [tk], [...NO_MORE_UP, '같은 자세', '잘 적응']);
+      }
+      return finish('weightUpWorse', [cc.id], `아직 무게를 올릴 때가 아닙니다. 다음 운동은 ${lk}으로 먼저 ${a}는 데 집중하시길 바랍니다`,
+        better, worseOut, [lk], [`${tk}을 유지`, ...NO_MORE_UP]);
     }
     // 비교할 자세 항목이 있고 나빠진 항목이 없을 때만 "적응했다"고 말한다(R4). guide만 나빠졌으면 guideWorse로 간다.
     // 버틴 시간(Ruling 9)은 자세 항목이 아니므로 "적응했다"의 근거로 세지 않는다.
     if (c.items.some((i) => i.check.id !== HOLD_ID) && worse.length === 0) {
       const raised = [`무게를 ${lk}에서 ${tk}으로 올렸습니다`, ...better];
-      // 나빠진 항목은 없어도 오늘 기준에 걸린 항목이 있으면 "잘 적응한다"가 아니라 그 항목을 고치라고 한다.
-      if (still) return stillHit('무게를 올린 뒤에도 나빠진 항목은 없습니다.', raised, ['무게를 더 올리']);
-      return finish(
-        'weightUpOk',
-        target.map((i) => i.check.id),
-        `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키십시오`,
-        raised,
-        worse,
-        [tk],
-      );
+      // 나빠진 항목은 없어도 오늘 기준에 걸린 항목이 있으면 "잘 적응한다"가 아니라 그 항목을 고치라고 한다(A19: 오늘 무게를 넣는다).
+      if (fix) return stillHit(fix, '무게를 올린 뒤에도 나빠진 항목은 없습니다. ', raised, `${tk}으로 `, NO_MORE_UP);
+      // A10: 반복이 지난번의 70%보다 적으면 "잘 적응"이라고 하지 않는다.
+      if (repsShort) {
+        return finish('weightUpOk', target.map((i) => i.check.id),
+          `무게를 올린 뒤에도 자세 항목은 나빠지지 않았습니다. 다음 운동은 ${tk}으로 횟수를 지난번만큼 채워 보시길 바랍니다`,
+          raised, worse, [tk], ['잘 적응', ...NO_MORE_UP, ...praiseBan]);
+      }
+      if (anyHit) {
+        return finish('weightUpOk', target.map((i) => i.check.id),
+          `무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동도 ${tk}으로 지금처럼 기록을 이어 가시길 바랍니다`,
+          raised, worse, [tk], ['잘 적응', ...NO_MORE_UP, ...praiseBan]);
+      }
+      return finish('weightUpOk', target.map((i) => i.check.id), `새 무게에 잘 적응하고 있습니다. 다음 운동도 ${tk}으로 같은 자세를 지키시길 바랍니다`, raised, worse, [tk]);
     }
   }
-  // 무게 내림: 비교 대상 항목이 좋아졌고 그중 나빠진 것이 없을 때만
+  // 무게 내림: 비교 대상 항목이 좋아졌고 그중 나빠진 것이 없을 때만(A3: 고칠 항목이 남았으면 그 항목을 짚는다)
   if (c.weight === 'down' && targetBetter.length > 0 && targetWorse.length === 0) {
-    const hold = today.heldSec !== null;
-    const w = c.items.find((i) => i.change === 'worse');
-    // 나빠진 항목이 있으면 "자세를 지키고 있습니다"라고만 말하지 않고 좋아진 항목과 고칠 항목을 짚는다.
-    const 결론 = w
-      ? (() => {
-          const b = targetBetter[0]!.check;
-          const improved = b.kind === 'perRep'
-            ? (hold ? `${b.label}${iga(b.label)} 나온 세트가 줄었습니다` : `${b.label} 반복이 줄었습니다`)
-            : `${b.label} 기준을 지켰습니다`;
-          const fix = w.check.id === HOLD_ID ? '버틴 시간을 지난번만큼 지키' : fixPhrase(w.check, hold);
-          return `이 무게에서 ${improved}. ${fix}고, 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오`;
-        })()
-      : '이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오';
-    return finish('weightDownBetter', targetBetter.map((i) => i.check.id), 결론, better, worse);
-  }
-
-  // 4 judgeWorse
-  if (judgeWorse[0]) {
-    const cc = judgeWorse[0].check;
-    return finish('judgeWorse', judgeWorse.map((i) => i.check.id), `다음 운동은 ${fixPhrase(cc, today.heldSec !== null)}는 데 집중하십시오`, better, worse, fixTerms(cc));
-  }
-
-  // 5 guideWorse
-  if (guideWorse[0]) {
-    const cc = guideWorse[0].check;
-    // 버틴 시간이 줄었으면 할 일을 분명히: 지난번 버틴 시간(기록과 같은 숫자 형식)을 목표로 한다.
-    if (cc.id === HOLD_ID) {
-      return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 지난번처럼 ${fmt1(last.heldSec!)}초를 버티는 것을 목표로 하십시오`, better, worse, HOLD_TERMS);
+    const w = maxBy(c.items.filter((i) => i.change === 'worse'), (i) => i.delta);
+    // 수정 1회차(Minor 2, A5와 같게): 오늘 판정 항목이 문턱을 넘게 걸려 있고 좋아지지 않았으면 나빠진 안내 항목보다 그것을 먼저 고친다.
+    const judgeFirst = fix !== null && fix.check.tier === 'judge' && !fix.improved;
+    const fromWorse = w !== undefined && !judgeFirst;
+    const fixC: Fix | null = fromWorse ? { check: w!.check, improved: false } : fix;
+    if (fixC) {
+      const factPart = fromWorse ? '' : `${hitFact(ex, fixC, hold)}. `;
+      const a = fixC.check.id === HOLD_ID ? `지난번처럼 ${holdName(today, last)} ${fmt1(last.heldSec!)}초를 채우` : act(fixC.check);
+      return finish('weightDownBetter', [fixC.check.id],
+        `무게를 ${lk}에서 ${tk}으로 내렸습니다. ${factPart}다음 운동은 ${tk}으로 ${a}는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다`,
+        better, worse, [tk, '다시 올'], ['무게를 더 내리', '같은 자세', '자세를 지키고 있', '잘 적응']);
     }
-    return finish('guideWorse', guideWorse.map((i) => i.check.id), `다음 운동은 ${cc.label}에 주의하며 지금 자세를 지키십시오`, better, worse, keyTerms(cc.label));
+    if (anyHit) {
+      return finish('weightDownBetter', targetBetter.map((i) => i.check.id),
+        `무게를 ${lk}에서 ${tk}으로 내린 뒤 나빠진 항목은 없습니다. 이 무게로 두 번 더 기록한 뒤 무게를 다시 올려 보시길 바랍니다`,
+        better, worse, [tk, '다시 올'], ['무게를 더 내리', '잘 적응', ...praiseBan]);
+    }
+    return finish('weightDownBetter', targetBetter.map((i) => i.check.id),
+      `무게를 ${lk}에서 ${tk}으로 내린 뒤 나빠진 항목 없이 자세를 지키고 있습니다. 같은 자세를 두 번 더 지킨 뒤 무게를 다시 올려 보시길 바랍니다`,
+      better, worse, [tk, '다시 올'], ['무게를 더 내리']);
   }
 
-  // 6 stillHit: 지난번과 비교해 나빠지지 않았어도 오늘 기준에 걸린 judge·guide 항목이 있으면 그 항목을 고치라고 한다.
-  if (still) {
-    // 여기까지 왔으면 나빠진 judge·guide 항목(버틴 시간 포함)은 없다.
-    return stillHit(better.length > 0 && worse.length === 0 ? '좋아진 점이 있습니다.' : '지난번과 비슷하게 운동했습니다.', better);
+  // 4 judgeWorse: 가장 많이 늘어난 항목(A20)
+  const jw = maxBy(judgeWorse, (i) => i.delta);
+  if (jw) {
+    const ids = [jw.check.id, ...judgeWorse.filter((i) => i !== jw).map((i) => i.check.id)];
+    return finish('judgeWorse', ids, `${weightLead}다음 운동은 ${act(jw.check)}는 데 집중하시길 바랍니다`, better, worse, fixTerms(jw.check), NOT_KEEP);
   }
 
-  // 7 fatigue(info 항목이라 좋아짐·나빠짐에는 넣지 않는다)
+  // 5 guideWorse. A5: 오늘 judge 항목이 문턱을 넘게 걸려 있으면 그 항목을 고치는 것이 먼저라 stillHit로 간다(나빠진 안내 항목은 '나빠진 점'에 남는다).
+  const gw = maxBy(guideWorse, (i) => i.delta);
+  // 수정 1회차(Important 1): 좋아진 판정 항목은 건너뛰는 까닭이 되지 않는다.
+  if (gw && !(fix && fix.check.tier === 'judge' && !fix.improved)) {
+    const ids = [gw.check.id, ...guideWorse.filter((i) => i !== gw).map((i) => i.check.id)];
+    if (gw.check.id === HOLD_ID) {
+      return finish('guideWorse', ids, `${weightLead}다음 운동은 ${lastHoldGoal()}`, better, worse, HOLD_TERMS, NOT_KEEP);
+    }
+    // A4: "X에 주의하며 지금 자세를 지키십시오" 대신 할 일 구절
+    return finish('guideWorse', ids, `${weightLead}다음 운동은 ${act(gw.check)}는 데 집중하시길 바랍니다`, better, worse, fixTerms(gw.check), NOT_KEEP);
+  }
+
+  // 6 stillHit: 지난번과 비교해 나빠지지 않았어도 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 그 항목을 고치라고 한다.
+  if (fix) return stillHit(fix, weightLead, better, weightPart);
+
+  // 7 fatigue(info 항목이라 좋아짐·나빠짐에는 넣지 않는다). A12: 멈추라고 하지 않고, 1세트 기록에 "세트 사이"를 쓰지 않는다.
   const fat = today.checks.find((x) => x.id === 'fatigue' && x.judged > 0 && x.hit > 0);
   if (fat) {
-    return finish(
-      'fatigue',
-      [fat.id],
-      '세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 마지막 세트는 자세가 무너지기 전에 멈추고, 충분히 쉬고 운동하십시오',
-      better, worse, ['피로'],
-    );
+    const next = today.repsPerSet.length > 1
+      ? '다음 운동은 세트 사이에 충분히 쉬고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다'
+      : '다음 운동은 충분히 쉰 뒤 시작하고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다';
+    return finish('fatigue', [fat.id], `${weightLead}세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. ${next}`, better, worse, ['피로'], ['멈추', ...praiseBan]);
   }
 
-  // 8 allBetter(여기까지 왔으면 judge·guide 나빠짐도, 오늘 걸린 judge·guide 항목도 없다). 무게를 내렸으면 "무게를 더하라"가 맞지 않아 keepGoing으로 간다(R4).
+  // 8 allBetter(여기까지 왔으면 judge·guide 나빠짐도, 오늘 문턱을 넘게 걸린 항목도 없다). 무게를 내렸으면 "무게를 더하라"가 맞지 않아 keepGoing으로 간다(R4).
   if (better.length > 0 && worse.length === 0 && c.weight !== 'down') {
-    // 맨몸(오늘 무게 없음)은 무게를 더할 수 없으므로 횟수를 말한다.
-    const next = today.heldSec !== null
-      ? '다음 운동은 같은 자세로 조금 더 오래 버티십시오'
-      : today.weightKg === null
-        ? '다음 운동은 횟수를 늘리거나 실패 가까이까지 반복하십시오'
-        : '다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오';
-    return finish('allBetter', c.items.filter((i) => i.change === 'better').map((i) => i.check.id), `나빠진 항목 없이 좋아졌습니다. ${next}`, better, worse, ['좋아']);
+    const noFail = noFailureAdvice(today);
+    // 맨몸(오늘 무게 없음, A23)은 무게를 더할 수 없으므로 횟수를 말한다. 안전 안내 운동은 실패 가까이를 권하지 않는다(A7).
+    const next = hold
+      ? '다음 운동은 같은 자세로 조금 더 오래 버텨 보시길 바랍니다'
+      : repsShort
+        ? '다음 운동은 횟수를 지난번만큼 채워 보시길 바랍니다'
+        : today.weightKg === null
+          ? (noFail ? '다음 운동은 횟수를 조금 늘려 보시길 바랍니다' : '다음 운동은 횟수를 늘리거나 실패 가까이까지 반복해 보시길 바랍니다')
+          : noFail
+            ? '다음 운동은 무게를 조금 올리거나 횟수를 한두 번 늘려 보시길 바랍니다'
+            : '다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다';
+    // "실패 가까이까지 하면 가벼운 무게로도"는 무게를 드는 반복 운동에서 실패 가까이를 권할 때만 붙인다(C1·A7).
+    const failure = !hold && !repsShort && today.weightKg !== null && !noFail;
+    return finish('allBetter', c.items.filter((i) => i.change === 'better').map((i) => i.check.id), `${weightLead}나빠진 항목 없이 좋아졌습니다. ${next}`,
+      better, worse, ['좋아'], praiseBan, { failure });
   }
 
-  // 9 keepGoing
-  return finish('keepGoing', [], '지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키십시오', better, worse);
+  // 9 keepGoing. A9: 앞 문장을 상태로 고른다. A13: 버티기·판정 없는 기록에 맞는 권유.
+  const comparable = c.items.some((i) => i.check.id !== HOLD_ID);
+  const set = base.오늘['세트'];
+  let head = weightLead || (repsDiffer && set ? `오늘은 ${set}${eul(set)} 했습니다. ` : '지난번과 비슷하게 운동했습니다. ');
+  if (posture && !comparable) head += '오늘은 지난번과 견줄 자세 기록이 없습니다. ';
+  const keep = posture && comparable && !anyHit;
+  const next = hold
+    ? (keep ? '다음 운동도 같은 자세로 같은 시간을 버텨 보시길 바랍니다' : '다음 운동도 같은 시간을 버텨 보시길 바랍니다')
+    : anyHit
+      ? (c.weight === 'down' ? `다음 운동도 ${tk}으로 지금처럼 기록을 이어 가시길 바랍니다` : '다음 운동도 같은 방식으로 기록을 이어 가시길 바랍니다')
+      : !keep
+        ? '다음 운동도 기록을 이어 가시길 바랍니다'
+        : c.weight === 'down'
+          ? `다음 운동도 ${tk}으로 지금 자세를 그대로 이어 가시길 바랍니다`
+          : '다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다';
+  return finish('keepGoing', [], `${head}${next}`, better, worse, hold ? ['버텨'] : ['이어 가'], ['무게를 더하', '줄이는 데 집중', ...praiseBan]);
 }
 
 // ---- 판정 결과 → 요약 항목 ----
@@ -446,5 +653,17 @@ export function toSummaryCheck(spec: CheckSpec, r: CheckResult): SummaryCheck {
   if (value !== null && ms) value = Math.round(value / 100) / 10;
   let hit = r.hit;
   if (spec.kind === 'fatigue') hit = r.value !== null && passes(r.value, spec.op, spec.threshold);
+  else if (spec.kind === 'custom' || spec.kind === 'tempo') {
+    // I1: 세트 평균 항목은 저장된 hit(분석할 때의 문턱)를 쓰지 않고 지금 설정의 문턱으로 다시 판정한다.
+    // 문턱을 바꾼 뒤(스쿼트 빠른 내림 1초 → 2초) 옛 세션이 옛 기준의 걸림을 그대로 들고 오지 않게.
+    // M6: 비교는 찍히는 값(fmtValue로 반올림한 값)으로 한다. 1.97초가 "2초로 기준에 걸렸습니다"로 나오지 않게.
+    const op = spec.op;
+    const th = spec.kind === 'tempo' ? spec.thresholdMs : spec.threshold;
+    if (op === null || th === null) hit = false;
+    else {
+      const shown = value === null ? null : Number(fmtValue(value, unit));
+      hit = shown !== null && spec.tier !== 'info' && passes(shown, op, ms ? th / 1000 : th);
+    }
+  }
   return { ...base, kind: 'set', hit: hit ? 1 : 0, value, unit };
 }

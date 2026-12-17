@@ -194,7 +194,7 @@ const view = (p: Partial<EngineView> = {}): EngineView => ({
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
   rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
 });
-const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두십시오';
+const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두시길 바랍니다.';
 
 describe('Placement 스쿼트 촬영 안내', () => {
   it('영상 저장이 켜진 스쿼트에서 안내를 보이고 본 횟수를 1 올린다', async () => {
@@ -202,16 +202,16 @@ describe('Placement 스쿼트 촬영 안내', () => {
     await store.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true });
     render(<Placement view={view()} routine={ROUTINE} mediaStore={store} />);
     expect(await screen.findByText(GUIDE)).toBeInTheDocument();
-    expect(screen.getByText('머리부터 발끝까지 여유 있게')).toBeInTheDocument();
-    expect(screen.getByText('무릎이 보이는 옷(반바지나 붙는 바지), 신발은 평소대로')).toBeInTheDocument();
-    expect(screen.getByText('팔은 앞으로 뻗거나 가슴 앞에 모으십시오')).toBeInTheDocument();
+    expect(screen.getByText('머리부터 발끝까지 여유 있게 나오게 하시길 바랍니다.')).toBeInTheDocument();
+    expect(screen.getByText('무릎이 보이는 옷(반바지나 붙는 바지)을 입고, 신발은 평소대로 신으시길 바랍니다.')).toBeInTheDocument();
+    expect(screen.getByText('팔은 앞으로 뻗거나 가슴 앞에 모으시길 바랍니다.')).toBeInTheDocument();
     await waitFor(async () => expect((await store.getSettings()).guideSeen).toBe(1));
   });
 
   it('영상 저장이 꺼져 있거나 3번 봤거나 스쿼트가 아니면 보이지 않는다', async () => {
     const off = createMemoryMediaStore();
     const r1 = render(<Placement view={view()} routine={ROUTINE} mediaStore={off} />);
-    await screen.findByText('옆에서 허리 높이에 두십시오');
+    await screen.findByText('옆에서 허리 높이에 두시길 바랍니다');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     expect((await off.getSettings()).guideSeen).toBe(0);
@@ -220,7 +220,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
     const seen = createMemoryMediaStore();
     await seen.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true, guideSeen: 3 });
     const r2 = render(<Placement view={view()} routine={ROUTINE} mediaStore={seen} />);
-    await screen.findByText('옆에서 허리 높이에 두십시오');
+    await screen.findByText('옆에서 허리 높이에 두시길 바랍니다');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     r2.unmount();
@@ -228,7 +228,7 @@ describe('Placement 스쿼트 촬영 안내', () => {
     const bar = createMemoryMediaStore();
     await bar.putSettings({ ...DEFAULT_SETTINGS, videoEnabled: true });
     render(<Placement view={view({ exerciseIndex: 1 })} routine={ROUTINE} mediaStore={bar} />);
-    await screen.findByText('철봉과 손이 보이게 하십시오');
+    await screen.findByText('철봉과 손이 보이게 하시길 바랍니다');
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText(GUIDE)).toBeNull();
     expect((await bar.getSettings()).guideSeen).toBe(0);

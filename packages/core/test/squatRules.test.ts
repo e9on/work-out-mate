@@ -15,13 +15,16 @@ import { buildHalpe, squatRep, type BottomSpec } from './helpers/halpeBuilder';
 
 const GOOD: BottomSpec = { kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05 };
 
-/** 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 800ms·상승 800ms) */
-function makeSet(specs: BottomSpec[]) {
+/**
+ * 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 descentMs·상승 800ms).
+ * 기본 내림 2400ms는 빠른 내림 기준(2초)보다 길어 fastDescent가 나오지 않는다. 내림 시간을 보는 시험은 값을 직접 준다.
+ */
+function makeSet(specs: BottomSpec[], descentMs = 2400) {
   const frames: KpFrame[] = [];
   const reps: RepTiming[] = [];
   specs.forEach((bottom, i) => {
     const bottomT = 2000 + i * 4000;
-    const startT = bottomT - 1600;
+    const startT = bottomT - descentMs;
     const endT = bottomT + 800;
     frames.push(...squatRep({ startT, bottomT, endT, bottom }));
     reps.push({ index: i + 1, startT, bottomT, endT });
@@ -29,8 +32,8 @@ function makeSet(specs: BottomSpec[]) {
   return { frames, reps };
 }
 
-function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_ENABLED) {
-  const { frames, reps } = makeSet(specs);
+function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_ENABLED, descentMs?: number) {
+  const { frames, reps } = makeSet(specs, descentMs);
   const metrics = computeSquatRepMetrics(frames, reps);
   return { metrics, judge: judgeSquat(metrics, [], enabled) };
 }
@@ -39,12 +42,12 @@ function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_
 const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true };
 
 function metric(p: Partial<SquatRepMetrics> & { index: number }): SquatRepMetrics {
-  return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 1500, skipped: null, ...p };
+  return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 2500, skipped: null, ...p };
 }
 
 describe('computeSquatRepMetrics', () => {
   it('합성 반복의 지표를 되돌려준다', () => {
-    const { metrics } = run([{ kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.3 }]);
+    const { metrics } = run([{ kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.3 }], SQUAT_ENABLED, 1600);
     expect(metrics).toHaveLength(1);
     const m = metrics[0]!;
     expect(m.index).toBe(1);
@@ -214,6 +217,7 @@ describe('computeSquatRepMetrics', () => {
 });
 
 describe('judgeSquat', () => {
+  // 빠른 내림 기준이 2초라(2026-12-16) 바른 반복은 기본값 2.4초에 걸쳐 내려간다
   it('바른 반복은 지적이 없다', () => {
     expect(run([GOOD]).judge).toEqual({ findings: [], notes: [], uncertain: [] });
   });
@@ -325,11 +329,20 @@ describe('judgeSquat', () => {
     expect(run([{ ...GOOD, heelRise: 0.2 }]).judge.findings).toEqual([]);
   });
 
-  it('세트 평균 descentMs 600이면 fastDescent note, 1500이면 없음', () => {
+  it('세트 평균 descentMs 600·1500이면 fastDescent note(기준 2초 미만), 2000이면 없음', () => {
     const fast = [1, 2, 3].map((i) => metric({ index: i, descentMs: 600 }));
     expect(judgeSquat(fast, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 600 }]);
-    const slow = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1500 }));
+    const mid = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1500 }));
+    expect(judgeSquat(mid, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 1500 }]);
+    const slow = [1, 2, 3].map((i) => metric({ index: i, descentMs: 2000 }));
     expect(judgeSquat(slow, []).notes).toEqual([]);
+  });
+
+  it('M6: 평균 1970ms는 2.0초로 찍히므로 fastDescent가 없고, 1940ms는 있다', () => {
+    const near = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1970 }));
+    expect(judgeSquat(near, []).notes).toEqual([]);
+    const under = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1940 }));
+    expect(judgeSquat(under, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 1940 }]);
   });
 
   it('SQUAT_ENABLED.heel을 false로 주입하면 heel 지적이 없다', () => {

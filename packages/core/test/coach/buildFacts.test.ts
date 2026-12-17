@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { evidenceFor } from '../../src/coach/evidence';
+import { itemWords } from '../../src/coach/items';
 import type { CoachFacts, ExerciseSummary, SummaryCheck } from '../../src/coach/types';
 
 /** 스쿼트 요약(SQUAT_SPEC 판정 항목). 계획 1의 스쿼트 전용 테스트를 새 정의로 옮겼다. */
@@ -29,63 +30,68 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
   test('camera: 문장, mustTerms, forbidden, 비교 없음', () => {
     const f = buildCoachFacts(sum({ unjudged: { count: 27, total: 45 } }), prev());
     expect(f.kind).toBe('camera');
-    expect(f.결론).toBe('이번에는 27회를 판정하지 못했습니다. 다음 운동은 폰을 몸 바로 옆 허리 높이에 두고 몸 전체가 화면에 들어오게 하십시오');
+    expect(f.결론).toBe('이번에는 27회를 판정하지 못했습니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다');
     expect(f.mustTerms).toEqual(['화면']);
     expect(f.forbidden).toEqual(['좋아졌', '나빠졌']);
     expect(f['좋아진 점']).toEqual([]);
     expect(f['나빠진 점']).toEqual([]);
   });
   test('first: judge 걸림 있음/없음 문장', () => {
-    const a = buildCoachFacts(sum({ depth: [5, 42] }), null);
+    // T2(A8): 오늘 2회 이상·20% 이상 걸려야 고칠 항목으로 본다(42회 중 9회)
+    const a = buildCoachFacts(sum({ depth: [9, 42] }), null);
     expect(a.kind).toBe('first');
-    expect(a.결론).toBe('첫 기록입니다. 다음 운동에서는 덜 앉음 반복을 줄이는 것을 목표로 하십시오');
+    expect(a.결론).toBe('첫 기록입니다. 덜 앉음 반복이 오늘 42회 중 9회 나왔습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다');
     expect(a.mustTerms).toEqual(['첫']);
-    expect(a.forbidden).toEqual(['좋아졌', '나빠졌']);
+    expect(a.forbidden).toEqual(['좋아졌', '나빠졌', '같은 자세', '지금 자세를 지키', '잘 적응', '무게를 더하', '무게를 올려 보']);
+    // 문턱 아래(42회 중 5회)는 고칠 항목이 아니지만, 걸림이 남아 있으므로 자세 칭찬 대신 중립 권유(수정 1회차)
+    expect(buildCoachFacts(sum({ depth: [5, 42] }), null).결론).toBe('첫 기록입니다. 다음 운동에서도 같은 방식으로 기록을 이어 가시길 바랍니다');
     expect(a.지난번).toBeNull();
     const b = buildCoachFacts(sum(), null);
-    expect(b.결론).toBe('첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 쌓으십시오');
+    expect(b.결론).toBe('첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다');
   });
   test('weightUpWorse: 뒤꿈치만 나빠져도 judge라 해당', () => {
     const f = buildCoachFacts(sum({ weightKg: 62.5, heel: [9, 30] }), prev({ weightKg: 60 }));
     expect(f.kind).toBe('weightUpWorse');
-    expect(f.결론).toBe('아직 무게를 올릴 때가 아닙니다. 다음 운동은 60kg으로 뒤꿈치 들림 반복을 먼저 줄이십시오');
-    expect(f.forbidden).toEqual(['62.5kg을 유지', '무게를 더 올리']);
+    expect(f.결론).toBe('아직 무게를 올릴 때가 아닙니다. 다음 운동은 60kg으로 먼저 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다');
+    expect(f.forbidden).toEqual(['62.5kg을 유지', '무게를 더 올려 보', '무게를 더 올리시']);
   });
   test('weightUpOk 문장', () => {
-    const f = buildCoachFacts(sum({ weightKg: 60 }), prev({ weightKg: 55, depth: [1, 30] }));
+    const f = buildCoachFacts(sum({ weightKg: 60 }), prev({ weightKg: 55, depth: [3, 30] }));
     expect(f.kind).toBe('weightUpOk');
-    expect(f.결론).toBe('새 무게에 잘 적응하고 있습니다. 다음 운동도 60kg으로 같은 자세를 지키십시오');
+    expect(f.결론).toBe('새 무게에 잘 적응하고 있습니다. 다음 운동도 60kg으로 같은 자세를 지키시길 바랍니다');
   });
   test('weightDownBetter 문장', () => {
     const f = buildCoachFacts(sum({ weightKg: 50 }), prev({ weightKg: 60, depth: [8, 30] }));
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('이 무게에서 자세를 지키고 있습니다. 같은 자세를 두 번 더 지키면 무게를 다시 올려 보십시오');
-    expect(f.mustTerms).toEqual([]);
+    expect(f.결론).toBe('무게를 60kg에서 50kg으로 내린 뒤 나빠진 항목 없이 자세를 지키고 있습니다. 같은 자세를 두 번 더 지킨 뒤 무게를 다시 올려 보시길 바랍니다');
+    expect(f.mustTerms).toEqual(['50kg', '다시 올']);
   });
   test('judgeWorse: 결론과 label 핵심어', () => {
     const f = buildCoachFacts(sum({ heel: [8, 30] }), prev({ heel: [1, 30] }));
     expect(f.kind).toBe('judgeWorse');
-    expect(f.결론).toBe('다음 운동은 뒤꿈치 들림 반복을 줄이는 데 집중하십시오');
-    expect(f.mustTerms).toEqual(['뒤꿈치 들림', '뒤꿈치', '들리', '들림', '들린']);
+    expect(f.결론).toBe('다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다');
+    expect(f.mustTerms).toEqual(itemWords('squat', 'heel')!.terms);
     expect(f['나빠진 점']).toEqual(['뒤꿈치 들림 반복이 1회에서 8회로 늘었습니다']);
   });
   test('반복 수가 달라 횟수와 비율 방향이 어긋나면 비율로 쓴다', () => {
-    const f = buildCoachFacts(sum({ depth: [5, 10] }), prev({ depth: [6, 30] }));
-    expect(f['나빠진 점']).toEqual(['덜 앉음 반복 비율이 30회 중 6회에서 10회 중 5회로 늘었습니다']);
+    // T2(A11): 걸린 횟수가 2회 이상 달라야 비교하므로 4회와 6회로 둔다
+    const f = buildCoachFacts(sum({ depth: [4, 10] }), prev({ depth: [6, 30] }));
+    expect(f['나빠진 점']).toEqual(['덜 앉음 반복 비율이 30회 중 6회에서 10회 중 4회로 늘었습니다']);
   });
   test('guideWorse(set 항목): 빠른 내림이 기준에 걸림', () => {
     const f = buildCoachFacts(sum({ descent: [0.9, 1] }), prev({ descent: [1.9, 0] }));
     expect(f.kind).toBe('guideWorse');
-    expect(f.결론).toBe('다음 운동은 빠른 내림에 주의하며 지금 자세를 지키십시오');
-    expect(f['나빠진 점']).toEqual(['빠른 내림이 1.9초에서 0.9초로 바뀌어 기준에 걸렸습니다']);
+    expect(f.결론).toBe('다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
+    // 코치 입력에서는 값 이름이 '평균 내려가는 시간'이다(값이 줄어든 것이 나빠짐이라 '빠른 내림이 1.9초에서 0.9초로'는 거꾸로 읽힌다)
+    expect(f['나빠진 점']).toEqual(['평균 내려가는 시간이 1.9초에서 0.9초로 바뀌어 기준에 걸렸습니다']);
   });
   test('allBetter와 keepGoing 문장', () => {
     const a = buildCoachFacts(sum({ depth: [0, 36] }), prev({ depth: [6, 30] }));
     expect(a.kind).toBe('allBetter');
-    expect(a.결론).toBe('나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복하십시오');
+    expect(a.결론).toBe('나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다');
     const k = buildCoachFacts(sum(), prev());
     expect(k.kind).toBe('keepGoing');
-    expect(k.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세와 속도를 지키십시오');
+    expect(k.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다');
   });
   test('근거는 evidenceFor(kind, exercise, checkIds)', () => {
     const f = buildCoachFacts(sum(), null);

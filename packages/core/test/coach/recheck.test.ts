@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { COACH_SYSTEM, coachUserMessage } from '../../src/coach/prompt';
 import { recheckLines, recheckRow, recheckTarget } from '../../src/coach/recheck';
-import { evidenceSentences } from '../../src/coach/evidence';
+import { FATIGUE_FACT, evidenceSentences } from '../../src/coach/evidence';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
 import { makeInputs, type InputRow } from '../../src/coach/synth';
@@ -70,9 +70,10 @@ describe('recheckRow', () => {
   });
 
   test('kind_common_missing', () => {
-    const r = clone(['squat', 'pushup', 'lunge', 'dumbbellCurl'].flatMap((id) => make(id, 200)).find((x) => x.kind === 'fatigue' || x.kind === 'allBetter')!);
+    // T2: 늘 붙는 공통 근거는 피로 결론의 앱 사실(FATIGUE_FACT)이다(모두 좋아짐의 '실패 가까이'는 조건부라 보지 않는다)
+    const r = clone(['squat', 'pushup', 'lunge', 'dumbbellCurl'].flatMap((id) => make(id, 200)).find((x) => x.kind === 'fatigue')!);
     expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual([]);
-    r.facts.근거 = r.facts.근거.filter((s) => !s.includes('실패 가까이'));
+    r.facts.근거 = r.facts.근거.filter((s) => s !== FATIGUE_FACT);
     r.user = coachUserMessage(r.facts);
     expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual(['evidence']);
   });

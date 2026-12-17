@@ -38,14 +38,14 @@ export const isAdviceNote = (n: SetNote): boolean => n.kind !== 'squatBias';
 export function notePhrase(n: SetNote): string {
   switch (n.kind) {
     case 'fastDescent':
-      return `이번 세트는 평균 ${(n.avgDescentMs / 1000).toFixed(1)}초 만에 내려갔습니다. 2초 이상 천천히 내려가십시오`;
+      return `이번 세트는 평균 ${(Math.round(n.avgDescentMs / 100) / 10).toFixed(1)}초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다.`;
     case 'shallow':
-      return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으십시오`;
+      return `이번 세트는 ${n.total}회 중 ${n.count}회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으시길 바랍니다.`;
     case 'squatBias': {
       const d = Math.round(Math.abs(n.medianDeg));
-      if (n.bias === 'hip') return `이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 ${d}° 더 기울었습니다(오류 아님)`;
-      if (n.bias === 'knee') return `이번 세트는 무릎 위주 스쿼트입니다. 정강이가 상체보다 ${d}° 더 기울었습니다(오류 아님)`;
-      return `이번 세트는 엉덩이·무릎 균형 스쿼트입니다. 상체와 정강이 기울기 차이가 ${d}° 이내입니다`;
+      if (n.bias === 'hip') return `이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 ${d}° 더 기울었습니다. 자세 오류는 아닙니다.`;
+      if (n.bias === 'knee') return `이번 세트는 무릎 위주 스쿼트입니다. 정강이가 상체보다 ${d}° 더 기울었습니다. 자세 오류는 아닙니다.`;
+      return `이번 세트는 엉덩이·무릎 균형 스쿼트입니다. 상체와 정강이 기울기 차이가 ${d}° 이내입니다.`;
     }
     default: {
       // 새 종류가 추가되면 여기서 타입 오류가 나서 문구 누락을 막는다

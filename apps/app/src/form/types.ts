@@ -91,8 +91,10 @@ export type CoachNote = {
   factsKey: string;
   text: string;
   source: 'llm' | 'template';
-  reasons: string[]; // 템플릿으로 바꾼 사유(검사 사유, 'noModel', 'loadFailed', 'timeout', 'error')
+  reasons: string[]; // 템플릿으로 바꾼 사유(검사 사유, 'noModel', 'loadFailed', 'loadTimeout', 'timeout', 'error', 'checkError')
   model: string | null; // llm이면 파일 이름, 아니면 null
   createdAt: number;
+  /** 다시 시도할 수 있는 템플릿(COACH_NOTE_RETRIES의 사유)을 다음 실행에서 다시 시도한 횟수. 없으면 0 */
+  retries?: number;
 };
 export const DEFAULT_SETTINGS: AppSettings = { videoEnabled: false, consent: null, guideSeen: 0 };

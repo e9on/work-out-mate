@@ -53,7 +53,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
       }
       setNotice('이 기록의 영상을 지웠습니다');
     } catch {
-      setNotice('영상을 지우지 못했습니다. 다시 시도하십시오.');
+      setNotice('영상을 지우지 못했습니다. 다시 시도해 주시길 바랍니다.');
     }
   };
 

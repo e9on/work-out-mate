@@ -53,9 +53,14 @@ describe('LlmProbe 문구', () => {
     expect(PROBE_SYSTEM).toBe(txt);
   });
 
-  it('입력은 평가 세트 첫 사례를 파이썬 user_message로 만든 것과 같다', () => {
+  it('입력은 평가 세트 첫 사례를 파이썬 user_message로 만든 것과 같다(결론만 새 말투로 바꿨다)', () => {
     const py = readFileSync(join(repo, 'packages', 'core', 'test', 'fixtures', 'coach_user_msg_0.txt'), 'utf-8');
-    expect(PROBE_USER).toBe(py);
+    // 최종 검토 M11: 픽스처는 동결한 옛 평가 세트 그대로 두고, 시험 화면의 예시 결론만 지금 결론 꼴("~하시길 바랍니다")로 바꿨다
+    const oldEnd = '다음 운동은 55kg으로 평행 깊이를 먼저 지키십시오';
+    const newEnd = '다음 운동은 55kg으로 더 깊이 앉는 데 집중하시길 바랍니다';
+    expect(py).toContain(oldEnd);
+    expect(PROBE_USER).toBe(py.replace(oldEnd, newEnd));
+    expect(PROBE_USER).not.toContain('십시오"');
   });
 });
 

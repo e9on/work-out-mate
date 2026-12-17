@@ -19,7 +19,7 @@ export const EVIDENCE: Record<
   pushup_line: "머리부터 발뒤꿈치까지 일직선을 유지하는 것이 연구의 표준 자세입니다",
   curl_rom: "아래에서 팔꿈치를 끝까지 펴는 구간을 포함하면 이두 두께가 더 늘었습니다",
   rdl_knee: "루마니안 데드리프트는 무릎을 살짝 굽힌 채 고정하고 엉덩이로 접는 운동이며, 연구의 무릎 굽힘은 15~33°였습니다",
-  pullup_bottom: "바닥에서 팔을 다 펴 근육이 늘어난 자세를 지나는 것이 근성장에 가장 일관된 요인입니다",
+  pullup_bottom: "매달린 자세에서 팔을 다 펴 근육이 늘어난 자세를 지나는 것이 근성장에 가장 일관된 요인입니다",
   negative: "꼭대기에서 팔이 다 펴질 때까지 5초에 걸쳐 내려오는 훈련으로 턱걸이 근력이 늘었습니다",
   plank: "정상인도 버티다 보면 몸통이 평균 6~8° 벗어나므로 시작 자세와 비교해 봅니다",
   lateral: "팔을 옆으로 수평(90°)까지 올리는 방법으로 측면 삼각근 두께가 늘었습니다",
@@ -86,8 +86,10 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     bentElbow: '매달린 동안 팔꿈치를 완전히 편 채 유지하고, 팔꿈치가 굽으면 멈추는 것이 기준입니다',
   },
   plank: {
-    // hipShift(엉덩이 처짐·들림)는 왜 중요한지 말하는 근거가 ①·②에 없어 비워 둔다(허용 범위 숫자도 없음).
+    // hipShift(엉덩이 처짐·들림)는 왜 중요한지 말하는 연구 근거가 ①·②에 없어 기준 문장만 둔다(C3, 허용 범위 숫자는 쓰지 않는다).
+    // 첫 항목이 1순위 근거라 elbowUnder를 먼저 둔다(T2 전과 같은 1순위).
     elbowUnder: '팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다',
+    hipShift: '어깨부터 발목까지 몸을 곧게 펴 엉덩이 높이를 그대로 유지하는 것이 기준입니다',
   },
   lunge: {
     shortStep: '보폭을 다리 길이 정도로 하면 짧은 보폭보다 엉덩이 근육과 허벅지 뒤 근육이 더 많이 쓰였습니다',
@@ -103,12 +105,12 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
   lateralRaise: {
     height: '팔을 옆으로 수평까지 올리는 방법으로 어깨 옆 근육 두께가 늘었습니다',
     elbowBent: '팔꿈치를 편 채 드는 것이 기준이며, 많이 굽히면 어깨 옆 근육이 덜 쓰였습니다',
-    shrug: '반동 없이 드는 것이 기준입니다',
+    shrug: EVIDENCE.shrug,
   },
   dumbbellCurl: {
     bottomExtension: EVIDENCE.curl_rom,
-    upperArmDrift: '위팔 각도는 이두 두께 성장에 차이를 만들지 않았습니다',
-    torsoSwing: '반동은 이두 두께 성장에 차이를 만들지 않았습니다',
+    // C2: "차이를 만들지 않았습니다"로 끝나면 "위팔을 고정하라"는 결론을 깎으므로 기본 자세를 뒤에 잇는다(반동은 공통 문장 COMMON_BY_CHECK).
+    upperArmDrift: '위팔 각도는 이두 두께 성장에 차이를 만들지 않았지만, 위팔을 고정하고 팔꿈치만 움직이는 것을 기본 자세로 합니다',
   },
   hammerCurl: {
     bottomExtension: '이 운동만 따로 잰 연구는 없어, 아래에서 팔꿈치를 끝까지 펴는 구간이 이두 성장에 유리했던 근거를 옮겨 씁니다',
@@ -116,7 +118,7 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
   ropePushdown: {
     stretch: '팔꿈치를 굽힌 쪽, 곧 삼두가 늘어난 쪽에서 하는 반복이 전체 범위 반복과 같은 근성장을 냈습니다',
     upperArmForward: '연구의 기준 자세는 위팔을 몸통 옆에 붙인 자세입니다',
-    torsoSwing: '몸을 숙이거나 무릎을 굽히는 반동은 근육 두께에 차이를 만들지 않았습니다',
+    // torsoSwing은 C2에 따라 공통 문장(COMMON_BY_CHECK)을 쓴다
   },
   latPulldown: {
     topExtension: '위에서 팔꿈치를 다 펴 근육이 늘어난 자세를 지나는 것이 중요합니다',
@@ -133,8 +135,9 @@ export const EVIDENCE_BY_CHECK: Record<ExerciseId, Record<string, string>> = {
     descent: '연구에서는 바를 천천히 통제하며 내리는 방식으로 훈련했습니다',
   },
   deadlift: {
-    // hipsFirst(엉덩이 먼저 솟음)는 ①·②에 직접 근거가 없어 비워 둔다.
     barDistance: '바를 발 중앙 위로 수직에 가깝게 움직이는 것이 기준입니다',
+    // hipsFirst(엉덩이 먼저 솟음)는 ①·②에 직접 근거가 없어 기준 문장만 둔다(C3).
+    hipsFirst: '엉덩이와 어깨가 함께 올라오도록 드는 것이 기준입니다',
   },
   // 2026-12-11 추가 6개: 문서 "새 프리웨이트 운동 판정 기준"의 "근거로 쓴 논문(모두 본문 확인)"과 운동별 설명에서 뽑았다.
   // 근육 크기 연구가 없는 운동(숄더 프레스·원암 로우)과 근거 논문이 없는 오버헤드 프레스는 자세 기준·원리 문장만 쓴다.
@@ -266,7 +269,7 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
   pullup: { hangExtension: 'Wolf 2025, Havers 2025', topReach: 'Snarr 2017, Hayashi 2026', topElbow: 'dos Santos 2026' },
   negative: { descent: 'Vigouroux 2024', endExtension: 'Vigouroux 2024', startHeight: 'Vigouroux 2024', endDrop: 'Wilk 2021' },
   deadHang: { bentElbow: 'Exel 2026' },
-  plank: { elbowUnder: 'Park 2016' },
+  plank: { elbowUnder: 'Park 2016', hipShift: '기준 문장(근거 논문 없음): 판정 기준 문서의 자세 설명' },
   lunge: {
     shortStep: 'Escamilla 2025, Song 2023',
     backKnee: '종합 보고서 3-8 ①',
@@ -274,18 +277,17 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
     torsoLean: 'Aygun-Polat 2025',
   },
   dumbbellFly: { elbowKeep: 'Solstad 2020', depth: 'Bergquist 2018', bounce: 'Solstad 2020, Bergquist 2018' },
-  lateralRaise: { height: 'Larsen 2025', elbowBent: 'Larsen 2025, Coratella 2020', shrug: 'Larsen 2025' },
+  lateralRaise: { height: 'Larsen 2025', elbowBent: 'Larsen 2025, Coratella 2020', shrug: 'Coratella 2020(EVIDENCE.shrug)' },
   dumbbellCurl: {
     bottomExtension: 'Sato 2021, Pedrosa 2023',
-    upperArmDrift: 'Attarieh 2025, Larsen 2026',
-    torsoSwing: 'Augustin 2025',
+    upperArmDrift: 'Attarieh 2025, Larsen 2026(뒤 절은 판정 기준 문서의 기본 자세)',
   },
   hammerCurl: { bottomExtension: 'Sato 2021, Pedrosa 2023(덤벨 컬 근거를 옮겨 씀)' },
-  ropePushdown: { stretch: 'Wolf 2025', upperArmForward: 'Augustin 2025', torsoSwing: 'Augustin 2025' },
+  ropePushdown: { stretch: 'Wolf 2025', upperArmForward: 'Augustin 2025' },
   latPulldown: { topExtension: 'Wolf 2025', behindNeck: 'Padovan 2024' },
   tbarRow: { bottomExtension: 'Wolf 2025', torsoChange: 'Fenwick 2009' },
   romanianDeadlift: { kneeBend: 'Lee 2018', depth: 'Crawford 2025', barDistance: 'Crawford 2025', descent: 'Crawford 2025' },
-  deadlift: { barDistance: 'Shoji 2025' },
+  deadlift: { barDistance: 'Shoji 2025', hipsFirst: '기준 문장(근거 논문 없음): 판정 기준 문서의 자세 설명' },
   // 2026-12-11 추가 6개: 판정 기준 문서 "근거로 쓴 논문(모두 본문 확인)" 표의 논문만 건다. 논문이 없으면 그렇다고 적는다.
   shoulderPress: {
     depth: '기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명',
@@ -342,32 +344,47 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
 
 /**
  * 운동 표에 없는 공통 항목의 근거(종합 보고서 1절 "모든 운동에 공통인 결론"). 숫자 없는 문장.
- * 출처: descent·lowering = Wilk 2021, Lacerda 2021 / torsoSwing = Augustin 2025.
+ * 출처: descent·lowering = Wilk 2021, Lacerda 2021 / torsoSwing = Augustin 2025 / heldSec = 앱 사실(버틴 시간을 더하는 방식).
  */
 const COMMON_BY_CHECK: Record<string, string> = {
   descent: '연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다',
   lowering: '연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다',
   torsoSwing: '반동은 근육 성장을 크게 해치지 않았지만, 엄격하게 드는 것을 기본으로 합니다',
+  // C3: 버틴 시간 결론에 근거가 없던 것을 앱 사실로 채운다(A14: 세트 합이라는 것을 알려 준다)
+  heldSec: '버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다',
 };
 
-/** kind 공통 근거: 피로·모두 좋아짐은 "실패 가까이"(다음 할 일과 이어진다). */
+/** 촬영 권고의 근거(C3): 연구 문장 대신 앱 사실 한 줄. 촬영 권고와 이어지지 않는 연구 문장을 억지로 잇지 않게 한다. */
+export const CAMERA_FACT = '몸 전체가 화면에 보여야 자세를 판정할 수 있습니다';
+/**
+ * 피로 결론의 근거(A12): 결론("쉬고, 자세가 무너지지 않는 선에서 횟수를 채우라")과 반대 방향인 "실패 가까이까지 하면 근육이 큰다" 대신,
+ * 반복 속도 저하가 무엇을 잰 값인지 알려 주는 앱 사실(엔진 fatigue: 세트 마지막 반복 3개와 처음 반복 2개의 올라오는 시간 비).
+ */
+export const FATIGUE_FACT = '반복 속도 저하는 세트 마지막 반복이 처음 반복보다 올라오는 데 몇 배 걸렸는지를 잰 값입니다';
+
+/** kind 공통 근거(늘 붙는 것). 모두 좋아짐의 "실패 가까이"는 조건부라 여기 없다(evidenceFor의 opts.failure). */
 const KIND_COMMON: Partial<Record<ConclusionKind, string[]>> = {
-  fatigue: [EVIDENCE.failure],
-  allBetter: [EVIDENCE.failure],
+  fatigue: [FATIGUE_FACT],
 };
+
+/** evidenceFor 선택: failure = 모두 좋아짐에 "실패 가까이" 근거를 붙일지(무게를 드는 반복 운동이고 안전 안내가 막지 않을 때만, C1·A7). */
+export type EvidenceOpts = { failure?: boolean };
 
 const MAX_CHECK_EVIDENCE = 2;
 
 /**
  * 결론 근거: 결론에 관련된 항목(checkIds 순서)의 근거 최대 2문장 + kind 공통 근거.
  * - 관련 항목이 있는데 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다(없으면 빈 목록).
- * - 관련 항목이 없는 결론(camera·keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
+ * - 촬영 권고(camera)는 연구 문장 대신 앱 사실 한 줄(CAMERA_FACT)만 쓴다(C3).
+ * - 관련 항목이 없는 결론(keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
+ * - 모두 좋아짐은 opts.failure일 때만 "실패 가까이" 근거를 더한다(맨몸·버티기·안전 안내 운동에는 붙이지 않는다, C1·A7).
  * - equipment를 주면 그 도구의 문장(EVIDENCE_BY_CHECK_EQUIPMENT)이 같은 항목을 덮는다(순서는 그대로).
  * - 기본이 아닌 방식(variant)이면 그 방식의 문장(EVIDENCE_BY_VARIANT)이 같은 항목을 덮고, note가 있으면 맨 앞에 둔다.
  */
 export function evidenceFor(
-  kind: ConclusionKind, exercise: ExerciseId, checkIds: string[], equipment?: Equipment, variant?: Variant,
+  kind: ConclusionKind, exercise: ExerciseId, checkIds: string[], equipment?: Equipment, variant?: Variant, opts: EvidenceOpts = {},
 ): string[] {
+  if (kind === 'camera') return [CAMERA_FACT];
   const base = EVIDENCE_BY_CHECK[exercise] ?? {};
   const byTool = equipment ? EVIDENCE_BY_CHECK_EQUIPMENT[exercise]?.[equipment] : undefined;
   const nd = nonDefaultVariant(exercise, variant, equipment);
@@ -385,6 +402,7 @@ export function evidenceFor(
   }
   const out = byVariant?.note ? [byVariant.note, ...byCheck] : [...byCheck];
   for (const s of KIND_COMMON[kind] ?? []) if (!out.includes(s)) out.push(s);
+  if (kind === 'allBetter' && opts.failure && !out.includes(EVIDENCE.failure)) out.push(EVIDENCE.failure);
   return out;
 }
 
@@ -413,12 +431,15 @@ export function evidenceSentences(exercise: ExerciseId, equipment?: Equipment, v
   }
   for (const s of Object.values(COMMON_BY_CHECK)) out.add(s);
   for (const list of Object.values(KIND_COMMON)) for (const s of list ?? []) out.add(s);
+  out.add(CAMERA_FACT);
+  out.add(EVIDENCE.failure);
   const noCheck = EVIDENCE_NO_CHECK[exercise];
   if (noCheck) out.add(noCheck);
   return [...out];
 }
 
-/** evidenceFor가 그 결론에 늘 붙이는 고정 근거 문장(피로·모두 좋아짐의 "실패 가까이"). 없으면 빈 목록. */
+/** evidenceFor가 그 결론에 늘 붙이는 고정 근거 문장(피로의 앱 사실, 촬영 권고의 앱 사실). 없으면 빈 목록. 모두 좋아짐의 "실패 가까이"는 조건부라 넣지 않는다. */
 export function kindCommonEvidence(kind: ConclusionKind): string[] {
+  if (kind === 'camera') return [CAMERA_FACT];
   return [...(KIND_COMMON[kind] ?? [])];
 }

@@ -43,7 +43,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
       <p className="label rest-label">{view.paused ? '일시정지' : switching ? '반대쪽' : '쉬는 시간'}</p>
       {switching && (
         <div className="rest-switch">
-          <p className="rest-switch-title">반대쪽으로 바꾸십시오</p>
+          <p className="rest-switch-title">반대쪽으로 바꾸시길 바랍니다</p>
           <p className="rest-switch-hint">{sideFacing(next?.exercise, '오른쪽')}</p>
         </div>
       )}

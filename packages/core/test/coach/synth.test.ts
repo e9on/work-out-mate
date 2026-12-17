@@ -68,16 +68,28 @@ describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 �
     romanianDeadlift: { min: 30, max: 140, step: 5 },
     deadlift: { min: 40, max: 200, step: 5 },
   };
+  /** T4 수정 1회차: 덤벨 두 개 합이 지나치게 무거운 운동의 최대(2배 범위에서 줄임). */
+  const REALISTIC_MAX: Partial<Record<ExerciseId, { max: number }>> = {
+    dumbbellFly: { max: 32 }, lateralRaise: { max: 20 }, dumbbellCurl: { max: 32 }, hammerCurl: { max: 36 },
+    shoulderPress: { max: 44 }, overheadTricepsExtension: { max: 30 }, // 덤벨 숄더 프레스(두 개 합)·오버헤드 익스텐션(하나)
+  };
+
+  test('무거운 덤벨 운동의 학습 생성기 최대는 REALISTIC_MAX다(T4 수정 1회차)', () => {
+    for (const [ex, { max }] of Object.entries(REALISTIC_MAX) as [ExerciseId, { max: number }][]) {
+      expect(WEIGHT_RANGES[ex]?.dumbbell?.max, ex).toBe(max);
+    }
+  });
   const ALL = Object.keys(COACH_EXERCISE_NAMES) as ExerciseId[];
 
-  test('학습 생성기는 기본 도구의 범위를 쓴다. 덤벨 두 개 운동은 옛 범위의 2배(min·max·step 모두), 나머지는 그대로', () => {
+  test('학습 생성기는 기본 도구의 범위를 쓴다. 덤벨 두 개 운동은 옛 범위의 2배(min·max·step 모두, 무거운 넷은 최대를 줄임), 나머지는 그대로', () => {
     for (const ex of Object.keys(OLD) as ExerciseId[]) {
       const old = OLD[ex]!;
       const eq = equipmentsOf(ex)[0]!;
       // 런지의 기본 도구는 맨몸이지만, 도구 칸 없는 옛 기록의 무게는 덤벨 두 개 합으로 본다
       const twoDumbbells = (eq === 'dumbbell' && weightFieldLabel(ex, eq) === '덤벨 합계(kg)') || ex === 'lunge';
       const k = twoDumbbells ? 2 : 1;
-      expect(synthWeightRange(ex), ex).toEqual({ ...old, min: old.min * k, max: old.max * k, step: old.step * k });
+      const want = { ...old, min: old.min * k, max: old.max * k, step: old.step * k, ...REALISTIC_MAX[ex] };
+      expect(synthWeightRange(ex), ex).toEqual(want);
     }
   });
 
@@ -102,7 +114,7 @@ describe('WEIGHT_RANGES — 운동·도구별 무게 범위(덤벨은 두 손 �
 
   test('맨몸 작업 새 운동의 무게 범위: 인클라인 덤벨 프레스(두 개 합)·프리처 컬(하나)·카프 레이즈 덤벨(두 개 합)만 있다', () => {
     expect(WEIGHT_RANGES.inclineDumbbellPress).toEqual({ dumbbell: { min: 12, max: 72, step: 4 } });
-    expect(WEIGHT_RANGES.preacherCurl).toEqual({ dumbbell: { min: 4, max: 24, step: 2 } });
+    expect(WEIGHT_RANGES.preacherCurl).toEqual({ dumbbell: { min: 4, max: 20, step: 2 } });
     expect(WEIGHT_RANGES.calfRaise).toEqual({ dumbbell: { min: 8, max: 48, step: 4 } });
     for (const ex of ['invertedRow', 'hangingKneeRaise', 'sidePlank', 'nordicCurl', 'gluteBridge'] as const) expect(WEIGHT_RANGES[ex], ex).toBeUndefined();
   });
@@ -225,8 +237,9 @@ describe('makeInputs', () => {
   });
 
   test('좋아지는 방향이 반대인 항목(빠른 내림·버틴 시간)도 들어간다', () => {
-    expect(train.some((r) => r.facts['나빠진 점'].some((s) => s.includes('빠른 내림')))).toBe(true);
-    expect(train.some((r) => r.facts.오늘['세트']?.startsWith('버틴 시간'))).toBe(true);
+    // T2: 스쿼트 빠른 내림은 코치 입력에서 '평균 내려가는 시간', 버티기 세트 칸은 'N세트 버틴 시간 …'
+    expect(train.some((r) => r.facts['나빠진 점'].some((s) => s.includes('평균 내려가는 시간')))).toBe(true);
+    expect(train.some((r) => r.facts.오늘['세트']?.includes('버틴 시간'))).toBe(true);
   });
 
   test('평가는 운동당 10개이고, 날짜를 뺀 오늘·지난번이 학습과 같은 평가 입력이 없다(학습 안에서도 중복 없음)', () => {
@@ -310,25 +323,46 @@ describe('불변식: 생성한 모든 줄', () => {
     }
   });
 
-  test('keepGoing·allBetter·fatigue는 오늘 총 반복이 지난번의 ±15% 안', () => {
+  test('T2(E3): 반복 수가 크게 다른 keepGoing도 만들고, 그때는 "지난번과 비슷하게"라고 하지 않는다', () => {
+    let differ = 0;
     for (const r of rows) {
-      if (!['keepGoing', 'allBetter', 'fatigue'].includes(r.kind)) continue;
+      if (r.kind !== 'keepGoing' || r.pair.today.heldSec !== null) continue;
       const t = sumReps(r.pair.today);
       const l = sumReps(r.pair.last!);
-      expect(Math.abs(t - l), `${r.id} ${t} vs ${l}`).toBeLessThanOrEqual(0.15 * l + 1e-9);
+      if (l > 0 && Math.abs(t - l) / l > 0.2 + 1e-9) {
+        differ++;
+        expect(r.facts.결론, r.id).not.toContain('지난번과 비슷하게');
+      }
     }
+    expect(differ).toBeGreaterThan(0);
   });
 
-  test('weightUpOk·keepGoing·allBetter·fatigue는 오늘 걸린 judge·guide 항목이 없다(걸리면 stillHit)', () => {
+  test('T2(E2): 1세트 3~6회 기록도 들어간다', () => {
+    expect(rows.some((r) => r.pair.today.heldSec === null && r.pair.today.repsPerSet.length === 1 && sumReps(r.pair.today) <= 12)).toBe(true);
+  });
+
+  test('weightUpOk·keepGoing·allBetter·fatigue는 오늘 문턱을 넘게 걸린 judge·guide 항목이 없다(넘으면 stillHit)', () => {
     const picked = rows.filter((r) => ['weightUpOk', 'keepGoing', 'allBetter', 'fatigue'].includes(r.kind));
     expect(picked.some((r) => r.kind === 'weightUpOk')).toBe(true);
     expect(picked.length).toBeGreaterThan(0);
     for (const r of picked) {
-      const hit = r.pair.today.checks.filter((c) => c.tier !== 'info' && c.hit > 0 && (c.kind === 'set' || c.judged > 0));
+      const hold = r.pair.today.heldSec !== null;
+      // T2(A8): 반복 운동의 반복별 항목은 1회까지 남아도 된다(문턱은 2회 이상·20% 이상)
+      const hit = r.pair.today.checks.filter((c) => c.tier !== 'info' && c.hit > (c.kind === 'perRep' && !hold ? 1 : 0) && (c.kind === 'set' || c.judged > 0));
       expect(hit.map((c) => c.id), r.id).toEqual([]);
     }
     // 같은 결론이라도 지난번에는 걸린 항목이 있는 사례(좋아짐)는 남아 있다.
     expect(rows.some((r) => r.kind === 'allBetter' && r.pair.last!.checks.some((c) => c.tier !== 'info' && c.hit > 0))).toBe(true);
+  });
+
+  test('수정 1회차: 오늘 걸린 판정·안내 항목이 남은 줄은 결론에 자세 칭찬("같은 자세"·"지금 자세를"·"자세를 지키")이 없다', () => {
+    let n = 0;
+    for (const r of rows) {
+      if (!r.pair.today.checks.some((c) => c.tier !== 'info' && c.judged > 0 && c.hit > 0)) continue;
+      n++;
+      for (const w of ['같은 자세', '지금 자세를', '자세를 지키']) expect(r.facts.결론, `${r.id} ${w}`).not.toContain(w);
+    }
+    expect(n).toBeGreaterThan(0);
   });
 
   test('버티기: allBetter·fatigue는 오늘 버틴 시간 ≥ 지난번이고, 버틴 시간이 줄어든 사례도 만든다', () => {
@@ -338,9 +372,9 @@ describe('불변식: 생성한 모든 줄', () => {
     for (const r of noDrop) {
       expect(r.pair.today.heldSec!, r.id).toBeGreaterThanOrEqual(r.pair.last!.heldSec!);
     }
-    expect(holds.some((r) => r.facts['나빠진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
-    // 버틴 시간이 결론인 사례(지난번 버틴 시간을 목표로)가 학습에 충분히 있다
-    expect(rows.filter((r) => r.facts.결론.includes('초를 버티는 것을')).length).toBeGreaterThanOrEqual(5);
-    expect(holds.some((r) => r.facts['좋아진 점'].some((x) => x.startsWith('버틴 시간이')))).toBe(true);
+    expect(holds.some((r) => r.facts['나빠진 점'].some((x) => x.startsWith('버틴 시간')))).toBe(true);
+    // 버틴 시간이 결론인 사례(지난번 버틴 시간을 목표로)가 학습에 충분히 있다(T2: 2세트 이상은 "버틴 시간 합 N초를 채워 보시길")
+    expect(rows.filter((r) => /초를 (버텨|채워) 보시길|초를 채우는 데/.test(r.facts.결론)).length).toBeGreaterThanOrEqual(5);
+    expect(holds.some((r) => r.facts['좋아진 점'].some((x) => x.startsWith('버틴 시간')))).toBe(true);
   });
 });

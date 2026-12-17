@@ -52,7 +52,7 @@ export function SetWeightEdit({ sets, onSave, onCancel }: SetWeightEditProps) {
     try {
       await onSave(next);
     } catch {
-      setError('저장하지 못했습니다. 다시 시도하십시오.');
+      setError('저장하지 못했습니다. 다시 시도해 주시길 바랍니다.');
       setBusy(false);
     }
   };

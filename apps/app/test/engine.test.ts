@@ -1016,7 +1016,7 @@ describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
     await flush();
     const sw = r.events.filter((ev) => ev.type === 'switchSide');
     expect(sw).toHaveLength(1);
-    expect(r.spoken.some((s) => s.includes('반대쪽으로 바꾸십시오. 오른쪽 팔이 카메라를 향하게 서십시오'))).toBe(true);
+    expect(r.spoken.some((s) => s.includes('반대쪽으로 바꾸시길 바랍니다. 오른쪽 팔이 카메라를 향하게 서시길 바랍니다'))).toBe(true);
     // 쪽 전환 대기가 끝나고 오른쪽 하위 세트를 한다
     r.advance(6000);
     expect(side('right')).toBe('right');

@@ -3,18 +3,22 @@ import { findingLine, isAdviceNote, mmss, notePhrase } from '../src/domain/formP
 
 describe('formPhrases', () => {
   it('squatBias는 유형과 각도(정수, 절댓값)를 말하고 조언으로 치지 않는다', () => {
-    expect(notePhrase({ kind: 'squatBias', bias: 'hip', medianDeg: 14.6, n: 8 })).toBe('이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 15° 더 기울었습니다(오류 아님)');
-    expect(notePhrase({ kind: 'squatBias', bias: 'knee', medianDeg: -12.2, n: 8 })).toBe('이번 세트는 무릎 위주 스쿼트입니다. 정강이가 상체보다 12° 더 기울었습니다(오류 아님)');
-    expect(notePhrase({ kind: 'squatBias', bias: 'neutral', medianDeg: -3.4, n: 8 })).toBe('이번 세트는 엉덩이·무릎 균형 스쿼트입니다. 상체와 정강이 기울기 차이가 3° 이내입니다');
+    expect(notePhrase({ kind: 'squatBias', bias: 'hip', medianDeg: 14.6, n: 8 })).toBe('이번 세트는 엉덩이 위주 스쿼트입니다. 상체가 정강이보다 15° 더 기울었습니다. 자세 오류는 아닙니다.');
+    expect(notePhrase({ kind: 'squatBias', bias: 'knee', medianDeg: -12.2, n: 8 })).toBe('이번 세트는 무릎 위주 스쿼트입니다. 정강이가 상체보다 12° 더 기울었습니다. 자세 오류는 아닙니다.');
+    expect(notePhrase({ kind: 'squatBias', bias: 'neutral', medianDeg: -3.4, n: 8 })).toBe('이번 세트는 엉덩이·무릎 균형 스쿼트입니다. 상체와 정강이 기울기 차이가 3° 이내입니다.');
     expect(isAdviceNote({ kind: 'squatBias', bias: 'hip', medianDeg: 14, n: 1 })).toBe(false);
     expect(isAdviceNote({ kind: 'shallow', count: 1, total: 2 })).toBe(true);
   });
 
+  it('fastDescent 값은 0.1초 반올림(1450ms → 1.5초, toFixed의 부동소수 내림 없이)', () => {
+    expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 1450 })).toBe('이번 세트는 평균 1.5초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다.');
+  });
+
   it('fastDescent 600ms는 "0.6초"로 소수 한 자리', () => {
-    expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 600 })).toBe('이번 세트는 평균 0.6초 만에 내려갔습니다. 2초 이상 천천히 내려가십시오');
+    expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 600 })).toBe('이번 세트는 평균 0.6초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다.');
   });
   it('shallow는 몇 회 중 몇 회를 덜 앉았는지 알려 준다', () => {
-    expect(notePhrase({ kind: 'shallow', count: 4, total: 10 })).toBe('이번 세트는 10회 중 4회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으십시오');
+    expect(notePhrase({ kind: 'shallow', count: 4, total: 10 })).toBe('이번 세트는 10회 중 4회를 덜 앉았습니다. 허벅지가 바닥과 평행해질 때까지 앉으시길 바랍니다.');
   });
   it('m:ss는 0 아래를 0으로', () => {
     expect(mmss(18)).toBe('0:18');

@@ -3,6 +3,7 @@ import { isUnilateral } from '../exercises/equipment';
 import { specFor } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
 import { evidenceSentences, kindCommonEvidence } from './evidence';
+import { coachName } from './items';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import { coachTargets, targetKey, type CoachTarget, type InputRow } from './synth';
@@ -14,24 +15,24 @@ const NON_ITEM_KEYS = new Set(['날짜', '무게', '세트', '판정 못 한 반
 
 const isExercise = (id: string): id is ExerciseId => Object.hasOwn(EXERCISES, id);
 
-/** 항목 label. 대상을 주면 그 대상 설정만, 아니면 그 운동의 모든 도구·방식·촬영 방향. */
+/** 항목 이름(코치 입력 이름 coachName, T2). 대상을 주면 그 대상 설정만, 아니면 그 운동의 모든 도구·방식·촬영 방향. */
 function itemLabels(exercise: ExerciseId, target: CoachTarget | null): Set<string> {
   registerBuiltinSpecs();
   const out = new Set<string>();
   for (const t of target ? [target] : coachTargets('all')) {
     if (t.exercise !== exercise) continue;
-    for (const c of specFor(t.exercise, t.equipment, t.variant)?.checks ?? []) out.add(c.label);
+    for (const c of specFor(t.exercise, t.equipment, t.variant)?.checks ?? []) out.add(coachName(exercise, c));
   }
   return out;
 }
 
-/** '세트' 칸 모양: 버티기는 '버틴 시간', 한쪽 운동은 '왼 '·', 오 ', 그 밖은 'N세트 …회'. */
+/** '세트' 칸 모양: 버티기는 'N세트 [양쪽 ]버틴 시간[ 합] X초'(T2, A14), 한쪽 운동은 '왼 '·', 오 ', 그 밖은 'N세트 …회'. */
 function setsOk(row: InputRow, t: CoachTarget): boolean {
   const hold = specFor(t.exercise, t.equipment, t.variant)?.kind === 'hold';
   for (const rec of [row.facts.오늘, row.facts.지난번]) {
     const v = rec?.['세트'];
     if (v === undefined) continue;
-    if (hold) { if (!v.startsWith('버틴 시간 ')) return false; }
+    if (hold) { if (!/^(\d+세트 )?(양쪽 )?버틴 시간( 합)? [\d.]+초$/.test(v)) return false; }
     else if (isUnilateral(t.exercise, t.equipment, t.variant)) { if (!(v.includes('왼 ') && v.includes(', 오 '))) return false; }
     else if (!/^\d+세트 [\d·]+회$/.test(v)) return false;
   }

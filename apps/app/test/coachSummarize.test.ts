@@ -247,6 +247,28 @@ describe('요약 -> buildCoachFacts 통합', () => {
     expect(f.지난번?.['날짜']).toBe('11/20');
   });
 
+  it('I1: 옛 1초 기준으로 저장된 지난번 1.6초(안 걸림)·오늘 1.5초(걸림)는 둘 다 걸림으로 읽혀 "바뀌어 기준에 걸렸습니다"가 없다', () => {
+    const last = session('last', at(11, 20), [setLog(0, 0, 5, { weightKg: 60 })]);
+    const lastA = [analysis('last', 0, 0, judged('squat', [cr('depth'), cr('descent', { tier: 'guide', value: 1600, hit: false })]))];
+    const cur = session('cur', at(12, 4), [setLog(0, 0, 5, { weightKg: 60 })]);
+    const curA = [analysis('cur', 0, 0, judged('squat', [cr('depth'), cr('descent', { tier: 'guide', value: 1500, hit: true })]))];
+    const today = summarizeExercise(cur, 0, curA);
+    const prev = findLastSummary([last, cur], cur, 'squat', (id) => (id === 'last' ? lastA : curA));
+    expect(prev?.checks.find((c) => c.id === 'descent')).toMatchObject({ hit: 1, value: 1.6 });
+    const f = buildCoachFacts(today, prev);
+    expect(f['나빠진 점'].join(' ')).not.toContain('기준에 걸렸습니다');
+    expect(f.kind).toBe('stillHit');
+    expect(f.결론).toContain('1.5초');
+  });
+
+  it('M6: 평균 1.97초는 2.0초로 찍히고 걸리지 않는다("2초로 기준에 걸렸습니다"가 없다)', () => {
+    const cur = session('cur', at(12, 4), [setLog(0, 0, 5, { weightKg: 60 })]);
+    const curA = [analysis('cur', 0, 0, judged('squat', [cr('depth'), cr('descent', { tier: 'guide', value: 1970, hit: true })]))];
+    const f = buildCoachFacts(summarizeExercise(cur, 0, curA), null);
+    expect(JSON.stringify(f)).not.toContain('기준에 걸렸습니다');
+    expect(f.kind).not.toBe('stillHit');
+  });
+
   it('판정 항목이 없으면 first, 판정 못 한 반복이 절반을 넘으면 camera', () => {
     const cur = session('cur', at(12, 4), [setLog(0, 0, 4)]);
     expect(buildCoachFacts(summarizeExercise(cur, 0, []), null).kind).toBe('first');

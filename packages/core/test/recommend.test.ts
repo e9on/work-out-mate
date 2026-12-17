@@ -8,6 +8,11 @@ function r(id: string, order: number): Routine {
 function s(routineId: string, endedAt: number, completed = true): WorkoutSession {
   return { id: `s-${routineId}-${endedAt}`, routineId, routineName: routineId, startedAt: endedAt - 10, endedAt, completed, sets: [] };
 }
+/** 미완료 세션에 세트 하나(반복 count, 버틴 heldMs) */
+function partial(routineId: string, endedAt: number, count: number, heldMs: number): WorkoutSession {
+  const set = { exerciseIndex: 0, setIndex: 0, restTakenMs: null, count, heldMs } as unknown as WorkoutSession['sets'][number];
+  return { ...s(routineId, endedAt, false), sets: [set] };
+}
 // 일부러 order와 다른 순서로 둔다
 const ROUTINES = [r('C', 3), r('A', 1), r('B', 2)];
 
@@ -24,8 +29,13 @@ describe('recommendNext', () => {
   it('마지막이 마지막 순서 루틴이면 처음으로', () => {
     expect(recommendNext(ROUTINES, [s('C', 100)])!.id).toBe('A');
   });
-  it('미완료 세션은 무시한다', () => {
+  it('미완료 세션도 반복이나 버틴 시간이 있는 세트가 하나라도 있으면 한 것으로 본다', () => {
+    expect(recommendNext(ROUTINES, [s('A', 100), partial('B', 200, 3, 0)])!.id).toBe('C');
+    expect(recommendNext(ROUTINES, [partial('B', 200, 0, 15000)])!.id).toBe('C');
+  });
+  it('세트가 없거나 반복·버틴 시간이 모두 0인 미완료 세션은 무시한다', () => {
     expect(recommendNext(ROUTINES, [s('A', 100), s('B', 200, false)])!.id).toBe('B');
+    expect(recommendNext(ROUTINES, [s('A', 100), partial('B', 200, 0, 0)])!.id).toBe('B');
     expect(recommendNext(ROUTINES, [s('B', 200, false)])!.id).toBe('A');
   });
   it('마지막 완료 루틴이 지워졌으면 첫 루틴', () => {

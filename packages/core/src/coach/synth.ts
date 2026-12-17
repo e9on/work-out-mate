@@ -15,10 +15,10 @@ import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '
  * 항목 값은 데이터셋 검토 결과(review-*.json)의 분포에서 뽑고, 분포가 없는 운동·항목은 설정 문턱 근처에서 합성한다.
  */
 
-/** 만드는 결론. stillHit(2026-12-16 추가)는 아직 만들지 않는다(다음 학습 때 정한다). 넣으면 같은 시드의 입력이 모두 바뀐다. */
+/** 만드는 결론(결론 순서와 같다). stillHit는 2026-12-16 T2에서 넣었다(v4 학습부터 쓴다. 같은 시드의 입력이 모두 바뀌었다). */
 export const KINDS: ConclusionKind[] = [
   'camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter',
-  'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing',
+  'judgeWorse', 'guideWorse', 'stillHit', 'fatigue', 'allBetter', 'keepGoing',
 ];
 const WEIGHT_KINDS = new Set<ConclusionKind>(['weightUpWorse', 'weightUpOk', 'weightDownBetter']);
 
@@ -119,13 +119,13 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     dumbbell: { min: 12, max: 80, step: 4 },
     barbell: { min: 30, max: 120, step: 2.5 },
   },
-  dumbbellFly: { dumbbell: { min: 8, max: 40, step: 4 } },
-  lateralRaise: { dumbbell: { min: 4, max: 28, step: 2 } },
+  dumbbellFly: { dumbbell: { min: 8, max: 32, step: 4 } }, // T4 수정 1회차: 한 손 4~16kg
+  lateralRaise: { dumbbell: { min: 4, max: 20, step: 2 } }, // T4 수정 1회차: 한 손 2~10kg
   dumbbellCurl: {
-    dumbbell: { min: 8, max: 44, step: 4 },
+    dumbbell: { min: 8, max: 32, step: 4 }, // T4 수정 1회차: 한 손 4~16kg(얼터네이트도 같다)
     barbell: { min: 10, max: 50, step: 2.5 },
   },
-  hammerCurl: { dumbbell: { min: 8, max: 44, step: 4 } },
+  hammerCurl: { dumbbell: { min: 8, max: 36, step: 4 } }, // T4 수정 1회차: 한 손 4~18kg
   ropePushdown: { cable: { min: 10, max: 45, step: 2.5 } },
   latPulldown: { cable: { min: 20, max: 90, step: 5 } },
   tbarRow: { barbell: { min: 10, max: 80, step: 5 } },
@@ -134,9 +134,9 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     dumbbell: { min: 12, max: 60, step: 4 },
   },
   deadlift: { barbell: { min: 40, max: 200, step: 5 } },
-  shoulderPress: { dumbbell: { min: 8, max: 48, step: 4 } },
+  shoulderPress: { dumbbell: { min: 8, max: 44, step: 4 } }, // T4 수정 1회차: 한 손 4~22kg
   overheadPress: { barbell: { min: 20, max: 80, step: 2.5 } },
-  overheadTricepsExtension: { dumbbell: { min: 6, max: 36, step: 2 } }, // 덤벨 하나를 두 손으로
+  overheadTricepsExtension: { dumbbell: { min: 6, max: 30, step: 2 } }, // 덤벨 하나를 두 손으로(T4 수정 1회차: 최대 30kg)
   oneArmRow: { dumbbell: { min: 8, max: 50, step: 2 } }, // 덤벨 하나
   bulgarianSplitSquat: {
     dumbbell: { min: 8, max: 48, step: 4 },
@@ -147,7 +147,7 @@ export const WEIGHT_RANGES: Partial<Record<ExerciseId, Partial<Record<Equipment,
     dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
   },
   inclineDumbbellPress: { dumbbell: { min: 12, max: 72, step: 4 } },
-  preacherCurl: { dumbbell: { min: 4, max: 24, step: 2 } }, // 덤벨 하나
+  preacherCurl: { dumbbell: { min: 4, max: 20, step: 2 } }, // 덤벨 하나(T4 수정 1회차: 최대 20kg)
   calfRaise: { dumbbell: { min: 8, max: 48, step: 4 } },
 };
 
@@ -202,6 +202,16 @@ function makeShape(spec: ExerciseSpec, rng: Rng, ctx: SynthCtx): Shape {
     if (ctx.unilateral) return holdSides(sets, held);
     return { repsPerSet: Array(sets).fill(1), heldSec: held, reps: sets };
   }
+  // T2(E2): 실제 기록처럼 1세트 3~6회만 한 모양도 15% 넣는다(앱 첫 사용·짧은 시험 운동).
+  if (rng() < SHORT_SET_RATE) {
+    if (ctx.unilateral) {
+      const l = randInt(rng, 3, 6);
+      const r = Math.max(3, l - randInt(rng, 0, 1));
+      return { repsPerSet: [l + r], sides: { left: [l], right: [r] }, heldSec: null, reps: l + r };
+    }
+    const n = randInt(rng, 3, 6);
+    return { repsPerSet: [n], heldSec: null, reps: n };
+  }
   const sets = randInt(rng, 2, ctx.unilateral ? 4 : 5);
   if (ctx.unilateral) {
     const left: number[] = [];
@@ -254,15 +264,20 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
   return { repsPerSet, heldSec: null, reps: repsPerSet.reduce((a, b) => a + b, 0) };
 }
 
-/** keepGoing·allBetter·fatigue는 반복 수가 크게 바뀌면 "비슷하게 했다"는 말이 어긋나므로 오늘 총 반복을 지난번의 ±15% 안에 둔다. */
-const REPS_CLOSE_KINDS = new Set<ConclusionKind>(['keepGoing', 'allBetter', 'fatigue', 'stillHit']);
-const REPS_CLOSE = 0.15;
+/** 1세트 3~6회 모양의 비율(T2, E2). */
+const SHORT_SET_RATE = 0.15;
+/*
+ * T2(E3): 예전에는 keepGoing·allBetter·fatigue·stillHit의 오늘 총 반복을 지난번의 ±15% 안에 두었다("비슷하게 했다"가 어긋나지 않게).
+ * 이제 buildFacts가 반복 수가 20% 넘게 다르면 "오늘은 N세트 …회를 했습니다."로 말하므로 그 제한을 없앴다(반복 수가 크게 다른 사례도 배운다).
+ */
 /**
- * 오늘 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·fatigue·allBetter·keepGoing). 이 결론을 만들 때는 오늘 judge·guide 항목이 걸리지 않게 한다.
- * 난수는 전과 같은 횟수로 뽑고 오늘 걸림만 0으로 바꾼다(지난번 값은 바꿈에 맞춘다: same은 지난번도 0, better는 지난번만 걸림).
+ * 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·fatigue·allBetter·keepGoing). 이 결론을 만들 때는 오늘 걸림을 문턱 아래로 둔다.
+ * 반복 운동의 반복별 항목은 1회까지 남긴다(문턱은 2회 이상·20% 이상, T2 A8). 판정 6회 이하에서 1회가 20% 이상이면 문턱을 넘어 stillHit가 되므로
+ * synthPair가 다시 뽑는다(수정 1회차). 버티기와 세트 항목은 한 번만 걸려도 문턱을 넘으므로 0으로 둔다.
+ * 1회 걸림이 남은 줄의 결론은 buildFacts가 자세 칭찬 대신 중립 권유("같은 방식으로 기록을 이어 가")로 쓴다(수정 1회차 Important 2b).
+ * 지난번 값은 바꿈에 맞춘다: same은 지난번도 같은 수, better는 지난번만 많이 걸림.
  */
 const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['weightUpOk', 'fatigue', 'allBetter', 'keepGoing']);
-const repsClose = (t: Shape, l: Shape) => Math.abs(t.reps - l.reps) <= REPS_CLOSE * l.reps + 1e-9;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -278,6 +293,9 @@ function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: S
   const hasGraded = cs.some(graded);
   if (WEIGHT_KINDS.has(kind)) return ctx.wr !== undefined && hasGraded;
   switch (kind) {
+    case 'camera':
+      // T2(E4): 판정 항목이 없는 운동(카프 레이즈)에는 "판정하지 못했다"는 결론이 나오지 않는다(앱도 판정 못 한 반복을 세지 않는다).
+      return hasGraded;
     case 'judgeWorse':
       return cs.some((c) => c.tier === 'judge');
     case 'guideWorse':
@@ -342,6 +360,8 @@ function baseRate(cd: CheckDist | undefined, rng: Rng): number {
 }
 
 const RATE_GAP = 0.1 + 1e-6;
+/** 촬영 결론이 아닐 때 판정 못 한 반복의 최대 비율(T2, E4). */
+const UNJUDGED_SPREAD = 0.5;
 
 /** 반복별 항목 (오늘 걸림, 지난번 걸림). 판정 수 jt·jl. same이면 비율 차이 10%p 미만, worse면 10%p 이상 늘어남. */
 function perRepHits(change: Change, jt: number, jl: number, p: number, rng: Rng): { ht: number; hl: number } {
@@ -444,12 +464,14 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng
       else one(g, 'better');
       fatigueHit = false;
       break;
-    case 'stillHit':
-      // KINDS에는 없다(학습 입력에는 나오지 않는다). stillHit 평가 입력(makeStillHitRows)만 쓴다.
+    case 'stillHit': {
+      // 오늘 문턱을 넘게 걸린 항목이 남고(나빠지지 않음), 무게는 올림 25%·내림 15%·같음 60%.
       set(g, () => okChange(rng));
       hold = okChange(rng);
-      weight = rng() < 0.35 ? 'up' : 'same';
+      const u = rng();
+      weight = u < 0.25 ? 'up' : u < 0.4 ? 'down' : 'same';
       break;
+    }
     case 'keepGoing':
       set(g, () => 'same');
       hold = 'same';
@@ -512,15 +534,14 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
 
   const ts = makeShape(spec, rng, ctx);
   const noDrop = kind === 'allBetter' || kind === 'fatigue'; // 버틴 시간이 줄지 않아야 하는 결론
-  let ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
-  if (REPS_CLOSE_KINDS.has(kind)) {
-    for (let i = 0; i < 20 && !repsClose(ts, ls); i++) ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
-    if (!repsClose(ts, ls)) return null;
-  }
+  const ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
+  // T2(E4): 판정 못 한 반복은 촬영 결론이 아니면 절반까지(앱 문턱 50% 초과가 촬영 결론이다). 판정 항목이 없는 운동은 0.
+  const anyGraded = checks.some(graded);
+  const unj = (reps: number) => (!anyGraded || rng() < 0.5 ? 0 : Math.floor(reps * UNJUDGED_SPREAD * rng()));
   const uT = plan.camera
     ? (ts.reps >= 2 ? Math.min(ts.reps, Math.ceil(ts.reps * (0.55 + 0.4 * rng()))) : ts.reps)
-    : (rng() < 0.5 ? 0 : Math.floor(ts.reps * 0.15 * rng()));
-  const uL = rng() < 0.5 ? 0 : Math.floor(ls.reps * 0.15 * rng());
+    : unj(ts.reps);
+  const uL = unj(ls.reps);
 
   const tRes: CheckResult[] = [];
   const lRes: CheckResult[] = [];
@@ -559,9 +580,9 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
     if (isPerRep(c)) {
       const h = perRepHits(change, jt, jl, baseRate(cd, rng), rng);
       if (noHit) {
-        // better는 오늘 0회여도 비율이 더 많이 줄어 그대로 better다. same은 양쪽 모두 0회로 둔다.
-        h.ht = 0;
-        if (change === 'same') h.hl = 0;
+        // 반복 운동은 오늘 1회까지(문턱 아래), 버티기는 0세트. same은 지난번도 같은 수로 둔다(걸린 수 차이 2 미만 = 같음).
+        h.ht = spec.kind === 'hold' ? 0 : Math.min(h.ht, 1);
+        if (change === 'same') h.hl = Math.min(h.ht, jl);
       }
       tRes.push(result(c, null, h.ht > 0, h.ht, jt, ts.reps));
       lRes.push(result(c, null, h.hl > 0, h.hl, jl, ls.reps));
@@ -655,7 +676,7 @@ export function coachTargets(which: 'trained' | 'untrained' | 'all'): CoachTarge
 }
 
 /** 대상의 설정과 쌍 만들기 설정. 앱 summarize와 같은 모양(항목 거르기·한쪽 여부·무게 범위)이다. */
-function targetSetup(t: CoachTarget): { spec: ExerciseSpec; ctx: SynthCtx } {
+export function targetSetup(t: CoachTarget): { spec: ExerciseSpec; ctx: SynthCtx } {
   registerBuiltinSpecs(); // 멱등
   const spec = specFor(t.exercise, t.equipment, t.variant);
   if (!spec) throw new Error(`운동 설정이 없음: ${targetKey(t)}`);
@@ -676,7 +697,8 @@ export type MakeInputsOptions = {
   targets?: { target: CoachTarget; n: number }[];
   dists: Record<string, ExerciseDist[]>;
   seed: number;
-  split: 'train' | 'eval';
+  /** id 앞머리. val은 coach-inputs --val(학습 검증 몫, coach-v4 T4). */
+  split: 'train' | 'eval' | 'val';
   /** 전체 개수(운동마다 고르게 나눈다). perExercise가 있으면 그것을 쓴다. */
   total?: number;
   perExercise?: number;
@@ -822,10 +844,10 @@ export type EvalCaseRow = {
 };
 
 /** 평가 입력에서 n개를 고른다: 결론을 돌아가며, 아직 안 쓴 운동을 먼저. */
-export function pickEvalCases(rows: InputRow[], n: number): InputRow[] {
+export function pickEvalCases<T extends InputRow>(rows: T[], n: number): T[] {
   const used = new Map<string, number>();
   const taken = new Set<string>();
-  const out: InputRow[] = [];
+  const out: T[] = [];
   for (let i = 0; out.length < n && i < n * 4; i++) {
     const kind = KINDS[i % KINDS.length]!;
     const cands = rows.filter((r) => r.kind === kind && !taken.has(r.id));
@@ -840,7 +862,7 @@ export function pickEvalCases(rows: InputRow[], n: number): InputRow[] {
 }
 
 /** 평가 세트 B용: 세트 A(a)와 id(toEvalCase 기준)·factsKey가 겹치는 입력을 빼고 n개를 고른다. 같은 입력이면 같은 결과다. */
-export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; input: Pick<CoachFacts, '운동' | '오늘' | '지난번'> }[]): InputRow[] {
+export function pickEvalCasesB<T extends InputRow>(rows: T[], n: number, a: { id: string; input: Pick<CoachFacts, '운동' | '오늘' | '지난번'> }[]): T[] {
   const ids = new Set(a.map((c) => c.id));
   const keys = new Set(a.map((c) => factsKey(c.input as CoachFacts)));
   return pickEvalCases(rows.filter((r) => !ids.has(toEvalCase(r).id) && !keys.has(factsKey(r.facts))), n);
@@ -850,10 +872,10 @@ export function pickEvalCasesB(rows: InputRow[], n: number, a: { id: string; inp
  * 평가 세트 C용: 결론을 돌아가며 n개를 고른다. 한 대상은 한 번만 쓰고(운동 다양성), factsKey가 avoid(세트 A·B)에 있으면 건너뛴다.
  * 같은 결론 안에서는 아직 안 쓴 운동을 먼저 고르고, 같은 입력이면 같은 결과다.
  */
-export function pickEvalCasesC(rows: InputRow[], n: number, avoid: Set<string>): InputRow[] {
+export function pickEvalCasesC<T extends InputRow>(rows: T[], n: number, avoid: Set<string>): T[] {
   const usedTargets = new Set<string>();
   const usedEx = new Map<string, number>();
-  const out: InputRow[] = [];
+  const out: T[] = [];
   const pool = rows.filter((r) => !avoid.has(factsKey(r.facts)));
   // 결론 한 바퀴에 하나씩, 한 바퀴 동안 하나도 못 고르면 끝낸다.
   for (let progress = true; out.length < n && progress; ) {
@@ -900,7 +922,8 @@ export type StillHitOptions = { dists: Record<string, ExerciseDist[]>; seed: num
 /** stillHit 결론의 앞 문장 종류. */
 export type StillHitLead = 'same' | 'better' | 'weightUp';
 export function stillHitLead(f: CoachFacts): StillHitLead {
-  return f.결론.startsWith('무게를 올린') ? 'weightUp' : f.결론.startsWith('좋아진 점') ? 'better' : 'same';
+  // T2: 결론 앞 문장은 이제 걸린 사실이라 좋아짐 여부는 '좋아진 점'으로 본다.
+  return f.결론.startsWith('무게를 올린') ? 'weightUp' : f['좋아진 점'].length > 0 ? 'better' : 'same';
 }
 
 /** 요약 항목의 걸림을 바꾼다(perRep은 걸린 반복 수, set은 걸림 여부·값). */
@@ -947,13 +970,13 @@ export function makeStillHitRows(o: StillHitOptions): (InputRow & { pair: Summar
       target: { exercise: 'squat', equipment: 'bodyweight', variant: 'standard' as Variant }, id: 'descent', want: '천천히',
       shape: (p) => {
         if (!p.last) return null;
-        const v = (lo: number) => Math.round((lo + 0.4 * rng()) * 10) / 10; // 기준(1초)보다 빠른 내림
+        const v = (lo: number) => Math.round((lo + 0.4 * rng()) * 10) / 10; // 기준(2초)보다 빠른 내림
         const slow = (s: ExerciseSummary, value: number) => withHit(clearOthers(s, 'descent'), 'descent', (c) => (c.judged > 0 ? { ...c, hit: 1, value } : c));
         return { today: slow(p.today, v(0.5)), last: slow(p.last, v(0.5)) };
       },
     },
     {
-      target: { exercise: 'pushup', equipment: 'bodyweight', variant: 'standard' as Variant }, id: 'bodyLine', want: '몸 일직선',
+      target: { exercise: 'pushup', equipment: 'bodyweight', variant: 'standard' as Variant }, id: 'bodyLine', want: '곧게',
       shape: (p) => {
         if (!p.last) return null;
         const r = 0.3 + 0.7 * rng(); // 오늘·지난번 같은 비율로 걸림

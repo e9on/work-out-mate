@@ -1,3 +1,5 @@
+import { fabricationReasons, type FabricationReason } from './fabrication';
+import { rstrip, splitSentences } from './sentences';
 import { coachUserMessage } from './prompt';
 import type { CoachFacts } from './types';
 import { exerciseFromName, otherExerciseWords } from './vocab';
@@ -8,8 +10,8 @@ import { exerciseFromName, otherExerciseWords } from './vocab';
  * 정규식·끝말·문장 나누기·입력 문자열은 ml/llm_coach/checks.py와 같다(파이썬 판정과 같은지 픽스처 테스트로 확인).
  * - 파이썬 `\d`는 유니코드 숫자라 여기서는 `\p{Nd}`를 쓴다.
  * - 파이썬 len()은 코드 포인트 수라 여기서는 [...text].length를 쓴다.
- * TS에만 있는 검사: reversedDirection(방향어 뒤집힘), citation(입력에 없는 연도 = 논문 출처 흔적),
- * impliedPrevious(지난번 기록이 없는데 지난번이 있는 듯 말함).
+ * TS에만 있는 검사: reversedDirection(방향어 뒤집힘), reversedJudgement, citation(입력에 없는 연도 = 논문 출처 흔적).
+ * T3(2026-12-16) 지어냄 검사(fabrication.ts, impliedPrevious 포함)는 checks.py fabrication()에도 같은 규칙으로 있다.
  * otherExercise는 checks.py other_exercise와 같은 VOCAB(ml/llm_coach/vocab.json)을 쓴다.
  */
 export type CheckResult = { ok: boolean; text: string; reasons: string[] }; // text = 끝 토큰·<think> 지운 답
@@ -18,7 +20,7 @@ export type CheckReason =
   | 'madeUpNumber' // 입력에 없는 숫자
   | 'forbidden' // 금지어
   | 'missingMust' // mustTerms 하나도 없음
-  | 'danakka' // 다나까체 문장 비율 0.95 미만
+  | 'danakka' // '니다'로 끝나는 문장 비율 0.95 미만(2026-12-16부터 '시오'·'니까' 끝은 걸린다)
   | 'han' // 한자
   | 'latin' // 입력에 없는 영어 단어(2글자 이상)
   | 'length' // 120~600자 밖
@@ -27,7 +29,7 @@ export type CheckReason =
   | 'reversedJudgement' // 나빠진 점을 좋게(또는 반대로) 평가하거나 반대 칸에 넣음
   | 'citation' // 입력에 없는 4자리 연도(논문 출처)
   | 'otherExercise' // 입력에 없는 다른 운동의 말(vocab.ts)
-  | 'impliedPrevious'; // 지난번 기록이 없는데 지난번이 있는 듯 말함
+  | FabricationReason; // T3 지어냄 검사(fabrication.ts FABRICATION_REASONS)
 
 const NUM = /\p{Nd}+(?:\.\p{Nd}+)?/gu;
 const HAN = /[一-鿿㐀-䶿]/;
@@ -36,7 +38,8 @@ const THINK = /<think>[\s\S]*?<\/think>/g;
 const END_TOKEN = /<\|(eot_id|end_of_text|endofturn|im_end|endoftext)\|>/g;
 const YEAR = /(?<!\p{Nd})(?:19|20)\p{Nd}{2}(?!\p{Nd})/gu;
 const MARKDOWN = /^\s*([-*#]|\p{Nd}+\.)\s/mu;
-const DANAKKA = ['니다', '시오', '니까'];
+/** 통과하는 문장 끝말. 2026-12-16 사용자 결정: 앱 문장은 모두 '다.'로 끝낸다('~하십시오' 대신 '~하시길 바랍니다'). */
+const DANAKKA = ['니다'];
 const DANAKKA_MIN = 0.95;
 const LEN_MIN = 120;
 const LEN_MAX = 600;
@@ -45,21 +48,8 @@ export function cleanAnswer(raw: string): string {
   return raw.replace(THINK, '').replaceAll('<think>', '').replaceAll('</think>', '').replace(END_TOKEN, '').trim();
 }
 
-/** checks.py sentences()와 같다. */
-export function splitSentences(text: string): string[] {
-  const out: string[] = [];
-  for (const part of text.split(/(?<=[.!?])\s+|\n+/)) {
-    const p = rstrip(part.trim(), '"\'”’)」』 ');
-    if ([...p].length >= 4) out.push(p);
-  }
-  return out;
-}
-
-function rstrip(s: string, chars: string): string {
-  let end = s.length;
-  while (end > 0 && chars.includes(s[end - 1]!)) end--;
-  return s.slice(0, end);
-}
+/** checks.py sentences()와 같다(공통 파일 sentences.ts). */
+export { splitSentences };
 
 /** 모델에게 준 입력(한글 키만). checks.py의 json.dumps(case["input"])와 같은 내용이다. */
 function inputJson(f: CoachFacts): string {
@@ -153,7 +143,7 @@ export const POSITIVE_WORDS = ['긍정', '개선', '향상', '좋아졌', '좋�
 export const NEGATIVE_WORDS = ['악화', '나빠졌', '부정적', '문제가 있', '떨어졌'];
 const NEGATION_AFTER = /^[^\s.,!?]{0,4}지\s*(않|못)/;
 /** 긍정 평가어 바로 뒤에 이것이 오면 평가가 아니라 조언·조건이다. */
-const ADVICE_AFTER = /^\s*(하려면|하면|되면|시키|이 필요|할 수|될 수|되도록|하십시오|하기 위해)/;
+const ADVICE_AFTER = /^\s*(하려면|하면|되면|시키|이 필요|할 수|될 수|되도록|하십시오|하시길|하시기|해 보시|하는 데 집중|에 집중|하기 위해)/;
 /**
  * 동작 명사(개선·향상·발전)는 기본으로 긍정 평가로 세되, 같은 절 바로 앞에 "사용자가 할 행동" 조건("줄이면 ")이 있으면
  * 조언으로 보고 세지 않는다. 조건과 평가어 사이는 쉼표·마침표 없이 CONDITION_MAX_GAP자 이내여야 한다.
@@ -292,27 +282,19 @@ function hasReversedJudgement(f: CoachFacts, text: string, sents: string[]): boo
   return wrongSlot(text, '좋아진 점', bad) || wrongSlot(text, '나빠진 점', good);
 }
 
-// ---- 첫 기록 ----
-
-/** 지난 기록을 가리키는 말. "지난 것"(지나다)은 걸리지 않게 낱말로 쓴다. */
-const PAST_REF = /지난번|저번|지난 운동|지난 기록|이전 기록|전보다/;
-/** 같은 문장에 이것이 있으면 지난 기록이 없다고 밝힌 것이다("지난번 기록이 없어", "비교할 지난번이 없어", "첫 기록이라"). */
-const NO_PREVIOUS = /없|첫 기록/;
-/** 앞일을 말하는 문장("다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다" — 템플릿 문장)은 지난 기록을 가리키지 않는다. */
-const FUTURE = /다음 기록|다음 운동|다음에|앞으로/;
+// ---- 검사 ----
 
 /**
- * 지난번이 null인데, 지난 기록을 가리키면서 없다고 밝히지 않은 문장이 있는가.
- * 보강 4 모델이 첫 기록에 "그래서 오늘은 자세를 지난번과 견주어 말씀드리지 않겠습니다"라고 해
- * 지난번 기록이 있는 듯 읽혔다(평가 세트 C calfRaise_camera_0008, 다섯 형식 모두).
- * 앞일을 말하는 문장(FUTURE)은 걸지 않는다.
+ * 핵심어·금지어가 답에 있는가. 숫자로 시작하는 낱말(무게 "20kg", "60kg을 유지")은 바로 앞 글자가 숫자·소수점이 아닐 때만 맞는다
+ * (최종 검토 M4: "20kg"이 "120kg"에, "60kg을 유지"가 "160kg을 유지"에 맞지 않게). checks.py has_term과 같다.
  */
-function hasImpliedPrevious(f: CoachFacts, sents: string[]): boolean {
-  if (f.지난번 !== null) return false;
-  return sents.some((s) => PAST_REF.test(s) && !NO_PREVIOUS.test(s) && !FUTURE.test(s));
+export function hasTerm(text: string, w: string): boolean {
+  if (!/^[0-9]/.test(w)) return text.includes(w);
+  for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + 1)) {
+    if (i === 0 || !/[0-9.]/.test(text[i - 1]!)) return true;
+  }
+  return false;
 }
-
-// ---- 검사 ----
 
 export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   const text = cleanAnswer(raw);
@@ -323,9 +305,9 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   const inNums = new Set(inp.match(NUM) ?? []);
   if ((text.match(NUM) ?? []).some((n) => !inNums.has(n))) reasons.push('madeUpNumber');
 
-  if (f.forbidden.some((w) => text.includes(w))) reasons.push('forbidden');
+  if (f.forbidden.some((w) => hasTerm(text, w))) reasons.push('forbidden');
 
-  if (f.mustTerms.length > 0 && !f.mustTerms.some((w) => text.includes(w))) reasons.push('missingMust');
+  if (f.mustTerms.length > 0 && !f.mustTerms.some((w) => hasTerm(text, w))) reasons.push('missingMust');
 
   const sents = splitSentences(text);
   const okEnd = sents.filter((s) => DANAKKA.some((e) => rstrip(s, '.!?').endsWith(e))).length;
@@ -351,7 +333,8 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   // 현재 운동은 운동 이름으로 정한다(평가 세트에는 id가 없다). 입력은 모델에게 준 사용자 메시지 그대로다.
   if (otherExerciseWords(exerciseFromName(f.운동), text, coachUserMessage(f)).length > 0) reasons.push('otherExercise');
 
-  if (hasImpliedPrevious(f, sents)) reasons.push('impliedPrevious');
+  // T3: 지어냄 검사(impliedPrevious 포함, fabrication.ts·checks.py fabrication()과 같다)
+  reasons.push(...fabricationReasons(f, text));
 
   return { ok: reasons.length === 0, text, reasons };
 }

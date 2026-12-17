@@ -63,7 +63,7 @@ describe('CHECK_ADVICE', () => {
     for (const ex of ['pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang']) {
       for (const c of specFor(ex)!.checks) {
         const needs = c.tier !== 'info' || (c.kind !== 'custom' || c.op !== null);
-        if (needs) expect(adviceFor(ex, c.id), `${ex}.${c.id}`).toMatch(/십시오\.$/);
+        if (needs) expect(adviceFor(ex, c.id), `${ex}.${c.id}`).toMatch(/시길 바랍니다\.$/);
       }
     }
   });

@@ -25,7 +25,8 @@ export const SQUAT_RULES = {
   relativeMinPeers: 5,
   relativeDepthWindowDeg: 10,
   heelRise: 0.25,
-  fastDescentMs: 1000,
+  /** 세트 평균 내린 시간이 이보다 짧으면 빠른 내림(2026-12-16 사용자 결정: 화면 문구 "2초 이상"에 맞춰 1초에서 2초로) */
+  fastDescentMs: 2000,
   medianWindowMs: 150,
   standingKneeDeg: 160,
   descentStartDropDeg: 15,
@@ -305,7 +306,8 @@ export function judgeSquat(
   const ds = metrics.flatMap((m) => (!m.skipped && m.descentMs !== null ? [m.descentMs] : []));
   if (ds.length > 0) {
     const avg = ds.reduce((a, b) => a + b, 0) / ds.length;
-    if (avg < R.fastDescentMs) notes.push({ kind: 'fastDescent', avgDescentMs: avg });
+    // M6: 화면은 0.1초로 반올림해 찍으므로 걸림도 찍히는 값으로 본다(1.97초가 "2.0초 만에… 2초 이상"으로 나오지 않게)
+    if (Math.round(avg / 100) * 100 < R.fastDescentMs) notes.push({ kind: 'fastDescent', avgDescentMs: avg });
   }
   // 덜 앉은 반복 조언: 2D로 skipped인 반복도 depth3d가 있으면 센다
   const depths = metrics.flatMap((m) => (m.depth3d != null ? [m.depth3d] : []));

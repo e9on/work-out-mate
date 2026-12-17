@@ -38,7 +38,7 @@ describe('equipment: 도구 모델', () => {
     expect(weightFieldLabel('dumbbellBench', 'dumbbell')).toBe('덤벨 합계(kg)');
     expect(weightFieldLabel('squat', 'dumbbell')).toBe('덤벨 무게(kg)');
     expect(weightFieldLabel('lunge', 'bodyweight')).toBeNull();
-    expect(safetyNote('dumbbellBench', 'barbell')).toBe('안전 바를 설치하거나 보조자와 함께 하십시오. 혼자라면 실패 지점까지 하지 마십시오.');
+    expect(safetyNote('dumbbellBench', 'barbell')).toBe('안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.');
     expect(safetyNote('dumbbellBench', 'dumbbell')).toBeNull();
     expect(inV2CoachScope('squat', 'bodyweight')).toBe(true);
     expect(inV2CoachScope('romanianDeadlift', 'dumbbell')).toBe(false);
@@ -81,7 +81,7 @@ describe('equipment: 도구 모델', () => {
     expect(weightFieldLabel('shoulderPress', 'dumbbell')).toBe('덤벨 합계(kg)');
     expect(weightFieldLabel('overheadPress', 'barbell')).toBe('무게(kg)');
     expect(weightFieldLabel('overheadTricepsExtension', 'dumbbell')).toBe('덤벨 무게(kg)');
-    expect(safetyNote('overheadTricepsExtension', 'dumbbell')).toBe('덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 마십시오.');
+    expect(safetyNote('overheadTricepsExtension', 'dumbbell')).toBe('덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.');
     expect(safetyNote('shoulderPress', 'dumbbell')).toBeNull();
     expect(safetyNote('overheadPress', 'barbell')).toBeNull();
     for (const id of NEW_IDS) {
@@ -130,7 +130,7 @@ describe('equipment: 도구 모델', () => {
     expect(isUnilateral('inclineDumbbellPress', 'dumbbell')).toBe(false);
     expect(isUnilateral('preacherCurl', 'dumbbell')).toBe(true);
     expect(safetyNote('invertedRow', 'bodyweight')).toBe(
-      '튼튼한 바나 받침을 쓰십시오. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인하십시오.',
+      '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.',
     );
     expect(safetyNote('inclineDumbbellPress', 'dumbbell')).toBeNull();
     expect(safetyNote('preacherCurl', 'dumbbell')).toBeNull();

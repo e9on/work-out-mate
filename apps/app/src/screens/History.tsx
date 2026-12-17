@@ -28,7 +28,7 @@ export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps
         if (alive) setSessions([...list].sort((a, b) => b.endedAt - a.endedAt));
       },
       () => {
-        if (alive) setError('불러오지 못했습니다. 다시 시도하십시오.');
+        if (alive) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
       },
     );
     return () => {
