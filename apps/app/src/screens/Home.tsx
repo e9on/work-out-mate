@@ -3,10 +3,8 @@ import { completedCount, recommendNext } from '@wom/core';
 import type { Routine, WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { exerciseName } from '../domain/format';
+import { dateText } from '../domain/dateText';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-/** 기기 시간대 기준 "12월 3일 수요일" */
-const dateText = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일`;
 
 export type HomeProps = {
   storage: Storage;

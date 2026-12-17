@@ -3,6 +3,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
+import { pad2 } from '../domain/dateText';
 import { setKey, type RepLabel } from './types';
 
 export type CameraAngle = '45deg' | 'side';
@@ -131,10 +132,8 @@ export function toJsonl(rows: ExportRow[]): string {
   return rows.map((r) => `${JSON.stringify(r)}\n`).join('');
 }
 
-const p2 = (n: number) => String(n).padStart(2, '0');
-
 export function exportFileName(d: Date): string {
-  return `wom-train-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jsonl`;
+  return `wom-train-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.jsonl`;
 }
 
 /** 내보내기 한 번. 화면에 보여 줄 한국어 결과 문구를 돌려준다(예외를 던지지 않는다). */

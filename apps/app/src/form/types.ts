@@ -4,6 +4,15 @@ export type SetKey = string; // `${sessionId}/${exerciseIndex}/${setIndex}`
 export const setKey = (sessionId: string, exerciseIndex: number, setIndex: number): SetKey =>
   `${sessionId}/${exerciseIndex}/${setIndex}`;
 
+/** 세트 키에서 뒤의 두 숫자(운동 순번, 세트 순번) */
+export function parseSetKey(key: SetKey): [exerciseIndex: number, setIndex: number] {
+  const p = key.split('/');
+  return [Number(p[p.length - 2]), Number(p[p.length - 1])];
+}
+
+/** 세트 키에서 세션 id */
+export const sessionIdOfKey = (key: SetKey): string => key.split('/')[0] ?? key;
+
 export type Box = [number, number, number, number]; // 정규화 0~1 (x1,y1,x2,y2)
 
 export type SetVideo = {
@@ -51,8 +60,6 @@ export type SetAnalysis = {
   view?: View;
 };
 
-export type ManualErrorKind = 'depth' | 'kneeIn' | 'heel' | 'trunkLean' | 'lumbarFlexion' | 'bounce' | 'other';
-
 export type RepLabel = {
   key: string; // `${SetKey}#${index}`
   sessionId: string;
@@ -60,7 +67,7 @@ export type RepLabel = {
   index: number;
   /** kind: 스쿼트는 FindingKind, 다른 운동은 판정 항목 id(specFor(운동).checks[].id) */
   verdicts: { kind: string; agree: boolean }[];
-  /** 직접 고른 오류: 스쿼트는 ManualErrorKind, 다른 운동은 항목 id. 'other'는 기타(메모) */
+  /** 직접 고른 오류: 스쿼트는 depth·kneeIn·heel 등 고정 이름, 다른 운동은 항목 id. 'other'는 기타(메모) */
   manual: string[];
   normal: boolean;
   note: string;

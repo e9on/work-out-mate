@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { equipmentsOf, isExerciseId, normalizeWeightKg, weightFieldLabel, type SetLog } from '@wom/core';
+import { isExerciseId, normalizeWeightKg, weightFieldLabel, type SetLog } from '@wom/core';
 import { isValidWeightKg, WEIGHT_ERROR } from '../domain/validate';
 import { setTitle } from '../domain/format';
 import { setEquipment } from '../form/setEquipment';
+import { showsWeightField } from '../domain/weightField';
 
 /** 무게를 들 수 없는 세트(매달리기) */
 export const isHoldSet = (l: SetLog) => l.target.kind === 'seconds';
@@ -13,9 +14,12 @@ export const isHoldSet = (l: SetLog) => l.target.kind === 'seconds';
  * 도구 칸 없는 옛 세트는 늘 보인다: 맨몸으로 해석돼도(무게 없는 옛 스쿼트, 무게를 적었던 옛 런지) 무게를 적거나 고칠 수 있어야 한다.
  */
 export const hasWeightField = (l: SetLog): boolean => {
-  if (isHoldSet(l)) return false;
-  if (l.equipment === undefined || !isExerciseId(l.exercise)) return true;
-  return !(setEquipment(l) === 'bodyweight' && equipmentsOf(l.exercise).length > 1);
+  return showsWeightField({
+    hold: isHoldSet(l),
+    exercise: l.exercise,
+    equipment: setEquipment(l),
+    keepsLegacy: l.equipment === undefined || !isExerciseId(l.exercise),
+  });
 };
 
 /** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)'. 맨몸·알 수 없는 운동은 '무게(kg)' */

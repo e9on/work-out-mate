@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { formatDateTime } from './History';
+import { formatDateTime } from '../domain/dateText';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import { setKey, type SetKey } from '../form/types';
+import { deleteVideosOf } from '../form/deleteVideos';
 import { ConfirmDialog } from './ConfirmDialog';
 import type { MediaStore } from '../ports/mediaStore';
 import type { CoachQueue } from '../coach/coachQueue';
@@ -47,10 +48,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
     try {
       const keys = new Set((await mediaStore.listVideoKeys()).filter((k) => k.startsWith(`${session.id}/`)));
       for (const st of session.sets) keys.add(setKey(session.id, st.exerciseIndex, st.setIndex));
-      for (const k of keys) {
-        await mediaStore.deleteVideo(k);
-        await mediaStore.deleteClipsOfSet(k);
-      }
+      await deleteVideosOf(mediaStore, [...keys]);
       setNotice('이 기록의 영상을 지웠습니다');
     } catch {
       setNotice('영상을 지우지 못했습니다. 다시 시도해 주시길 바랍니다.');

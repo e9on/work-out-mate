@@ -1,5 +1,6 @@
 import type { FindingKind, SetNote } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
+import { pad2 } from './dateText';
 
 export const FINDING_PHRASES: Record<FindingKind, string> = {
   depth: '허벅지가 바닥과 평행해질 때까지 앉지 않았습니다',
@@ -58,7 +59,7 @@ export function notePhrase(n: SetNote): string {
 /** 초를 m:ss로(0 아래는 0) */
 export function mmss(sec: number): string {
   const t = Math.max(0, Math.floor(sec));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  return `${Math.floor(t / 60)}:${pad2(t % 60)}`;
 }
 
 /** "{index}번째 ({m:ss})  {문구}" — offsetSec이 null이면 시각 부분 없음 */

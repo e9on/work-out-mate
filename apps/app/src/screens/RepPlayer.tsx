@@ -1,7 +1,7 @@
 import { useBackHandler } from '../platform/backButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HALPE, registerBuiltinSpecs, specFor, type Equipment, type KpFrame, type SetJudgement, type Variant, type WorkoutSession } from '@wom/core';
-import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
+import { parseSetKey, type RepLabel, type SetAnalysis, type SetKey } from '../form/types';
 import { FINDING_NAMES } from '../domain/formPhrases';
 import { withVerdict } from '../domain/repLabel';
 import { setEquipment, setVariant } from '../form/setEquipment';
@@ -19,8 +19,10 @@ export type RepPlayerProps = {
 
 type Source = { blob: Blob; startedAt: number };
 
+type KindChip = { kind: string; label: string };
+
 /** 스쿼트 직접 오류 칩. 다른 운동은 그 운동의 판정·안내 항목 이름 + 기타 */
-const MANUAL_KINDS: { kind: string; label: string }[] = [
+const MANUAL_KINDS: KindChip[] = [
   { kind: 'depth', label: '깊이 부족' },
   // 무릎 모임 판정은 꺼졌지만 직접 고르는 라벨로는 남긴다
   { kind: 'kneeIn', label: '무릎 모임' },
@@ -34,7 +36,7 @@ const MANUAL_KINDS: { kind: string; label: string }[] = [
 const OTHER = { kind: 'other', label: '기타' };
 
 /** 스쿼트 외 운동의 직접 오류 칩: 판정(judge)·안내(guide) 항목 + 기타 */
-function manualKindsFor(exercise: string | undefined, equipment: Equipment | undefined, variant: Variant | undefined): { kind: string; label: string }[] {
+function manualKindsFor(exercise: string | undefined, equipment: Equipment | undefined, variant: Variant | undefined): KindChip[] {
   if (!exercise || exercise === 'squat') return MANUAL_KINDS;
   registerBuiltinSpecs(); // 멱등
   const spec = specFor(exercise, equipment, variant);
@@ -67,12 +69,6 @@ const BONES: [number, number][] = [
   [HALPE.R_ANKLE, HALPE.R_HEEL],
   [HALPE.R_HEEL, HALPE.R_BIG_TOE],
 ];
-
-/** `${sessionId}/${exerciseIndex}/${setIndex}`에서 뒤의 두 숫자 */
-function parseKey(key: SetKey): [number, number] {
-  const p = key.split('/');
-  return [Number(p[p.length - 2]), Number(p[p.length - 1])];
-}
 
 function nearestFrame(frames: KpFrame[], t: number): KpFrame | null {
   let best: KpFrame | null = null;
@@ -171,16 +167,16 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
     };
   }, [store, storage, sessionId, key]);
 
-  const [exerciseIndex, setIndex] = parseKey(key);
+  const [exerciseIndex, setIndex] = parseSetKey(key);
   const setLog = session?.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex);
   const reps = [...(setLog?.reps ?? [])].sort((a, b) => a.index - b.index);
   const exercise = setLog?.exercise ?? judgement?.exercise;
   const judged = exercise !== undefined && exercise !== 'squat' && judgement !== null;
   // 세트 기록의 도구·방식(옛 기록은 기본 도구·기본 방식으로 해석). 기록이 없으면 도구·방식으로 거르지 않는다
-  const equipment = setLog && setLog.exercise === exercise ? setEquipment(setLog) : undefined;
-  const variant = setLog && setLog.exercise === exercise ? setVariant(setLog) : undefined;
+  const equipment = setEquipment(setLog, exercise);
+  const variant = setVariant(setLog, exercise);
   // 이 반복의 AI 지적(종류별 한 번). 스쿼트는 옛 지적, 다른 운동은 걸린 판정(judge) 항목
-  const aiKinds: { kind: string; label: string }[] = judged
+  const aiKinds: KindChip[] = judged
     ? (() => {
         registerBuiltinSpecs(); // 멱등
         const spec = specFor(judgement.exercise, judgement.exercise === exercise ? equipment : undefined, judgement.exercise === exercise ? variant : undefined);

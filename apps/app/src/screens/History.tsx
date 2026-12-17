@@ -1,21 +1,14 @@
 import { useEffect, useState } from 'react';
 import { weeklyVolumeKg, type WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { clockText, durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../domain/historyStats';
+import { clockText } from '../domain/dateText';
+import { durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../domain/historyStats';
 
 export type HistoryProps = {
   storage: Storage;
   onOpen: (sessionId: string) => void;
   now?: () => number;
 };
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** 로컬 시각 기준 "YYYY. M. D. HH:mm". toLocale 계열은 환경마다 달라서 쓰지 않는다. */
-export function formatDateTime(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps) {
   const [sessions, setSessions] = useState<WorkoutSession[] | null>(null);

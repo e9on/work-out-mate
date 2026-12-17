@@ -5,6 +5,7 @@ import type { MediaStore } from '../ports/mediaStore';
 import { DEFAULT_SETTINGS, setKey, type AppSettings } from '../form/types';
 import { CONSENT_NOTES, CONSENT_TEXT, CONSENT_VERSION, ConsentPrompt } from './ConsentPrompt';
 import { ConfirmDialog } from './ConfirmDialog';
+import { deleteVideosOf } from '../form/deleteVideos';
 import { updateSettings } from '../form/updateSettings';
 import { versionLabel } from '../appVersion';
 
@@ -114,10 +115,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
       if (storage) {
         for (const s of await storage.listSessions()) for (const st of s.sets) keys.add(setKey(s.id, st.exerciseIndex, st.setIndex));
       }
-      for (const k of keys) {
-        await mediaStore.deleteVideo(k);
-        await mediaStore.deleteClipsOfSet(k);
-      }
+      await deleteVideosOf(mediaStore, [...keys]);
       if (alive.current) setError('');
     } catch {
       if (alive.current) setError('영상을 지우지 못했습니다. 다시 시도해 주시길 바랍니다.');

@@ -4,6 +4,7 @@ import { FormGuide } from './FormGuide';
 import { useRef, useState } from 'react';
 import { EXERCISES, equipmentsOf, isExerciseId, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
+import { showsWeightField } from '../domain/weightField';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 
 export type RoutineEditProps = {
@@ -48,7 +49,7 @@ const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment 
  * 단 옛 루틴의 맨몸 해석 + 무게(legacyWeight)면 값을 잃지 않게 보인다(값을 지워도 칸은 남는다).
  * 맨몸 하나뿐인 운동(턱걸이·푸시업)은 더한 무게 칸으로 그대로 둔다.
  */
-const showsWeight = (r: Row) => !isHold(r.exercise) && (!choseBodyweight(r) || r.legacyWeight === true);
+const showsWeight = (r: Row) => showsWeightField({ hold: isHold(r.exercise), exercise: r.exercise, equipment: r.equipment, keepsLegacy: r.legacyWeight === true });
 /** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)' */
 const weightLabel = (r: Row) => (isExerciseId(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
 const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, variant: variantsFor(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
