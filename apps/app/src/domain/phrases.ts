@@ -1,23 +1,21 @@
-import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
+import { ENTRY_BY_ID, registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
 import { koCount, koSeconds } from './koNumbers';
-import { equipmentOf, exerciseName, isUnilateralItem, targetText, variantOf } from './format';
+import { itemEquipment, exerciseName, isUnilateralItem, targetText, itemVariant } from './format';
 
 type Ctx = { routine: Routine };
 
-/** 다리로 하는 한쪽 운동(쪽 안내에서 다리가 카메라를 향한다) */
-const LEG_UNILATERAL: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['lunge', 'bulgarianSplitSquat']);
+/** 운동의 앱 음성 한쪽 안내 칸(카탈로그 unilateralVoice). 모르는 운동이면 없음 */
+const voiceOf = (id: ExerciseId | undefined) => (id ? ENTRY_BY_ID.get(id)?.unilateralVoice : undefined);
 
 /** 쪽 전환 안내에서 카메라를 향하게 할 몸 부위와 조사(런지·불가리안은 다리가, 그 밖의 한쪽 운동은 팔이. 사이드 플랭크는 sideFacing이 따로 말한다) */
-export const limbOf = (id: ExerciseId | undefined): string => (id && LEG_UNILATERAL.has(id) ? '다리가' : '팔이');
+export const limbOf = (id: ExerciseId | undefined): string => (voiceOf(id)?.limb === '다리' ? '다리가' : '팔이');
 /**
  * 한쪽 운동의 한 쪽 하위 세트 앞에 붙이는 카메라 방향 안내.
- * 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다. 프리처 컬은 앉아서 하므로 서라고 하지 않는다.
+ * 운동 파일의 unilateralVoice.sentence가 있으면 그 문장(사이드 플랭크·원암 로우·프리처 컬), 없으면 기본 문장.
  */
 export function sideFacing(id: ExerciseId | undefined, side: '왼쪽' | '오른쪽'): string {
-  if (id === 'sidePlank') return `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다`;
-  if (id === 'oneArmRow') return `${side} 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다`;
-  // 프리처 컬은 받침대에 앉아서 하고, 받침대가 일하는 팔을 가리지 않게 그 팔 쪽 옆에서 찍는다
-  if (id === 'preacherCurl') return `${side} 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다`;
+  const own = voiceOf(id)?.sentence;
+  if (own) return own(side);
   return `${side} ${limbOf(id)} 카메라를 향하게 서시길 바랍니다`;
 }
 /** 한쪽 운동의 첫(왼쪽) 하위 세트 앞에 붙이는 카메라 방향 안내 */
@@ -76,7 +74,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
       switch (e.diagnosis) {
         case 'notReady': {
           const ex = ctx.routine.exercises[exerciseIndex];
-          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex && variantOf(ex))} 찍으시길 바랍니다`;
+          return `${shootFrom(ex?.exercise, ex && itemEquipment(ex), ex && itemVariant(ex))} 찍으시길 바랍니다`;
         }
         case 'notVisible':
           return '몸이 화면에 다 보이게 하시길 바랍니다';
@@ -106,7 +104,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (!ex) return null;
       // 운동 이름과 한쪽 여부는 루틴의 도구를 따른다(바벨 컬은 한쪽씩 하지 않는다)
       const head = `${exerciseName(ex)}, ${ex.sets}세트`;
-      if (variantOf(ex) === 'alternating') return `${head}. ${ALTERNATING_FACING}`;
+      if (itemVariant(ex) === 'alternating') return `${head}. ${ALTERNATING_FACING}`;
       return isUnilateralItem(ex) ? `${head}. ${leftFacing(e.exercise)}` : head;
     }
     case 'restStart':

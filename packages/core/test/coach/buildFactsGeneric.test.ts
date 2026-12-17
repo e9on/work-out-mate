@@ -628,3 +628,12 @@ describe('수정 1회차: set 행동 구절과 무게 올림 뒤 stillHit', () =
     expect(f.kind).toBe('weightDownBetter');
   });
 });
+
+describe('최종 검토 반영: 모르는 운동 id 블록', () => {
+  test('지난번 기록이 있어도 TypeError 없이 결과를 낸다', () => {
+    const x = (): ExerciseSummary => pushup({ exercise: 'mysteryLift' as ExerciseSummary['exercise'], label: '모르는 운동' });
+    expect(() => buildCoachFacts(x(), null)).not.toThrow();
+    const f = buildCoachFacts(x(), last(x()));
+    expect(f.kind).toBeDefined();
+  });
+});

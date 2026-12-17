@@ -1,19 +1,21 @@
 import type { ExerciseId } from '../exercises/definitions';
-import { EVIDENCE } from './evidence';
+import { CATALOG, type ExerciseEntry } from '../exercises/catalog';
 import { COACH_TEXT_MAX_LEN, COACH_TEXT_MIN_LEN } from './shared';
 import type { CoachFacts } from './types';
 import { exerciseFromName } from './vocab';
+
+const ENTRIES: readonly ExerciseEntry[] = CATALOG;
 
 /**
  * 결론별 근거만으로 120자가 안 되는 운동(근거 문장이 1~2개뿐인 푸시업·턱걸이 등)을 위한 채움 문장.
  * 운동에 맞는 일반 근거를 먼저, 그래도 모자라면 숫자·평가어 없는 안내 문장을 쓴다.
  * T2(C5): "실패 가까이까지 하면 가벼운 무게로도…"는 채움에 쓰지 않는다(맨몸·버티기·안전 안내 운동·피로 결론과 어긋난다).
  * 그 문장은 evidenceFor가 모두 좋아짐 결론의 근거에 넣을 때만 나온다.
+ * 값은 운동 파일의 coach.evidence.extra.
  */
-const EXTRA_EVIDENCE: Partial<Record<ExerciseId, string[]>> = {
-  squat: [EVIDENCE.squat_parallel],
-  pushup: [EVIDENCE.pushup_line],
-};
+export const EXTRA_EVIDENCE: Partial<Record<ExerciseId, string[]>> = Object.fromEntries(
+  ENTRIES.flatMap((e) => (e.coach.evidence.extra ? [[e.id, [...e.coach.evidence.extra]]] : [])),
+);
 const FILLER_FIRST = '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다';
 /** 촬영 권고(폰을 옮기라는 결론)에는 쓰지 않는다(C5). */
 const FILLER = '다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다';
@@ -35,7 +37,6 @@ function sentence(s: string): string {
   if (m) t = `${m[1]}. ${m[2]}입니다`;
   return period(t);
 }
-
 
 const NUM = /\p{Nd}+(?:\.\p{Nd}+)?/gu;
 /** 입력 JSON에 없는 숫자가 든 근거는 길이 채우기에 쓰지 않는다(지어낸 숫자 검사에 걸리므로). */

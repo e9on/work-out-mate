@@ -1,4 +1,7 @@
 import type { ExerciseId } from '../exercises/definitions';
+import { CATALOG, type ExerciseEntry } from '../exercises/catalog';
+
+const ENTRIES: readonly ExerciseEntry[] = CATALOG;
 
 /**
  * 운동마다 그 운동에만 쓰는 말(다른 운동 말 검사용). 답에 다른 운동의 낱말이 나오고 입력에 없으면 걸린다.
@@ -9,57 +12,17 @@ import type { ExerciseId } from '../exercises/definitions';
  * - '로우'는 '티바로우' 안에 들어 있어 원암 로우 낱말로 두지 않는다(티바로우 답이 걸린다).
  * - 같은 낱말이 여러 운동에 있으면, 현재 운동에 있는 낱말은 검사하지 않는다(예: '버티'는 플랭크·매달리기·네거티브).
  * - 바꾸면 `npm run export-vocab -w packages/core`로 ml/llm_coach/vocab.json을 다시 만든다(테스트가 같은지 확인한다).
+ * - 값은 운동 파일의 coach.vocab이다. 키 순서(CATALOG, 순서 A)와 낱말 순서가 vocab.json에 그대로 나온다.
  */
-export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = {
-  squat: ['스쿼트', '앉'],
-  pushup: ['푸시업', '팔굽혀펴기'],
-  dumbbellBench: ['벤치프레스', '앉'],
-  pullup: ['턱걸이', '풀업', '철봉', '매달', '버티'],
-  negative: ['네거티브', '턱걸이', '철봉', '매달', '버티'],
-  deadHang: ['매달', '철봉', '버티'],
-  plank: ['플랭크', '버티'],
-  lunge: ['런지', '보폭', '뒷무릎', '앞무릎', '앉'],
-  dumbbellFly: ['플라이', '앉'],
-  lateralRaise: ['레터럴', '레이즈', '앉'],
-  dumbbellCurl: ['덤벨 컬', '앉'],
-  hammerCurl: ['해머 컬', '앉'],
-  ropePushdown: ['푸시다운', '로프'],
-  latPulldown: ['랫풀다운', '앉'],
-  tbarRow: ['티바로우', '티바'],
-  romanianDeadlift: ['루마니안', '데드리프트', '엉덩이로 접', '앉'],
-  deadlift: ['데드리프트', '앉'],
-  // 2026-12-11 추가(LLM 학습 범위 밖. 학습 운동 답에 이 말이 나오면 걸리도록 둔다)
-  // 숄더 프레스는 등받이 벤치에 앉아서 한다
-  shoulderPress: ['숄더 프레스', '앉'],
-  overheadPress: ['오버헤드 프레스'],
-  overheadTricepsExtension: ['트라이셉스 익스텐션'],
-  oneArmRow: ['원암'],
-  // 불가리안은 런지와 같은 항목(보폭·뒷무릎·앞무릎)을 보고 런지처럼 "앉듯이" 내려가며, 이름에 '스쿼트'가 들어 있다
-  bulgarianSplitSquat: ['불가리안', '스쿼트', '보폭', '뒷무릎', '앞무릎', '앉'],
-  hipThrust: ['힙 쓰러스트'],
-  // 맨몸 작업 새 운동(LLM 학습 범위 밖). 이름에서 오탐이 적은 말만 둔다.
-  // '인버티드' 안에 '버티'가 들어 있지만 입력의 운동 이름에 늘 있어 인버티드 로우 답에서는 걸리지 않는다('버티'는 넣지 않는다).
-  // '로우'는 '티바로우' 안에 들어 있어 넣지 않는다(원암 로우와 같은 이유).
-  invertedRow: ['인버티드'],
-  // 기운 벤치에 앉아 등을 기댄다. '인클라인'만 두면 인클라인 푸시업 이름과 겹치므로 '인클라인 덤벨'로 둔다
-  inclineDumbbellPress: ['인클라인 덤벨', '앉'],
-  // 프리처 벤치에 앉아서 한다. '받침대'는 인클라인 푸시업 설명에도 나와 넣지 않는다
-  preacherCurl: ['프리처', '앉'],
-  // 철봉에 매달려 한다(턱걸이·매달리기 말 '매달'·'철봉'을 같이 쓴다). '레이즈'는 레터럴·카프 레이즈와 같이 쓴다
-  hangingKneeRaise: ['행잉', '레이즈', '매달', '철봉'],
-  // 플랭크 말('플랭크'·'버티')을 같이 쓴다. 플랭크 답에 '사이드 플랭크'가 나오면 걸린다
-  sidePlank: ['사이드 플랭크', '플랭크', '버티'],
-  // '뒤꿈치'는 스쿼트·푸시업 근거에도 나와, '종아리'는 일상 신체어라 다른 운동 답에도 나올 수 있어 넣지 않는다
-  calfRaise: ['카프', '레이즈'],
-  // '햄스트링'은 루마니안 데드리프트 답에도 나올 수 있어 넣지 않는다
-  nordicCurl: ['노르딕'],
-  gluteBridge: ['글루트', '브리지'],
-};
+export const EXERCISE_VOCAB: Record<ExerciseId, string[]> = Object.fromEntries(
+  ENTRIES.map((e) => [e.id, [...e.coach.vocab]]),
+) as Record<ExerciseId, string[]>;
 
 /**
  * 운동 이름(화면 이름·평가 세트 '운동'·도구 붙은 이름 exerciseLabel) → id. 앞에서부터 처음 포함되는 말을 쓴다(긴·특정한 이름을 먼저 둔다).
  * 예: '바벨 루마니안 데드리프트'는 '루마니안'이 '데드리프트'보다 먼저 맞는다. '바벨 컬'(덤벨 컬의 바벨 도구)은 따로 둔다.
  * 도구 붙은 모든 이름이 자기 id로 돌아오는지 테스트가 확인한다(otherExercise.test).
+ * 운동 순서가 아니라 "더 긴·특정한 이름 먼저"라는 전체 우선순위라서 운동 파일로 나누지 않고 여기에 손으로 둔다.
  */
 export const EXERCISE_NAME_KEYS: [ExerciseId, string][] = [
   // 맨몸 작업 새 운동. '사이드 플랭크'는 '플랭크'보다, '인클라인 덤벨'은 '인클라인 푸시업'의 '푸시업'보다 먼저 맞아야 한다.

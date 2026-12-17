@@ -1,4 +1,4 @@
-import { EXERCISES, resolveEquipment, type Equipment, type ExerciseId } from '@wom/core';
+import { CATALOG, EXERCISES, MUSCLE_GAPS, equipmentsOf, resolveEquipment, type Equipment, type ExerciseId } from '@wom/core';
 
 /**
  * "올바른 자세 보기" 사진(public/guide/). 생성형 AI로 만든 사진을 webp로 줄였다(원본과 검토 기록은 D:/work-out-mate-data/guide-images/).
@@ -8,20 +8,19 @@ import { EXERCISES, resolveEquipment, type Equipment, type ExerciseId } from '@w
 export type GuideFrame = { src: string; label: string };
 export type GuideImages = { frames: GuideFrame[]; muscles: { front: string; back: string } | null };
 
-/** 기본 도구 말고 따로 사진이 있는 도구 */
-const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> = {
-  squat: ['barbell', 'dumbbell'],
-  dumbbellBench: ['barbell'],
-  lunge: ['dumbbell', 'barbell'],
-  dumbbellCurl: ['barbell'],
-  romanianDeadlift: ['dumbbell'],
-  bulgarianSplitSquat: ['dumbbell', 'barbell'],
-  hipThrust: ['dumbbell'],
-  calfRaise: ['dumbbell'],
-};
+/**
+ * 기본 도구 말고 따로 사진이 있는 도구: 고를 수 있는 도구에서 사진 기본 도구(resolveEquipment(id, undefined, undefined))를 뺀 것.
+ * 스쿼트는 사진 기본 도구가 맨몸이라 바벨·덤벨이 남는다(equipmentsOf 첫째인 바벨이 아니다). 도구가 하나뿐인 운동은 빠진다.
+ */
+export const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> = Object.fromEntries(
+  CATALOG.flatMap((e) => {
+    const extra = equipmentsOf(e.id).filter((eq) => eq !== resolveEquipment(e.id, undefined, undefined));
+    return extra.length > 0 ? [[e.id, extra] as const] : [];
+  }),
+);
 
-/** 근육 지도가 없는 운동(근육 근거 없음) */
-const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['deadHang', 'hangingKneeRaise']);
+/** 근육 지도가 없는 운동(근육 근거 없음, core MUSCLE_GAPS의 운동) */
+export const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set(Object.keys(MUSCLE_GAPS) as ExerciseId[]);
 
 const file = (name: string) => `/guide/${name}.webp`;
 

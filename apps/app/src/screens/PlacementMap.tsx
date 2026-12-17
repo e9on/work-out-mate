@@ -1,15 +1,20 @@
-import type { ExerciseId } from '@wom/core';
+import { ENTRY_BY_ID, type ExerciseId } from '@wom/core';
 
 /** 카메라를 두는 쪽(운동 설정의 기본 보기) */
 export type MapView = 'side' | 'front' | 'feet';
 /** 위에서 볼 때의 몸 모양: 서거나 앉은 몸(머리·어깨만 보임), 누운 몸(길게), 철봉에 매달린 몸 */
 export type MapPosture = 'upright' | 'lying' | 'hang';
 
-const LYING: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['dumbbellBench', 'dumbbellFly', 'hipThrust', 'gluteBridge', 'pushup', 'plank', 'sidePlank', 'invertedRow']);
+/**
+ * 누운 몸으로 그리는 운동. 판단은 운동 파일의 camera.lying이 한다(postureOf).
+ * 이 모음은 옛 표 순서 그대로 손으로 적는다(고정 사진 catalog-app.json이 Set 순서를 찍는다. 카탈로그 순서와 다르다).
+ * 들어 있는 운동이 camera.lying과 같은지는 시험(catalogDerived.test.ts)이 본다.
+ */
+export const LYING: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['dumbbellBench', 'dumbbellFly', 'hipThrust', 'gluteBridge', 'pushup', 'plank', 'sidePlank', 'invertedRow']);
 
 export function postureOf(id: ExerciseId, bar: boolean): MapPosture {
   if (bar) return 'hang';
-  return LYING.has(id) ? 'lying' : 'upright';
+  return ENTRY_BY_ID.get(id)?.camera?.lying ? 'lying' : 'upright';
 }
 
 const VIEW_WORD: Record<MapView, string> = { side: '옆에서', front: '정면에서', feet: '발 쪽에서' };

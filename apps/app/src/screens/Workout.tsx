@@ -1,7 +1,7 @@
 import { useBackHandler } from '../platform/backButton';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useEffect, useRef, useState } from 'react';
-import { LM, type PoseFrame, type Routine } from '@wom/core';
+import { ENTRY_BY_ID, LM, type PoseFrame, type Routine } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { PoseSource } from '../ports/pose';
 import type { MediaStore } from '../ports/mediaStore';
@@ -77,8 +77,8 @@ export function Workout({ view, routine, pose, getVideo, onPause, onResume, onSk
   else if (set?.setPhase === 'countdown' && set.countdownRemainingMs !== null) status = String(Math.ceil(set.countdownRemainingMs / 1000));
   else if (set?.setPhase === 'waitingReady' && set.waitingForBreak) status = '자세를 풀었다가 다시 잡으시길 바랍니다';
   else if (hint) status = hint;
-  // 데드리프트는 바닥 자세에서 보정이 시작된다(선 자세로 기다리면 시작되지 않는다)
-  else if (set?.setPhase === 'waitingReady') status = ex?.exercise === 'deadlift' ? '바를 잡고 바닥 자세를 잡으시길 바랍니다' : '준비 자세를 잡으시길 바랍니다';
+  // 데드리프트는 바닥 자세에서 보정이 시작된다(선 자세로 기다리면 시작되지 않는다). 그런 운동은 운동 파일의 camera.readyPhrase를 쓴다
+  else if (set?.setPhase === 'waitingReady') status = (ex && ENTRY_BY_ID.get(ex.exercise)?.camera?.readyPhrase) ?? '준비 자세를 잡으시길 바랍니다';
 
   // 화면 읽기: "8/12"는 "목표 12회 중 8회", 초 운동은 "N초 버팀"으로 읽힌다
   const shown = seconds ? Math.floor((set?.heldMs ?? 0) / 1000) : (set?.count ?? 0);

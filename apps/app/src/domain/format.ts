@@ -4,12 +4,11 @@ import { EXERCISE_NAMES } from './validate';
 /** 루틴 운동·세트 기록처럼 운동 id와 (선택) 도구·무게를 가진 것 */
 export type ExerciseItem = { exercise: ExerciseId; equipment?: Equipment; weightKg?: number; variant?: Variant };
 
-
 /**
- * 도구를 해석한다. 도구 칸 없는 옛 기록은 resolveEquipment(스쿼트는 무게로 바벨·맨몸).
+ * 도구를 해석한다. 도구 칸 없는 옛 기록은 resolveItem(스쿼트는 무게로 바벨·맨몸).
  * 알 수 없는 운동 id(옛 데이터·테스트용 설정)는 undefined(예외를 내지 않는다).
  */
-export function equipmentOf(item: ExerciseItem): Equipment | undefined {
+export function itemEquipment(item: ExerciseItem): Equipment | undefined {
   if (!isExerciseId(item.exercise)) return undefined;
   return resolveItem(item).equipment;
 }
@@ -18,7 +17,7 @@ export function equipmentOf(item: ExerciseItem): Equipment | undefined {
  * 방식을 해석한다. 방식 칸 없는 옛 기록은 그 운동의 기본 방식.
  * 알 수 없는 운동 id는 undefined(예외를 내지 않는다).
  */
-export function variantOf(item: ExerciseItem): Variant | undefined {
+export function itemVariant(item: ExerciseItem): Variant | undefined {
   if (!isExerciseId(item.exercise)) return undefined;
   // 도구를 넘겨 바벨인데 번갈아가 저장된 기록은 기본 방식으로 읽는다
   return resolveItem(item).variant;
@@ -26,15 +25,15 @@ export function variantOf(item: ExerciseItem): Variant | undefined {
 
 /** 화면에 보이는 도구 붙은 이름(바벨 스쿼트·덤벨 컬). 알 수 없는 운동 id는 기본 이름이나 id 그대로 */
 export function exerciseName(item: ExerciseItem): string {
-  const eq = equipmentOf(item);
-  if (eq) return exerciseLabel(item.exercise, eq, variantOf(item));
+  const eq = itemEquipment(item);
+  if (eq) return exerciseLabel(item.exercise, eq, itemVariant(item));
   return EXERCISE_NAMES[item.exercise] ?? item.exercise;
 }
 
 /** 운동과 도구로 한쪽씩 하는가(바벨 컬은 아니다). 알 수 없는 운동은 아니다 */
 export function isUnilateralItem(item: ExerciseItem): boolean {
-  const eq = equipmentOf(item);
-  return eq !== undefined && isUnilateral(item.exercise, eq, variantOf(item));
+  const eq = itemEquipment(item);
+  return eq !== undefined && isUnilateral(item.exercise, eq, itemVariant(item));
 }
 
 /**
@@ -48,8 +47,8 @@ export function setName(exercise: ExerciseId, setIndex: number, equipment: Equip
 
 /** "바벨 컬 2세트", "덤벨 컬 1세트 왼쪽": 도구 붙은 이름과 세트 이름 */
 export function setTitle(item: ExerciseItem, setIndex: number): string {
-  const eq = equipmentOf(item);
-  const set = eq ? setName(item.exercise, setIndex, eq, variantOf(item)) : `${setIndex + 1}세트`;
+  const eq = itemEquipment(item);
+  const set = eq ? setName(item.exercise, setIndex, eq, itemVariant(item)) : `${setIndex + 1}세트`;
   return `${exerciseName(item)} ${set}`;
 }
 

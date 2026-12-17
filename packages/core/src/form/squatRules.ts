@@ -1,5 +1,5 @@
 import type { RepTiming } from '../session/model';
-import { angle2d, FOOT_MIN_SCORE, MEDIAN_WINDOW_MS, MIN_SCORE } from './geometry';
+import { angle2d, FOOT_MIN_SCORE, REP_WINDOW_MS, MIN_SCORE } from './geometry';
 import { HALPE, type Kp2, type KpFrame } from './halpe';
 import { median } from './stats';
 
@@ -27,7 +27,7 @@ export const SQUAT_RULES = {
   heelRise: 0.25,
   /** 세트 평균 내린 시간이 이보다 짧으면 빠른 내림(2026-12-16 사용자 결정: 화면 문구 "2초 이상"에 맞춰 1초에서 2초로) */
   fastDescentMs: 2000,
-  medianWindowMs: MEDIAN_WINDOW_MS,
+  medianWindowMs: REP_WINDOW_MS,
   standingKneeDeg: 160,
   descentStartDropDeg: 15,
   segmentOutlierRatio: 0.3,
@@ -69,7 +69,7 @@ export type SquatJudgement = { findings: FormFinding[]; notes: SetNote[]; uncert
 
 const dist = (a: Kp2, b: Kp2) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** 엉덩이–무릎–발목 각도(도). 퇴화(길이 0)면 null */
+/** 엉덩이–무릎–발목 각도(도). 퇴화(길이 0)이거나 결과가 NaN이면 null. Infinity는 따로 거르지 않는다 */
 function angleDeg(hip: Kp2, knee: Kp2, ankle: Kp2): number | null {
   const d = angle2d(hip, knee, ankle);
   return Number.isNaN(d) ? null : d;

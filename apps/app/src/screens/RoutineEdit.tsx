@@ -1,9 +1,9 @@
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormGuide } from './FormGuide';
 import { useRef, useState } from 'react';
-import { EXERCISES, equipmentsOf, isExerciseId, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
+import { EXERCISES, equipmentsOf, isExerciseId, resolveItem, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { showsWeightField } from '../domain/weightField';
+import { choseBodyweight, showsWeightField } from '../domain/weightField';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 import { retryText } from '../domain/messages';
 
@@ -42,8 +42,6 @@ const defaultValue = (id: ExerciseId) => (isHold(id) ? '30' : '10');
 const toolsOf = (id: ExerciseId): readonly Equipment[] => (isExerciseId(id) ? equipmentsOf(id) : ['bodyweight']);
 /** 운동의 방식 목록(첫째가 기본). 알 수 없는 운동 id는 기본 하나로 본다 */
 const variantsFor = (id: ExerciseId, eq?: Equipment): readonly Variant[] => (isExerciseId(id) ? variantsOf(id, eq) : ['standard']);
-/** 도구를 고를 수 있고 맨몸을 골랐다 = 무게가 없다 */
-const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment === 'bodyweight' && toolsOf(r.exercise).length > 1;
 /**
  * 무게 칸을 보이는가. 매달리기·플랭크는 없다. 맨몸으로 고른 운동도 없다.
  * 단 옛 루틴의 맨몸 해석 + 무게(legacyWeight)면 값을 잃지 않게 보인다(값을 지워도 칸은 남는다).
@@ -60,12 +58,13 @@ const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 function toRows(r?: Routine): Row[] {
   return (r?.exercises ?? []).map((e) => {
     // 도구 칸 없는 옛 루틴은 해석한 도구를 보인다(스쿼트는 무게 있으면 바벨, 없으면 맨몸)
-    const equipment: Equipment = isExerciseId(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight';
-    const legacyWeight = e.equipment === undefined && e.weightKg !== undefined && choseBodyweight({ exercise: e.exercise, equipment });
+    const resolved = isExerciseId(e.exercise) ? resolveItem(e) : undefined;
+    const equipment: Equipment = resolved?.equipment ?? 'bodyweight';
+    const legacyWeight = e.equipment === undefined && e.weightKg !== undefined && choseBodyweight(e.exercise, equipment);
     return {
       exercise: e.exercise,
       equipment,
-      variant: isExerciseId(e.exercise) ? resolveVariant(e.exercise, e.variant, equipment) : 'standard',
+      variant: resolved?.variant ?? 'standard',
       ...(legacyWeight ? { legacyWeight } : {}),
       sets: String(e.sets),
       value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
@@ -141,7 +140,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         // 도구는 그 운동의 기본 도구로 돌아간다. 기본이 맨몸이면 무게를 지운다.
         const equipment = toolsOf(id)[0]!;
         const next: Row = { ...r, exercise: id, equipment, variant: variantsFor(id)[0]!, legacyWeight: false };
-        if (choseBodyweight(next)) next.weight = '';
+        if (choseBodyweight(next.exercise, next.equipment)) next.weight = '';
         // 반복형 ↔ 매달리기로 바뀌면 목표 종류가 달라지므로 기본값으로 되돌린다.
         return isHold(r.exercise) === isHold(id) ? next : { ...next, value: defaultValue(id) };
       }),
@@ -151,6 +150,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
    * 옛 루틴의 무게 칸 예외(legacyWeight)도 끝난다.
    */
   const changeEquipment = (i: number, equipment: Equipment) =>
+    // 사용자가 방금 고른 도구에 맞춰 방식만 다시 읽는다(저장된 항목이 아니라 resolveItem으로 모을 수 없다)
     setRows((rs) => rs.map((r, j) => (j !== i || r.equipment === equipment ? r : { ...r, equipment, variant: resolveVariant(r.exercise, r.variant, equipment), weight: '', legacyWeight: false })));
 
   /** 진행 중 중복 실행을 막고, 실패하면 오류 문구를 보인 뒤 다시 누를 수 있게 한다. */

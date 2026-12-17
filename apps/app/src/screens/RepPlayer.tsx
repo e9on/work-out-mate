@@ -310,7 +310,6 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
     }
   };
 
-
   let stage;
   if (loading) stage = <p className="player-status">불러오는 중…</p>;
   else if (!source) stage = <p className="player-status">영상이 삭제되었습니다(오래된 기록은 지적 구간만 보관)</p>;

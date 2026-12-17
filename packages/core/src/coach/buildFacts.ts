@@ -1,8 +1,10 @@
 import type { CheckResult } from '../form/engine';
-import { specFor, type CheckSpec, type View } from '../form/spec';
+import { specFor, type CheckSpec, type Equipment, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
 import { isExerciseId, type ExerciseId } from '../exercises/definitions';
-import { resolveEquipment, safetyNote } from '../exercises/equipment';
+import { CATALOG, ENTRY_BY_ID, type ExerciseEntry } from '../exercises/catalog';
+import { safetyNote } from '../exercises/equipment';
+import { resolveItem } from '../exercises/resolveItem';
 import { resolveVariant } from '../exercises/variant';
 import { evidenceFor, type EvidenceOpts } from './evidence';
 import { coachName, itemWords, type ItemWords } from './items';
@@ -209,6 +211,7 @@ type Compare = {
 
 /** 두 요약의 방식이 같은가(없는 칸은 그 운동의 기본 방식으로 해석) */
 function sameVariant(t: ExerciseSummary, l: ExerciseSummary): boolean {
+  // resolveItem은 모르는 운동 id에서 resolveEquipment가 TypeError를 던지므로 쓰지 않는다(resolveVariant는 'standard'를 낸다).
   return resolveVariant(t.exercise, t.variant, t.equipment) === resolveVariant(l.exercise, l.variant, l.equipment);
 }
 
@@ -324,10 +327,13 @@ function wordsOf(ex: string, c: SummaryCheck): ItemWords {
   return { action: c.kind === 'perRep' ? `${name}${eul(name)} 줄이` : `${name}${eul(name)} 고치`, terms: keyTerms(name) };
 }
 
-/** 철봉 운동(촬영 안내가 "철봉과 손이 보이게"다). */
-const BAR_EXERCISES = new Set<string>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
-/** 폰을 허리 높이가 아니라 낮게 두는 운동(앱 자리 잡기 화면 Placement.tsx의 LOW_CAMERA와 같다). */
-const LOW_CAMERA: Record<string, string> = { calfRaise: '낮은 곳에', nordicCurl: '낮고 먼 곳에' };
+const ENTRIES: readonly ExerciseEntry[] = CATALOG;
+/** 철봉 운동(촬영 안내가 "철봉과 손이 보이게"다). 값은 운동 파일의 camera.bar. */
+export const BAR_EXERCISES = new Set<string>(ENTRIES.flatMap((e) => (e.camera?.bar ? [e.id] : [])));
+/** 폰을 허리 높이가 아니라 낮게 두는 운동(앱 자리 잡기 화면 Placement.tsx의 LOW_CAMERA와 같은 운동, 문구는 다르다). 값은 운동 파일의 camera.lowCoach. */
+export const LOW_CAMERA: Record<string, string> = Object.fromEntries(
+  ENTRIES.flatMap((e) => (e.camera?.lowCoach !== undefined ? [[e.id, e.camera.lowCoach]] : [])),
+);
 
 /**
  * 촬영 권고(A6). 운동 설정의 기본 촬영 각도(판정 항목이 있는 각도 중 기본 각도 먼저)를 따른다. 앱 자리 잡기 화면과 같은 위치를 말한다.
@@ -337,7 +343,7 @@ function cameraAdvice(s: ExerciseSummary): string {
   let view: View = 'side';
   if (isExerciseId(s.exercise)) {
     registerBuiltinSpecs(); // 멱등
-    const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
+    const eq = resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined }).equipment;
     const spec = specFor(s.exercise, eq, s.variant);
     if (spec) {
       const usable = spec.views.filter((v) => v.checks.length > 0).map((v) => v.view);
@@ -357,13 +363,17 @@ function cameraAdvice(s: ExerciseSummary): string {
 
 /**
  * 앱이 "실패 지점까지 하지 않아야 합니다"라고 안내하는 운동·도구(바벨 벤치프레스, 오버헤드 트라이셉스 익스텐션)와
- * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
+ * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7, 운동 파일의 coach.skipFailureAdvice). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
  */
+export function skipsFailureAdvice(exercise: ExerciseId, equipment: Equipment): boolean {
+  if (ENTRY_BY_ID.get(exercise)?.coach.skipFailureAdvice) return true;
+  return safetyNote(exercise, equipment)?.includes('실패 지점') ?? false;
+}
+
 function noFailureAdvice(s: ExerciseSummary): boolean {
   if (!isExerciseId(s.exercise)) return false;
-  if (s.exercise === 'nordicCurl') return true;
-  const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
-  return safetyNote(s.exercise, eq)?.includes('실패 지점') ?? false;
+  const eq = resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined }).equipment;
+  return skipsFailureAdvice(s.exercise, eq);
 }
 
 /**

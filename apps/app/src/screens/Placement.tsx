@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { safetyNote, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
+import { CATALOG, ENTRY_BY_ID, safetyNote, type ExerciseEntry, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
-import { equipmentOf, exerciseName, isUnilateralItem, variantOf } from '../domain/format';
+import { itemEquipment, exerciseName, isUnilateralItem, itemVariant } from '../domain/format';
 import { ALTERNATING_FACING, leftFacing, shootFrom, shootViews } from '../domain/phrases';
 import { PlacementMap, postureOf, type MapView } from './PlacementMap';
 import { updateSettings } from '../form/updateSettings';
@@ -12,20 +12,34 @@ export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면
 
 export const GUIDE_MAX_SEEN = 3;
 
-const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
+/** 운동 파일의 camera 칸(앱 자리 잡기 화면이 쓰는 것). 모르는 운동이면 없음 */
+const cameraOf = (id: string) => ENTRY_BY_ID.get(id)?.camera;
+/** camera 칸의 한 값으로 만든 운동 id → 값 표(카탈로그 순서 A, 값이 없는 운동은 빠진다) */
+const cameraTable = <K extends 'lowApp' | 'extraCheck'>(k: K): Partial<Record<ExerciseId, string>> =>
+  Object.fromEntries(
+    CATALOG.flatMap((e: ExerciseEntry) => {
+      const v = e.camera?.[k];
+      return v !== undefined ? [[e.id, v] as const] : [];
+    }),
+  );
+/** camera 칸의 표시(true)가 있는 운동 모음(카탈로그 순서 A) */
+const cameraSet = (k: 'bar' | 'benchMap'): ReadonlySet<ExerciseId> =>
+  new Set(CATALOG.flatMap((e: ExerciseEntry) => (e.camera?.[k] ? [e.id as ExerciseId] : [])));
+
+const BAR_EXERCISES = cameraSet('bar');
 
 /**
  * 바닥·서서 하는 운동의 확인 항목. 폰 위치는 운동 설정의 기본 시점(옆·정면·발 쪽)을 따르고,
  * 한쪽 운동은 처음(왼쪽) 하위 세트에 카메라를 향할 쪽을 더한다.
  */
-function floorChecks(ex: RoutineExercise): string[] {
+export function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
-  const from = shootFrom(id, equipmentOf(ex), variantOf(ex));
+  const from = shootFrom(id, itemEquipment(ex), itemVariant(ex));
   const where = LOW_CAMERA[id]
     ? `${from} ${LOW_CAMERA[id]} 두시길 바랍니다`
     : from === '발 쪽에서' ? `${from} 벤치 높이에 두시길 바랍니다` : `${from} 허리 높이에 두시길 바랍니다`;
   const checks = [where, '머리부터 발끝까지 보이게 하시길 바랍니다'];
-  if (variantOf(ex) === 'alternating') checks.push(ALTERNATING_FACING);
+  if (itemVariant(ex) === 'alternating') checks.push(ALTERNATING_FACING);
   else if (isUnilateralItem(ex)) checks.push(leftFacing(id));
   const extra = EXTRA_CHECKS[id];
   if (extra) checks.push(extra);
@@ -33,22 +47,14 @@ function floorChecks(ex: RoutineExercise): string[] {
 }
 
 /** 폰을 허리 높이가 아니라 낮게 두는 운동(노르딕 컬은 앞으로 쓰러져 화면 아래로 나가기 쉽다) */
-const LOW_CAMERA: Partial<Record<ExerciseId, string>> = { calfRaise: '낮게', nordicCurl: '낮고 멀리' };
+export const LOW_CAMERA = cameraTable('lowApp');
 
 /** 운동별로 더하는 자세·준비 안내(판정 기준 문서의 안내 문구). 안전 안내(safetyNote)는 따로 늘 보인다 */
-const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
-  shoulderPress: '등받이 있는 벤치에 앉아서 하시길 바랍니다.',
-  overheadPress: '랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다.',
-  bulgarianSplitSquat: '균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다.',
-  hipThrust: '벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다.',
-  invertedRow: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다.',
-  calfRaise: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.',
-  sidePlank: '어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다.',
-};
+export const EXTRA_CHECKS = cameraTable('extraCheck');
 
 /** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */
 function safetyOf(ex: RoutineExercise | undefined): string | null {
-  const eq = ex && equipmentOf(ex);
+  const eq = ex && itemEquipment(ex);
   return ex && eq ? safetyNote(ex.exercise, eq) : null;
 }
 const BAR_CHECKS = ['철봉과 손이 보이게 하시길 바랍니다'];
@@ -57,9 +63,9 @@ const BAR_CHECKS = ['철봉과 손이 보이게 하시길 바랍니다'];
  * 철봉 운동의 확인 항목. 턱걸이·네거티브·매달리기는 정면이라 철봉과 손만 말하고,
  * 행잉 니 레이즈는 측면(운동 설정의 기본 보기)이라 찍는 방향 줄을 더한다.
  */
-function barChecks(ex: RoutineExercise): string[] {
-  if (ex.exercise !== 'hangingKneeRaise') return BAR_CHECKS;
-  return [...BAR_CHECKS, `${shootFrom(ex.exercise, equipmentOf(ex), variantOf(ex))} 철봉부터 발끝까지 보이게 두시길 바랍니다`];
+export function barChecks(ex: RoutineExercise): string[] {
+  if (!cameraOf(ex.exercise)?.barShowsView) return BAR_CHECKS;
+  return [...BAR_CHECKS, `${shootFrom(ex.exercise, itemEquipment(ex), itemVariant(ex))} 철봉부터 발끝까지 보이게 두시길 바랍니다`];
 }
 
 export const isBarExercise = (id: ExerciseId) => BAR_EXERCISES.has(id);
@@ -212,7 +218,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         )}
       </div>
       {guideOpen === idx && (
-        <FormGuide exercise={ex.exercise} equipment={equipmentOf(ex)} variant={variantOf(ex)} onClose={() => setGuideOpen(null)} />
+        <FormGuide exercise={ex.exercise} equipment={itemEquipment(ex)} variant={itemVariant(ex)} onClose={() => setGuideOpen(null)} />
       )}
     </div>
   );
@@ -220,9 +226,9 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
 
 /** 배치 그림의 폰 자리: 운동 설정의 기본 보기(문구의 '옆에서'·'정면에서'·'발 쪽에서'와 같은 규칙). 그 밖의 보기는 옆 */
 function mapViewOf(ex: RoutineExercise): MapView {
-  const v = shootViews(ex.exercise, equipmentOf(ex), variantOf(ex))[0];
+  const v = shootViews(ex.exercise, itemEquipment(ex), itemVariant(ex))[0];
   return v === 'front' || v === 'feet' ? v : 'side';
 }
 
-const BENCH_MAP: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['dumbbellBench', 'dumbbellFly', 'hipThrust']);
+export const BENCH_MAP = cameraSet('benchMap');
 const onBench = (id: ExerciseId) => BENCH_MAP.has(id);

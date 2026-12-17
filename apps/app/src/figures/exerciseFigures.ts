@@ -13,7 +13,11 @@ const FEET: Pose['anchor'] = ['ankleB', 60, FLOOR];
 
 const standing = (arms: Pose['arms'], torso = 180): Pose => ({ torso, arms, legs: STAND, anchor: FEET });
 
-/** 버티는 운동(한 장면) */
+/**
+ * 버티는 운동(한 장면). core EXERCISES[id].kind === 'hold'와 같은 운동이다.
+ * 옛 표 순서 그대로 손으로 적는다(고정 사진 catalog-app.json이 Set 순서를 찍는데, 카탈로그 순서 A·B 어느 쪽과도 다르다).
+ * 들어 있는 운동이 kind === 'hold'와 같은지는 시험(catalogDerived.test.ts)이 본다.
+ */
 export const HOLD_FIGURES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['plank', 'sidePlank', 'deadHang']);
 
 // 철봉 운동(정면): 양손이 철봉(y=12)에 있다

@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Routine, SetLog } from '@wom/core';
 import type { EngineView } from '../src/workout/engine';
-import { isUnilateralItem, setName, setTitle, variantOf } from '../src/domain/format';
+import { isUnilateralItem, setName, setTitle, itemVariant } from '../src/domain/format';
 import { setVariant } from '../src/form/setEquipment';
 import { Workout } from '../src/screens/Workout';
 import { Rest } from '../src/screens/Rest';
@@ -43,8 +43,8 @@ describe('한쪽 운동 세트 이름', () => {
   });
 
   it('바벨인데 번갈아가 저장된 기록은 기본 방식으로 읽는다', () => {
-    expect(variantOf({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' })).toBe('standard');
-    expect(variantOf({ exercise: 'dumbbellCurl', equipment: 'dumbbell', variant: 'alternating' })).toBe('alternating');
+    expect(itemVariant({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' })).toBe('standard');
+    expect(itemVariant({ exercise: 'dumbbellCurl', equipment: 'dumbbell', variant: 'alternating' })).toBe('alternating');
     expect(setVariant({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' })).toBe('standard');
     expect(setVariant({ exercise: 'dumbbellCurl', variant: 'alternating' })).toBe('alternating');
     expect(setTitle({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' }, 1)).toBe('바벨 컬 2세트');
