@@ -232,3 +232,15 @@ describe('카메라 위치 그림(위에서 본 모습)', () => {
     expect(map()).toHaveAttribute('data-view', 'side');
   });
 });
+
+describe('올바른 자세 보기로 가는 길', () => {
+  it('배치 안내에서 "올바른 자세 보기"를 누르면 그 운동·도구의 자세 화면이 열리고 닫을 수 있다', async () => {
+    render(<Placement view={waiting} routine={routineOf('squat', 'dumbbell')} />);
+    fireEvent.click(screen.getByRole('button', { name: '올바른 자세 보기' }));
+    const dlg = screen.getByRole('dialog', { name: '올바른 자세 보기' });
+    expect(dlg).toHaveTextContent('고블릿 스쿼트');
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '올바른 자세 보기' })).toBeNull();
+    expect(screen.getByRole('region', { name: '카메라 배치 안내' })).toBeInTheDocument();
+  });
+});

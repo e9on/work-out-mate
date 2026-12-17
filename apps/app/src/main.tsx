@@ -12,6 +12,7 @@ import './styles/workout.css';
 import './styles/placement.css';
 import './styles/rest.css';
 import './styles/figure.css';
+import './styles/guide.css';
 import './styles/summary.css';
 import './styles/session-detail.css';
 import './styles/form.css';

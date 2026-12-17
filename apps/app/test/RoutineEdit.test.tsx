@@ -557,3 +557,16 @@ describe('RoutineEdit 끌어서 순서 바꾸기', () => {
     for (const h of handles()) expect(h).toHaveAttribute('aria-hidden', 'true');
   });
 });
+
+describe('루틴 편집에서 올바른 자세 보기', () => {
+  it('운동마다 "N번 자세 보기" 버튼이 있고, 누르면 고른 운동·도구의 자세 화면이 열린다', () => {
+    setup();
+    addExercise('squat');
+    fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'barbell' } });
+    fireEvent.click(screen.getByRole('button', { name: '1번 자세 보기' }));
+    const dlg = screen.getByRole('dialog', { name: '올바른 자세 보기' });
+    expect(dlg).toHaveTextContent('바벨 스쿼트');
+    fireEvent.click(within(dlg).getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '올바른 자세 보기' })).toBeNull();
+  });
+});

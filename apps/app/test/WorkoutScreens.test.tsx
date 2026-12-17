@@ -286,21 +286,49 @@ describe('Rest 화면', () => {
     expect(screen.getByText('맨몸 스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
-  it('"다음" 줄 아래에 다음 운동의 동작 그림을 보여 준다(루틴의 도구를 따른다)', () => {
+  it('"다음" 줄 아래에 다음 운동의 시작·끝 사진을 보여 준다(루틴의 도구를 따른다)', () => {
     const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
-    const img = screen.getByRole('img', { name: '맨몸 스쿼트 동작 그림' });
-    expect(img).toHaveAttribute('data-exercise', 'squat');
+    const start = screen.getByRole('img', { name: '맨몸 스쿼트 시작 자세' });
+    expect(start).toHaveAttribute('src', '/guide/squat-bodyweight-start.webp');
+    expect(screen.getByRole('img', { name: '맨몸 스쿼트 끝 자세' })).toHaveAttribute('src', '/guide/squat-bodyweight-end.webp');
     const next = container.querySelector('.rest-next')!;
-    expect(next.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(container.querySelector('.fig-plate')).toBeNull();
+    expect(next.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const routine: Routine = {
       id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
       exercises: [{ exercise: 'squat', equipment: 'barbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
     };
     rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
-    expect(screen.getByRole('img', { name: '바벨 스쿼트 동작 그림' })).toBeInTheDocument();
-    expect(container.querySelector('.fig-plate')).not.toBeNull();
+    expect(screen.getByRole('img', { name: '바벨 스쿼트 시작 자세' })).toHaveAttribute('src', '/guide/squat-barbell-start.webp');
+  });
+
+  it('버티기 운동은 사진 한 장을 보인다', () => {
+    const v = restView({
+      rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'plank', target: { kind: 'seconds', seconds: 30 } } },
+    });
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    expect(screen.getByRole('img', { name: '플랭크 버티는 자세' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /시작 자세/ })).toBeNull();
+  });
+
+  it('사진을 못 읽으면 막대 그림을 대신 보인다', () => {
+    render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    fireEvent.error(screen.getByRole('img', { name: '맨몸 스쿼트 시작 자세' }));
+    expect(screen.getByRole('img', { name: '맨몸 스쿼트 동작 그림' })).toHaveAttribute('data-exercise', 'squat');
+    expect(screen.queryByRole('img', { name: '맨몸 스쿼트 시작 자세' })).toBeNull();
+  });
+
+  it('"올바른 자세 보기"로 다음 운동의 자세 화면을 열고 닫는다', () => {
+    const routine: Routine = {
+      id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
+      exercises: [{ exercise: 'squat', equipment: 'dumbbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
+    };
+    render(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '올바른 자세 보기' }));
+    const dlg = screen.getByRole('dialog', { name: '올바른 자세 보기' });
+    expect(dlg).toHaveTextContent('고블릿 스쿼트');
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '올바른 자세 보기' })).toBeNull();
   });
 
   it('매달리기 목표는 초로 쓴다', () => {
