@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { makeInputRows, parseReview, type ExerciseDist } from '../src/coach/synth';
+import { coachTargets, makeInputRows, parseReview, targetKey, type ExerciseDist } from '../src/coach/synth';
 import { renderTemplate } from '../src/coach/template';
 import { EXERCISES, type ExerciseId } from '../src/exercises/definitions';
 import {
@@ -89,5 +89,14 @@ describe('정리 전 결과 고정', () => {
     }
     const out = rows.map(({ pair, ...r }) => ({ ...r, pair, template: renderTemplate(r.facts) }));
     await expect(toJson({ counts, rows: out })).toMatchFileSnapshot(dir('coach-rows'));
+  });
+  test('coach-rows-targets.json', async () => {
+    const targets = coachTargets('all');
+    const rows = makeInputRows({ dists: fixedDists(), seed: 20261217, split: 'eval', targets: targets.map((target) => ({ target, n: 4 })) });
+    const counts: Record<string, number> = {};
+    for (const r of rows) counts[r.target!] = (counts[r.target!] ?? 0) + 1;
+    for (const t of targets) expect(counts[targetKey(t)] ?? 0, `${targetKey(t)} 줄 수`).toBeGreaterThan(0);
+    const out = rows.map(({ pair, ...r }) => ({ ...r, pair, template: renderTemplate(r.facts) }));
+    await expect(toJson({ counts, rows: out })).toMatchFileSnapshot(dir('coach-rows-targets'));
   });
 });
