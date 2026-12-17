@@ -82,6 +82,17 @@
 
 **고정 사진 시험(1단계)**: 모든 스펙에 대해 `judgeSet` 결과(시험에 있는 프레임 자료로), 모든 운동의 `guideViews` 결과, `buildCoachFacts`와 `renderTemplate` 결과(평가 세트 v4 입력 전부), `makeInputRows`를 고정 시드로 돌린 결과의 해시.
 
+### 1단계 뒤 남은 것(2단계 첫 작업으로)
+
+1단계 최종 검토(2026-12-17)에서 나온 것. 동작에는 영향이 없다.
+
+- 도구·방식 해석이 아직 여러 길이다. `resolveItem`을 앱 `form/setEquipment.ts`, `coach/summarize.ts`, `RoutineEdit.tsx` `toRows`, core `coach/buildFacts.ts`에도 쓰고, 이름(`equipmentOf`, `setEquipment`, `equipmentFromSets`, `equipmentOfBlock`)을 맞춘다.
+- 남은 중복: 앱 `coach/summarize.ts`의 `pad2`·`median`, core `coach/synth.ts`의 `pad2`, `evalSetD.ts`의 `padStart`, `RoutineEdit.tsx`의 `choseBodyweight`.
+- `shouldTickRest`를 `setRunner.ts`에서 `routineRunner.ts`로 옮긴다.
+- `MEDIAN_WINDOW_MS`는 중앙값 말고도 쓰이므로 이름이나 주석을 "반복 값 시간 창"으로 넓힌다.
+- 모양: 지운 줄 자리의 빈 줄, `FormFindings.tsx`의 필요 없는 `as ExerciseId`, import 순서.
+- 의도한 차이 하나: 스쿼트 `angleDeg`가 좌표가 NaN·Infinity인 프레임을 이제 뺀다(전에는 NaN이 중앙값에 섞였다). 이 동작을 고정하는 시험을 하나 두고 `squatRules.ts` 주석을 고친다.
+
 ## 6. 2단계: 운동 정보 한곳 모으기
 
 **목표 구조**: 운동마다 `packages/core/src/exercises/catalog/<id>.ts` 파일 하나가 `defineExercise({...})`를 내보낸다. 그 안에 다음이 들어간다.
