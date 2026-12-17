@@ -7,6 +7,7 @@ import { makeFakeWorkout } from './fakeWorkout';
 import { DEFAULT_SETTINGS } from '../src/form/types';
 import { act } from '@testing-library/react';
 import { dispatchBack } from '../src/platform/backButton';
+import { CameraError } from '../src/ports/pose';
 import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
 import { makeSession, makeSetLog } from './fixtures';
 
@@ -333,6 +334,23 @@ describe('App', () => {
       await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       const saved = (await storage.listRoutines()).find((r) => r.name === '새 루틴');
       expect(saved?.order).toBe(6);
+    });
+
+    it('운동 흐름에 운동 화면이 없을 때(카메라 오류)도 뒤로 가기는 App이 받아 화면을 그대로 둔다', async () => {
+      const fw = makeFakeWorkout();
+      fw.pose.startError = new CameraError('denied');
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settled(), workoutDeps: fw.deps });
+      fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
+      fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
+      fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+      fireEvent.click(screen.getByRole('button', { name: '저장' }));
+      fireEvent.click(await screen.findByRole('button', { name: '시작' }));
+      await screen.findByText('카메라 권한이 필요합니다');
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      expect(screen.getByText('카메라 권한이 필요합니다')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: '오늘도 시작합니다' })).not.toBeInTheDocument();
     });
 
     it('운동 중 뒤로 가기는 그만할지 묻고, 한 번 더 누르면 묻는 창만 닫고 운동을 이어 간다', async () => {

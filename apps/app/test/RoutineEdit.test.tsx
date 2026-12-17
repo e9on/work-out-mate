@@ -41,7 +41,8 @@ describe('RoutineEdit', () => {
     type('1번 쉬는 시간(초)', '45');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect((await storage.listRoutines()).filter((r) => r.id === 'new-id')).toEqual([
+    expect(await storage.listRoutines()).toEqual([
+      { id: 'old', name: '옛', order: 2, createdAt: 1, updatedAt: 1, exercises: [] },
       {
         id: 'new-id', name: '아침 루틴', order: 3, createdAt: 5000, updatedAt: 5000,
         exercises: [{ exercise: 'squat', sets: 4, target: { kind: 'reps', reps: 12 }, restSec: 45, equipment: 'barbell' }],
