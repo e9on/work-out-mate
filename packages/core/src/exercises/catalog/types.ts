@@ -57,7 +57,13 @@ export interface ExerciseEntry {
   readonly variantTrackers?: Partial<Record<Variant, VariantTracker>>;
 }
 
-/** 운동 항목을 만든다. 값을 그대로 돌려주되 리터럴 타입(id, kind 등)을 지킨다. */
-export function defineExercise<const E extends ExerciseEntry>(e: E): E {
+/** ExerciseEntry에 없는 칸(오타 등)을 never로 막는다 */
+type NoExtraKeys<E> = Record<Exclude<keyof E, keyof ExerciseEntry>, never>;
+
+/**
+ * 운동 항목을 만든다. 값을 그대로 돌려주되 리터럴 타입(id, kind 등)을 지킨다.
+ * ExerciseEntry에 없는 칸은 타입 오류다. tracker 안의 칸 검사는 각 파일의 `satisfies ExerciseDef`가 맡는다.
+ */
+export function defineExercise<const E extends ExerciseEntry & NoExtraKeys<E>>(e: E): E {
   return e;
 }

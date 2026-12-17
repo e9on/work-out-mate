@@ -1,6 +1,6 @@
 // 운동 카탈로그 항목: hangingKneeRaise
 import { COMMON, IDLE_END_MS, L_HIPANGLE, R_HIPANGLE, betterSideAngle, sideHangHolding } from '../signals';
-import { defineExercise } from './types';
+import { defineExercise, type ExerciseDef } from './types';
 
 // 행잉 니 레이즈: 턱걸이처럼 시작 자세(매달림)를 잡으면 시작하는 고정 임계값 방식. 측면이라 한쪽 팔만 보고 매달림을 판단한다
 export const HANGING_KNEE_RAISE = defineExercise({
@@ -10,5 +10,5 @@ export const HANGING_KNEE_RAISE = defineExercise({
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), startPose: sideHangHolding,
     // 임시, 촬영으로 맞춤: 행잉 니 레이즈(엉덩이 각, 편 매달림 ~175° → 무릎 든 ~80~100°)
     rep: { restSide: 'high', enter: 150, turn: 120, exit: 160, ...COMMON },
-  },
+  } as const satisfies ExerciseDef,
 });

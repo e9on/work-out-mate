@@ -1,6 +1,6 @@
 // 운동 카탈로그 항목: deadlift
 import { CALIBRATE, COMMON, IDLE_END_MS, L_HIPANGLE, R_HIPANGLE, bentReady, betterSideAngle } from '../signals';
-import { defineExercise } from './types';
+import { defineExercise, type ExerciseDef } from './types';
 
 // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
 export const DEADLIFT = defineExercise({
@@ -15,5 +15,5 @@ export const DEADLIFT = defineExercise({
     // 선 자세로 기다리는 동안은 보정 시계를 멈춘다(서서 3초 넘게 기다리면 기본값 80으로 잡혀
     // 바닥 엉덩이 각 110~120°인 사람이 0회가 되던 문제). 바닥에 내려온 뒤의 시간만 타임아웃에 센다.
     adaptive: { restSide: 'low', depth: 45, rebound: 30, startDrop: 10, defaultBaseline: 80, minBaseline: 130, pauseClockOutsideLimit: true, ...CALIBRATE, ...COMMON },
-  },
+  } as const satisfies ExerciseDef,
 });
