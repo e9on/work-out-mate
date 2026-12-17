@@ -11,7 +11,7 @@ import { coachUserMessage } from '../prompt';
 import { passes, isGraded, type Change } from '../shared';
 import { factsKey } from '../factsKey';
 import { pad2 } from './pad2';
-import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../types';
+import { KINDS, type CoachFacts, type ConclusionKind, type ExerciseSummary, type SummaryCheck } from '../types';
 
 const ENTRIES: readonly ExerciseEntry[] = CATALOG;
 
@@ -22,10 +22,7 @@ const ENTRIES: readonly ExerciseEntry[] = CATALOG;
  */
 
 /** 만드는 결론(결론 순서와 같다). stillHit는 2026-12-16 T2에서 넣었다(v4 학습부터 쓴다. 같은 시드의 입력이 모두 바뀌었다). */
-export const KINDS: ConclusionKind[] = [
-  'camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter',
-  'judgeWorse', 'guideWorse', 'stillHit', 'fatigue', 'allBetter', 'keepGoing',
-];
+export { KINDS } from '../types';
 const WEIGHT_KINDS = new Set<ConclusionKind>(['weightUpWorse', 'weightUpOk', 'weightDownBetter']);
 
 export type Rng = () => number;
@@ -249,31 +246,31 @@ function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
   const ids = spec.views.find((v) => v.view === view)?.checks ?? [];
   return spec.checks.filter((c) => ids.includes(c.id));
 }
+type ViewCtx = { cs: CheckSpec[]; hasGraded: boolean; wr: SynthCtx['wr'] };
+
+const VIEW_RULES: Record<ConclusionKind, (ctx: ViewCtx) => boolean> = {
+  // T2(E4): 판정 항목이 없는 운동(카프 레이즈)에는 "판정하지 못했다"는 결론이 나오지 않는다(앱도 판정 못 한 반복을 세지 않는다).
+  camera: (x) => x.hasGraded,
+  first: () => true,
+  weightUpWorse: (x) => x.wr !== undefined && x.hasGraded,
+  weightUpOk: (x) => x.wr !== undefined && x.hasGraded,
+  weightDownBetter: (x) => x.wr !== undefined && x.hasGraded,
+  judgeWorse: (x) => x.cs.some((c) => c.tier === 'judge'),
+  guideWorse: (x) => x.cs.some((c) => c.tier === 'guide'),
+  stillHit: (x) => x.hasGraded,
+  fatigue: (x) => x.cs.some((c) => c.kind === 'fatigue'),
+  allBetter: (x) => x.hasGraded,
+  keepGoing: () => true,
+};
+
 function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: SynthCtx): boolean {
   const cs = viewChecks(spec, view);
-  const hasGraded = cs.some(isGraded);
-  if (WEIGHT_KINDS.has(kind)) return ctx.wr !== undefined && hasGraded;
-  switch (kind) {
-    case 'camera':
-      // T2(E4): 판정 항목이 없는 운동(카프 레이즈)에는 "판정하지 못했다"는 결론이 나오지 않는다(앱도 판정 못 한 반복을 세지 않는다).
-      return hasGraded;
-    case 'judgeWorse':
-      return cs.some((c) => c.tier === 'judge');
-    case 'guideWorse':
-      return cs.some((c) => c.tier === 'guide');
-    case 'fatigue':
-      return cs.some((c) => c.kind === 'fatigue');
-    case 'allBetter':
-    case 'stillHit':
-      return hasGraded;
-    default:
-      return true;
-  }
+  return VIEW_RULES[kind]({ cs, hasGraded: cs.some(isGraded), wr: ctx.wr });
 }
 
 /** 이 운동에서 나올 수 있는 결론(촬영 각도 중 하나라도 가능하면). */
 export function feasibleKinds(spec: ExerciseSpec, ctx: SynthCtx = legacyCtx(spec)): ConclusionKind[] {
-  return KINDS.filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k, ctx)));
+  return [...KINDS].filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k, ctx)));
 }
 
 // ---- 항목 값 ----
@@ -351,6 +348,96 @@ type Plan = {
 const randChange = (rng: Rng): Change => pick(rng, ['better', 'worse', 'same'] as const);
 const okChange = (rng: Rng): Change => (rng() < 0.5 ? 'same' : 'better');
 
+type PlanOut = Pick<Plan, 'hold' | 'weight' | 'fatigueHit'>;
+/** 표 함수가 쓰는 값. 지금 switch 앞에서 계산하던 것만 미리 계산해 둔다. */
+type PlanGen = {
+  rng: Rng;
+  isHold: boolean;
+  g: CheckSpec[];
+  judges: CheckSpec[];
+  guides: CheckSpec[];
+  target: CheckSpec[];
+  set: (cs: CheckSpec[], f: () => Change) => void;
+  one: (cs: CheckSpec[], ch: Change) => void;
+  others: (cs: CheckSpec[]) => CheckSpec[];
+  weight: Plan['weight'];
+  fatigueHit: boolean;
+  hold: Change;
+};
+
+const planFirst = (x: PlanGen): PlanOut => {
+  x.set(x.g, () => randChange(x.rng));
+  x.weight = pick(x.rng, ['same', 'up', 'down'] as const);
+  return x;
+};
+
+const PLANS: Record<ConclusionKind, (x: PlanGen) => PlanOut> = {
+  camera: planFirst,
+  first: planFirst,
+  weightUpWorse: (x) => {
+    x.set(x.g, () => randChange(x.rng));
+    x.one(x.target, 'worse');
+    x.weight = 'up';
+    return x;
+  },
+  weightUpOk: (x) => {
+    x.set(x.g, () => okChange(x.rng));
+    x.weight = 'up';
+    return x;
+  },
+  weightDownBetter: (x) => {
+    x.set(x.others(x.target), () => randChange(x.rng));
+    x.set(x.target, () => okChange(x.rng));
+    x.one(x.target, 'better');
+    x.weight = 'down';
+    return x;
+  },
+  judgeWorse: (x) => {
+    x.set(x.g, () => randChange(x.rng));
+    x.one(x.judges, 'worse');
+    x.weight = x.rng() < 0.3 ? 'down' : 'same';
+    return x;
+  },
+  guideWorse: (x) => {
+    x.set(x.judges, () => okChange(x.rng));
+    x.set(x.guides, () => randChange(x.rng));
+    // 버티기는 절반은 버틴 시간만 줄어든 사례로 만든다(버틴 시간도 guide 단계 항목이다).
+    // 이때 자세 guide는 나빠지지 않게 두어 결론이 버틴 시간으로 나오게 한다.
+    if (x.isHold && x.rng() < 0.5) { x.hold = 'worse'; x.set(x.guides, () => okChange(x.rng)); }
+    else x.one(x.guides, 'worse');
+    return x;
+  },
+  fatigue: (x) => {
+    x.set(x.g, () => okChange(x.rng));
+    x.hold = okChange(x.rng);
+    x.fatigueHit = true;
+    return x;
+  },
+  allBetter: (x) => {
+    x.set(x.g, () => okChange(x.rng));
+    x.hold = okChange(x.rng);
+    if (x.isHold && x.rng() < 0.35) x.hold = 'better';
+    else x.one(x.g, 'better');
+    x.fatigueHit = false;
+    return x;
+  },
+  stillHit: (x) => {
+    // 오늘 문턱을 넘게 걸린 항목이 남고(나빠지지 않음), 무게는 올림 25%·내림 15%·같음 60%.
+    x.set(x.g, () => okChange(x.rng));
+    x.hold = okChange(x.rng);
+    const u = x.rng();
+    x.weight = u < 0.25 ? 'up' : u < 0.4 ? 'down' : 'same';
+    return x;
+  },
+  keepGoing: (x) => {
+    x.set(x.g, () => 'same');
+    x.hold = 'same';
+    x.weight = x.rng() < 0.3 ? 'down' : 'same';
+    x.fatigueHit = false;
+    return x;
+  },
+};
+
 /** kind가 나오도록 항목별 바꿈·무게·피로를 정한다(결론 우선순위는 buildFacts.ts). */
 function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng: Rng): Plan {
   const g = checks.filter(isGraded);
@@ -358,73 +445,21 @@ function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng
   const guides = g.filter((c) => c.tier === 'guide');
   const target = judges.length > 0 ? judges : guides; // 무게 결론의 비교 대상(buildFacts와 같다)
   const changes = new Map<string, Change>();
-  const set = (cs: CheckSpec[], f: () => Change) => cs.forEach((c) => changes.set(c.id, f()));
-  const one = (cs: CheckSpec[], ch: Change) => changes.set(pick(rng, cs).id, ch);
-  const others = (cs: CheckSpec[]) => g.filter((c) => !cs.includes(c));
-  let weight: Plan['weight'] = 'same';
-  let fatigueHit = rng() < 0.25;
-  let hold: Change = randChange(rng);
-  switch (kind) {
-    case 'camera':
-    case 'first':
-      set(g, () => randChange(rng));
-      weight = pick(rng, ['same', 'up', 'down'] as const);
-      break;
-    case 'weightUpWorse':
-      set(g, () => randChange(rng));
-      one(target, 'worse');
-      weight = 'up';
-      break;
-    case 'weightUpOk':
-      set(g, () => okChange(rng));
-      weight = 'up';
-      break;
-    case 'weightDownBetter':
-      set(others(target), () => randChange(rng));
-      set(target, () => okChange(rng));
-      one(target, 'better');
-      weight = 'down';
-      break;
-    case 'judgeWorse':
-      set(g, () => randChange(rng));
-      one(judges, 'worse');
-      weight = rng() < 0.3 ? 'down' : 'same';
-      break;
-    case 'guideWorse':
-      set(judges, () => okChange(rng));
-      set(guides, () => randChange(rng));
-      // 버티기는 절반은 버틴 시간만 줄어든 사례로 만든다(버틴 시간도 guide 단계 항목이다).
-      // 이때 자세 guide는 나빠지지 않게 두어 결론이 버틴 시간으로 나오게 한다.
-      if (isHold && rng() < 0.5) { hold = 'worse'; set(guides, () => okChange(rng)); }
-      else one(guides, 'worse');
-      break;
-    case 'fatigue':
-      set(g, () => okChange(rng));
-      hold = okChange(rng);
-      fatigueHit = true;
-      break;
-    case 'allBetter':
-      set(g, () => okChange(rng));
-      hold = okChange(rng);
-      if (isHold && rng() < 0.35) hold = 'better';
-      else one(g, 'better');
-      fatigueHit = false;
-      break;
-    case 'stillHit': {
-      // 오늘 문턱을 넘게 걸린 항목이 남고(나빠지지 않음), 무게는 올림 25%·내림 15%·같음 60%.
-      set(g, () => okChange(rng));
-      hold = okChange(rng);
-      const u = rng();
-      weight = u < 0.25 ? 'up' : u < 0.4 ? 'down' : 'same';
-      break;
-    }
-    case 'keepGoing':
-      set(g, () => 'same');
-      hold = 'same';
-      weight = rng() < 0.3 ? 'down' : 'same';
-      fatigueHit = false;
-      break;
-  }
+  const gen: PlanGen = {
+    rng,
+    isHold,
+    g,
+    judges,
+    guides,
+    target,
+    set: (cs, f) => cs.forEach((c) => changes.set(c.id, f())),
+    one: (cs, ch) => changes.set(pick(rng, cs).id, ch),
+    others: (cs) => g.filter((c) => !cs.includes(c)),
+    weight: 'same',
+    fatigueHit: rng() < 0.25,
+    hold: randChange(rng),
+  };
+  const { hold, weight, fatigueHit } = PLANS[kind](gen);
   return {
     changes,
     hold,

@@ -36,18 +36,12 @@ export type ExerciseSummary = {
   unjudged: { count: number; total: number } | null;
 };
 
-export type ConclusionKind =
-  | 'camera'
-  | 'first'
-  | 'weightUpWorse'
-  | 'weightUpOk'
-  | 'weightDownBetter'
-  | 'judgeWorse'
-  | 'guideWorse'
-  | 'stillHit'
-  | 'fatigue'
-  | 'allBetter'
-  | 'keepGoing';
+/** 결론 종류 목록(한 곳). 순서는 학습 입력 만들기(planSlots·pickEvalCases)가 그대로 쓴다. */
+export const KINDS = [
+  'camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter',
+  'judgeWorse', 'guideWorse', 'stillHit', 'fatigue', 'allBetter', 'keepGoing',
+] as const;
+export type ConclusionKind = (typeof KINDS)[number];
 
 export type CoachFacts = {
   운동: string;
