@@ -10,10 +10,10 @@ export type CoachRoute = 'llm' | 'template';
  *   (모델 혼자서는 평가 세트 C에서 왜곡 1개가 남아 checkAnswer의 impliedPrevious 그물로 거른다.)
  * - 도구 칸 없는 옛 요약은 resolveEquipment로 도구를 정한다(스쿼트는 무게 있으면 바벨, 없으면 맨몸).
  * - 알 수 없는 운동 id(옛 데이터·테스트 설정)는 예외 없이 template.
- * - LLM 답도 checkAnswer에 걸리면 앱이 템플릿으로 바꾼다. 앱 연결(LLM 코치 화면)은 계획 3 앱 연결에서 한다.
+ * - LLM 답도 checkAnswer에 걸리면 앱이 템플릿으로 바꾼다.
  */
 export function coachRoute(today: ExerciseSummary): CoachRoute {
   if (!isExerciseId(today.exercise)) return 'template';
   const eq = today.equipment ?? resolveEquipment(today.exercise, undefined, today.weightKg ?? undefined);
-  return coachUsesLlm(today.exercise, eq, today.variant) ? 'llm' : 'template';
+  return coachUsesLlm(today.exercise, eq) ? 'llm' : 'template';
 }

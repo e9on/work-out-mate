@@ -190,10 +190,8 @@ export function judgeSet(
   spec: ExerciseSpec,
   view: View,
   items: RepItem[],
-  frames: KpFrame[],
   reps: RepTiming[],
 ): SetJudgement {
-  void frames;
   const checks: CheckResult[] = [];
   for (const c of viewChecks(spec, view)) {
     const base = { id: c.id, tier: c.tier, hitIndexes: [] as number[], total: items.length };

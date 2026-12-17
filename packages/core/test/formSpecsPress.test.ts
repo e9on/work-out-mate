@@ -48,7 +48,7 @@ function makeSet(opts: RepOpt[], step = 10, side: 0 | 1 = 0) {
 
 function judge(spec: typeof PUSHUP_SPEC, view: 'side' | 'feet', frames: KpFrame[], reps: RepTiming[]) {
   const items = computeRepItems(spec, view, frames, reps);
-  return judgeSet(spec, view, items, frames, reps);
+  return judgeSet(spec, view, items, reps);
 }
 const by = (j: ReturnType<typeof judge>, id: string) => j.checks.find((c) => c.id === id)!;
 

@@ -23,7 +23,7 @@ function pose(t: number, elbowDeg: number, hipDx = 0): KpFrame {
 function judge(frames: KpFrame[], startT: number, endT: number) {
   const reps = [holdPseudoRep(startT, endT)];
   const items = computeRepItems(DEAD_HANG_SPEC, 'front', frames, reps);
-  return { items, j: judgeSet(DEAD_HANG_SPEC, 'front', items, frames, reps) };
+  return { items, j: judgeSet(DEAD_HANG_SPEC, 'front', items, reps) };
 }
 
 describe('DEAD_HANG_SPEC', () => {

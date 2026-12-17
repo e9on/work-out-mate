@@ -18,7 +18,7 @@ type P = { x: number; y: number };
 
 function judge(spec: ExerciseSpec, view: View, frames: KpFrame[], reps: RepTiming[]) {
   const items = computeRepItems(spec, view, frames, reps);
-  return { items, j: judgeSet(spec, view, items, frames, reps) };
+  return { items, j: judgeSet(spec, view, items, reps) };
 }
 const by = (j: ReturnType<typeof judge>['j'], id: string) => j.checks.find((c) => c.id === id)!;
 

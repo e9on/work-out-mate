@@ -403,7 +403,7 @@ export function wristFootDistance(kps: Kp2[], side: Side, scale: number): number
  * 뒤로 기운 경우는 0이다. 발 점이 안 보이면 방향을 알 수 없어 기운 크기(절댓값)를 쓴다. 점수가 낮으면 null.
  * 런지·불가리안 스플릿 스쿼트가 같이 쓴다.
  */
-export function shinTilt(kps: Kp2[], side: Side): number | null {
+function shinTilt(kps: Kp2[], side: Side): number | null {
   const k = kps[jointIndex('knee', side)];
   const a = kps[jointIndex('ankle', side)];
   if (!k || !a || k.score < MIN_SCORE || a.score < MIN_SCORE) return null;

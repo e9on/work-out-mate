@@ -43,7 +43,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 // ---- 데이터셋 검토 결과 분포 ----
 
 /** 한 항목의 데이터셋 분포(검토 결과 checks[] 한 줄). values는 항목 값 분위수(엔진 단위: 각도 도, 시간 ms 등). */
-export type CheckDist = {
+type CheckDist = {
   judgedRate: number;
   hitRate: number | null;
   values: { p10: number; p50: number; p90: number } | null;
@@ -95,7 +95,7 @@ function sampleQuantile(v: { p10: number; p50: number; p90: number }, rng: Rng):
 
 // ---- 운동별 무게·세트 ----
 
-export type WeightRange = { min: number; max: number; step: number; optional?: number };
+type WeightRange = { min: number; max: number; step: number; optional?: number };
 /**
  * 무게 범위(kg), 운동·도구별. 덤벨은 앱의 무게 칸과 같게 두 손 합 기준이다(2026-12-11 사용자 결정).
  * - 덤벨 두 개 운동: 옛 한 손 기준 범위의 2배(min·max·step 모두 2배라 뽑는 칸 수는 같고 무게만 2배가 된다).
@@ -160,7 +160,7 @@ export function weightRange(ex: ExerciseId, eq: Equipment): WeightRange | undefi
  * 쌍 만들기의 대상별 설정. 옛 길(운동 단위)은 spec과 기본 도구에서, 대상 길(운동 × 도구 × 방식)은 대상에서 정한다.
  * target이 있으면 요약에 도구·방식을 넣고 이름도 대상으로 정한다.
  */
-export type SynthCtx = { wr: WeightRange | undefined; unilateral: boolean; target?: CoachTarget };
+type SynthCtx = { wr: WeightRange | undefined; unilateral: boolean; target?: CoachTarget };
 
 /** 옛 길의 설정: 기본 도구의 무게 범위. 버티기는 한쪽 모양을 쓰지 않는다(옛 길에는 한쪽 버티기가 없었다). */
 function legacyCtx(spec: ExerciseSpec): SynthCtx {
@@ -667,7 +667,7 @@ export function coachTargets(which: 'trained' | 'untrained' | 'all'): CoachTarge
   for (const exercise of Object.keys(EXERCISES) as ExerciseId[]) {
     for (const equipment of equipmentsOf(exercise)) {
       for (const variant of variantsOf(exercise, equipment)) {
-        const llm = coachUsesLlm(exercise, equipment, variant);
+        const llm = coachUsesLlm(exercise, equipment);
         if (which === 'all' || (which === 'trained') === llm) out.push({ exercise, equipment, variant });
       }
     }
@@ -690,7 +690,7 @@ export function targetSetup(t: CoachTarget): { spec: ExerciseSpec; ctx: SynthCtx
   };
 }
 
-export type MakeInputsOptions = {
+type MakeInputsOptions = {
   /** 대상 모드(targets)에서는 쓰지 않는다. */
   specs?: ExerciseSpec[];
   /** 주면 specs·total·perExercise를 무시하고 대상마다 n개를 만든다. */
@@ -825,7 +825,7 @@ export function makeInputRows(o: MakeInputsOptions): (InputRow & { pair: Summary
 // ---- 평가 세트(ml/llm_coach/eval_cases.jsonl) ----
 
 /** run_eval.py·checks.py가 읽는 형식(id, input, must, forbidden)에 운동·결론·출처를 더한다. */
-export type EvalCaseRow = {
+type EvalCaseRow = {
   id: string;
   exercise: string;
   kind: ConclusionKind;
@@ -918,9 +918,9 @@ export function toEvalCase(r: InputRow): EvalCaseRow {
 
 // ---- stillHit 평가 입력(KINDS·학습 입력과 따로) ----
 
-export type StillHitOptions = { dists: Record<string, ExerciseDist[]>; seed: number; n: number; exclude?: Set<string> };
+type StillHitOptions = { dists: Record<string, ExerciseDist[]>; seed: number; n: number; exclude?: Set<string> };
 /** stillHit 결론의 앞 문장 종류. */
-export type StillHitLead = 'same' | 'better' | 'weightUp';
+type StillHitLead = 'same' | 'better' | 'weightUp';
 export function stillHitLead(f: CoachFacts): StillHitLead {
   // T2: 결론 앞 문장은 이제 걸린 사실이라 좋아짐 여부는 '좋아진 점'으로 본다.
   return f.결론.startsWith('무게를 올린') ? 'weightUp' : f['좋아진 점'].length > 0 ? 'better' : 'same';

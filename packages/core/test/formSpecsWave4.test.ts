@@ -24,7 +24,7 @@ const times = Array.from({ length: 201 }, (_, i) => i * 10);
 
 function judge(spec: ExerciseSpec, view: View, frames: KpFrame[], reps: RepTiming[] = [REP]) {
   const items = computeRepItems(spec, view, frames, reps);
-  return { items, j: judgeSet(spec, view, items, frames, reps) };
+  return { items, j: judgeSet(spec, view, items, reps) };
 }
 const by = (j: ReturnType<typeof judge>['j'], id: string) => j.checks.find((c) => c.id === id)!;
 /** 걸린 항목 id(info는 걸리지 않으므로 judge·guide만 나온다) */

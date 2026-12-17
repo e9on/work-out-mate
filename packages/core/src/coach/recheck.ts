@@ -8,7 +8,7 @@ import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
 import { coachTargets, targetKey, type CoachTarget, type InputRow } from './synth';
 
-export type RecheckReason = 'system' | 'user' | 'label' | 'evidence' | 'item' | 'hold' | 'weightDownWorse' | 'sets';
+type RecheckReason = 'system' | 'user' | 'label' | 'evidence' | 'item' | 'hold' | 'weightDownWorse' | 'sets';
 
 /** 항목이 아닌 요약 칸 이름. '판정 못 한 반복'은 옛 줄, '판정 못 한 세트'는 버티기 운동의 지금 문구다. */
 const NON_ITEM_KEYS = new Set(['날짜', '무게', '세트', '판정 못 한 반복', '판정 못 한 세트']);
@@ -82,7 +82,7 @@ export function recheckTarget(row: InputRow): CoachTarget | null {
   return byLabel.length === 1 ? byLabel[0]! : null;
 }
 
-export type RecheckResult = {
+type RecheckResult = {
   keepTrain: string[];
   keepVal: string[];
   redo: { counts: Record<string, number>; reasons: Record<string, number>; unmatched: number; noTarget: number };

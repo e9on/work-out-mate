@@ -1,8 +1,8 @@
 import type { RepEvent } from './repEngine';
 import type { SetSide } from '../session/model';
 
-export type ArmRep = { side: SetSide; ev: RepEvent };
-export type ArmPair = { pair: RepEvent; first: ArmRep; second: ArmRep };
+type ArmRep = { side: SetSide; ev: RepEvent };
+type ArmPair = { pair: RepEvent; first: ArmRep; second: ArmRep };
 
 /**
  * 번갈아 컬의 짝짓기 규칙. 팔 반복이 확정되는 순서대로 push하면, 앞 팔과 다른 팔 반복이 올 때 1회(짝)로 낸다.

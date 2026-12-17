@@ -302,7 +302,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
           if (log.armReps && log.armReps.length > 0) return { ...analyzeAlternatingSet(spec, view, frames, log.armReps, reps), view };
           const judgedReps = isSquat ? reps : refineRepTimings(spec, frames, reps);
           const items = computeRepItems(spec, view, frames, judgedReps);
-          return { items, judgement: judgeSet(spec, view, items, frames, judgedReps), view };
+          return { items, judgement: judgeSet(spec, view, items, judgedReps), view };
         };
         if (isSquat) {
           try {

@@ -222,7 +222,7 @@ export const EVIDENCE_NO_CHECK_SOURCES: Partial<Record<ExerciseId, string>> = {
  * - note: 그 방식에서 늘 먼저 말할 문장(근거 목록 맨 앞). 친업은 "쉽다고 어깨에 편한 것은 아니다"(설계 6절).
  * - checks: 같은 항목의 운동 근거를 덮는다(인클라인 푸시업의 깊이는 바닥 기준 문장 대신).
  */
-export type VariantEvidence = { note?: string; checks?: Record<string, string> };
+type VariantEvidence = { note?: string; checks?: Record<string, string> };
 export const EVIDENCE_BY_VARIANT: Partial<Record<ExerciseId, Partial<Record<Variant, VariantEvidence>>>> = {
   pushup: {
     incline: { checks: { depth: '손을 높은 곳에 짚어도 바닥 푸시업과 같은 깊이까지 팔꿈치를 굽히는 것이 기준입니다' } },

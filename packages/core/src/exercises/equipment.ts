@@ -173,6 +173,6 @@ export function inV2CoachScope(ex: ExerciseId, eq: Equipment, variant?: Variant)
  * LLM 코치를 쓰는가. 계획 3 재학습(lora_v3e, 2026-12-16)이 운동 31개의 도구·방식 46개를 모두 배웠으므로
  * 그 운동에 있는 도구면 true, 없는 도구면 false다. 방식은 모두 배웠고, 목록에 없는 방식 값은 기본 방식으로 읽는다(resolveVariant).
  */
-export function coachUsesLlm(ex: ExerciseId, eq: Equipment, _variant?: Variant): boolean {
+export function coachUsesLlm(ex: ExerciseId, eq: Equipment): boolean {
   return EQUIPMENTS[ex]?.includes(eq) ?? false;
 }

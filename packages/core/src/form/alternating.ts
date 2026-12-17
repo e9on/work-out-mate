@@ -53,5 +53,5 @@ export function analyzeAlternatingSet(
     return { index, bottomT, values, skipped };
   });
 
-  return { items, judgement: judgeSet(spec, view, items, frames, pairReps) };
+  return { items, judgement: judgeSet(spec, view, items, pairReps) };
 }

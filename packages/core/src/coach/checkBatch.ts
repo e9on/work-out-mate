@@ -2,9 +2,9 @@ import { checkAnswer } from './checkAnswer';
 import type { CoachFacts } from './types';
 
 /** 교사 답 jsonl 한 묶음을 학습 입력과 맞춰 checkAnswer로 검사한다(scripts/coach-check.ts가 쓴다). */
-export type CheckedRow = { id: string; key: string; ok: boolean; reasons: string[]; text: string };
+type CheckedRow = { id: string; key: string; ok: boolean; reasons: string[]; text: string };
 export type SkipCounts = { blank: number; badJson: number; badShape: number };
-export type BatchResult = {
+type BatchResult = {
   rows: CheckedRow[];
   skipped: SkipCounts & { unknownId: number }; // 답 파일에서 건너뛴 줄
   inputSkipped: SkipCounts; // 입력 파일에서 건너뛴 줄
@@ -16,7 +16,7 @@ export type BatchResult = {
  * - 공식 평가 세트(eval_cases.jsonl, eval_cases_b.jsonl) 모양: { id, input, must, forbidden, kind? } (test/coach/evalCases.ts evalCaseToFacts와 같다;
  *   kind가 없는 옛 사례는 'keepGoing'. 검사는 kind를 쓰지 않는다)
  */
-export function inputToFacts(o: Record<string, unknown>): CoachFacts | null {
+function inputToFacts(o: Record<string, unknown>): CoachFacts | null {
   if (o.facts && typeof o.facts === 'object') return o.facts as CoachFacts;
   if (o.input && typeof o.input === 'object' && !Array.isArray(o.input)) {
     const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);

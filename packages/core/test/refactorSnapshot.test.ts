@@ -68,7 +68,7 @@ describe('정리 전 결과 고정', () => {
         safetyNote: safetyNote(c.ex, c.eq),
         isUnilateral: isUnilateral(c.ex, c.eq, c.variant),
         inV2CoachScope: inV2CoachScope(c.ex, c.eq, c.variant),
-        coachUsesLlm: coachUsesLlm(c.ex, c.eq, c.variant),
+        coachUsesLlm: coachUsesLlm(c.ex, c.eq),
         resolveVariant: resolveVariant(c.ex, undefined, c.eq),
       };
     }

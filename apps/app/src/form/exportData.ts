@@ -81,7 +81,7 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           // 분석 대기열과 같게 스쿼트가 아니면 다듬은 시각으로 판정한다. 행의 rep 필드는 원래 카운터 값을 둔다
           const judgedReps = isSquat ? setReps : refineRepTimings(spec, analysis.frames, setReps);
           items = computeRepItems(spec, view, analysis.frames, judgedReps);
-          judgement ??= judgeSet(spec, view, items, analysis.frames, judgedReps);
+          judgement ??= judgeSet(spec, view, items, judgedReps);
         } catch (e) {
           console.warn('옛 분석 항목 계산 실패', e);
           items = null;

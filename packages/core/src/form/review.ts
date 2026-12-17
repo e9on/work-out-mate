@@ -68,7 +68,7 @@ export function reviewClips(spec: ExerciseSpec, clips: ReviewClip[]): ReviewRepo
     nUsed++;
     nReps += reps.length;
     const items: RepItem[] = computeRepItems(spec, clip.view, clip.frames, reps);
-    const judgement = judgeSet(spec, clip.view, items, clip.frames, reps);
+    const judgement = judgeSet(spec, clip.view, items, reps);
     if (clip.label) anyLabel = true;
 
     const viewIds = spec.views.find((v) => v.view === clip.view)!.checks;

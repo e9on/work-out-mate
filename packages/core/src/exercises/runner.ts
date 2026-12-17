@@ -5,10 +5,10 @@ import { AdaptiveRepCounter } from '../counter/adaptiveRepCounter';
 import { HoldTimer } from '../counter/holdTimer';
 import { AlternatingPairer } from '../counter/alternatingPairer';
 import type { SetSide } from '../session/model';
-import { EMA_ALPHA, EXERCISES, UNILATERAL_EXERCISES, armAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
+import { EMA_ALPHA, EXERCISES, armAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
 import { isAlternatingTracker, type Variant } from './variant';
 
-export { EXERCISES, UNILATERAL_EXERCISES, exerciseDefFor };
+export { EXERCISES, exerciseDefFor };
 export type { ExerciseId, StartMode, ExerciseDef, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef } from './definitions';
 
 /** 지금 프레임이 왜 안 세어지는지 / 어떻게 보정됐는지. 우선순위는 notVisible > notReady > calibratedByDefault. */

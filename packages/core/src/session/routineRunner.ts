@@ -101,7 +101,7 @@ const NEXT_UP_MS = 20000;
  *   마지막 세트면 set(finished) → routineEnd.
  * - restEnd가 나온 호출 안에서 다음 SetRunner를 만들고, 운동이 바뀌면 exerciseStart를 낸다.
  *   그 호출의 프레임은 새 세트에 넣지 않는다(새 세트의 준비 자세 판정은 다음 push부터).
- * - 한쪽 운동(UNILATERAL_EXERCISES)은 루틴 세트 n(1부터)을 하위 세트 2개로 펼친다: setIndex 2n−2(left) →
+ * - 한쪽 운동(isUnilateral이 참인 운동·도구·방식)은 루틴 세트 n(1부터)을 하위 세트 2개로 펼친다: setIndex 2n−2(left) →
  *   switchSide 대기 → 2n−1(right) → (restSec) 쉬는 시간. 쉬는 시간은 오른쪽 뒤에만 있다. 왼쪽이 반복 0으로
  *   끝나도(기록 없음) 오른쪽으로 넘어간다. 다른 운동은 전과 같다.
  * - 쉬는 시간 중 current는 방금 끝난 세트를 가리킨다. 그래서 쉬는 시간 중 skipExercise는

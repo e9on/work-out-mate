@@ -54,7 +54,7 @@ function countedReps(id: Parameters<typeof replay>[0], pfs: PoseFrame[]): RepTim
 function judgeRefined(spec: ExerciseSpec, view: View, kfs: KpFrame[], reps: RepTiming[]) {
   const refined = refineRepTimings(spec, kfs, reps);
   const items = computeRepItems(spec, view, kfs, refined);
-  const j = judgeSet(spec, view, items, kfs, refined);
+  const j = judgeSet(spec, view, items, refined);
   return { refined, items, hits: Object.fromEntries(j.checks.map((c) => [c.id, c.hitIndexes])) as Record<string, number[]> };
 }
 
