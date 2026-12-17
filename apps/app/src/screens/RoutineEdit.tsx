@@ -1,6 +1,6 @@
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormGuide } from './FormGuide';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EXERCISES, equipmentsOf, isExerciseId, resolveItem, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { choseBodyweight, showsWeightField } from '../domain/weightField';
@@ -10,7 +10,6 @@ import { retryText } from '../domain/messages';
 export type RoutineEditProps = {
   storage: Storage;
   routine?: Routine;
-  nextOrder: number;
   onDone: () => void;
   now?: () => number;
   makeId?: () => string;
@@ -74,7 +73,7 @@ function toRows(r?: Routine): Row[] {
   });
 }
 
-export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.now, makeId = () => crypto.randomUUID() }: RoutineEditProps) {
+export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId = () => crypto.randomUUID() }: RoutineEditProps) {
   const [name, setName] = useState(routine?.name ?? '');
   const [rows, setRows] = useState<Row[]>(() => toRows(routine));
   const [toAdd, setToAdd] = useState<ExerciseId>('squat');
@@ -86,6 +85,17 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
   const busyRef = useRef(false);
   // 새 루틴 id는 한 번만 만든다(저장을 여러 번 눌러도 같은 id로 덮어쓴다).
   const [id] = useState(() => routine?.id ?? makeId());
+  // 새 루틴의 order: 기존 루틴 order의 최댓값 + 1(없으면 0). 열 때 읽고, 읽기에 실패하면 0이 남는다.
+  const [nextOrder, setNextOrder] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    storage.listRoutines().then((rs) => {
+      if (alive) setNextOrder(rs.length === 0 ? 0 : Math.max(...rs.map((r) => r.order)) + 1);
+    }, () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [storage]);
 
   const update = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const move = (i: number, d: -1 | 1) =>
