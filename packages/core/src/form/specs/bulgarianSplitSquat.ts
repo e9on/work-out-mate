@@ -1,5 +1,6 @@
 import type { ExerciseSpec, Joint } from '../spec';
 import { splitStanceCustom } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
 
@@ -22,7 +23,7 @@ export const BULGARIAN_SPLIT_SQUAT_SPEC: ExerciseSpec = {
     { id: 'shortStep', label: '보폭 짧음', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 25, aggregate: 'perRep' },
     { id: 'backKnee', label: '뒷무릎 높이', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.6, aggregate: 'perRep' },
     { id: 'torsoLean', label: '몸통 기울기(도)', tier: 'info', source: 'paper', kind: 'custom', op: null, threshold: null, aggregate: 'setMedian' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     return splitStanceCustom(frames, reps);

@@ -1,6 +1,7 @@
 import { nearSide } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { bothSidesAngleAt } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
@@ -54,7 +55,7 @@ export const PUSHUP_SPEC: ExerciseSpec = {
       aggregate: 'perRep',
     },
     { id: 'knees', label: '무릎 대고 함', tier: 'info', source: 'provisional', kind: 'custom', op: null, threshold: null, aggregate: 'setMedian' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   // 인클라인 푸시업(손을 높은 곳에 짚음): 바닥 기준 항목(chestFloor, knees)을 빼고, depth는 인클라인에서 확인한
   // 연구가 없고 받침대가 손을 가릴 수 있어 안내로 낮춘다(기준값은 같음, source는 provisional이 된다)

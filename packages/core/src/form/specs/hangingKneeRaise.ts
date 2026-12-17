@@ -2,6 +2,7 @@ import { jointIndex, MIN_SCORE, nearSide, type Side } from '../geometry';
 import type { KpFrame } from '../halpe';
 import type { ExerciseSpec, Joint } from '../spec';
 import { traceRange } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const HIP: [Joint, Joint, Joint] = ['shoulder', 'hip', 'knee'];
 
@@ -35,7 +36,7 @@ export const HANGING_KNEE_RAISE_SPEC: ExerciseSpec = {
     // 무릎이 엉덩이 높이(엉덩이 각 약 90°) + 10
     { id: 'raiseHeight', label: '덜 올림', tier: 'guide', source: 'provisional', kind: 'angle', joints: HIP, at: 'bottom', op: 'gt', threshold: 100 },
     { id: 'swing', label: '몸 흔들림', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 20, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const side = nearSide(frames, ['shoulder', 'elbow', 'wrist', 'hip', 'knee']);

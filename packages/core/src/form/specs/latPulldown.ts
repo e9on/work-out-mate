@@ -1,6 +1,7 @@
 import { nearSide, segmentLength } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { torsoAngleTrace, traceRange, windowMedianAt, wristAheadOfEar } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 
@@ -21,7 +22,7 @@ export const LAT_PULLDOWN_SPEC: ExerciseSpec = {
     { id: 'topExtension', label: '위에서 덜 폄', tier: 'guide', source: 'paper', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 150 },
     { id: 'behindNeck', label: '목 뒤로 당김', tier: 'guide', source: 'paper', kind: 'custom', op: 'lt', threshold: 0, aggregate: 'perRep' },
     { id: 'torsoSwing', label: '몸통 반동', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const side = nearSide(frames, ELBOW);

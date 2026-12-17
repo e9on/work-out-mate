@@ -1,5 +1,6 @@
 import type { ExerciseSpec, Joint } from '../spec';
 import { torsoAngleTrace, traceRange } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 
@@ -19,7 +20,7 @@ export const ONE_ARM_ROW_SPEC: ExerciseSpec = {
   checks: [
     { id: 'pullHeight', label: '덜 당김', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 100 },
     { id: 'torsoChange', label: '몸통 들림·돌아감', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 20, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const torso = torsoAngleTrace(frames);
