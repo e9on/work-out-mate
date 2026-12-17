@@ -2,6 +2,7 @@ import { computeRepItems, judgeSet, type RepItem } from './engine';
 import type { KpFrame } from './halpe';
 import { segmentReps } from './segment';
 import type { ExerciseSpec, View } from './spec';
+import { percentile } from './stats';
 
 export type ReviewClip = {
   source: string;
@@ -37,15 +38,6 @@ export type ReviewReport = {
   referenceOkRate: number | null;
   checks: ReviewCheck[];
 };
-
-function percentile(xs: number[], q: number): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const pos = (s.length - 1) * q;
-  const lo = Math.floor(pos);
-  const hi = Math.ceil(pos);
-  return s[lo]! + (s[hi]! - s[lo]!) * (pos - lo);
-}
 
 type Acc = { judged: number; total: number; clipsJudged: number; clipsHit: number; values: number[]; good: [number, number]; bad: [number, number] };
 

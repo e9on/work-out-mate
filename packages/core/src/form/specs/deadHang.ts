@@ -1,17 +1,11 @@
 import { jointIndex, MIN_SCORE, type Side } from '../geometry';
 import type { KpFrame } from '../halpe';
 import type { ExerciseSpec, Joint } from '../spec';
+import { median } from '../stats';
 import { angleTrace } from './common';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 const BENT_BELOW_DEG = 158;
-
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
 
 /** 점수가 충분한 양쪽 관절점의 중점(한쪽만 보이면 그쪽). 없으면 null */
 function midpoint(f: KpFrame, joint: Joint): { x: number; y: number } | null {

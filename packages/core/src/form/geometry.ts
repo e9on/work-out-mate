@@ -1,6 +1,7 @@
 import { HALPE } from './halpe';
 import type { Kp2, KpFrame } from './halpe';
 import type { Joint, RefKind, Segment } from './spec';
+import { median } from './stats';
 
 /** 0 왼쪽, 1 오른쪽 */
 export type Side = 0 | 1;
@@ -10,6 +11,21 @@ export type Line = { p: { x: number; y: number }; dir: { x: number; y: number } 
 /** SQUAT_RULES의 minScore, footMinScore와 같은 값 */
 export const MIN_SCORE = 0.3;
 export const FOOT_MIN_SCORE = 0.15;
+/** 반복 값·중앙값을 잡는 시간 창(±ms). SQUAT_RULES.medianWindowMs와 같다 */
+export const MEDIAN_WINDOW_MS = 150;
+
+/** b를 꼭짓점으로 하는 2D 각도(도, 0~180). 길이 0이면 NaN */
+export function angle2d(a: Kp2, b: Kp2, c: Kp2): number {
+  const ux = a.x - b.x;
+  const uy = a.y - b.y;
+  const vx = c.x - b.x;
+  const vy = c.y - b.y;
+  const nu = Math.hypot(ux, uy);
+  const nv = Math.hypot(vx, vy);
+  if (nu === 0 || nv === 0) return NaN;
+  const cos = (ux * vx + uy * vy) / (nu * nv);
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
+}
 
 const MIN_FRAMES = 5;
 const MIN_FLOOR_POINTS = 10;
@@ -43,13 +59,6 @@ const SEGMENT_ENDS: Record<Segment, [Joint, Joint]> = {
 
 export function jointIndex(j: Joint, side: Side): number {
   return JOINT_NAMES[j][side];
-}
-
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
 /** 점수가 minScore 이상이면 그 점, 아니면 null */
