@@ -2,6 +2,7 @@
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, lyingReady, notUprightReady } from '../signals';
 import { PUSHUP_SPEC } from '../../form/specs/pushup';
 import { EVIDENCE } from '../../coach/evidenceText';
+import { FATIGUE_ADVICE } from './shared';
 import { defineExercise, type ExerciseDef } from './types';
 
 export const PUSHUP = defineExercise({
@@ -44,7 +45,7 @@ export const PUSHUP = defineExercise({
       lockout: '올라올 때 팔을 끝까지 펴시길 바랍니다.',
       bodyLine: '엉덩이가 처지거나 솟지 않게 머리부터 발끝까지 일직선을 유지하시길 바랍니다.',
       descent: '1초 이상 걸려 천천히 내려가시길 바랍니다.',
-      fatigue: '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.',
+      fatigue: FATIGUE_ADVICE,
     },
   },
   spec: PUSHUP_SPEC,

@@ -709,7 +709,7 @@ export function overwriteEvalSetError(path: string, exists: boolean): string | n
  * WEIGHT_RANGES)으로 바꿨으므로 같은 시드라도 그 운동들의 무게 값은 전(2026-12-11 이전)과 다르다(뽑는 칸 수가 같아 무게만 2배가 된다).
  */
 function usesLlm(spec: ExerciseSpec): boolean {
-  const eqs = equipmentsOf(spec.id as ExerciseId) ?? [];
+  const eqs = equipmentsOf(spec.id as ExerciseId);
   return eqs.some((eq) => inV2CoachScope(spec.id as ExerciseId, eq));
 }
 

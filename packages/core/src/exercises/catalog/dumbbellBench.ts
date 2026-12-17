@@ -1,6 +1,7 @@
 // 운동 카탈로그 항목: dumbbellBench
 import { CALIBRATE, COMMON, IDLE_END_MS, lyingReady, meanVisibleArms } from '../signals';
 import { DUMBBELL_BENCH_SPEC } from '../../form/specs/dumbbellBench';
+import { FATIGUE_ADVICE } from './shared';
 import { defineExercise, type ExerciseDef } from './types';
 
 export const DUMBBELL_BENCH = defineExercise({
@@ -42,7 +43,7 @@ export const DUMBBELL_BENCH = defineExercise({
       descent: '1초 이상 걸려 덤벨을 천천히 내리시길 바랍니다.',
       lockout: '밀어 올릴 때 팔을 끝까지 펴시길 바랍니다.',
       symmetry: '양팔 높이를 맞춰 같은 속도로 움직이시길 바랍니다.',
-      fatigue: '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.',
+      fatigue: FATIGUE_ADVICE,
     },
     byEquipment: {
       barbell: {

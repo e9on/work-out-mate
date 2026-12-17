@@ -19,17 +19,17 @@ export const COMMON = { minRepMs: 500, pauseAfterMs: 1500 } as const;
 export const CALIBRATE = { calibrateMs: 700, calibrateTol: 8, calibrateTimeoutMs: 3000 } as const;
 export const HOLD_CFG: HoldConfig = { startAfterMs: 300, graceMs: 500 };
 export const MIN_VISIBILITY = 0.5;
-export const DEAD_HANG_MIN_ELBOW = 150;
+const DEAD_HANG_MIN_ELBOW = 150;
 /** 사이드 플랭크: 어깨–엉덩이–발목(무릎 짚은 단계는 어깨–엉덩이–무릎)이 일직선(180°)에서 이 각도까지 벗어나도 버티는 중으로 본다. 임시, 촬영으로 맞춤 */
-export const SIDE_PLANK_MAX_SAG_DEG = 30;
+const SIDE_PLANK_MAX_SAG_DEG = 30;
 /** 준비 자세 확인: 몸통이 수평(푸시업·벤치) 또는 수직(스쿼트)에서 이 각도 이내 */
-export const READY_TORSO_TOL_DEG = 35;
+const READY_TORSO_TOL_DEG = 35;
 /** 티바로우 준비 자세: 몸통이 수평에서 이 각도 이상 일어나 있어야 한다(엎드려 눕지 않음) */
-export const BENT_READY_MIN_DEG = 20;
+const BENT_READY_MIN_DEG = 20;
 
-export type Triple = readonly [number, number, number];
-export const L_ARM: Triple = [LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST];
-export const R_ARM: Triple = [LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
+type Triple = readonly [number, number, number];
+const L_ARM: Triple = [LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST];
+const R_ARM: Triple = [LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
 export const L_LEG: Triple = [LM.L_HIP, LM.L_KNEE, LM.L_ANKLE];
 export const R_LEG: Triple = [LM.R_HIP, LM.R_KNEE, LM.R_ANKLE];
 
@@ -41,7 +41,7 @@ export function angleOf(f: PoseFrame, [a, b, c]: Triple): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
-export function meanVisibility(f: PoseFrame, t: Triple): number {
+function meanVisibility(f: PoseFrame, t: Triple): number {
   return t.reduce((s, i) => s + (f.image[i]?.visibility ?? 0), 0) / t.length;
 }
 
@@ -70,8 +70,8 @@ export const R_FLY: Triple = [LM.L_SHOULDER, LM.R_SHOULDER, LM.R_ELBOW];
 // 발목 각(무릎-발목-발끝, 카프 레이즈), 몸 일직선(어깨-엉덩이-발목, 사이드 플랭크)
 export const L_CALF: Triple = [LM.L_KNEE, LM.L_ANKLE, LM.L_FOOT_INDEX];
 export const R_CALF: Triple = [LM.R_KNEE, LM.R_ANKLE, LM.R_FOOT_INDEX];
-export const L_BODY: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_ANKLE];
-export const R_BODY: Triple = [LM.R_SHOULDER, LM.R_HIP, LM.R_ANKLE];
+const L_BODY: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_ANKLE];
+const R_BODY: Triple = [LM.R_SHOULDER, LM.R_HIP, LM.R_ANKLE];
 
 /** 양팔 평균. 한쪽만 보이면 그쪽, 둘 다 안 보이면 null. */
 export function meanVisibleArms(f: PoseFrame): number | null {
@@ -91,8 +91,8 @@ export function meanVisible(f: PoseFrame, left: Triple, right: Triple): number |
 
 export const vis = (f: PoseFrame, i: number) => f.image[i]?.visibility ?? 0;
 
-export type P3 = { x: number; y: number; z: number };
-export const mid3 = (a: P3, b: P3): P3 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
+type P3 = { x: number; y: number; z: number };
+const mid3 = (a: P3, b: P3): P3 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
 
 /**
  * 몸통의 world 좌표 양 끝점(어깨 중점·엉덩이 중점). 가시성 판단은 image visibility, 좌표는 world를 쓴다
@@ -101,7 +101,7 @@ export const mid3 = (a: P3, b: P3): P3 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) 
  * 작은 값이 더 큰 쪽)을 쓴다. world에서 반대편끼리 짝지으면 z 차이가 섞여 기울기가 왜곡되기 때문이다.
  * 같은 쪽 짝이 없으면 null.
  */
-export function torsoEndsWorld(f: PoseFrame): { sh: P3; hip: P3 } | null {
+function torsoEndsWorld(f: PoseFrame): { sh: P3; hip: P3 } | null {
   const ok = (i: number) => vis(f, i) >= MIN_VISIBILITY && f.world[i] !== undefined;
   if ([LM.L_SHOULDER, LM.R_SHOULDER, LM.L_HIP, LM.R_HIP].every(ok)) {
     return {
@@ -123,7 +123,7 @@ export function torsoEndsWorld(f: PoseFrame): { sh: P3; hip: P3 } | null {
  * world는 미터 단위라 화면 비율에 영향받지 않는다. 기울기 = atan2(|dy|, hypot(dx, dz)).
  * 어깨나 엉덩이가 안 보이거나 값이 유한하지 않으면 null.
  */
-export function torsoTiltFromHorizontal(f: PoseFrame): number | null {
+function torsoTiltFromHorizontal(f: PoseFrame): number | null {
   const e = torsoEndsWorld(f);
   if (!e) return null;
   const dy = Math.abs(e.hip.y - e.sh.y), dh = Math.hypot(e.hip.x - e.sh.x, e.hip.z - e.sh.z);

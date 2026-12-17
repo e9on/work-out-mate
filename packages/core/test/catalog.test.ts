@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
-import type { ExerciseId } from '../src/exercises/catalog';
-import { CATALOG, EXERCISES, isExerciseId, type ExerciseEntry } from '../src/exercises/catalog';
+import { CATALOG, EXERCISES, isExerciseId, type ExerciseEntry, type ExerciseId } from '../src/exercises/catalog';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import { equipmentsOf, resolveEquipment, safetyNote, isUnilateral, weightFieldLabel } from '../src/exercises/equipment';
@@ -11,6 +10,33 @@ import { EXERCISE_NAME_KEYS } from '../src/coach/vocab';
 import { ITEM_ACTIONS } from '../src/coach/items';
 
 registerBuiltinSpecs();
+
+/** 근거가 없는 판정 항목(info 제외) 23개. 순서는 CATALOG·스펙 항목 순서다 */
+const NO_EVIDENCE = [
+  'squat.descent',
+  'pushup.descent',
+  'dumbbellBench.lockout',
+  'dumbbellBench.symmetry',
+  'pullup.lowering',
+  'pullup.symmetry',
+  'deadHang.sway',
+  'dumbbellFly.symmetry',
+  'lateralRaise.symmetry',
+  'dumbbellCurl.topFlexion',
+  'dumbbellCurl.torsoSwing',
+  'dumbbellCurl.descent',
+  'hammerCurl.topFlexion',
+  'hammerCurl.upperArmDrift',
+  'hammerCurl.torsoSwing',
+  'hammerCurl.descent',
+  'ropePushdown.torsoSwing',
+  'latPulldown.torsoSwing',
+  'tbarRow.pullHeight',
+  'romanianDeadlift.lockout',
+  'deadlift.lockout',
+  'overheadPress.descent',
+  'inclineDumbbellPress.descent',
+];
 
 /** 순서 B: EXERCISES 키 순서(고정 사진 catalog-core.json의 exercisesKeys와 같다) */
 const ORDER_B = [
@@ -151,5 +177,32 @@ describe('운동 카탈로그 — 새 운동 빠뜨림 검사(Task 9)', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  // 키 오타 검사: 이 칸들의 키는 그냥 글자라 타입이 막지 못하므로, 그 운동 판정 스펙의 항목 id 안에 있는지 본다.
+  test('coach.itemActions·coach.itemNames·advice.byCheck·coach.evidence.byCheck의 키는 그 운동 판정 항목 id 안에 있다', () => {
+    const bad: string[] = [];
+    for (const e of CATALOG) {
+      const ids = new Set(e.spec.checks.map((c) => c.id));
+      const entry = e as ExerciseEntry;
+      const cells: Record<string, object | undefined> = {
+        'coach.itemActions': entry.coach.itemActions,
+        'coach.itemNames': entry.coach.itemNames,
+        'advice.byCheck': entry.advice?.byCheck,
+        'coach.evidence.byCheck': entry.coach.evidence.byCheck,
+      };
+      for (const [cell, obj] of Object.entries(cells)) for (const k of Object.keys(obj ?? {})) if (!ids.has(k)) bad.push(`${e.id} ${cell}: ${k}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  // 근거(coach.evidence.byCheck)가 없는 판정 항목(info 제외) 목록. 새 항목이 근거 없이 들어오면 여기에 올리지 않는 한 실패한다.
+  test('근거가 없는 판정 항목(info 제외)은 아래 목록과 같다', () => {
+    const noEvidence: string[] = [];
+    for (const e of CATALOG) {
+      const has = new Set(Object.keys((e as ExerciseEntry).coach.evidence.byCheck));
+      for (const c of e.spec.checks.filter((k) => k.tier !== 'info')) if (!has.has(c.id)) noEvidence.push(`${e.id}.${c.id}`);
+    }
+    expect(noEvidence).toEqual(NO_EVIDENCE);
   });
 });

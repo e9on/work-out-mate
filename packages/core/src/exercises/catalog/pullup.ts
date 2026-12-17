@@ -2,6 +2,7 @@
 import { COMMON, IDLE_END_MS, deadHangHolding, meanVisibleArms } from '../signals';
 import { PULLUP_SPEC } from '../../form/specs/pullup';
 import { EVIDENCE } from '../../coach/evidenceText';
+import { FATIGUE_ADVICE } from './shared';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 사용자 결정: 턱걸이는 팔꿈치 각도로만 판별한다(코·손목·철봉 위치는 보지 않음).
@@ -49,7 +50,7 @@ export const PULLUP = defineExercise({
       topElbow: '꼭대기에서 팔꿈치를 더 굽혀 몸을 봉 가까이 당기시길 바랍니다.',
       lowering: '떨어지듯 내려오지 말고 버티며 천천히 내려오시길 바랍니다.',
       symmetry: '양팔로 고르게 당겨 몸이 한쪽으로 기울지 않게 하시길 바랍니다.',
-      fatigue: '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.',
+      fatigue: FATIGUE_ADVICE,
     },
   },
   spec: PULLUP_SPEC,
