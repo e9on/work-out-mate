@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../src/coach/buildFacts';
-import { makeEvalSetD } from '../src/coach/evalSetD';
-import { coachTargets, makeInputRows, makeStillHitRows, parseReview, type ExerciseDist } from '../src/coach/synth';
+import { makeEvalSetD } from '../src/coach/train/evalSetD';
+import { coachTargets, makeInputRows, makeStillHitRows, parseReview, type ExerciseDist } from '../src/coach/train/synth';
 import { renderTemplate } from '../src/coach/template';
 import type { ConclusionKind, ExerciseSummary, SummaryCheck } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';

@@ -1,11 +1,11 @@
-import { isExerciseId, type ExerciseId } from '../exercises/definitions';
-import { isUnilateral } from '../exercises/equipment';
-import { specFor } from '../form/spec';
-import { registerBuiltinSpecs } from '../form/specs';
-import { evidenceSentences, kindCommonEvidence } from './evidence';
-import { coachName } from './items';
-import { coachExerciseLabel } from './names';
-import { coachUserMessage } from './prompt';
+import { isExerciseId, type ExerciseId } from '../../exercises/definitions';
+import { isUnilateral } from '../../exercises/equipment';
+import { specFor } from '../../form/spec';
+import { registerBuiltinSpecs } from '../../form/specs';
+import { evidenceSentences, kindCommonEvidence } from '../evidence';
+import { coachName } from '../items';
+import { coachExerciseLabel } from '../names';
+import { coachUserMessage } from '../prompt';
 import { coachTargets, targetKey, type CoachTarget, type InputRow } from './synth';
 
 type RecheckReason = 'system' | 'user' | 'label' | 'evidence' | 'item' | 'hold' | 'weightDownWorse' | 'sets';

@@ -7,7 +7,7 @@ import { coachUserMessage } from '../../src/coach/prompt';
 import {
   KINDS, WEIGHT_RANGES, factsKey, synthWeightRange, weightRange, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
   synthPair, synthSummaries, toEvalCase, type ExerciseDist,
-} from '../../src/coach/synth';
+} from '../../src/coach/train/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { ExerciseSummary } from '../../src/coach/types';
 import type { ExerciseId } from '../../src/exercises/definitions';

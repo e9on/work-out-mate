@@ -1,13 +1,13 @@
-import { equipmentsOf, inV2CoachScope, isUnilateral } from '../exercises/equipment';
-import type { ExerciseId } from '../exercises/definitions';
-import { buildCoachFacts, coachFixId, meaningfulHit } from './buildFacts';
-import { coachUserMessage } from './prompt';
-import { isGraded } from './shared';
+import { equipmentsOf, inV2CoachScope, isUnilateral } from '../../exercises/equipment';
+import type { ExerciseId } from '../../exercises/definitions';
+import { buildCoachFacts, coachFixId, meaningfulHit } from '../buildFacts';
+import { coachUserMessage } from '../prompt';
+import { isGraded } from '../shared';
 import {
   coachTargets, factsKey, mulberry32, synthPair, targetKey, targetSetup,
   type CoachTarget, type ExerciseDist, type InputRow, type Rng, type SummaryPair,
 } from './synth';
-import type { CoachFacts, ConclusionKind, ExerciseSummary } from './types';
+import type { CoachFacts, ConclusionKind, ExerciseSummary } from '../types';
 
 /**
  * 평가 세트 D(40개, coach-v4 T4). 옛 세트 A·B·C에 없던 약한 경우를 모은다(.superpowers/sdd/coach-v4/fable-eval-audit.md 5절 제안).

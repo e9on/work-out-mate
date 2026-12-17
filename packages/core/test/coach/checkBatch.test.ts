@@ -9,9 +9,9 @@ import { EXERCISE_VOCAB } from '../../src/coach/vocab';
 import type { ExerciseId } from '../../src/exercises/definitions';
 import { inV2CoachScope, equipmentsOf } from '../../src/exercises/equipment';
 import { answerKey } from '../../scripts/answerKey';
-import { checkBatch, expandAnswerArgs } from '../../src/coach/checkBatch';
+import { checkBatch, expandAnswerArgs } from '../../src/coach/train/checkBatch';
 import { coachUserMessage } from '../../src/coach/prompt';
-import { factsKey } from '../../src/coach/synth';
+import { factsKey } from '../../src/coach/train/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts } from '../../src/coach/types';
 

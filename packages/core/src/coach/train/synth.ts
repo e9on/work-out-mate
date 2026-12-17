@@ -1,15 +1,16 @@
-import { EXERCISES, type ExerciseId } from '../exercises/definitions';
-import { CATALOG, type ExerciseEntry, type WeightRange } from '../exercises/catalog';
-import type { CheckResult } from '../form/engine';
-import { specFor, type CheckSpec, type Equipment, type ExerciseSpec, type Op, type View } from '../form/spec';
-import { registerBuiltinSpecs } from '../form/specs';
-import { buildCoachFacts, toSummaryCheck } from './buildFacts';
-import { coachUsesLlm, equipmentsOf, inV2CoachScope, isUnilateral, resolveEquipment } from '../exercises/equipment';
-import { variantsOf, type Variant } from '../exercises/variant';
-import { coachExerciseLabel } from './names';
-import { coachUserMessage } from './prompt';
-import { passes, isGraded, type Change } from './shared';
-import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
+import { EXERCISES, type ExerciseId } from '../../exercises/definitions';
+import { CATALOG, type ExerciseEntry, type WeightRange } from '../../exercises/catalog';
+import type { CheckResult } from '../../form/engine';
+import { specFor, type CheckSpec, type Equipment, type ExerciseSpec, type Op, type View } from '../../form/spec';
+import { registerBuiltinSpecs } from '../../form/specs';
+import { buildCoachFacts, toSummaryCheck } from '../buildFacts';
+import { coachUsesLlm, equipmentsOf, inV2CoachScope, isUnilateral, resolveEquipment } from '../../exercises/equipment';
+import { variantsOf, type Variant } from '../../exercises/variant';
+import { coachExerciseLabel } from '../names';
+import { coachUserMessage } from '../prompt';
+import { passes, isGraded, type Change } from '../shared';
+import { factsKey } from '../factsKey';
+import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../types';
 
 const ENTRIES: readonly ExerciseEntry[] = CATALOG;
 
@@ -679,15 +680,7 @@ function planSlots(feas: ConclusionKind[][], counts: number[]): { index: number;
   return slots;
 }
 
-/** 겹침 판단 열쇠: 날짜를 뺀 오늘·지난번 기록. 같으면 같은 입력으로 본다(날짜만 다른 입력은 겹친다). */
-export function factsKey(f: CoachFacts): string {
-  const noDate = (r: Record<string, string> | null) => {
-    if (!r) return null;
-    const { 날짜: _d, ...rest } = r;
-    return rest;
-  };
-  return JSON.stringify([f.운동, noDate(f.오늘), noDate(f.지난번)]);
-}
+export { factsKey } from '../factsKey';
 
 /** jsonl 줄들(입력 줄은 facts, 평가 세트 줄은 input)에서 factsKey 집합을 만든다. 학습이 공식 평가 세트를 피하는 데 쓴다. */
 export function factsKeysOf(rows: Record<string, unknown>[]): Set<string> {

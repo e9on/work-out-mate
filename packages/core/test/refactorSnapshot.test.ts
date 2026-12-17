@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { coachTargets, makeInputRows, parseReview, targetKey, type ExerciseDist } from '../src/coach/synth';
+import { coachTargets, makeInputRows, parseReview, targetKey, type ExerciseDist } from '../src/coach/train/synth';
 import { renderTemplate } from '../src/coach/template';
 import { EXERCISES, type ExerciseId } from '../src/exercises/definitions';
 import {

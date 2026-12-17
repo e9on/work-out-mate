@@ -1,5 +1,5 @@
-import { checkAnswer } from './checkAnswer';
-import type { CoachFacts } from './types';
+import { checkAnswer } from '../checkAnswer';
+import type { CoachFacts } from '../types';
 
 /** 교사 답 jsonl 한 묶음을 학습 입력과 맞춰 checkAnswer로 검사한다(scripts/coach-check.ts가 쓴다). */
 type CheckedRow = { id: string; key: string; ok: boolean; reasons: string[]; text: string };
