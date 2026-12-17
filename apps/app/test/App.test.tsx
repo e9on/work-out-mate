@@ -7,6 +7,8 @@ import { makeFakeWorkout } from './fakeWorkout';
 import { DEFAULT_SETTINGS } from '../src/form/types';
 import { act } from '@testing-library/react';
 import { dispatchBack } from '../src/platform/backButton';
+import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
+import { makeSession, makeSetLog } from './fixtures';
 
 /** 시작 화면이 끝나고 홈이 보일 때까지 기다린다 */
 const renderApp = async (props: AppProps = {}) => {
@@ -274,6 +276,63 @@ describe('App', () => {
       });
       await waitFor(() => expect(screen.queryByRole('dialog', { name: '영상 저장 안내' })).not.toBeInTheDocument());
       expect(screen.getByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
+    });
+
+    it('기록 상세에서 뒤로 가면 기록, 영상 재생에서 뒤로 가면 기록 상세, LLM 확인에서 뒤로 가면 설정으로 간다', async () => {
+      const storage = createMemoryStorage();
+      const media = await settled();
+      const SID = 's1';
+      await storage.saveSession(
+        makeSession({
+          id: SID,
+          routineId: 'r',
+          routineName: '아침 루틴',
+          startedAt: 100_000,
+          endedAt: 190_000,
+          sets: [makeSetLog({ target: { kind: 'reps', reps: 5 }, count: 5, startT: 100_000, endT: 160_000, endReason: 'button', setIndex: 0 })],
+        }),
+      );
+      await media.putCaptureMeta({ sessionId: SID, videoEnabled: true, consentAgreed: true, consentVersion: '1' });
+      const video: SetVideo = { key: setKey(SID, 0, 0), sessionId: SID, routineId: 'r', exerciseIndex: 0, setIndex: 0, startedAt: 100_000, mimeType: 'video/webm', blob: new Blob([new Uint8Array(1)]), boxes: [] };
+      await media.putVideo(video);
+      const analysis: SetAnalysis = { key: video.key, sessionId: SID, status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [], frames: [], model: 'rtmpose-m-halpe26', analyzedAt: 1 };
+      await media.putAnalysis(analysis);
+      await renderApp({ storage, mediaStore: media });
+      const nav = () => within(screen.getByRole('navigation', { name: '주 메뉴' }));
+      fireEvent.click(nav().getByRole('button', { name: '기록' }));
+      fireEvent.click(await screen.findByText('아침 루틴'));
+      fireEvent.click(await screen.findByRole('button', { name: '영상 보기' }));
+      await screen.findByRole('button', { name: '뒤로' });
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      await screen.findByRole('button', { name: '기록으로' });
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      await screen.findByRole('heading', { name: '기록' });
+      fireEvent.click(nav().getByRole('button', { name: '설정' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'LLM 확인(개발용)' }));
+      await screen.findByRole('button', { name: '돌아가기' });
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      await screen.findByRole('heading', { name: '설정' });
+    });
+
+    it('루틴 편집에서 저장한 새 루틴의 order는 기존 루틴 order의 최댓값 + 1이다', async () => {
+      const storage = createMemoryStorage();
+      const old = (id: string, order: number) => ({ id, name: id, order, createdAt: 1, updatedAt: 1, exercises: [{ exercise: 'squat' as const, sets: 1, target: { kind: 'reps' as const, reps: 5 }, restSec: 0 }] });
+      await storage.saveRoutine(old('a', 2));
+      await storage.saveRoutine(old('b', 5));
+      await renderApp({ storage, mediaStore: await settled() });
+      fireEvent.click(await screen.findByRole('button', { name: '+ 새 루틴' }));
+      fireEvent.change(await screen.findByLabelText('루틴 이름'), { target: { value: '새 루틴' } });
+      fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+      fireEvent.click(screen.getByRole('button', { name: '저장' }));
+      await screen.findByRole('heading', { name: '오늘도 시작합니다' });
+      const saved = (await storage.listRoutines()).find((r) => r.name === '새 루틴');
+      expect(saved?.order).toBe(6);
     });
 
     it('운동 중 뒤로 가기는 그만할지 묻고, 한 번 더 누르면 묻는 창만 닫고 운동을 이어 간다', async () => {
