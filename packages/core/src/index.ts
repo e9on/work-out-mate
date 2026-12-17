@@ -19,6 +19,7 @@ export { HALPE } from './form/halpe';
 export type { Kp2, KpFrame } from './form/halpe';
 export { SQUAT_ENABLED, computeSquatRepMetrics, judgeSquat } from './form/squatRules';
 export type { FindingKind, FormFinding, SetNote, SquatRepMetrics } from './form/squatRules';
+export { median } from './form/stats';
 export { registerSpec, specFor } from './form/spec';
 export type { View, Equipment, ExerciseSpec } from './form/spec';
 export { computeRepItems, judgeSet } from './form/engine';

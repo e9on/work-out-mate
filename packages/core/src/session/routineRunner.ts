@@ -1,8 +1,13 @@
 import type { PoseFrame } from '../types';
 import type { ExerciseId, TrackerState } from '../exercises/runner';
 import { resolveItem } from '../exercises/resolveItem';
-import { SetRunner, shouldTickRest, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
+import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
 import { cloneSetResult, type Routine, type SetLog, type SetResult, type SetSide, type Target, type WorkoutSession } from './model';
+
+/** 쉬는 시간 알림 규칙: 정수 초(올림) 중 10의 배수와 5·4·3·2·1만 restTick으로 낸다 */
+export function shouldTickRest(sec: number): boolean {
+  return sec % 10 === 0 || sec <= 5;
+}
 
 /** 쉬는 시간(또는 쪽 전환) 뒤에 할 세트. side는 한쪽 운동일 때만 있다 */
 export type NextSet = { exerciseIndex: number; setIndex: number; side?: SetSide; exercise: ExerciseId; target: Target };

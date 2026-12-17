@@ -50,11 +50,6 @@ export type SetEvent =
 const START_POSE_MS = 300;
 /** backToReady 뒤 준비 자세가 이만큼 연속으로 흐트러져야 흐트러짐으로 본다(visibility 한 프레임 깜빡임 무시) */
 const BREAK_MS = 400;
-/** 쉬는 시간 알림 규칙: 정수 초(올림) 중 10의 배수와 5·4·3·2·1만 restTick으로 낸다 */
-export function shouldTickRest(sec: number): boolean {
-  return sec % 10 === 0 || sec <= 5;
-}
-
 /** SetConfig 시간 옵션의 기본값(ms). idleEndMs는 운동 정의의 값을 쓴다 */
 const DEFAULT_SET_TIMING = {
   countdownMs: 3000,

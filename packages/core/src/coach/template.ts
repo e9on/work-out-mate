@@ -36,7 +36,6 @@ function sentence(s: string): string {
   return period(t);
 }
 
-
 const NUM = /\p{Nd}+(?:\.\p{Nd}+)?/gu;
 /** 입력 JSON에 없는 숫자가 든 근거는 길이 채우기에 쓰지 않는다(지어낸 숫자 검사에 걸리므로). */
 function numbersIn(f: CoachFacts): Set<string> {

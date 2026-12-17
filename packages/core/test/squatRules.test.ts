@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { KpFrame } from '../src/form/halpe';
+import { HALPE, type KpFrame } from '../src/form/halpe';
 import {
   SQUAT_ENABLED,
   computeSquatRepMetrics,
@@ -58,6 +58,20 @@ describe('computeSquatRepMetrics', () => {
     expect(m.heelRise).toBeCloseTo(0.3, 1);
     expect(m.descentMs).toBeGreaterThan(1000);
     expect(m.descentMs).toBeLessThanOrEqual(1600);
+  });
+
+  it('엉덩이 x가 NaN인 프레임은 그 프레임을 뺀 것과 같은 각도 값을 낸다', () => {
+    const { frames, reps } = makeSet([GOOD, GOOD]);
+    const angleOf = (ms: SquatRepMetrics[]) => ms.map((m) => ({ skipped: m.skipped, kneeDeg: m.kneeDeg, kneeAnkleRatio: m.kneeAnkleRatio, heelRise: m.heelRise, trunkTibiaDeg: m.trunkTibiaDeg }));
+    const bottomT = reps[0]!.bottomT;
+    // 바닥 구간(±150ms) 안의 프레임 하나를 고른다
+    const idx = frames.findIndex((f) => f.t >= bottomT - 50 && f.kps);
+    expect(idx).toBeGreaterThan(0);
+    for (const hip of [HALPE.L_HIP, HALPE.R_HIP]) {
+      const withNaN = frames.map((f, i) => (i === idx ? { t: f.t, kps: f.kps!.map((p, k) => (k === hip ? { ...p, x: Number.NaN } : p)) } : f));
+      const without = frames.filter((_, i) => i !== idx);
+      expect(angleOf(computeSquatRepMetrics(withNaN, reps))).toEqual(angleOf(computeSquatRepMetrics(without, reps)));
+    }
   });
 
   it('바닥 ±150ms 구간 kps가 모두 null이면 noPerson, 다른 반복은 그대로', () => {

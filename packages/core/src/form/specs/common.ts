@@ -1,6 +1,6 @@
 import type { RepTiming } from '../../session/model';
 import type { Kp2, KpFrame } from '../halpe';
-import { angle2d, estimateReference, FOOT_MIN_SCORE, jointIndex, MEDIAN_WINDOW_MS, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
+import { angle2d, estimateReference, FOOT_MIN_SCORE, jointIndex, REP_WINDOW_MS, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { median, nearestRankPercentile } from '../stats';
 
@@ -67,7 +67,7 @@ export function bothSidesAngleAt(
   frames: KpFrame[],
   joints: [Joint, Joint, Joint],
   t: number,
-  windowMs: number = MEDIAN_WINDOW_MS,
+  windowMs: number = REP_WINDOW_MS,
 ): { left: number | null; right: number | null } {
   const vals: [number[], number[]] = [[], []];
   for (const f of frames) {
@@ -115,7 +115,7 @@ export function dwellNearExtremeMs(trace: Trace, rep: RepTiming, marginDeg: numb
 export function bodyLineDeviation(frames: KpFrame[], side: Side, t: number): number | null {
   const vals: number[] = [];
   for (const f of frames) {
-    if (!f.kps || Math.abs(f.t - t) > MEDIAN_WINDOW_MS) continue;
+    if (!f.kps || Math.abs(f.t - t) > REP_WINDOW_MS) continue;
     const s = f.kps[jointIndex('shoulder', side)];
     const h = f.kps[jointIndex('hip', side)];
     const a = f.kps[jointIndex('ankle', side)];
@@ -181,7 +181,7 @@ export function windowMedianAt(
   frames: KpFrame[],
   t: number,
   valueOf: (kps: Kp2[]) => number | null,
-  windowMs: number = MEDIAN_WINDOW_MS,
+  windowMs: number = REP_WINDOW_MS,
 ): number | null {
   const vals: number[] = [];
   for (const f of frames) {
@@ -197,7 +197,7 @@ export function bothSidesValueAt(
   frames: KpFrame[],
   t: number,
   valueOf: (kps: Kp2[], side: Side) => number | null,
-  windowMs: number = MEDIAN_WINDOW_MS,
+  windowMs: number = REP_WINDOW_MS,
 ): { left: number | null; right: number | null } {
   return {
     left: windowMedianAt(frames, t, (k) => valueOf(k, 0), windowMs),
@@ -311,7 +311,7 @@ export function angleAt(
   joints: [Joint, Joint, Joint],
   side: Side,
   t: number,
-  windowMs: number = MEDIAN_WINDOW_MS,
+  windowMs: number = REP_WINDOW_MS,
 ): number | null {
   return windowMedianAt(frames, t, (k) => frameAngle(k, joints, side), windowMs);
 }

@@ -11,8 +11,8 @@ export type Line = { p: { x: number; y: number }; dir: { x: number; y: number } 
 /** SQUAT_RULES의 minScore, footMinScore와 같은 값 */
 export const MIN_SCORE = 0.3;
 export const FOOT_MIN_SCORE = 0.15;
-/** 반복 값·중앙값을 잡는 시간 창(±ms). SQUAT_RULES.medianWindowMs와 같다 */
-export const MEDIAN_WINDOW_MS = 150;
+/** 반복 값 시간 창: 중앙값·바닥 근처·시작 창에 쓴다 */
+export const REP_WINDOW_MS = 150;
 
 /** b를 꼭짓점으로 하는 2D 각도(도, 0~180). 길이 0이면 NaN */
 export function angle2d(a: Kp2, b: Kp2, c: Kp2): number {

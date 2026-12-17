@@ -6,7 +6,6 @@ import { exerciseName } from '../domain/format';
 import { dateText } from '../domain/dateText';
 import { retryText } from '../domain/messages';
 
-
 export type HomeProps = {
   storage: Storage;
   onStart: (routine: Routine) => void;

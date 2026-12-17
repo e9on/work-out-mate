@@ -5,7 +5,7 @@ import {
   estimateReference,
   FOOT_MIN_SCORE,
   jointIndex,
-  MEDIAN_WINDOW_MS,
+  REP_WINDOW_MS,
   MIN_SCORE,
   nearSide,
   segmentLength,
@@ -77,7 +77,7 @@ function windowValue(
   let anyPerson = false;
   const vals: number[] = [];
   for (const f of frames) {
-    if (Math.abs(f.t - t) > MEDIAN_WINDOW_MS || !f.kps) continue;
+    if (Math.abs(f.t - t) > REP_WINDOW_MS || !f.kps) continue;
     anyPerson = true;
     if (!pointOk(f.kps, joints, side)) continue;
     const v = valueOf(f.kps);
@@ -158,7 +158,7 @@ function tempoValue(
   const usable = (f: KpFrame) => !!f.kps && pointOk(f.kps, c.joints, side);
   if (c.phase === 'ascent') {
     // 시작 기준(바닥) 근처에서 관절이 보였을 때만 인정한다
-    const seen = inRep.some((f) => Math.abs(f.t - r.bottomT) <= MEDIAN_WINDOW_MS && usable(f));
+    const seen = inRep.some((f) => Math.abs(f.t - r.bottomT) <= REP_WINDOW_MS && usable(f));
     return seen ? { value: r.endT - r.bottomT, skipped: null } : { value: null, skipped: 'lowScore' };
   }
   // 내림: 시작 값은 startT + 창 안의 첫 유효 프레임, 변화 탐색은 bottomT 직전(f.t < bottomT)까지만
@@ -169,7 +169,7 @@ function tempoValue(
     const a = valueOf(f.kps!);
     if (!Number.isFinite(a)) continue;
     if (start === null) {
-      if (f.t > r.startT + MEDIAN_WINDOW_MS) break;
+      if (f.t > r.startT + REP_WINDOW_MS) break;
       start = a;
     } else if (Math.abs(a - start) >= c.startDropDeg) return { value: r.bottomT - f.t, skipped: null };
   }

@@ -1,19 +1,11 @@
 import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, Variant, WorkoutSession } from '@wom/core';
-import { coachExerciseLabel, isExerciseId, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, resolveVariant, specFor, toSummaryCheck } from '@wom/core';
+import { coachExerciseLabel, isExerciseId, median, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, resolveVariant, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
+import { pad2 } from '../domain/dateText';
 
 function dateOf(ms: number): string {
   const d = new Date(ms);
   return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
-}
-
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
 /** 최빈값. 같은 횟수면 나중에 나온 값 */
@@ -42,7 +34,6 @@ function mergeChecks(parts: SummaryCheck[]): SummaryCheck {
   const hits = withValue.filter((p) => p.hit > 0).length;
   return { ...first, hit: hits * 2 > withValue.length ? 1 : 0, judged: withValue.length, value: median(withValue.map((p) => p.value!)) };
 }
-
 
 /** 블록(exerciseIndex)의 세트들(setIndex 순서) */
 function blockSets(session: WorkoutSession, exerciseIndex: number): SetLog[] {

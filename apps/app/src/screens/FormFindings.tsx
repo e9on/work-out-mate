@@ -316,7 +316,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
 /** 판정 줄의 운동 이름(도구 붙은 이름). 알 수 없는 운동 id면 undefined(설정 이름이나 id로 대신한다) */
 function exerciseNameOf(exercise: string, log: SetLog | undefined): string | undefined {
   if (!isExerciseId(exercise)) return undefined;
-  return exerciseName({ exercise: exercise as ExerciseId, equipment: setEquipment(log, exercise), variant: setVariant(log, exercise) });
+  return exerciseName({ exercise, equipment: setEquipment(log, exercise), variant: setVariant(log, exercise) });
 }
 
 /** 스쿼트 외 운동의 판정(judge) 항목을 "운동 이름 + 항목 이름" 줄로 묶는다. 세트 번호는 세트 키의 뒤 숫자 */
