@@ -84,3 +84,30 @@
   padding: 8px 4px;
   box-sizing: border-box;
 }
+/* 다음 운동 사진: 두 장이면 나란히, 버티기는 한 장. 남는 높이 안에서 줄어든다 */
+.rest-photos {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  max-height: 34vh;
+}
+.rest-photos img {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--r-lg);
+  background: var(--s1);
+}
+.rest-photos-one img {
+  max-width: 100%;
+}
+.rest-guide {
+  align-self: center;
+  border-color: var(--accent);
+  color: var(--accent);
+}
