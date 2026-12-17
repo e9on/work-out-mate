@@ -63,7 +63,8 @@
 - `RoutineRunner`의 쉬는 시간 객체·기록 변환 중복 합치기(B5), 이름 없는 숫자에 이름 붙이기(C5).
 - 안 쓰는 것 지우기: `UNILATERAL_EXERCISES`, 안 쓰는 인자(`judgeSet`의 `frames`, `coachUsesLlm`의 `_variant`), 밖에서 안 쓰는 export(A5, A6). 주석 위치 바로잡기(A7).
 - `isExerciseId(x)` 하나를 core에 두고 운동 id 확인 10여 곳을 바꾼다(코치 2, 앱 3).
-- 앱 `shootViews` 대신 core `guideViews`를 쓴다(A8). `resolveItem` 하나로 도구·방식 해석 중복 합치기(A9).
+- `resolveItem` 하나로 도구·방식 해석 중복 합치기(A9).
+- 앱 `shootViews`와 core `guideViews` 합치기(A8)는 **하지 않는다**. 판정 항목이 남은 보기가 없을 때 앱은 빈 목록, core는 기본 보기를 돌려줘 결과가 다르다(계획 쓰며 확인, 2026-12-17).
 
 **코치**
 - `passes()` 두 벌, `Change` 타입 두 벌, `isGraded`, 길이 한도 120/600 두 벌을 한 곳에(코치 1·3·16). 앱의 `splitSentences`는 `splitForDisplay`로 이름을 바꾼다(core 것과 이름이 겹침).
