@@ -6,6 +6,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const DEAD_HANG = defineExercise({
   id: 'deadHang',
   label: '매달리기',
+  plainName: '매달리기',
   equipment: ['bodyweight'],
   coachV2: true,
   guide: {
@@ -21,6 +22,12 @@ export const DEAD_HANG = defineExercise({
   muscles: { primary: [], synergist: [] },
   muscleGap:
     '철봉 매달리기의 근육 활동 크기를 잰 논문을 찾지 못했다. 가진 논문은 손끝으로 모서리에 매달린 클라이머 연구이고 근육끼리 신호가 맞물리는 정도만 봤다.',
+  advice: {
+    byCheck: {
+      bentElbow: '팔꿈치를 펴고 매달리시길 바랍니다.',
+      sway: '배에 힘을 주어 몸이 흔들리지 않게 하시길 바랍니다.',
+    },
+  },
   spec: DEAD_HANG_SPEC,
   coach: {
     vocab: ['매달', '철봉', '버티'],

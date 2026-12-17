@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const LUNGE = defineExercise({
   id: 'lunge',
   label: '런지',
+  plainName: '런지',
   labelByEquipment: { dumbbell: '덤벨 런지', barbell: '바벨 런지' },
   equipment: ['bodyweight', 'dumbbell', 'barbell'],
   unilateralWith: ['bodyweight', 'dumbbell', 'barbell'],
@@ -40,6 +41,7 @@ export const LUNGE = defineExercise({
     ],
   },
   unilateralGuideSentence: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
+  unilateralVoice: { limb: '다리' },
   spec: LUNGE_SPEC,
   coach: {
     vocab: ['런지', '보폭', '뒷무릎', '앞무릎', '앉'],

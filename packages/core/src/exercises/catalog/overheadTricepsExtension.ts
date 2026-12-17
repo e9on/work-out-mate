@@ -8,6 +8,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const OVERHEAD_TRICEPS_EXTENSION = defineExercise({
   id: 'overheadTricepsExtension',
   label: '덤벨 오버헤드 트라이셉스 익스텐션',
+  plainName: '덤벨 오버헤드 트라이셉스 익스텐션',
   equipment: ['dumbbell'],
   singleDumbbell: true,
   safety: { note: '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.' },

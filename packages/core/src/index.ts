@@ -9,6 +9,8 @@ export type { Target, EndReason, SetResult, RepTiming, RoutineExercise, Routine,
 export { normalizeWeightKg } from './session/model';
 export { equipmentsOf, resolveEquipment, isUnilateral, exerciseLabel, weightFieldLabel, safetyNote } from './exercises/equipment';
 export { resolveItem } from './exercises/resolveItem';
+export { CATALOG, ENTRY_BY_ID } from './exercises/catalog';
+export type { ExerciseEntry } from './exercises/catalog';
 export { variantsOf, resolveVariant } from './exercises/variant';
 export type { Variant } from './exercises/variant';
 export { RoutineRunner } from './session/routineRunner';
@@ -43,4 +45,5 @@ export { factsKey } from './coach/synth';
 export { renderTemplate } from './coach/template';
 export { checkAnswer } from './coach/checkAnswer';
 export { formGuideFor } from './guide/guide';
+export { MUSCLE_GAPS } from './guide/muscles';
 export type { GuideSection } from './guide/types';

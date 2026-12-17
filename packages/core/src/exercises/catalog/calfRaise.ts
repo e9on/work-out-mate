@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const CALF_RAISE = defineExercise({
   id: 'calfRaise',
   label: '카프 레이즈',
+  plainName: '카프 레이즈',
   labelByEquipment: { dumbbell: '덤벨 카프 레이즈' },
   equipment: ['bodyweight', 'dumbbell'],
   guide: {
@@ -39,7 +40,7 @@ export const CALF_RAISE = defineExercise({
     },
     weightRanges: { dumbbell: { min: 8, max: 48, step: 4 } },
   },
-  camera: { lowCoach: '낮은 곳에' },
+  camera: { lowCoach: '낮은 곳에', lowApp: '낮게', extraCheck: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.' },
   tracker: {
     id: 'calfRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_CALF, R_CALF), ready: uprightReady,

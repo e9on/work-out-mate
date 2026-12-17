@@ -8,6 +8,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const PULLUP = defineExercise({
   id: 'pullup',
   label: '턱걸이',
+  plainName: '턱걸이',
   equipment: ['bodyweight'],
   coachV2: true,
   variants: [{ id: 'overhand' }, { id: 'chinup', label: '친업' }],
@@ -40,6 +41,16 @@ export const PULLUP = defineExercise({
       { name: '어깨 뒤쪽', refs: ['snarr2017'] },
       { name: '등 가운데', refs: ['snarr2017'] },
     ],
+  },
+  advice: {
+    byCheck: {
+      hangExtension: '내려올 때 팔을 끝까지 펴고 다음 반복을 시작하시길 바랍니다.',
+      topReach: '턱이 봉 위로 올라갈 때까지 당기시길 바랍니다.',
+      topElbow: '꼭대기에서 팔꿈치를 더 굽혀 몸을 봉 가까이 당기시길 바랍니다.',
+      lowering: '떨어지듯 내려오지 말고 버티며 천천히 내려오시길 바랍니다.',
+      symmetry: '양팔로 고르게 당겨 몸이 한쪽으로 기울지 않게 하시길 바랍니다.',
+      fatigue: '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.',
+    },
   },
   spec: PULLUP_SPEC,
   coach: {

@@ -1,5 +1,5 @@
 import './style.css';
-import { createTracker, EXERCISES, type ExerciseId, type TrackerState } from '@wom/core';
+import { createTracker, ENTRY_BY_ID, EXERCISES, type ExerciseId, type TrackerState } from '@wom/core';
 import { createLandmarker, detect, drawPose, type Delegate, type Landmarker, type ModelName } from './pose';
 import { Capacitor } from '@capacitor/core';
 import { KeepAwake } from '@capacitor-community/keep-awake';
@@ -16,40 +16,6 @@ window.fetch = (input, init) => {
   return realFetch(input, init);
 };
 
-const KO_NAMES: Record<ExerciseId, string> = {
-  squat: '스쿼트',
-  pushup: '푸시업',
-  dumbbellBench: '덤벨 벤치프레스',
-  pullup: '풀업',
-  negative: '네거티브(내려오기)',
-  deadHang: '데드 행(매달리기)',
-  plank: '플랭크',
-  lunge: '런지',
-  dumbbellFly: '덤벨 플라이',
-  lateralRaise: '사이드 레터럴 레이즈',
-  dumbbellCurl: '덤벨 컬',
-  hammerCurl: '해머 컬',
-  ropePushdown: '로프 트라이셉스 푸시다운',
-  latPulldown: '랫풀다운',
-  tbarRow: '티바로우',
-  romanianDeadlift: '바벨 루마니안 데드리프트',
-  deadlift: '바벨 데드리프트',
-  shoulderPress: '덤벨 숄더 프레스',
-  overheadPress: '바벨 오버헤드 프레스',
-  overheadTricepsExtension: '덤벨 오버헤드 트라이셉스 익스텐션',
-  oneArmRow: '원암 덤벨 로우',
-  bulgarianSplitSquat: '불가리안 스플릿 스쿼트',
-  hipThrust: '바벨 힙 쓰러스트',
-  invertedRow: '인버티드 로우',
-  inclineDumbbellPress: '인클라인 덤벨 프레스',
-  preacherCurl: '덤벨 프리처 컬',
-  hangingKneeRaise: '행잉 니 레이즈',
-  sidePlank: '사이드 플랭크',
-  calfRaise: '카프 레이즈',
-  nordicCurl: '노르딕 햄스트링 컬',
-  gluteBridge: '글루트 브리지',
-};
-
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const video = $<HTMLVideoElement>('video');
 const canvas = $<HTMLCanvasElement>('overlay');
@@ -63,7 +29,8 @@ const ttsBtn = $<HTMLButtonElement>('tts');
 const hud = new Hud($('big'), $('hud'));
 
 for (const id of Object.keys(EXERCISES) as ExerciseId[]) {
-  exerciseSel.add(new Option(KO_NAMES[id], id));
+  // 이름은 운동 파일의 plainName(앱 목록과 같은 이름). 순서는 EXERCISES 키 순서(순서 B) 그대로
+  exerciseSel.add(new Option(ENTRY_BY_ID.get(id)?.plainName ?? id, id));
 }
 
 let tracker = createTracker(exerciseSel.value as ExerciseId);

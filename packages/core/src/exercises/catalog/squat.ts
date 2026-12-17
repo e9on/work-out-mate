@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const SQUAT = defineExercise({
   id: 'squat',
   label: '바벨 스쿼트',
+  plainName: '스쿼트',
   labelByEquipment: { dumbbell: '고블릿 스쿼트', bodyweight: '맨몸 스쿼트' },
   equipment: ['barbell', 'dumbbell', 'bodyweight'],
   legacyEquipment: { withWeight: 'barbell', withoutWeight: 'bodyweight' },

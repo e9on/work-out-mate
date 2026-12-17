@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const TBAR_ROW = defineExercise({
   id: 'tbarRow',
   label: '티바로우',
+  plainName: '티바로우',
   equipment: ['barbell'],
   coachV2: true,
   guide: {

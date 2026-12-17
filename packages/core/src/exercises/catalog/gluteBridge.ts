@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const GLUTE_BRIDGE = defineExercise({
   id: 'gluteBridge',
   label: '글루트 브리지',
+  plainName: '글루트 브리지',
   equipment: ['bodyweight'],
   guide: {
     setup: [
@@ -40,6 +41,7 @@ export const GLUTE_BRIDGE = defineExercise({
       lockout: { action: '엉덩이를 끝까지 올리', terms: ['끝까지 올리', '엉덩이'] },
     },
   },
+  camera: { lying: true },
   tracker: {
     id: 'gluteBridge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: lyingReady,

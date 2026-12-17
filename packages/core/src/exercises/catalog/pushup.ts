@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const PUSHUP = defineExercise({
   id: 'pushup',
   label: '푸시업',
+  plainName: '푸시업',
   equipment: ['bodyweight'],
   coachV2: true,
   variants: [{ id: 'standard' }, { id: 'incline', label: '인클라인 푸시업' }],
@@ -36,6 +37,16 @@ export const PUSHUP = defineExercise({
     ],
     synergist: [{ name: '날개뼈 옆 근육', refs: ['kang2014', 'kowalski2021'] }],
   },
+  advice: {
+    byCheck: {
+      depth: '팔꿈치가 직각보다 더 굽을 때까지 가슴을 내리시길 바랍니다.',
+      chestFloor: '가슴을 바닥 가까이까지 내리시길 바랍니다.',
+      lockout: '올라올 때 팔을 끝까지 펴시길 바랍니다.',
+      bodyLine: '엉덩이가 처지거나 솟지 않게 머리부터 발끝까지 일직선을 유지하시길 바랍니다.',
+      descent: '1초 이상 걸려 천천히 내려가시길 바랍니다.',
+      fatigue: '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.',
+    },
+  },
   spec: PUSHUP_SPEC,
   coach: {
     vocab: ['푸시업', '팔굽혀펴기'],
@@ -60,6 +71,7 @@ export const PUSHUP = defineExercise({
       lockout: { action: '위에서 팔을 끝까지 펴', terms: ['끝까지 펴'] },
     },
   },
+  camera: { lying: true },
   tracker: {
     id: 'pushup', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: lyingReady,

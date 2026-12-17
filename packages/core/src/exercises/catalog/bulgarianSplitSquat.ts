@@ -6,6 +6,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const BULGARIAN_SPLIT_SQUAT = defineExercise({
   id: 'bulgarianSplitSquat',
   label: '불가리안 스플릿 스쿼트',
+  plainName: '불가리안 스플릿 스쿼트',
   labelByEquipment: { dumbbell: '덤벨 불가리안 스플릿 스쿼트', barbell: '바벨 불가리안 스플릿 스쿼트' },
   equipment: ['bodyweight', 'dumbbell', 'barbell'],
   unilateralWith: ['bodyweight', 'dumbbell', 'barbell'],
@@ -32,6 +33,7 @@ export const BULGARIAN_SPLIT_SQUAT = defineExercise({
     ],
   },
   unilateralGuideSentence: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
+  unilateralVoice: { limb: '다리' },
   spec: BULGARIAN_SPLIT_SQUAT_SPEC,
   coach: {
     // 불가리안은 런지와 같은 항목(보폭·뒷무릎·앞무릎)을 보고 런지처럼 "앉듯이" 내려가며, 이름에 '스쿼트'가 들어 있다
@@ -54,6 +56,7 @@ export const BULGARIAN_SPLIT_SQUAT = defineExercise({
       barbell: { min: 20, max: 80, step: 5 },
     },
   },
+  camera: { extraCheck: '균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다.' },
   tracker: {
     id: 'bulgarianSplitSquat', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_LEG, R_LEG), ready: uprightReady,

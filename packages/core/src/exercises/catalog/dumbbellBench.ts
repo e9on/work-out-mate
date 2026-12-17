@@ -6,6 +6,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const DUMBBELL_BENCH = defineExercise({
   id: 'dumbbellBench',
   label: '덤벨 벤치프레스',
+  plainName: '벤치프레스',
   labelByEquipment: { barbell: '바벨 벤치프레스' },
   equipment: ['dumbbell', 'barbell'],
   safety: { note: '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.', onlyEquipment: 'barbell' },
@@ -34,6 +35,22 @@ export const DUMBBELL_BENCH = defineExercise({
     ],
     synergist: [{ name: '어깨 옆쪽', refs: ['saeterbakken2021'] }],
   },
+  advice: {
+    byCheck: {
+      depth: '팔꿈치가 직각보다 더 굽을 때까지 덤벨을 내리시길 바랍니다.',
+      bounce: '내린 자리에서 반동 없이 밀어 올리시길 바랍니다.',
+      descent: '1초 이상 걸려 덤벨을 천천히 내리시길 바랍니다.',
+      lockout: '밀어 올릴 때 팔을 끝까지 펴시길 바랍니다.',
+      symmetry: '양팔 높이를 맞춰 같은 속도로 움직이시길 바랍니다.',
+      fatigue: '반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.',
+    },
+    byEquipment: {
+      barbell: {
+        depth: '팔꿈치가 직각보다 더 굽을 때까지 바를 내리시길 바랍니다.',
+        descent: '1초 이상 걸려 바를 천천히 내리시길 바랍니다.',
+      },
+    },
+  },
   spec: DUMBBELL_BENCH_SPEC,
   coach: {
     vocab: ['벤치프레스', '앉'],
@@ -52,6 +69,7 @@ export const DUMBBELL_BENCH = defineExercise({
       barbell: { min: 30, max: 120, step: 2.5 },
     },
   },
+  camera: { lying: true, benchMap: true },
   tracker: {
     id: 'dumbbellBench', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: meanVisibleArms, ready: lyingReady,

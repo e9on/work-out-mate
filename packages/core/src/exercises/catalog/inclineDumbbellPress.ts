@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const INCLINE_DUMBBELL_PRESS = defineExercise({
   id: 'inclineDumbbellPress',
   label: '인클라인 덤벨 프레스',
+  plainName: '인클라인 덤벨 프레스',
   equipment: ['dumbbell'],
   guide: {
     setup: [

@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const SIDE_PLANK = defineExercise({
   id: 'sidePlank',
   label: '사이드 플랭크',
+  plainName: '사이드 플랭크',
   equipment: ['bodyweight'],
   unilateralWith: ['bodyweight'],
   guide: {
@@ -30,6 +31,10 @@ export const SIDE_PLANK = defineExercise({
     ],
   },
   unilateralGuideSentence: '받치는 팔꿈치 쪽에서 가슴이 카메라를 향하게 하시길 바랍니다.',
+  unilateralVoice: {
+    limb: '팔',
+    sentence: (side) => `${side} 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다`,
+  },
   spec: SIDE_PLANK_SPEC,
   coach: {
     // 플랭크 말('플랭크'·'버티')을 같이 쓴다. 플랭크 답에 '사이드 플랭크'가 나오면 걸린다
@@ -44,6 +49,7 @@ export const SIDE_PLANK = defineExercise({
       hipLine: { action: '엉덩이 높이를 그대로 유지하', terms: ['엉덩이 높이'] },
     },
   },
+  camera: { lying: true, extraCheck: '어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다.' },
   tracker: {
     id: 'sidePlank', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
     holding: sidePlankHolding, hold: HOLD_CFG,

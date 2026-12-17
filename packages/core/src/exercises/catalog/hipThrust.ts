@@ -8,6 +8,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const HIP_THRUST = defineExercise({
   id: 'hipThrust',
   label: '바벨 힙 쓰러스트',
+  plainName: '힙 쓰러스트',
   labelByEquipment: { dumbbell: '덤벨 힙 쓰러스트' },
   equipment: ['barbell', 'dumbbell'],
   singleDumbbell: true,
@@ -51,6 +52,7 @@ export const HIP_THRUST = defineExercise({
       dumbbell: { min: 10, max: 50, step: 2 }, // 덤벨 하나
     },
   },
+  camera: { lying: true, benchMap: true, extraCheck: '벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다.' },
   tracker: {
     id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: notUprightReady,

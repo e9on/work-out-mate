@@ -126,6 +126,16 @@ describe('Workout 화면', () => {
     expect(status(container)).toBe('3');
   });
 
+  it('데드리프트는 준비 대기 중 바닥 자세 문구를 보여 주고, 스쿼트는 보여 주지 않는다', () => {
+    const lift: Routine = { ...ROUTINE, exercises: [{ exercise: 'deadlift', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }] };
+    const a = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }), lift);
+    expect(status(a.container)).toBe('바를 잡고 바닥 자세를 잡으시길 바랍니다');
+    a.unmount();
+    const b = renderWorkout(view({ set: setPart({ setPhase: 'waitingReady' }) }));
+    expect(status(b.container)).toBe('준비 자세를 잡으시길 바랍니다');
+    expect(b.container.textContent).not.toContain('바를 잡고 바닥 자세를 잡으시길 바랍니다');
+  });
+
   it('hint 진단 문구를 기억해 보여 주고, active가 되면 지운다', () => {
     const hint: RoutineEvent = { type: 'set', exerciseIndex: 0, setIndex: 0, event: { type: 'hint', diagnosis: 'notVisible' } };
     const { container, rerender } = renderWorkout(view({ set: setPart({ setPhase: 'countdown', countdownRemainingMs: 900 }), lastEvents: [hint] }));

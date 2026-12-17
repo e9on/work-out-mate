@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const HAMMER_CURL = defineExercise({
   id: 'hammerCurl',
   label: '해머 컬',
+  plainName: '해머 컬',
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   coachV2: true,
@@ -36,6 +37,7 @@ export const HAMMER_CURL = defineExercise({
     ],
     synergist: [],
   },
+  unilateralVoice: { limb: '팔' },
   spec: HAMMER_CURL_SPEC,
   coach: {
     vocab: ['해머 컬', '앉'],

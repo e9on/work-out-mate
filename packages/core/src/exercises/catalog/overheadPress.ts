@@ -8,6 +8,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const OVERHEAD_PRESS = defineExercise({
   id: 'overheadPress',
   label: '바벨 오버헤드 프레스',
+  plainName: '바벨 오버헤드 프레스',
   equipment: ['barbell'],
   guide: {
     setup: [
@@ -46,6 +47,7 @@ export const OVERHEAD_PRESS = defineExercise({
     },
     weightRanges: { barbell: { min: 20, max: 80, step: 2.5 } },
   },
+  camera: { extraCheck: '랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다.' },
   tracker: {
     id: 'overheadPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady,

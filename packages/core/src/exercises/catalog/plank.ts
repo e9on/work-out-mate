@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const PLANK = defineExercise({
   id: 'plank',
   label: '플랭크',
+  plainName: '플랭크',
   equipment: ['bodyweight'],
   coachV2: true,
   guide: {
@@ -48,6 +49,7 @@ export const PLANK = defineExercise({
       elbowUnder: { action: '팔꿈치를 어깨 바로 아래에 두', terms: ['어깨 바로 아래', '어깨 아래'] },
     },
   },
+  camera: { lying: true },
   tracker: {
     id: 'plank', kind: 'hold', start: 'pose', idleEndMs: IDLE_END_MS,
     holding: plankHolding, hold: HOLD_CFG,

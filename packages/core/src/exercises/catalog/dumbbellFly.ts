@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const DUMBBELL_FLY = defineExercise({
   id: 'dumbbellFly',
   label: '덤벨 플라이',
+  plainName: '덤벨 플라이',
   equipment: ['dumbbell'],
   coachV2: true,
   guide: {
@@ -47,6 +48,7 @@ export const DUMBBELL_FLY = defineExercise({
     },
     weightRanges: { dumbbell: { min: 8, max: 32, step: 4 } }, // T4 수정 1회차: 한 손 4~16kg
   },
+  camera: { lying: true, benchMap: true },
   tracker: {
     id: 'dumbbellFly', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: (f) => meanVisible(f, L_FLY, R_FLY), ready: lyingReady,

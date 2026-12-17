@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const ROPE_PUSHDOWN = defineExercise({
   id: 'ropePushdown',
   label: '로프 트라이셉스 푸시다운',
+  plainName: '로프 트라이셉스 푸시다운',
   equipment: ['cable'],
   coachV2: true,
   guide: {

@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const ONE_ARM_ROW = defineExercise({
   id: 'oneArmRow',
   label: '원암 덤벨 로우',
+  plainName: '원암 덤벨 로우',
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   singleDumbbell: true,
@@ -30,6 +31,11 @@ export const ONE_ARM_ROW = defineExercise({
     ],
   },
   unilateralGuideSentence: '당기는 팔이 카메라를 향하게 서시길 바랍니다.',
+  unilateralVoice: {
+    limb: '팔',
+    // 원암 로우는 잘 보이는 쪽 팔로 반복을 세므로 당기는 팔이 카메라 쪽에 오게 한다
+    sentence: (side) => `${side} 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다`,
+  },
   spec: ONE_ARM_ROW_SPEC,
   coach: {
     // '로우'는 '티바로우' 안에 들어 있어 원암 로우 낱말로 두지 않는다(티바로우 답이 걸린다).

@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const DEADLIFT = defineExercise({
   id: 'deadlift',
   label: '바벨 데드리프트',
+  plainName: '바벨 데드리프트',
   equipment: ['barbell'],
   coachV2: true,
   guide: {
@@ -55,6 +56,7 @@ export const DEADLIFT = defineExercise({
     },
     weightRanges: { barbell: { min: 40, max: 200, step: 5 } },
   },
+  camera: { readyPhrase: '바를 잡고 바닥 자세를 잡으시길 바랍니다' },
   tracker: {
     id: 'deadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     // 준비 자세는 바닥에서 바를 잡고 숙인 자세: 몸통이 수평에서 20° 넘게 일어나 있음(티바로우와 같음)

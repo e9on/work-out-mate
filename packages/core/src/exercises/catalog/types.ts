@@ -65,6 +65,8 @@ export interface ExerciseEntry {
   readonly variantTrackers?: Partial<Record<Variant, VariantTracker>>;
   /** 기본 도구의 학습 이름 */
   readonly label: string;
+  /** 앱 운동 목록의 도구 없는 기본 이름(앱 EXERCISE_NAMES, spike 목록). label과 다를 수 있다 */
+  readonly plainName: string;
   /** 기본이 아닌 도구의 학습 이름 */
   readonly labelByEquipment?: Partial<Record<Equipment, string>>;
   /** 쓸 수 있는 도구. 첫째가 기본 도구(옛 기록·도구를 모를 때) */
@@ -89,6 +91,16 @@ export interface ExerciseEntry {
   readonly muscleGap?: string;
   /** 한쪽씩 하는 운동의 방향 안내 문장(없으면 기본 문장) */
   readonly unilateralGuideSentence?: string;
+  /**
+   * 앱 음성의 한쪽 운동 방향 안내(phrases.ts sideFacing·limbOf). 화면 설명 문장(unilateralGuideSentence)과는 따로다.
+   * limb: 카메라를 향할 몸 부위. sentence가 있으면 기본 문장 `${side} 팔이/다리가 카메라를 향하게 서시길 바랍니다` 대신 쓴다
+   */
+  readonly unilateralVoice?: { readonly limb: '다리' | '팔'; readonly sentence?: (side: string) => string };
+  /** 앱 기록 상세의 항목 조언(앱 CHECK_ADVICE·EQUIPMENT_ADVICE). byEquipment는 기본이 아닌 도구에서 덮는 문장 */
+  readonly advice?: {
+    readonly byCheck?: Readonly<Record<string, string>>;
+    readonly byEquipment?: Partial<Record<Equipment, Readonly<Record<string, string>>>>;
+  };
   /** 판정 스펙(form/specs/<파일>의 *_SPEC) */
   readonly spec: ExerciseSpec;
   /** 코치(LLM 학습 데이터·결론 문단)가 쓰는 운동별 표. 순서가 학습 데이터에 나오므로 옛 표 순서 그대로 둔다 */
@@ -120,12 +132,24 @@ export interface ExerciseEntry {
     /** 안전 안내와 상관없이 "실패 가까이까지 반복"을 권하지 않는다(nordicCurl) */
     readonly skipFailureAdvice?: true;
   };
-  /** 코치 촬영 권고(buildFacts cameraAdvice). 앱 자리 잡기 화면 문구와는 따로다 */
+  /** 촬영 안내. 코치 촬영 권고(buildFacts cameraAdvice)와 앱 자리 잡기 화면(Placement) 칸이 함께 있다. 문구 칸은 서로 다르다 */
   readonly camera?: {
-    /** 철봉 운동(BAR_EXERCISES) */
+    /** 철봉 운동(buildFacts BAR_EXERCISES, 앱 Placement BAR_EXERCISES) */
     readonly bar?: true;
-    /** 측면 보기에서 폰을 낮게 두는 문구(LOW_CAMERA, '몸 바로 옆 ' 뒤에 붙는다) */
+    /** 코치: 측면 보기에서 폰을 낮게 두는 문구(buildFacts LOW_CAMERA, '몸 바로 옆 ' 뒤에 붙는다) */
     readonly lowCoach?: string;
+    /** 앱: 철봉 운동이지만 찍는 방향 줄을 더한다(Placement barChecks, 행잉 니 레이즈) */
+    readonly barShowsView?: true;
+    /** 앱: 폰을 허리 높이 대신 낮게 두는 문구(Placement LOW_CAMERA, `${from} … 두시길 바랍니다`) */
+    readonly lowApp?: string;
+    /** 앱: 배치 그림에서 누운 몸(PlacementMap LYING) */
+    readonly lying?: true;
+    /** 앱: 배치 그림에 벤치를 그린다(Placement BENCH_MAP) */
+    readonly benchMap?: true;
+    /** 앱: 자리 잡기 확인 항목 끝에 더하는 준비 안내(Placement EXTRA_CHECKS) */
+    readonly extraCheck?: string;
+    /** 앱: 준비 대기 중 상태 문구('준비 자세를 잡으시길 바랍니다' 대신, Workout) */
+    readonly readyPhrase?: string;
   };
 }
 

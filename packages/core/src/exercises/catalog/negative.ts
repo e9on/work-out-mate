@@ -6,6 +6,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const NEGATIVE = defineExercise({
   id: 'negative',
   label: '네거티브',
+  plainName: '네거티브',
   equipment: ['bodyweight'],
   coachV2: true,
   guide: {
@@ -23,6 +24,14 @@ export const NEGATIVE = defineExercise({
   muscles: {
     primary: [{ name: '등 넓은 근육', refs: ['williamson2021', 'buonsenso2025'] }],
     synergist: [],
+  },
+  advice: {
+    byCheck: {
+      descent: '내려오는 데 4~5초가 걸리도록 천천히 버티시길 바랍니다.',
+      endExtension: '팔이 끝까지 펴질 때까지 내려오시길 바랍니다.',
+      startHeight: '턱이 봉 위에 있는 높이에서 시작하시길 바랍니다.',
+      endDrop: '마지막 구간에서도 힘을 풀지 말고 끝까지 천천히 내려오시길 바랍니다.',
+    },
   },
   spec: NEGATIVE_SPEC,
   coach: {

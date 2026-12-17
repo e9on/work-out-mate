@@ -8,6 +8,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const SHOULDER_PRESS = defineExercise({
   id: 'shoulderPress',
   label: '덤벨 숄더 프레스',
+  plainName: '덤벨 숄더 프레스',
   equipment: ['dumbbell'],
   guide: {
     setup: [
@@ -42,6 +43,7 @@ export const SHOULDER_PRESS = defineExercise({
     },
     weightRanges: { dumbbell: { min: 8, max: 44, step: 4 } }, // T4 수정 1회차: 한 손 4~22kg
   },
+  camera: { extraCheck: '등받이 있는 벤치에 앉아서 하시길 바랍니다.' },
   tracker: {
     id: 'shoulderPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: meanVisibleArms, ready: uprightReady,

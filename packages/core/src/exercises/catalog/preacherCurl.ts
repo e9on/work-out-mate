@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const PREACHER_CURL = defineExercise({
   id: 'preacherCurl',
   label: '덤벨 프리처 컬',
+  plainName: '프리처 컬',
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   singleDumbbell: true,
@@ -29,6 +30,11 @@ export const PREACHER_CURL = defineExercise({
     synergist: [{ name: '팔 앞쪽 깊은 근육', refs: ['attarieh2025'] }],
   },
   unilateralGuideSentence: '받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다.',
+  unilateralVoice: {
+    limb: '팔',
+    // 프리처 컬은 받침대에 앉아서 하고, 받침대가 일하는 팔을 가리지 않게 그 팔 쪽 옆에서 찍는다(서라고 하지 않는다)
+    sentence: (side) => `${side} 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다`,
+  },
   spec: PREACHER_CURL_SPEC,
   coach: {
     // 프리처 벤치에 앉아서 한다. '받침대'는 인클라인 푸시업 설명에도 나와 넣지 않는다

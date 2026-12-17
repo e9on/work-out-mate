@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const HANGING_KNEE_RAISE = defineExercise({
   id: 'hangingKneeRaise',
   label: '행잉 니 레이즈',
+  plainName: '행잉 니 레이즈',
   equipment: ['bodyweight'],
   safety: { note: '허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.' },
   guide: {
@@ -39,7 +40,7 @@ export const HANGING_KNEE_RAISE = defineExercise({
       swing: { action: '몸이 흔들리지 않게 하', terms: ['흔들'] },
     },
   },
-  camera: { bar: true },
+  camera: { bar: true, barShowsView: true },
   tracker: {
     id: 'hangingKneeRaise', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), startPose: sideHangHolding,

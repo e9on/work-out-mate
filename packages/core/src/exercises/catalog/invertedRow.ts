@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const INVERTED_ROW = defineExercise({
   id: 'invertedRow',
   label: '인버티드 로우',
+  plainName: '인버티드 로우',
   equipment: ['bodyweight'],
   safety: { note: '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.' },
   guide: {
@@ -48,6 +49,7 @@ export const INVERTED_ROW = defineExercise({
       pullHeight: { action: '가슴이 손 높이에 올 때까지 당기', terms: ['당기', '손 높이'] },
     },
   },
+  camera: { lying: true, extraCheck: '식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다.' },
   tracker: {
     id: 'invertedRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: notUprightReady,

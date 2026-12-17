@@ -7,6 +7,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const LAT_PULLDOWN = defineExercise({
   id: 'latPulldown',
   label: '랫풀다운',
+  plainName: '랫풀다운',
   equipment: ['cable'],
   coachV2: true,
   guide: {

@@ -8,6 +8,7 @@ import { defineExercise, type ExerciseDef } from './types';
 export const DUMBBELL_CURL = defineExercise({
   id: 'dumbbellCurl',
   label: '덤벨 컬',
+  plainName: '컬',
   labelByEquipment: { barbell: '바벨 컬' },
   equipment: ['dumbbell', 'barbell'],
   unilateralWith: ['dumbbell'],
@@ -36,6 +37,7 @@ export const DUMBBELL_CURL = defineExercise({
     primary: [{ name: '팔 앞쪽', refs: ['parpa2025', 'augustin2025'] }],
     synergist: [{ name: '아래팔', refs: ['uysal2026', 'coratella2023'] }],
   },
+  unilateralVoice: { limb: '팔' },
   spec: DUMBBELL_CURL_SPEC,
   coach: {
     vocab: ['덤벨 컬', '앉'],
