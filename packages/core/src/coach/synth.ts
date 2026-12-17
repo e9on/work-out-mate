@@ -7,6 +7,7 @@ import { coachUsesLlm, equipmentsOf, inV2CoachScope, isUnilateral, resolveEquipm
 import { variantsOf, type Variant } from '../exercises/variant';
 import { coachExerciseLabel } from './names';
 import { coachUserMessage } from './prompt';
+import { passes, isGraded, type Change } from './shared';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
 
 /**
@@ -283,14 +284,13 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
 // ---- 결론 가능 여부 ----
 
-const graded = (c: CheckSpec) => c.tier !== 'info';
 function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
   const ids = spec.views.find((v) => v.view === view)?.checks ?? [];
   return spec.checks.filter((c) => ids.includes(c.id));
 }
 function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: SynthCtx): boolean {
   const cs = viewChecks(spec, view);
-  const hasGraded = cs.some(graded);
+  const hasGraded = cs.some(isGraded);
   if (WEIGHT_KINDS.has(kind)) return ctx.wr !== undefined && hasGraded;
   switch (kind) {
     case 'camera':
@@ -316,21 +316,6 @@ export function feasibleKinds(spec: ExerciseSpec, ctx: SynthCtx = legacyCtx(spec
 }
 
 // ---- 항목 값 ----
-
-type Change = 'better' | 'worse' | 'same';
-
-function passes(value: number, op: Op, threshold: number): boolean {
-  switch (op) {
-    case 'lt':
-      return value < threshold;
-    case 'lte':
-      return value <= threshold;
-    case 'gt':
-      return value > threshold;
-    case 'gte':
-      return value >= threshold;
-  }
-}
 
 function opThreshold(c: CheckSpec): { op: Op; threshold: number } | null {
   if (c.kind === 'tempo') return { op: c.op, threshold: c.thresholdMs };
@@ -407,7 +392,7 @@ const okChange = (rng: Rng): Change => (rng() < 0.5 ? 'same' : 'better');
 
 /** kind가 나오도록 항목별 바꿈·무게·피로를 정한다(결론 우선순위는 buildFacts.ts). */
 function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng: Rng): Plan {
-  const g = checks.filter(graded);
+  const g = checks.filter(isGraded);
   const judges = g.filter((c) => c.tier === 'judge');
   const guides = g.filter((c) => c.tier === 'guide');
   const target = judges.length > 0 ? judges : guides; // 무게 결론의 비교 대상(buildFacts와 같다)
@@ -536,7 +521,7 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
   const noDrop = kind === 'allBetter' || kind === 'fatigue'; // 버틴 시간이 줄지 않아야 하는 결론
   const ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
   // T2(E4): 판정 못 한 반복은 촬영 결론이 아니면 절반까지(앱 문턱 50% 초과가 촬영 결론이다). 판정 항목이 없는 운동은 0.
-  const anyGraded = checks.some(graded);
+  const anyGraded = checks.some(isGraded);
   const unj = (reps: number) => (!anyGraded || rng() < 0.5 ? 0 : Math.floor(reps * UNJUDGED_SPREAD * rng()));
   const uT = plan.camera
     ? (ts.reps >= 2 ? Math.min(ts.reps, Math.ceil(ts.reps * (0.55 + 0.4 * rng()))) : ts.reps)

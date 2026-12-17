@@ -1,6 +1,7 @@
 import { fabricationReasons, type FabricationReason } from './fabrication';
 import { rstrip, splitSentences } from './sentences';
 import { coachUserMessage } from './prompt';
+import { COACH_TEXT_MAX_LEN, COACH_TEXT_MIN_LEN } from './shared';
 import type { CoachFacts } from './types';
 import { exerciseFromName, otherExerciseWords } from './vocab';
 
@@ -41,8 +42,6 @@ const MARKDOWN = /^\s*([-*#]|\p{Nd}+\.)\s/mu;
 /** 통과하는 문장 끝말. 2026-12-16 사용자 결정: 앱 문장은 모두 '다.'로 끝낸다('~하십시오' 대신 '~하시길 바랍니다'). */
 const DANAKKA = ['니다'];
 const DANAKKA_MIN = 0.95;
-const LEN_MIN = 120;
-const LEN_MAX = 600;
 
 export function cleanAnswer(raw: string): string {
   return raw.replace(THINK, '').replaceAll('<think>', '').replaceAll('</think>', '').replace(END_TOKEN, '').trim();
@@ -319,7 +318,7 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   if ((text.match(LATIN) ?? []).some((w) => !inpLower.includes(w.toLowerCase()))) reasons.push('latin');
 
   const len = [...text].length;
-  if (len < LEN_MIN || len > LEN_MAX) reasons.push('length');
+  if (len < COACH_TEXT_MIN_LEN || len > COACH_TEXT_MAX_LEN) reasons.push('length');
 
   if (MARKDOWN.test(text)) reasons.push('markdown');
 
