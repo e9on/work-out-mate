@@ -149,7 +149,7 @@
 
 - 코치 학습 입력의 `stillHit` 해시 줄에 출처가 `dataset`이라는 단언이 없다. 해시가 덮고 있어 지금은 문제가 없다.
 - `equipmentsOf`의 타입이 모르는 id에서 `undefined`를 숨긴다. `synth.ts`에서 `?? []`를 뺀 뒤라 카탈로그 밖의 운동 파일이 들어오면 던진다. 지금은 그런 경우가 없다.
-- `trainBoundary` 시험의 정규식이 작은따옴표만 본다. 따옴표 없는 import나 쌍따옴표 import는 놓친다.
+- `trainBoundary` 시험의 정규식이 작은따옴표만 본다. 큰따옴표 import와 `require(...)`는 놓친다.
 - 계획 표를 만드는 `PlanGen`의 함수가 인자를 고쳐서 돌려주는데 타입에는 드러나지 않는다.
 - 새 루틴 편집 화면에서 "루틴이 없으면 order 0"을 직접 확인하는 시험이 없다. 옛날에도 없었다.
 - `findingSummary.ts`가 175줄이고 요약, 세트 키, 보기 이동이 섞여 있다. 나눌 수 있다.
@@ -157,6 +157,8 @@
 - `useSettings`가 읽지 않는 화면에서도 `setRaw`로 렌더를 한 번 더 한다. 성능만 영향을 받는다.
 - `noteKey`와 `retryReasonOf`가 순환 import를 피하려고 `speaker.ts`에 있다. 따로 파일로 옮길 수 있다.
 - `Placement`의 `guideSeen`, `coachQueue`, `setCapture`는 아직 설정을 직접 읽고 쓴다. `useSettings`는 설정 화면의 접근만 모았다.
+- 설정 훅 `useSettings`는 `screens/`에, 그것을 쓰는 `useFirstRun`은 `app/`에 있다. 같은 종류의 훅이 두 폴더에 나뉘어 있어 `form/` 아래로 모을 수 있다.
+- id 번호를 두 자리로 만드는 `padStart`가 `evalSetD.ts`와 `synth.ts`에 세 곳 남아 있다. 날짜용은 합쳤고, 이것은 뜻이 달라 그대로 두었다.
 
 고치지 않은 옛 동작(버그 후보)이다. 리팩터링은 동작을 바꾸지 않아야 해서 그대로 두었고, 시험으로 현재 동작을 고정해 두었다. `SetRunner.stop()`은 일시정지 중이면 끝 시각을 `max(t, lastT)`로 잡고 `pausedAt`을 지우지 않는다. 이는 주석의 설명과 다르다. 매달림이 풀린 grace 안의 프레임에서도 `raw` 값이 늘어난다. `RepPlayer`에서 먼저 누른 저장이 늦게 실패하면 그 뒤에 성공한 저장까지 화면에서 되돌려져 저장소와 어긋난다. 코치 대기열의 `dispose`는 생성 시간 한도(60초) 타이머를 지우지 않는다.
 
