@@ -1,0 +1,338 @@
+{
+  "n_videos": 460,
+  "n_extract_failed": 0,
+  "extract_fail_rate": 0.0,
+  "no_person_frame_rate": 7.040518182138205e-05,
+  "n_segment_excluded": 72,
+  "n_usable": 388,
+  "overall_fail_rate": 0.15652173913043477,
+  "reasons": {
+    "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)": 1,
+    "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)": 1,
+    "반복 0회(또는 pelvis_height 변화가 0.15 미만으로 움직임 없음)": 4,
+    "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)": 4,
+    "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)": 24,
+    "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)": 38
+  },
+  "excluded": [
+    {
+      "file": "mmfit__w18_rgb__dumbbell_shoulder_press_s1.json",
+      "reason": "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)"
+    },
+    {
+      "file": "mmfit__w20_rgb__situps_s1.json",
+      "reason": "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__squat__squat_16.json",
+      "reason": "반복 0회(또는 pelvis_height 변화가 0.15 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__squat__squat_5.json",
+      "reason": "반복 0회(또는 pelvis_height 변화가 0.15 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__squat__squat_6.json",
+      "reason": "반복 0회(또는 pelvis_height 변화가 0.15 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__squat__squat_7.json",
+      "reason": "반복 0회(또는 pelvis_height 변화가 0.15 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__push-up__push-up_15.json",
+      "reason": "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__push-up__push-up_18.json",
+      "reason": "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__push-up__push-up_22.json",
+      "reason": "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__push-up__push-up_32.json",
+      "reason": "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_1.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_11.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_12.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_14.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_15.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_16.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_17.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_18.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_19.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_2.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_20.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_22.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_23.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_24.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_28.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_29.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_3.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_32.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_4.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_5.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_6.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_7.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_8.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__deadlift__deadlift_9.json",
+      "reason": "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_1.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_10.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_17.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_4.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_49.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_5.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_58.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_7.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__barbell biceps curl__barbell biceps curl_8.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__hammer curl__hammer curl_10.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__hammer curl__hammer curl_14.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__t bar row__t bar row_12.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__t bar row__t bar row_13.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__t bar row__t bar row_15.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__t bar row__t bar row_9.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_1.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_10.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_11.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_13.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_14.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_16.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_19.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_20.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_22.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_24.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_26.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_29.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_3.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_31.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_34.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_36.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_37.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_38.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_4.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_41.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_6.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_8.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    },
+    {
+      "file": "hasyim__tricep Pushdown__tricep pushdown_9.json",
+      "reason": "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)"
+    }
+  ],
+  "by_source": {
+    "mmfit": {
+      "n_videos": 167,
+      "n_extract_failed": 0,
+      "extract_fail_rate": 0.0,
+      "no_person_frame_rate": 0.0,
+      "n_segment_excluded": 2,
+      "n_usable": 165,
+      "overall_fail_rate": 0.0119760479041916,
+      "reasons": {
+        "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)": 1,
+        "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)": 1
+      }
+    },
+    "hasyim": {
+      "n_videos": 293,
+      "n_extract_failed": 0,
+      "extract_fail_rate": 0.0,
+      "no_person_frame_rate": 0.00018606959002666996,
+      "n_segment_excluded": 70,
+      "n_usable": 223,
+      "overall_fail_rate": 0.23890784982935154,
+      "reasons": {
+        "반복 0회(또는 pelvis_height 변화가 0.15 미만으로 움직임 없음)": 4,
+        "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)": 4,
+        "반복 0회(또는 hip_angle 변화가 20.0 미만으로 움직임 없음)": 24,
+        "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)": 38
+      }
+    }
+  },
+  "note": "영상(구간) 단위. 정답 없는 데이터에서 추출·반복 자르기가 실패한 비율"
+}

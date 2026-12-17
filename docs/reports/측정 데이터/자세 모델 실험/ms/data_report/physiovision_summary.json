@@ -1,0 +1,42 @@
+{
+ "by_class": {
+  "Perfect": {
+   "n_videos": 187,
+   "n_reps": 196,
+   "n_scorable_videos": 17,
+   "n_scorable_reps": 18,
+   "n_excluded": 0
+  },
+  "Drag": {
+   "n_videos": 88,
+   "n_reps": 89,
+   "n_scorable_videos": 8,
+   "n_scorable_reps": 8,
+   "n_excluded": 0
+  },
+  "Half": {
+   "n_videos": 88,
+   "n_reps": 88,
+   "n_scorable_videos": 8,
+   "n_scorable_reps": 8,
+   "n_excluded": 0
+  },
+  "Heave": {
+   "n_videos": 88,
+   "n_reps": 89,
+   "n_scorable_videos": 8,
+   "n_scorable_reps": 8,
+   "n_excluded": 0
+  },
+  "Swing": {
+   "n_videos": 88,
+   "n_reps": 88,
+   "n_scorable_videos": 8,
+   "n_scorable_reps": 8,
+   "n_excluded": 0
+  }
+ },
+ "n_reps": 550,
+ "n_excluded": 0,
+ "synthetic_rule": "_orig=False(49 videos), _aug_K=True(490), else None"
+}

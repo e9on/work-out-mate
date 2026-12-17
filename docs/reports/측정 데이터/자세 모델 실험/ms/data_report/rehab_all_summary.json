@@ -1,0 +1,37 @@
+{
+ "by_exercise": {
+  "rehab_armAbduction": {
+   "normal": 180,
+   "error": 176
+  },
+  "lunge": {
+   "normal": 156,
+   "error": 192
+  },
+  "rehab_armVW": {
+   "normal": 188,
+   "error": 228
+  },
+  "rehab_tablePushup": {
+   "normal": 92,
+   "error": 100
+  },
+  "rehab_legAbduction": {
+   "normal": 240,
+   "error": 180
+  },
+  "squat": {
+   "normal": 260,
+   "error": 122
+  }
+ },
+ "n_reps": 2114,
+ "mocap_erroneous_excluded_reps": {
+  "rehab_tablePushup": 11,
+  "squat": 4
+ },
+ "skipped_cam_reps": 0,
+ "skipped_examples": [],
+ "v2_ex5_6_identical_to_load_rehab": true,
+ "load_rehab_count": 730
+}

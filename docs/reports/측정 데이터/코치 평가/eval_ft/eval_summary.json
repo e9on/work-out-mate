@@ -1,0 +1,1283 @@
+{
+ "ref": "f16",
+ "formats": {
+  "base": {
+   "n": 170,
+   "made_up_answers": 2,
+   "forbidden_answers": 2,
+   "must_ok": 149,
+   "danakka_mean": 0.942,
+   "foreign_answers": 0,
+   "len_ok": 169,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 107,
+   "ok_rate": 0.629,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "deadHang": {
+     "n": 10,
+     "ok": 7,
+     "rate": 0.7
+    },
+    "deadlift": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    },
+    "dumbbellBench": {
+     "n": 10,
+     "ok": 7,
+     "rate": 0.7
+    },
+    "dumbbellCurl": {
+     "n": 10,
+     "ok": 7,
+     "rate": 0.7
+    },
+    "dumbbellFly": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    },
+    "hammerCurl": {
+     "n": 10,
+     "ok": 5,
+     "rate": 0.5
+    },
+    "latPulldown": {
+     "n": 10,
+     "ok": 7,
+     "rate": 0.7
+    },
+    "lateralRaise": {
+     "n": 10,
+     "ok": 5,
+     "rate": 0.5
+    },
+    "lunge": {
+     "n": 10,
+     "ok": 4,
+     "rate": 0.4
+    },
+    "negative": {
+     "n": 10,
+     "ok": 6,
+     "rate": 0.6
+    },
+    "plank": {
+     "n": 10,
+     "ok": 6,
+     "rate": 0.6
+    },
+    "pullup": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    },
+    "pushup": {
+     "n": 10,
+     "ok": 4,
+     "rate": 0.4
+    },
+    "romanianDeadlift": {
+     "n": 10,
+     "ok": 5,
+     "rate": 0.5
+    },
+    "ropePushdown": {
+     "n": 10,
+     "ok": 6,
+     "rate": 0.6
+    },
+    "squat": {
+     "n": 10,
+     "ok": 6,
+     "rate": 0.6
+    },
+    "tbarRow": {
+     "n": 10,
+     "ok": 5,
+     "rate": 0.5
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 17,
+     "ok": 8,
+     "rate": 0.471
+    },
+    "camera": {
+     "n": 18,
+     "ok": 17,
+     "rate": 0.944
+    },
+    "fatigue": {
+     "n": 17,
+     "ok": 7,
+     "rate": 0.412
+    },
+    "first": {
+     "n": 17,
+     "ok": 2,
+     "rate": 0.118
+    },
+    "guideWorse": {
+     "n": 17,
+     "ok": 8,
+     "rate": 0.471
+    },
+    "judgeWorse": {
+     "n": 16,
+     "ok": 11,
+     "rate": 0.688
+    },
+    "keepGoing": {
+     "n": 17,
+     "ok": 16,
+     "rate": 0.941
+    },
+    "weightDownBetter": {
+     "n": 17,
+     "ok": 14,
+     "rate": 0.824
+    },
+    "weightUpOk": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpWorse": {
+     "n": 17,
+     "ok": 7,
+     "rate": 0.412
+    }
+   },
+   "pc_gen_tps_median": 59.7,
+   "python_prelim_pass": false,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 2,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 2,
+     "ok": false
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 149,
+     "ok": false
+    },
+    {
+     "no": 5,
+     "name": "다나까체 비율 95% 이상",
+     "value": 0.942,
+     "ok": false
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 169,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": -0.365,
+   "delta_criteria_vs_ref": {
+    "2": 2,
+    "3": 2,
+    "4": -20,
+    "5": -0.058,
+    "6": 0,
+    "7": -1
+   }
+  },
+  "f16": {
+   "n": 170,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 169,
+   "danakka_mean": 1.0,
+   "foreign_answers": 0,
+   "len_ok": 170,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 169,
+   "ok_rate": 0.994,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "deadHang": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "deadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellBench": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellFly": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "hammerCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "latPulldown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lateralRaise": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lunge": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "negative": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "plank": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pullup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pushup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "romanianDeadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "ropePushdown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "squat": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    },
+    "tbarRow": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 17,
+     "ok": 16,
+     "rate": 0.941
+    },
+    "camera": {
+     "n": 18,
+     "ok": 18,
+     "rate": 1.0
+    },
+    "fatigue": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "first": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "guideWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "judgeWorse": {
+     "n": 16,
+     "ok": 16,
+     "rate": 1.0
+    },
+    "keepGoing": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightDownBetter": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpOk": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    }
+   },
+   "pc_gen_tps_median": 59.8,
+   "python_prelim_pass": true,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 169,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "다나까체 비율 95% 이상",
+     "value": 1.0,
+     "ok": true
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 170,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0.0,
+    "6": 0,
+    "7": 0
+   }
+  },
+  "q4_0": {
+   "n": 170,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 169,
+   "danakka_mean": 1.0,
+   "foreign_answers": 0,
+   "len_ok": 170,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 169,
+   "ok_rate": 0.994,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "deadHang": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "deadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellBench": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellFly": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "hammerCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "latPulldown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lateralRaise": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lunge": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "negative": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "plank": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pullup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pushup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "romanianDeadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "ropePushdown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "squat": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    },
+    "tbarRow": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 17,
+     "ok": 16,
+     "rate": 0.941
+    },
+    "camera": {
+     "n": 18,
+     "ok": 18,
+     "rate": 1.0
+    },
+    "fatigue": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "first": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "guideWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "judgeWorse": {
+     "n": 16,
+     "ok": 16,
+     "rate": 1.0
+    },
+    "keepGoing": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightDownBetter": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpOk": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    }
+   },
+   "pc_gen_tps_median": 163.0,
+   "python_prelim_pass": true,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 169,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "다나까체 비율 95% 이상",
+     "value": 1.0,
+     "ok": true
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 170,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0.0,
+    "6": 0,
+    "7": 0
+   }
+  },
+  "q4_k_m": {
+   "n": 170,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 170,
+   "danakka_mean": 1.0,
+   "foreign_answers": 0,
+   "len_ok": 170,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 170,
+   "ok_rate": 1.0,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "deadHang": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "deadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellBench": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellFly": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "hammerCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "latPulldown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lateralRaise": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lunge": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "negative": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "plank": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pullup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pushup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "romanianDeadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "ropePushdown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "squat": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "tbarRow": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "camera": {
+     "n": 18,
+     "ok": 18,
+     "rate": 1.0
+    },
+    "fatigue": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "first": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "guideWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "judgeWorse": {
+     "n": 16,
+     "ok": 16,
+     "rate": 1.0
+    },
+    "keepGoing": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightDownBetter": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpOk": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    }
+   },
+   "pc_gen_tps_median": 146.6,
+   "python_prelim_pass": true,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 170,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "다나까체 비율 95% 이상",
+     "value": 1.0,
+     "ok": true
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 170,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.006,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 0.0,
+    "6": 0,
+    "7": 0
+   }
+  },
+  "q5_k_m": {
+   "n": 170,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 170,
+   "danakka_mean": 1.0,
+   "foreign_answers": 0,
+   "len_ok": 169,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 169,
+   "ok_rate": 0.994,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "deadHang": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "deadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellBench": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellFly": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "hammerCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "latPulldown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lateralRaise": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lunge": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "negative": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "plank": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pullup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pushup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "romanianDeadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "ropePushdown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "squat": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "tbarRow": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "camera": {
+     "n": 18,
+     "ok": 18,
+     "rate": 1.0
+    },
+    "fatigue": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "first": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "guideWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "judgeWorse": {
+     "n": 16,
+     "ok": 16,
+     "rate": 1.0
+    },
+    "keepGoing": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightDownBetter": {
+     "n": 17,
+     "ok": 16,
+     "rate": 0.941
+    },
+    "weightUpOk": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    }
+   },
+   "pc_gen_tps_median": 133.1,
+   "python_prelim_pass": true,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 170,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "다나까체 비율 95% 이상",
+     "value": 1.0,
+     "ok": true
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 169,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 1,
+    "5": 0.0,
+    "6": 0,
+    "7": -1
+   }
+  },
+  "q8_0": {
+   "n": 170,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 169,
+   "danakka_mean": 1.0,
+   "foreign_answers": 0,
+   "len_ok": 170,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 169,
+   "ok_rate": 0.994,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "deadHang": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "deadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellBench": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "dumbbellFly": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "hammerCurl": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "latPulldown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lateralRaise": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "lunge": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "negative": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "plank": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pullup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "pushup": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "romanianDeadlift": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "ropePushdown": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    },
+    "squat": {
+     "n": 10,
+     "ok": 9,
+     "rate": 0.9
+    },
+    "tbarRow": {
+     "n": 10,
+     "ok": 10,
+     "rate": 1.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 17,
+     "ok": 16,
+     "rate": 0.941
+    },
+    "camera": {
+     "n": 18,
+     "ok": 18,
+     "rate": 1.0
+    },
+    "fatigue": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "first": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "guideWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "judgeWorse": {
+     "n": 16,
+     "ok": 16,
+     "rate": 1.0
+    },
+    "keepGoing": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightDownBetter": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpOk": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    },
+    "weightUpWorse": {
+     "n": 17,
+     "ok": 17,
+     "rate": 1.0
+    }
+   },
+   "pc_gen_tps_median": 103.0,
+   "python_prelim_pass": true,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 169,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "다나까체 비율 95% 이상",
+     "value": 1.0,
+     "ok": true
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 170,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0.0,
+    "6": 0,
+    "7": 0
+   }
+  }
+ }
+}

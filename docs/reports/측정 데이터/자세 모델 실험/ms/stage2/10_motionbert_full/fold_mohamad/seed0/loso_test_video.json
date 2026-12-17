@@ -1,0 +1,75 @@
+{
+  "candidate": 10,
+  "name": "motionbert_full",
+  "conf": {
+    "head_hidden": 512,
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "status": "ok",
+  "smoke": false,
+  "run_hash": "3d155ba3abf0c116",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "val_score": 0.7074612216245684,
+  "split": "loso_test_video",
+  "exercises": {
+    "pushup": {
+      "n": 87,
+      "n_pos": 44,
+      "n_neg": 43,
+      "any_auc": 0.7542283298097252,
+      "recall": 0.7954545454545454,
+      "normal_false_alarm_rate": 0.4418604651162791,
+      "any_error": {
+        "n": 87,
+        "n_pos": 44,
+        "n_neg": 43,
+        "auc": 0.7542283298097252,
+        "precision": 0.6481481481481481,
+        "recall": 0.7954545454545454,
+        "f1": 0.7142857142857143,
+        "tp": 35,
+        "fp": 19,
+        "fn": 9,
+        "errors_total": 44,
+        "errors_caught": 35,
+        "errors_caught_rate": 0.7954545454545454,
+        "clean_total": 43,
+        "clean_flagged": 19,
+        "clean_flagged_rate": 0.4418604651162791,
+        "normal_false_alarm_rate": 0.4418604651162791
+      },
+      "by_source": {
+        "mohamad": {
+          "n": 87,
+          "n_pos": 44,
+          "n_neg": 43,
+          "auc": 0.7542283298097252,
+          "precision": 0.6481481481481481,
+          "recall": 0.7954545454545454,
+          "f1": 0.7142857142857143,
+          "tp": 35,
+          "fp": 19,
+          "fn": 9,
+          "errors_total": 44,
+          "errors_caught": 35,
+          "errors_caught_rate": 0.7954545454545454,
+          "clean_total": 43,
+          "clean_flagged": 19,
+          "clean_flagged_rate": 0.4418604651162791,
+          "normal_false_alarm_rate": 0.4418604651162791,
+          "person_split": false
+        }
+      }
+    }
+  },
+  "mean_any_auc": 0.7542283298097252,
+  "mean_over": [
+    "pushup"
+  ],
+  "excluded_from_mean": {},
+  "n_unscorable_dropped": 0,
+  "kind_f1_mean": null
+}

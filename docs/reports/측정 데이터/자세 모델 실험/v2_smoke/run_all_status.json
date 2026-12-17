@@ -1,0 +1,83 @@
+{
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  },
+  "small": {
+    "status": "done",
+    "seeds": {
+      "0": {
+        "stage": "small",
+        "seed": 0,
+        "seconds": 4.6,
+        "vram": {
+          "peak_allocated_gib": 0.38,
+          "peak_reserved_gib": 0.73
+        },
+        "batch_size": 64,
+        "oom_retries": []
+      }
+    },
+    "smoke": true,
+    "vram_cap_gib": 6.41,
+    "seconds_total": 4.6,
+    "vram_peak_allocated_gib": 0.38,
+    "batch_sizes": [
+      64
+    ]
+  },
+  "mb2_probe": {
+    "status": "done",
+    "seeds": {
+      "0": {
+        "stage": "mb2_probe",
+        "seed": 0,
+        "seconds": 84.8,
+        "vram": {
+          "peak_allocated_gib": 3.91,
+          "peak_reserved_gib": 5.68
+        },
+        "batch_size": 64,
+        "oom_retries": []
+      }
+    },
+    "smoke": true,
+    "vram_cap_gib": 6.41,
+    "seconds_total": 84.8,
+    "vram_peak_allocated_gib": 3.91,
+    "batch_sizes": [
+      64
+    ]
+  },
+  "rules": {
+    "status": "done",
+    "stage": "rules",
+    "seconds": 10.6
+  },
+  "raw_lr": {
+    "status": "done",
+    "seeds": {
+      "0": {
+        "stage": "raw_lr",
+        "seed": 0,
+        "seconds": 8.3,
+        "vram": {
+          "peak_allocated_gib": 0.0,
+          "peak_reserved_gib": 0.0
+        },
+        "batch_size": null,
+        "oom_retries": []
+      }
+    },
+    "smoke": true,
+    "vram_cap_gib": 6.41,
+    "seconds_total": 8.3,
+    "vram_peak_allocated_gib": 0.0,
+    "batch_sizes": [
+      null
+    ]
+  }
+}

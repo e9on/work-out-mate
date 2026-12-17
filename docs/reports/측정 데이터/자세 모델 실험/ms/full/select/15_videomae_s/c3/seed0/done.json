@@ -1,0 +1,31 @@
+{
+  "candidate": 15,
+  "name": "videomae_s",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 10814.6,
+  "vram": {
+    "peak_allocated_gib": 1.62,
+    "peak_reserved_gib": 2.43
+  },
+  "val_score": 0.7432201676284982,
+  "run_hash": "8dc00fa769b05987",
+  "profile": "full",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "freeze": "full",
+    "lr": 3e-05
+  },
+  "epochs_run": 12,
+  "best_epoch": 6,
+  "batch_size": 4,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

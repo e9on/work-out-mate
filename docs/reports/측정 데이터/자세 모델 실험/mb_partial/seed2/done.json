@@ -1,0 +1,9 @@
+{
+  "stage": "mb_partial",
+  "seed": 2,
+  "seconds": 331.6,
+  "vram": {
+    "peak_allocated_gib": 5.24,
+    "peak_reserved_gib": 5.54
+  }
+}

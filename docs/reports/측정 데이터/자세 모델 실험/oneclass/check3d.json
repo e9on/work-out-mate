@@ -1,0 +1,122 @@
+{
+  "definitions": {
+    "pa_mpjpe_mm": "프레임마다 Procrustes(회전·이동·배율) 정렬 후 관절 평균 거리(mm), 프레임·반복 평균",
+    "mpjpe_scaled_mm": "골반 원점 + 프레임마다 최소제곱 배율만 맞춤(회전 없음) 후 관절 평균 거리(mm). 복원 출력이 정규화 단위라 골반 정렬만으로는 단위가 맞지 않아 이렇게 정의했다. 정답은 그 yaw의 카메라 방향으로 돌린 좌표(skeleton.project와 같은 회전). 깊이 부호 규약이 다르면 이 값이 커질 수 있다",
+    "angle_mae_deg": "3D 관절각(무릎=엉덩이-무릎-발목, 엉덩이=어깨-엉덩이-무릎, 좌우) 절대 오차 평균(정렬 불필요)",
+    "frames": "정답·복원 모두 81프레임(dataset.resample). 정답 신뢰도 0인 관절·골반 무효 프레임 제외",
+    "bones": "반복 안 뼈 길이 변동계수 = 프레임 표준편차/평균(뼈 16개 중앙값 → 반복 중앙값), 좌/우 비 = 왼쪽/오른쪽"
+  },
+  "ec3d": {
+    "subjects": [
+      "1",
+      "2",
+      "3"
+    ],
+    "exercises": [
+      "squat",
+      "lunge"
+    ],
+    "n_rows": 980,
+    "n_unmatched": 0,
+    "by_yaw": {
+      "0": {
+        "n": 196,
+        "pa_mpjpe_mm": 44.04576262667346,
+        "mpjpe_scaled_mm": 52.75725527896996,
+        "knee_angle_mae_deg": 13.093500621222242,
+        "hip_angle_mae_deg": 11.625468604776731
+      },
+      "30": {
+        "n": 196,
+        "pa_mpjpe_mm": 36.93615864351366,
+        "mpjpe_scaled_mm": 44.67999947466587,
+        "knee_angle_mae_deg": 11.897914124897095,
+        "hip_angle_mae_deg": 9.880739728493852
+      },
+      "45": {
+        "n": 196,
+        "pa_mpjpe_mm": 33.35107995279877,
+        "mpjpe_scaled_mm": 41.28473355114974,
+        "knee_angle_mae_deg": 10.86019117523923,
+        "hip_angle_mae_deg": 8.496501114515201
+      },
+      "60": {
+        "n": 196,
+        "pa_mpjpe_mm": 31.76582841604838,
+        "mpjpe_scaled_mm": 40.342838686061945,
+        "knee_angle_mae_deg": 9.690999253096143,
+        "hip_angle_mae_deg": 7.403832776659207
+      },
+      "90": {
+        "n": 196,
+        "pa_mpjpe_mm": 29.509066074713715,
+        "mpjpe_scaled_mm": 41.29288862183629,
+        "knee_angle_mae_deg": 7.2855988629797315,
+        "hip_angle_mae_deg": 6.717527131056439
+      }
+    },
+    "all": {
+      "n": 980,
+      "pa_mpjpe_mm": 35.12157914274959,
+      "mpjpe_scaled_mm": 44.07154312253676,
+      "knee_angle_mae_deg": 10.56564080748689,
+      "hip_angle_mae_deg": 8.824813871100286
+    }
+  },
+  "bones_by_source": {
+    "attentiveskel": {
+      "n": 487,
+      "bone_cv_median": 0.11685239749917667,
+      "thigh_lr_ratio_median": 0.9881207232693558,
+      "shin_lr_ratio_median": 1.0232036582468558
+    },
+    "ec3d": {
+      "n": 1395,
+      "bone_cv_median": 0.03537656010436739,
+      "thigh_lr_ratio_median": 1.0575226339861359,
+      "shin_lr_ratio_median": 1.090621017760271
+    },
+    "fms": {
+      "n": 3054,
+      "bone_cv_median": 0.06463650323262404,
+      "thigh_lr_ratio_median": 1.018707187442961,
+      "shin_lr_ratio_median": 1.0018546093457084
+    },
+    "mendeley": {
+      "n": 10011,
+      "bone_cv_median": 0.02643452240983276,
+      "thigh_lr_ratio_median": 1.0291978965970752,
+      "shin_lr_ratio_median": 1.0643686365971772
+    },
+    "mohamad": {
+      "n": 87,
+      "bone_cv_median": 0.04773049388266621,
+      "thigh_lr_ratio_median": 1.0101801413015645,
+      "shin_lr_ratio_median": 0.9407959110890346
+    },
+    "mydeadlift": {
+      "n": 173,
+      "bone_cv_median": 0.06649104059758053,
+      "thigh_lr_ratio_median": 1.1292044891341142,
+      "shin_lr_ratio_median": 1.167805107690625
+    },
+    "physiovision": {
+      "n": 473,
+      "bone_cv_median": 0.035019355050566955,
+      "thigh_lr_ratio_median": 1.094697644585089,
+      "shin_lr_ratio_median": 0.9902604162564723
+    },
+    "rehab": {
+      "n": 1672,
+      "bone_cv_median": 0.019012901884283014,
+      "thigh_lr_ratio_median": 1.0046052112334984,
+      "shin_lr_ratio_median": 1.010188799200631
+    },
+    "zenodo": {
+      "n": 180,
+      "bone_cv_median": 0.0682883876146062,
+      "thigh_lr_ratio_median": 1.0497042175153166,
+      "shin_lr_ratio_median": 0.9045438704128514
+    }
+  }
+}

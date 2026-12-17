@@ -1,0 +1,8 @@
+{
+  "candidate": 0,
+  "name": "rules",
+  "status": "ok",
+  "splits": {
+    "loso_test": 1613
+  }
+}

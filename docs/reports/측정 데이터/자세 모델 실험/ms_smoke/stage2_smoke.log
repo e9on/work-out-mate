@@ -1,0 +1,25 @@
+VRAM 상한 6.41GiB (남은 6.91GiB - 여유 0.5GiB)
+AttentiveSkel 포함(attn_decision)
+2단계 후보: 관절 [2, 5, 12, 8], 영상 [14, 13], 합치기 {'joint': 2, 'video': 14}
+[02_feat_lgbm fold mendeley seed0] 이미 끝남(done.json) — 건너뜀
+[05_transformer fold mendeley seed0] 이미 끝남(done.json) — 건너뜀
+[12_posec3d fold mendeley seed0] 이미 끝남(done.json) — 건너뜀
+[08_efficientgcn_b0 fold mendeley seed0] 이미 끝남(done.json) — 건너뜀
+[14_x3d_s fold mendeley seed0] 이미 끝남(done.json) — 건너뜀
+[13_tsm_mbv2 fold mendeley seed0] 이미 끝남(done.json) — 건너뜀
+[00_rules] 이미 끝남(done.json) — 건너뜀
+[02_feat_lgbm fold rehab seed0] val 운동 평균 AUC 0.7472 (ok, 2.7초)
+C:\Users\e9on9\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[05_transformer fold rehab seed0] val 운동 평균 AUC 0.6181 (ok, 4.5초)
+[12_posec3d fold rehab seed0] val 운동 평균 AUC 0.5802 (ok, 26.4초)
+[08_efficientgcn_b0 fold rehab seed0] val 운동 평균 AUC 0.6046 (ok, 0.7초)
+[14_x3d_s fold rehab seed0] val 운동 평균 AUC 0.6320 (ok, 8.3초)
+[13_tsm_mbv2 fold rehab seed0] val 운동 평균 AUC 0.5703 (ok, 7.6초)
+
+  ml\runs\ms_smoke\stage2\00_rules\fold_rehab\run_rules.cjs  9.4kb
+
+Done in 7ms
+[00_rules] 끝
+[16_ensemble fold rehab seed0] val 운동 평균 AUC 0.7676 (ok)
+2단계 요약을 stage2_summary.json에 썼다(점수는 파일에만)

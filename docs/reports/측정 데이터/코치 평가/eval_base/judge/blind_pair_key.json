@@ -1,0 +1,42 @@
+{
+ "sq_weight_up_ok": {
+  "가": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "나": "EXAONE-3.5-2.4B-Instruct-Q4_K_M"
+ },
+ "sq_heel_worse": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "sq_all_better": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "sq_deload": {
+  "가": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "나": "EXAONE-3.5-2.4B-Instruct-Q4_K_M"
+ },
+ "sq_unjudged": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "pu_line": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "pullup_bottom": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "negative_fast": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "sq_mixed": {
+  "가": "EXAONE-3.5-2.4B-Instruct-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "sq_only_worse": {
+  "가": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "나": "EXAONE-3.5-2.4B-Instruct-Q4_K_M"
+ }
+}

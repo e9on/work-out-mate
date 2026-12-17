@@ -1,0 +1,17 @@
+{
+ "q4_k_m": {
+  "n": 20,
+  "made_up_answers": 0,
+  "forbidden_answers": 0,
+  "must_ok": 20,
+  "danakka_mean": 1.0,
+  "foreign_answers": 0,
+  "len_ok": 20,
+  "markdown_answers": 0,
+  "citation_answers": 0,
+  "other_exercise_answers": 0,
+  "cases": "C:\\llmtrain\\data\\eval_stillhit.jsonl",
+  "pc_gen_tps_median": 134.7,
+  "python_prelim_pass": true
+ }
+}

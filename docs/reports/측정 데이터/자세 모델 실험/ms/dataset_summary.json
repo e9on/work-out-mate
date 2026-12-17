@@ -1,0 +1,1369 @@
+{
+  "seed": 0,
+  "n_reps": 19544,
+  "sources": {
+    "attentiveskel": {
+      "reps": 487,
+      "scorable_reps": 0,
+      "people": 487
+    },
+    "ec3d": {
+      "reps": 372,
+      "scorable_reps": 372,
+      "people": 4
+    },
+    "fms": {
+      "reps": 3618,
+      "scorable_reps": 3618,
+      "people": 45
+    },
+    "mendeley": {
+      "reps": 11822,
+      "scorable_reps": 11822,
+      "people": 26
+    },
+    "mohamad": {
+      "reps": 102,
+      "scorable_reps": 102,
+      "people": 100
+    },
+    "mydeadlift": {
+      "reps": 189,
+      "scorable_reps": 189,
+      "people": 7
+    },
+    "own": {
+      "reps": 44,
+      "scorable_reps": 44
+    },
+    "own2": {
+      "reps": 20,
+      "scorable_reps": 20
+    },
+    "physiovision": {
+      "reps": 550,
+      "scorable_reps": 50,
+      "people": 49
+    },
+    "rehab": {
+      "reps": 2114,
+      "scorable_reps": 2114,
+      "people": 10
+    },
+    "zenodo": {
+      "reps": 226,
+      "scorable_reps": 226,
+      "people": 17
+    }
+  },
+  "excluded": {
+    "fms": {
+      "n": 6,
+      "reasons": {
+        "몸이 검출된 프레임 없음": 6
+      }
+    },
+    "mendeley": {
+      "n": 83,
+      "reasons": {
+        "반복 0회(찾은 1개 모두 4.0초 초과)": 2,
+        "반복 0회(또는 trunk_angle 변화가 15.0 미만으로 움직임 없음)": 48,
+        "반복 0회(또는 elbow_angle 변화가 30.0 미만으로 움직임 없음)": 20,
+        "반복 0회(또는 shoulder_height 변화가 0.1 미만으로 움직임 없음)": 2,
+        "반복 0회(또는 wrist_height 변화가 0.3 미만으로 움직임 없음)": 11
+      }
+    }
+  },
+  "unmet": {},
+  "split_attempts": {
+    "fms": 3,
+    "mendeley": 1,
+    "mohamad": 1,
+    "mydeadlift": 1,
+    "physiovision": 16,
+    "rehab": 1,
+    "zenodo": 5
+  },
+  "splits": {
+    "train": {
+      "reps": {
+        "attentiveskel/bench": 187,
+        "attentiveskel/deadlift": 129,
+        "attentiveskel/squat": 171,
+        "ec3d/lunge": 63,
+        "ec3d/plank": 49,
+        "ec3d/squat": 69,
+        "fms/fms_aslr": 309,
+        "fms/fms_hurdleStep": 312,
+        "fms/fms_rotary": 578,
+        "fms/fms_shoulderMobility": 104,
+        "fms/lunge": 312,
+        "fms/pushup": 156,
+        "fms/squat": 312,
+        "mendeley/abs": 807,
+        "mendeley/curl": 1219,
+        "mendeley/pushup": 893,
+        "mendeley/row": 1230,
+        "mendeley/shoulderPress": 955,
+        "mendeley/squat": 1291,
+        "mendeley/triceps": 1314,
+        "mohamad/pushup": 61,
+        "mydeadlift/deadlift": 120,
+        "physiovision/curl": 332,
+        "rehab/lunge": 176,
+        "rehab/rehab_armAbduction": 212,
+        "rehab/rehab_armVW": 244,
+        "rehab/rehab_legAbduction": 234,
+        "rehab/rehab_tablePushup": 106,
+        "rehab/squat": 220,
+        "zenodo/squat": 120
+      },
+      "scorable_reps": 11496,
+      "labels": {
+        "squat": {
+          "n": 2183,
+          "kneeIn": {
+            "pos": 13,
+            "neg": 176,
+            "unknown": 1994
+          },
+          "shallow": {
+            "pos": 18,
+            "neg": 171,
+            "unknown": 1994
+          },
+          "feetWide": {
+            "pos": 13,
+            "neg": 176,
+            "unknown": 1994
+          },
+          "trunkLean": {
+            "pos": 11,
+            "neg": 178,
+            "unknown": 1994
+          },
+          "anyError": {
+            "pos": 1013,
+            "neg": 1073,
+            "unknown": 97
+          }
+        },
+        "lunge": {
+          "n": 551,
+          "shallow": {
+            "pos": 20,
+            "neg": 43,
+            "unknown": 488
+          },
+          "kneeOverToe": {
+            "pos": 20,
+            "neg": 43,
+            "unknown": 488
+          },
+          "anyError": {
+            "pos": 406,
+            "neg": 145,
+            "unknown": 0
+          }
+        },
+        "plank": {
+          "n": 49,
+          "archedBack": {
+            "pos": 11,
+            "neg": 38,
+            "unknown": 0
+          },
+          "hunchBack": {
+            "pos": 20,
+            "neg": 29,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 31,
+            "neg": 18,
+            "unknown": 0
+          }
+        },
+        "pushup": {
+          "n": 1110,
+          "anyError": {
+            "pos": 530,
+            "neg": 580,
+            "unknown": 0
+          }
+        },
+        "deadlift": {
+          "n": 249,
+          "kneeForward": {
+            "pos": 40,
+            "neg": 80,
+            "unknown": 129
+          },
+          "roundBack": {
+            "pos": 40,
+            "neg": 80,
+            "unknown": 129
+          },
+          "anyError": {
+            "pos": 169,
+            "neg": 45,
+            "unknown": 35
+          }
+        },
+        "curl": {
+          "n": 1551,
+          "drag": {
+            "pos": 34,
+            "neg": 298,
+            "unknown": 1219
+          },
+          "half": {
+            "pos": 66,
+            "neg": 266,
+            "unknown": 1219
+          },
+          "heave": {
+            "pos": 78,
+            "neg": 254,
+            "unknown": 1219
+          },
+          "swing": {
+            "pos": 55,
+            "neg": 277,
+            "unknown": 1219
+          },
+          "anyError": {
+            "pos": 913,
+            "neg": 638,
+            "unknown": 0
+          }
+        },
+        "shoulderPress": {
+          "n": 955,
+          "anyError": {
+            "pos": 509,
+            "neg": 446,
+            "unknown": 0
+          }
+        },
+        "row": {
+          "n": 1230,
+          "anyError": {
+            "pos": 628,
+            "neg": 602,
+            "unknown": 0
+          }
+        },
+        "triceps": {
+          "n": 1314,
+          "anyError": {
+            "pos": 748,
+            "neg": 566,
+            "unknown": 0
+          }
+        },
+        "abs": {
+          "n": 807,
+          "anyError": {
+            "pos": 450,
+            "neg": 357,
+            "unknown": 0
+          }
+        },
+        "rehab_armAbduction": {
+          "n": 212,
+          "anyError": {
+            "pos": 102,
+            "neg": 110,
+            "unknown": 0
+          }
+        },
+        "rehab_armVW": {
+          "n": 244,
+          "anyError": {
+            "pos": 140,
+            "neg": 104,
+            "unknown": 0
+          }
+        },
+        "rehab_tablePushup": {
+          "n": 106,
+          "anyError": {
+            "pos": 44,
+            "neg": 62,
+            "unknown": 0
+          }
+        },
+        "rehab_legAbduction": {
+          "n": 234,
+          "anyError": {
+            "pos": 90,
+            "neg": 144,
+            "unknown": 0
+          }
+        },
+        "fms_hurdleStep": {
+          "n": 312,
+          "anyError": {
+            "pos": 250,
+            "neg": 62,
+            "unknown": 0
+          }
+        },
+        "fms_aslr": {
+          "n": 309,
+          "anyError": {
+            "pos": 179,
+            "neg": 130,
+            "unknown": 0
+          }
+        },
+        "fms_shoulderMobility": {
+          "n": 104,
+          "anyError": {
+            "pos": 78,
+            "neg": 26,
+            "unknown": 0
+          }
+        },
+        "fms_rotary": {
+          "n": 578,
+          "anyError": {
+            "pos": 564,
+            "neg": 14,
+            "unknown": 0
+          }
+        },
+        "bench": {
+          "n": 187,
+          "anyError": {
+            "pos": 145,
+            "neg": 10,
+            "unknown": 32
+          }
+        }
+      },
+      "people": {
+        "attentiveskel": 487,
+        "ec3d": 2,
+        "fms": 26,
+        "mendeley": 16,
+        "mohamad": 59,
+        "mydeadlift": 4,
+        "physiovision": 30,
+        "rehab": 6,
+        "zenodo": 10
+      },
+      "samples": 26018,
+      "samples_by_exercise": {
+        "abs": 1614,
+        "bench": 374,
+        "curl": 3102,
+        "deadlift": 498,
+        "fms_aslr": 618,
+        "fms_hurdleStep": 624,
+        "fms_rotary": 1156,
+        "fms_shoulderMobility": 208,
+        "lunge": 1606,
+        "plank": 490,
+        "pushup": 2220,
+        "rehab_armAbduction": 424,
+        "rehab_armVW": 488,
+        "rehab_legAbduction": 468,
+        "rehab_tablePushup": 212,
+        "row": 2460,
+        "shoulderPress": 1910,
+        "squat": 4918,
+        "triceps": 2628
+      }
+    },
+    "val": {
+      "reps": {
+        "ec3d/lunge": 32,
+        "ec3d/plank": 34,
+        "ec3d/squat": 32,
+        "fms/fms_aslr": 71,
+        "fms/fms_hurdleStep": 72,
+        "fms/fms_rotary": 142,
+        "fms/fms_shoulderMobility": 24,
+        "fms/lunge": 72,
+        "fms/pushup": 40,
+        "fms/squat": 72,
+        "mendeley/abs": 91,
+        "mendeley/curl": 173,
+        "mendeley/pushup": 155,
+        "mendeley/row": 157,
+        "mendeley/shoulderPress": 142,
+        "mendeley/squat": 131,
+        "mendeley/triceps": 176,
+        "mohamad/pushup": 13,
+        "mydeadlift/deadlift": 42,
+        "physiovision/curl": 66,
+        "rehab/lunge": 50,
+        "rehab/rehab_armAbduction": 42,
+        "rehab/rehab_armVW": 40,
+        "rehab/rehab_legAbduction": 42,
+        "rehab/rehab_tablePushup": 20,
+        "rehab/squat": 40,
+        "zenodo/squat": 33
+      },
+      "scorable_reps": 1944,
+      "labels": {
+        "squat": {
+          "n": 308,
+          "kneeIn": {
+            "pos": 5,
+            "neg": 60,
+            "unknown": 243
+          },
+          "shallow": {
+            "pos": 16,
+            "neg": 49,
+            "unknown": 243
+          },
+          "feetWide": {
+            "pos": 5,
+            "neg": 60,
+            "unknown": 243
+          },
+          "trunkLean": {
+            "pos": 6,
+            "neg": 59,
+            "unknown": 243
+          },
+          "anyError": {
+            "pos": 171,
+            "neg": 137,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 154,
+          "shallow": {
+            "pos": 10,
+            "neg": 22,
+            "unknown": 122
+          },
+          "kneeOverToe": {
+            "pos": 11,
+            "neg": 21,
+            "unknown": 122
+          },
+          "anyError": {
+            "pos": 97,
+            "neg": 57,
+            "unknown": 0
+          }
+        },
+        "plank": {
+          "n": 34,
+          "archedBack": {
+            "pos": 11,
+            "neg": 23,
+            "unknown": 0
+          },
+          "hunchBack": {
+            "pos": 11,
+            "neg": 23,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 22,
+            "neg": 12,
+            "unknown": 0
+          }
+        },
+        "pushup": {
+          "n": 208,
+          "anyError": {
+            "pos": 113,
+            "neg": 95,
+            "unknown": 0
+          }
+        },
+        "deadlift": {
+          "n": 42,
+          "kneeForward": {
+            "pos": 10,
+            "neg": 32,
+            "unknown": 0
+          },
+          "roundBack": {
+            "pos": 10,
+            "neg": 32,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 20,
+            "neg": 22,
+            "unknown": 0
+          }
+        },
+        "curl": {
+          "n": 239,
+          "drag": {
+            "pos": 22,
+            "neg": 44,
+            "unknown": 173
+          },
+          "half": {
+            "pos": 0,
+            "neg": 66,
+            "unknown": 173
+          },
+          "heave": {
+            "pos": 0,
+            "neg": 66,
+            "unknown": 173
+          },
+          "swing": {
+            "pos": 11,
+            "neg": 55,
+            "unknown": 173
+          },
+          "anyError": {
+            "pos": 130,
+            "neg": 109,
+            "unknown": 0
+          }
+        },
+        "shoulderPress": {
+          "n": 142,
+          "anyError": {
+            "pos": 58,
+            "neg": 84,
+            "unknown": 0
+          }
+        },
+        "row": {
+          "n": 157,
+          "anyError": {
+            "pos": 86,
+            "neg": 71,
+            "unknown": 0
+          }
+        },
+        "triceps": {
+          "n": 176,
+          "anyError": {
+            "pos": 89,
+            "neg": 87,
+            "unknown": 0
+          }
+        },
+        "abs": {
+          "n": 91,
+          "anyError": {
+            "pos": 58,
+            "neg": 33,
+            "unknown": 0
+          }
+        },
+        "rehab_armAbduction": {
+          "n": 42,
+          "anyError": {
+            "pos": 22,
+            "neg": 20,
+            "unknown": 0
+          }
+        },
+        "rehab_armVW": {
+          "n": 40,
+          "anyError": {
+            "pos": 20,
+            "neg": 20,
+            "unknown": 0
+          }
+        },
+        "rehab_tablePushup": {
+          "n": 20,
+          "anyError": {
+            "pos": 20,
+            "neg": 0,
+            "unknown": 0
+          }
+        },
+        "rehab_legAbduction": {
+          "n": 42,
+          "anyError": {
+            "pos": 20,
+            "neg": 22,
+            "unknown": 0
+          }
+        },
+        "fms_hurdleStep": {
+          "n": 72,
+          "anyError": {
+            "pos": 58,
+            "neg": 14,
+            "unknown": 0
+          }
+        },
+        "fms_aslr": {
+          "n": 71,
+          "anyError": {
+            "pos": 65,
+            "neg": 6,
+            "unknown": 0
+          }
+        },
+        "fms_shoulderMobility": {
+          "n": 24,
+          "anyError": {
+            "pos": 24,
+            "neg": 0,
+            "unknown": 0
+          }
+        },
+        "fms_rotary": {
+          "n": 142,
+          "anyError": {
+            "pos": 134,
+            "neg": 8,
+            "unknown": 0
+          }
+        }
+      },
+      "people": {
+        "ec3d": 1,
+        "fms": 6,
+        "mendeley": 3,
+        "mohamad": 13,
+        "mydeadlift": 1,
+        "physiovision": 6,
+        "rehab": 1,
+        "zenodo": 2
+      },
+      "samples": 2396,
+      "samples_by_exercise": {
+        "abs": 91,
+        "curl": 239,
+        "deadlift": 42,
+        "fms_aslr": 71,
+        "fms_hurdleStep": 72,
+        "fms_rotary": 142,
+        "fms_shoulderMobility": 24,
+        "lunge": 282,
+        "plank": 170,
+        "pushup": 208,
+        "rehab_armAbduction": 42,
+        "rehab_armVW": 40,
+        "rehab_legAbduction": 42,
+        "rehab_tablePushup": 20,
+        "row": 157,
+        "shoulderPress": 142,
+        "squat": 436,
+        "triceps": 176
+      }
+    },
+    "test": {
+      "reps": {
+        "fms/fms_aslr": 72,
+        "fms/fms_hurdleStep": 72,
+        "fms/fms_rotary": 130,
+        "fms/fms_shoulderMobility": 24,
+        "fms/lunge": 72,
+        "fms/pushup": 36,
+        "fms/squat": 72,
+        "mendeley/abs": 117,
+        "mendeley/curl": 185,
+        "mendeley/pushup": 170,
+        "mendeley/row": 246,
+        "mendeley/shoulderPress": 168,
+        "mendeley/squat": 191,
+        "mendeley/triceps": 200,
+        "mohamad/pushup": 13,
+        "mydeadlift/deadlift": 11,
+        "physiovision/curl": 75,
+        "rehab/lunge": 42,
+        "rehab/rehab_armAbduction": 40,
+        "rehab/rehab_armVW": 44,
+        "rehab/rehab_legAbduction": 54,
+        "rehab/rehab_tablePushup": 26,
+        "rehab/squat": 40,
+        "zenodo/squat": 27
+      },
+      "scorable_reps": 2059,
+      "labels": {
+        "squat": {
+          "n": 330,
+          "kneeIn": {
+            "pos": 0,
+            "neg": 27,
+            "unknown": 303
+          },
+          "shallow": {
+            "pos": 0,
+            "neg": 27,
+            "unknown": 303
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 27,
+            "unknown": 303
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 27,
+            "unknown": 303
+          },
+          "anyError": {
+            "pos": 151,
+            "neg": 179,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 114,
+          "shallow": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 114
+          },
+          "kneeOverToe": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 114
+          },
+          "anyError": {
+            "pos": 90,
+            "neg": 24,
+            "unknown": 0
+          }
+        },
+        "pushup": {
+          "n": 219,
+          "anyError": {
+            "pos": 113,
+            "neg": 106,
+            "unknown": 0
+          }
+        },
+        "deadlift": {
+          "n": 11,
+          "kneeForward": {
+            "pos": 0,
+            "neg": 11,
+            "unknown": 0
+          },
+          "roundBack": {
+            "pos": 0,
+            "neg": 11,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 0,
+            "neg": 11,
+            "unknown": 0
+          }
+        },
+        "curl": {
+          "n": 260,
+          "drag": {
+            "pos": 11,
+            "neg": 64,
+            "unknown": 185
+          },
+          "half": {
+            "pos": 11,
+            "neg": 64,
+            "unknown": 185
+          },
+          "heave": {
+            "pos": 0,
+            "neg": 75,
+            "unknown": 185
+          },
+          "swing": {
+            "pos": 11,
+            "neg": 64,
+            "unknown": 185
+          },
+          "anyError": {
+            "pos": 126,
+            "neg": 134,
+            "unknown": 0
+          }
+        },
+        "shoulderPress": {
+          "n": 168,
+          "anyError": {
+            "pos": 59,
+            "neg": 109,
+            "unknown": 0
+          }
+        },
+        "row": {
+          "n": 246,
+          "anyError": {
+            "pos": 124,
+            "neg": 122,
+            "unknown": 0
+          }
+        },
+        "triceps": {
+          "n": 200,
+          "anyError": {
+            "pos": 108,
+            "neg": 92,
+            "unknown": 0
+          }
+        },
+        "abs": {
+          "n": 117,
+          "anyError": {
+            "pos": 53,
+            "neg": 64,
+            "unknown": 0
+          }
+        },
+        "rehab_armAbduction": {
+          "n": 40,
+          "anyError": {
+            "pos": 20,
+            "neg": 20,
+            "unknown": 0
+          }
+        },
+        "rehab_armVW": {
+          "n": 44,
+          "anyError": {
+            "pos": 24,
+            "neg": 20,
+            "unknown": 0
+          }
+        },
+        "rehab_tablePushup": {
+          "n": 26,
+          "anyError": {
+            "pos": 16,
+            "neg": 10,
+            "unknown": 0
+          }
+        },
+        "rehab_legAbduction": {
+          "n": 54,
+          "anyError": {
+            "pos": 32,
+            "neg": 22,
+            "unknown": 0
+          }
+        },
+        "fms_hurdleStep": {
+          "n": 72,
+          "anyError": {
+            "pos": 60,
+            "neg": 12,
+            "unknown": 0
+          }
+        },
+        "fms_aslr": {
+          "n": 72,
+          "anyError": {
+            "pos": 36,
+            "neg": 36,
+            "unknown": 0
+          }
+        },
+        "fms_shoulderMobility": {
+          "n": 24,
+          "anyError": {
+            "pos": 16,
+            "neg": 8,
+            "unknown": 0
+          }
+        },
+        "fms_rotary": {
+          "n": 130,
+          "anyError": {
+            "pos": 130,
+            "neg": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "people": {
+        "fms": 6,
+        "mendeley": 3,
+        "mohamad": 13,
+        "mydeadlift": 1,
+        "physiovision": 6,
+        "rehab": 1,
+        "zenodo": 2
+      },
+      "samples": 2127,
+      "samples_by_exercise": {
+        "abs": 117,
+        "curl": 260,
+        "deadlift": 11,
+        "fms_aslr": 72,
+        "fms_hurdleStep": 72,
+        "fms_rotary": 130,
+        "fms_shoulderMobility": 24,
+        "lunge": 114,
+        "pushup": 219,
+        "rehab_armAbduction": 40,
+        "rehab_armVW": 44,
+        "rehab_legAbduction": 54,
+        "rehab_tablePushup": 26,
+        "row": 246,
+        "shoulderPress": 168,
+        "squat": 330,
+        "triceps": 200
+      }
+    },
+    "final": {
+      "reps": {
+        "ec3d/lunge": 32,
+        "ec3d/plank": 30,
+        "ec3d/squat": 31,
+        "fms/fms_aslr": 83,
+        "fms/fms_hurdleStep": 84,
+        "fms/fms_rotary": 160,
+        "fms/fms_shoulderMobility": 28,
+        "fms/lunge": 84,
+        "fms/pushup": 42,
+        "fms/squat": 83,
+        "mendeley/abs": 129,
+        "mendeley/curl": 302,
+        "mendeley/pushup": 206,
+        "mendeley/row": 309,
+        "mendeley/shoulderPress": 279,
+        "mendeley/squat": 289,
+        "mendeley/triceps": 297,
+        "mohamad/pushup": 15,
+        "mydeadlift/deadlift": 16,
+        "physiovision/curl": 77,
+        "rehab/lunge": 80,
+        "rehab/rehab_armAbduction": 62,
+        "rehab/rehab_armVW": 88,
+        "rehab/rehab_legAbduction": 90,
+        "rehab/rehab_tablePushup": 40,
+        "rehab/squat": 82,
+        "zenodo/squat": 46
+      },
+      "scorable_reps": 2994,
+      "labels": {
+        "squat": {
+          "n": 531,
+          "kneeIn": {
+            "pos": 5,
+            "neg": 72,
+            "unknown": 454
+          },
+          "shallow": {
+            "pos": 10,
+            "neg": 67,
+            "unknown": 454
+          },
+          "feetWide": {
+            "pos": 5,
+            "neg": 72,
+            "unknown": 454
+          },
+          "trunkLean": {
+            "pos": 17,
+            "neg": 60,
+            "unknown": 454
+          },
+          "anyError": {
+            "pos": 234,
+            "neg": 297,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 196,
+          "shallow": {
+            "pos": 10,
+            "neg": 22,
+            "unknown": 164
+          },
+          "kneeOverToe": {
+            "pos": 10,
+            "neg": 22,
+            "unknown": 164
+          },
+          "anyError": {
+            "pos": 114,
+            "neg": 82,
+            "unknown": 0
+          }
+        },
+        "plank": {
+          "n": 30,
+          "archedBack": {
+            "pos": 9,
+            "neg": 21,
+            "unknown": 0
+          },
+          "hunchBack": {
+            "pos": 9,
+            "neg": 21,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 18,
+            "neg": 12,
+            "unknown": 0
+          }
+        },
+        "pushup": {
+          "n": 263,
+          "anyError": {
+            "pos": 135,
+            "neg": 128,
+            "unknown": 0
+          }
+        },
+        "deadlift": {
+          "n": 16,
+          "kneeForward": {
+            "pos": 4,
+            "neg": 12,
+            "unknown": 0
+          },
+          "roundBack": {
+            "pos": 4,
+            "neg": 12,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 8,
+            "neg": 8,
+            "unknown": 0
+          }
+        },
+        "curl": {
+          "n": 379,
+          "drag": {
+            "pos": 22,
+            "neg": 55,
+            "unknown": 302
+          },
+          "half": {
+            "pos": 11,
+            "neg": 66,
+            "unknown": 302
+          },
+          "heave": {
+            "pos": 11,
+            "neg": 66,
+            "unknown": 302
+          },
+          "swing": {
+            "pos": 11,
+            "neg": 66,
+            "unknown": 302
+          },
+          "anyError": {
+            "pos": 218,
+            "neg": 161,
+            "unknown": 0
+          }
+        },
+        "shoulderPress": {
+          "n": 279,
+          "anyError": {
+            "pos": 126,
+            "neg": 153,
+            "unknown": 0
+          }
+        },
+        "row": {
+          "n": 309,
+          "anyError": {
+            "pos": 155,
+            "neg": 154,
+            "unknown": 0
+          }
+        },
+        "triceps": {
+          "n": 297,
+          "anyError": {
+            "pos": 142,
+            "neg": 155,
+            "unknown": 0
+          }
+        },
+        "abs": {
+          "n": 129,
+          "anyError": {
+            "pos": 55,
+            "neg": 74,
+            "unknown": 0
+          }
+        },
+        "rehab_armAbduction": {
+          "n": 62,
+          "anyError": {
+            "pos": 32,
+            "neg": 30,
+            "unknown": 0
+          }
+        },
+        "rehab_armVW": {
+          "n": 88,
+          "anyError": {
+            "pos": 44,
+            "neg": 44,
+            "unknown": 0
+          }
+        },
+        "rehab_tablePushup": {
+          "n": 40,
+          "anyError": {
+            "pos": 20,
+            "neg": 20,
+            "unknown": 0
+          }
+        },
+        "rehab_legAbduction": {
+          "n": 90,
+          "anyError": {
+            "pos": 38,
+            "neg": 52,
+            "unknown": 0
+          }
+        },
+        "fms_hurdleStep": {
+          "n": 84,
+          "anyError": {
+            "pos": 66,
+            "neg": 18,
+            "unknown": 0
+          }
+        },
+        "fms_aslr": {
+          "n": 83,
+          "anyError": {
+            "pos": 53,
+            "neg": 30,
+            "unknown": 0
+          }
+        },
+        "fms_shoulderMobility": {
+          "n": 28,
+          "anyError": {
+            "pos": 24,
+            "neg": 4,
+            "unknown": 0
+          }
+        },
+        "fms_rotary": {
+          "n": 160,
+          "anyError": {
+            "pos": 154,
+            "neg": 6,
+            "unknown": 0
+          }
+        }
+      },
+      "people": {
+        "ec3d": 1,
+        "fms": 7,
+        "mendeley": 4,
+        "mohamad": 15,
+        "mydeadlift": 1,
+        "physiovision": 7,
+        "rehab": 2,
+        "zenodo": 3
+      },
+      "samples": 3436,
+      "samples_by_exercise": {
+        "abs": 129,
+        "curl": 379,
+        "deadlift": 16,
+        "fms_aslr": 83,
+        "fms_hurdleStep": 84,
+        "fms_rotary": 160,
+        "fms_shoulderMobility": 28,
+        "lunge": 324,
+        "plank": 150,
+        "pushup": 263,
+        "rehab_armAbduction": 62,
+        "rehab_armVW": 88,
+        "rehab_legAbduction": 90,
+        "rehab_tablePushup": 40,
+        "row": 309,
+        "shoulderPress": 279,
+        "squat": 655,
+        "triceps": 297
+      }
+    },
+    "test_own": {
+      "reps": {
+        "own/squat": 44
+      },
+      "scorable_reps": 44,
+      "labels": {
+        "squat": {
+          "n": 44,
+          "kneeIn": {
+            "pos": 12,
+            "neg": 32,
+            "unknown": 0
+          },
+          "shallow": {
+            "pos": 4,
+            "neg": 40,
+            "unknown": 0
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 44,
+            "unknown": 0
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 44,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 16,
+            "neg": 28,
+            "unknown": 0
+          }
+        }
+      },
+      "people": {},
+      "samples": 44,
+      "samples_by_exercise": {
+        "squat": 44
+      }
+    },
+    "test_own2": {
+      "reps": {
+        "own2/squat": 20
+      },
+      "scorable_reps": 20,
+      "labels": {
+        "squat": {
+          "n": 20,
+          "kneeIn": {
+            "pos": 0,
+            "neg": 20,
+            "unknown": 0
+          },
+          "shallow": {
+            "pos": 10,
+            "neg": 10,
+            "unknown": 0
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 20,
+            "unknown": 0
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 20,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 10,
+            "neg": 10,
+            "unknown": 0
+          }
+        }
+      },
+      "people": {},
+      "samples": 20,
+      "samples_by_exercise": {
+        "squat": 20
+      }
+    }
+  },
+  "final_by_exercise": {
+    "abs": {
+      "normal": 74,
+      "error": 55,
+      "unknown": 0
+    },
+    "curl": {
+      "normal": 141,
+      "error": 168,
+      "unknown": 0
+    },
+    "deadlift": {
+      "normal": 8,
+      "error": 8,
+      "unknown": 0
+    },
+    "fms_aslr": {
+      "normal": 30,
+      "error": 53,
+      "unknown": 0
+    },
+    "fms_hurdleStep": {
+      "normal": 18,
+      "error": 66,
+      "unknown": 0
+    },
+    "fms_rotary": {
+      "normal": 6,
+      "error": 154,
+      "unknown": 0
+    },
+    "fms_shoulderMobility": {
+      "normal": 4,
+      "error": 24,
+      "unknown": 0
+    },
+    "lunge": {
+      "normal": 82,
+      "error": 114,
+      "unknown": 0
+    },
+    "plank": {
+      "normal": 12,
+      "error": 18,
+      "unknown": 0
+    },
+    "pushup": {
+      "normal": 128,
+      "error": 135,
+      "unknown": 0
+    },
+    "rehab_armAbduction": {
+      "normal": 30,
+      "error": 32,
+      "unknown": 0
+    },
+    "rehab_armVW": {
+      "normal": 44,
+      "error": 44,
+      "unknown": 0
+    },
+    "rehab_legAbduction": {
+      "normal": 52,
+      "error": 38,
+      "unknown": 0
+    },
+    "rehab_tablePushup": {
+      "normal": 20,
+      "error": 20,
+      "unknown": 0
+    },
+    "row": {
+      "normal": 154,
+      "error": 155,
+      "unknown": 0
+    },
+    "shoulderPress": {
+      "normal": 153,
+      "error": 126,
+      "unknown": 0
+    },
+    "squat": {
+      "normal": 297,
+      "error": 234,
+      "unknown": 0
+    },
+    "triceps": {
+      "normal": 155,
+      "error": 142,
+      "unknown": 0
+    }
+  }
+}

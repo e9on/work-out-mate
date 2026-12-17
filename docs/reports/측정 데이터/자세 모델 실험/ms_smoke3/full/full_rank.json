@@ -1,0 +1,94 @@
+{
+  "metric": "val 운동별 anyError AUC의 운동 평균(같은 가중치), 시드 평균. 관절과 영상은 묶음 안에서만 비교",
+  "profile": "full",
+  "ranking": [
+    {
+      "id": 1,
+      "name": "feat_lr",
+      "input": "feature",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 1,
+      "conf": {
+        "C": 0.01
+      },
+      "val_mean": 0.6136924271174746,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "best_epochs": [
+        null
+      ],
+      "val_kind_f1_mean": 0.38525132275132273,
+      "configs": [
+        {
+          "config_index": 1,
+          "val_mean": 0.6136924271174746,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "complete": true,
+      "missing": [],
+      "skipped_runs": [],
+      "rank": 1,
+      "val_ci": [
+        0.5216206328436829,
+        0.8212046070731732
+      ]
+    },
+    {
+      "id": 4,
+      "name": "tcn",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "channels": 128,
+        "levels": 4,
+        "kernel": 5,
+        "dropout": 0.2,
+        "lr": 0.001
+      },
+      "val_mean": 0.5706130326030705,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "best_epochs": [
+        1
+      ],
+      "val_kind_f1_mean": 0.3386611210140622,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.5706130326030705,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "complete": true,
+      "missing": [],
+      "skipped_runs": [],
+      "rank": 2,
+      "val_ci": [
+        0.3045346925434554,
+        0.7409017492670936
+      ]
+    }
+  ],
+  "skipped": [],
+  "incomplete": [],
+  "complete": true,
+  "picked": [
+    1,
+    4
+  ],
+  "stage": "full",
+  "ci_note": "val 주 지표의 사람 단위 부트스트랩 95% 구간(시드마다 구해 평균)",
+  "note": "최종 추천은 이 val 점수로 고른다(final은 고르는 데 쓰지 않는다, 설계 6.7 (4))"
+}

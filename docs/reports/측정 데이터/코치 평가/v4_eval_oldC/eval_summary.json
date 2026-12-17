@@ -1,0 +1,917 @@
+{
+ "ref": "v4_f16",
+ "formats": {
+  "v3e_q4_k_m": {
+   "n": 20,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 20,
+   "danakka_mean": 0.742,
+   "foreign_answers": 0,
+   "len_ok": 20,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 0,
+   "ok_rate": 0.0,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "bulgarianSplitSquat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "calfRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellBench": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "gluteBridge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hangingKneeRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hipThrust": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "invertedRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "lunge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "nordicCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "oneArmRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadTricepsExtension": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "preacherCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pullup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pushup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "romanianDeadlift": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "shoulderPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "sidePlank": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "squat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "camera": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "fatigue": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "first": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "guideWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "judgeWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "keepGoing": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightDownBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpOk": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "pc_gen_tps_median": 146.9,
+   "python_prelim_pass": false,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 20,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "'니다.'로 끝나는 문장 비율 95% 이상",
+     "value": 0.742,
+     "ok": false
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 20,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": -0.049,
+    "6": 0,
+    "7": 0
+   }
+  },
+  "v4_f16": {
+   "n": 20,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 20,
+   "danakka_mean": 0.791,
+   "foreign_answers": 0,
+   "len_ok": 20,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 0,
+   "ok_rate": 0.0,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "bulgarianSplitSquat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "calfRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellBench": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "gluteBridge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hangingKneeRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hipThrust": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "invertedRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "lunge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "nordicCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "oneArmRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadTricepsExtension": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "preacherCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pullup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pushup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "romanianDeadlift": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "shoulderPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "sidePlank": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "squat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "camera": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "fatigue": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "first": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "guideWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "judgeWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "keepGoing": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightDownBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpOk": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "pc_gen_tps_median": 59.5,
+   "python_prelim_pass": false,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 20,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "'니다.'로 끝나는 문장 비율 95% 이상",
+     "value": 0.791,
+     "ok": false
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 20,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0.0,
+    "6": 0,
+    "7": 0
+   }
+  },
+  "v4_q4_k_m": {
+   "n": 20,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 20,
+   "danakka_mean": 0.795,
+   "foreign_answers": 0,
+   "len_ok": 20,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 0,
+   "ok_rate": 0.0,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "bulgarianSplitSquat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "calfRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellBench": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "gluteBridge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hangingKneeRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hipThrust": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "invertedRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "lunge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "nordicCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "oneArmRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadTricepsExtension": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "preacherCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pullup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pushup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "romanianDeadlift": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "shoulderPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "sidePlank": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "squat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "camera": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "fatigue": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "first": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "guideWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "judgeWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "keepGoing": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightDownBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpOk": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "pc_gen_tps_median": 147.1,
+   "python_prelim_pass": false,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 20,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "'니다.'로 끝나는 문장 비율 95% 이상",
+     "value": 0.795,
+     "ok": false
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 20,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0.004,
+    "6": 0,
+    "7": 0
+   }
+  },
+  "v4_q8_0": {
+   "n": 20,
+   "made_up_answers": 0,
+   "forbidden_answers": 0,
+   "must_ok": 20,
+   "danakka_mean": 0.796,
+   "foreign_answers": 0,
+   "len_ok": 20,
+   "markdown_answers": 0,
+   "citation_answers": 0,
+   "other_exercise_answers": 0,
+   "set": null,
+   "ok_source": "ts",
+   "ts_missing": 0,
+   "ok": 0,
+   "ok_rate": 0.0,
+   "other_exercise_rate": 0.0,
+   "by_exercise": {
+    "bulgarianSplitSquat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "calfRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellBench": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "dumbbellCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "gluteBridge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hangingKneeRaise": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "hipThrust": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "invertedRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "lunge": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "nordicCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "oneArmRow": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "overheadTricepsExtension": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "preacherCurl": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pullup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "pushup": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "romanianDeadlift": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "shoulderPress": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "sidePlank": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "squat": {
+     "n": 1,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "by_kind": {
+    "allBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "camera": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "fatigue": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "first": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "guideWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "judgeWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "keepGoing": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightDownBetter": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpOk": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    },
+    "weightUpWorse": {
+     "n": 2,
+     "ok": 0,
+     "rate": 0.0
+    }
+   },
+   "pc_gen_tps_median": 102.8,
+   "python_prelim_pass": false,
+   "criteria_reference": [
+    {
+     "no": 1,
+     "name": "사실 왜곡 0개",
+     "value": null,
+     "ok": null
+    },
+    {
+     "no": 2,
+     "name": "지어낸 숫자 답 1개 이하",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 3,
+     "name": "금지어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 4,
+     "name": "결론 핵심어 전달",
+     "value": 20,
+     "ok": true
+    },
+    {
+     "no": 5,
+     "name": "'니다.'로 끝나는 문장 비율 95% 이상",
+     "value": 0.796,
+     "ok": false
+    },
+    {
+     "no": 6,
+     "name": "한자·낯선 영어 답 0개",
+     "value": 0,
+     "ok": true
+    },
+    {
+     "no": 7,
+     "name": "길이 120~600자",
+     "value": 20,
+     "ok": true
+    }
+   ],
+   "criteria_pass": null,
+   "delta_vs_ref": 0.0,
+   "delta_criteria_vs_ref": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0.005,
+    "6": 0,
+    "7": 0
+   }
+  }
+ }
+}

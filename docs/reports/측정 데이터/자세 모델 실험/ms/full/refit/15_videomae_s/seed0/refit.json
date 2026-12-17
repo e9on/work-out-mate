@@ -1,0 +1,108 @@
+{
+  "candidate": 15,
+  "name": "videomae_s",
+  "conf": {
+    "freeze": "full",
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "status": "ok",
+  "refit_hash": "0513eca3c282d2e5",
+  "select_run_hash": "0209dc5bd2db1958",
+  "select_dir": "C:\\Coding\\work-out-mate\\ml\\runs\\ms\\full\\select\\15_videomae_s\\c1\\seed0",
+  "epochs": 4,
+  "exercises": [
+    "abs",
+    "curl",
+    "deadlift",
+    "lunge",
+    "pushup",
+    "rehab_armAbduction",
+    "rehab_armVW",
+    "rehab_legAbduction",
+    "rehab_tablePushup",
+    "row",
+    "shoulderPress",
+    "squat",
+    "triceps"
+  ],
+  "seconds": 4597.6,
+  "thresholds": {
+    "abs": {
+      "anyError": 0.5678447186946869
+    },
+    "curl": {
+      "drag": 0.5,
+      "half": 0.5,
+      "heave": 0.5,
+      "swing": 0.5,
+      "anyError": 0.2668110281229019
+    },
+    "deadlift": {
+      "kneeForward": 0.3183056116104126,
+      "roundBack": 0.5089755952358246,
+      "anyError": 0.4409441202878952
+    },
+    "lunge": {
+      "shallow": 0.5,
+      "kneeOverToe": 0.5,
+      "anyError": 0.2583170235157013
+    },
+    "pushup": {
+      "anyError": 0.9824645817279816
+    },
+    "rehab_armAbduction": {
+      "anyError": 0.6850963532924652
+    },
+    "rehab_armVW": {
+      "anyError": 0.40199193358421326
+    },
+    "rehab_legAbduction": {
+      "anyError": 0.06526634842157364
+    },
+    "rehab_tablePushup": {
+      "anyError": 0.5
+    },
+    "row": {
+      "anyError": 0.9051524102687836
+    },
+    "shoulderPress": {
+      "anyError": 0.06907227635383606
+    },
+    "squat": {
+      "kneeIn": 0.5,
+      "shallow": 0.5,
+      "feetWide": 0.5,
+      "trunkLean": 0.5,
+      "anyError": 0.6049943268299103
+    },
+    "triceps": {
+      "anyError": 0.016527448780834675
+    }
+  },
+  "threshold_source": "고른 설정 실행의 val(같은 시드)",
+  "info": {
+    "epochs_run": 4,
+    "stopped_by": "fixed_epochs",
+    "n_train": {
+      "abs": 2030,
+      "curl": 3154,
+      "deadlift": 346,
+      "lunge": 536,
+      "pushup": 2610,
+      "rehab_armAbduction": 588,
+      "rehab_armVW": 656,
+      "rehab_legAbduction": 660,
+      "rehab_tablePushup": 304,
+      "row": 3266,
+      "shoulderPress": 2530,
+      "squat": 3826,
+      "triceps": 3380
+    },
+    "batch_size": 4,
+    "oom_retries": [],
+    "seconds": 4596.0,
+    "guard": "people",
+    "amp": true
+  }
+}

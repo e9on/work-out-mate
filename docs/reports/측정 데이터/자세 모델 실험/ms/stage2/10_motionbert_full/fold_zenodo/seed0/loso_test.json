@@ -1,0 +1,115 @@
+{
+  "candidate": 10,
+  "name": "motionbert_full",
+  "conf": {
+    "head_hidden": 512,
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "status": "ok",
+  "smoke": false,
+  "run_hash": "3d155ba3abf0c116",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "val_score": 0.6787072555360076,
+  "split": "loso_test",
+  "exercises": {
+    "squat": {
+      "n": 180,
+      "n_pos": 17,
+      "n_neg": 163,
+      "any_auc": 0.5200288704438831,
+      "recall": 0.23529411764705882,
+      "normal_false_alarm_rate": 0.2331288343558282,
+      "any_error": {
+        "n": 180,
+        "n_pos": 17,
+        "n_neg": 163,
+        "auc": 0.5200288704438831,
+        "precision": 0.09523809523809523,
+        "recall": 0.23529411764705882,
+        "f1": 0.13559322033898302,
+        "tp": 4,
+        "fp": 38,
+        "fn": 13,
+        "errors_total": 17,
+        "errors_caught": 4,
+        "errors_caught_rate": 0.23529411764705882,
+        "clean_total": 163,
+        "clean_flagged": 38,
+        "clean_flagged_rate": 0.2331288343558282,
+        "normal_false_alarm_rate": 0.2331288343558282
+      },
+      "kind_f1": {
+        "kneeIn": null,
+        "shallow": null,
+        "feetWide": null,
+        "trunkLean": null
+      },
+      "per_error": {
+        "kneeIn": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 180,
+          "fn": 0
+        },
+        "shallow": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 17
+        },
+        "feetWide": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 180,
+          "fn": 0
+        },
+        "trunkLean": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "by_source": {
+        "zenodo": {
+          "n": 180,
+          "n_pos": 17,
+          "n_neg": 163,
+          "auc": 0.5200288704438831,
+          "precision": 0.09523809523809523,
+          "recall": 0.23529411764705882,
+          "f1": 0.13559322033898302,
+          "tp": 4,
+          "fp": 38,
+          "fn": 13,
+          "errors_total": 17,
+          "errors_caught": 4,
+          "errors_caught_rate": 0.23529411764705882,
+          "clean_total": 163,
+          "clean_flagged": 38,
+          "clean_flagged_rate": 0.2331288343558282,
+          "normal_false_alarm_rate": 0.2331288343558282,
+          "person_split": true
+        }
+      }
+    }
+  },
+  "mean_any_auc": 0.5200288704438831,
+  "mean_over": [
+    "squat"
+  ],
+  "excluded_from_mean": {},
+  "n_unscorable_dropped": 0,
+  "kind_f1_mean": 0.0
+}

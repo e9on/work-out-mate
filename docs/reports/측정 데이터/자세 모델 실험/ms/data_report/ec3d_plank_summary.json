@@ -1,0 +1,38 @@
+{
+ "n_sequences": 103,
+ "seq_by_class": {
+  "correct": 33,
+  "archedBack": 30,
+  "hunchBack": 40
+ },
+ "seq_len_frames": {
+  "min": 24,
+  "median": 54.0,
+  "max": 138
+ },
+ "n_pieces": 113,
+ "pieces_by_class": {
+  "correct": 42,
+  "archedBack": 31,
+  "hunchBack": 40
+ },
+ "pieces_by_subject": {
+  "1": 22,
+  "3": 34,
+  "4": 30,
+  "2": 27
+ },
+ "whole_seq_as_piece_by_class(<60f)": {
+  "archedBack": 24,
+  "hunchBack": 32,
+  "correct": 10
+ },
+ "pieces_per_seq_by_class": {
+  "correct": 1.27,
+  "archedBack": 1.03,
+  "hunchBack": 1.0
+ },
+ "non_plank_identical_to_default": true,
+ "default_total": 362,
+ "windowed_total": 372
+}

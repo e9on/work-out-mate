@@ -1,0 +1,177 @@
+{
+  "candidates": [
+    {
+      "id": 10,
+      "name": "motionbert_full",
+      "family": "joint",
+      "val_mean": 0.7524467047110347,
+      "val_ci": [
+        0.6837128548908532,
+        0.8496856789268609
+      ],
+      "common_val_mean": 0.8275746029892583,
+      "common_val_ci": [
+        0.7441796287196459,
+        0.9630054821721489
+      ],
+      "latency_ms_p50": 816.0605999873951
+    },
+    {
+      "id": 15,
+      "name": "videomae_s",
+      "family": "video",
+      "val_mean": 0.7315871315350813,
+      "val_ci": [
+        0.6116759245512987,
+        0.8444266176566999
+      ],
+      "common_val_mean": 0.7315871315350813,
+      "common_val_ci": [
+        0.6116759245512987,
+        0.8444266176566999
+      ],
+      "latency_ms_p50": 1034.8827500129119
+    },
+    {
+      "id": 9,
+      "name": "motionbert_probe",
+      "family": "joint",
+      "val_mean": 0.7120407102891074,
+      "val_ci": [
+        0.6000337130306462,
+        0.8332532133799094
+      ],
+      "common_val_mean": 0.7950001087253163,
+      "common_val_ci": [
+        0.6756110566685728,
+        0.9518612046389824
+      ],
+      "latency_ms_p50": 296.98179999832064
+    }
+  ],
+  "common_val": {
+    "needed": true,
+    "available": true,
+    "rule": "관절·영상 후보를 함께 비교할 때는 관절 후보 확률을 영상 클립이 있는 공통 val 행(모든 후보의 probs_val.npz 행 키의 교집합)으로 잘라 낸 공통 val 점수와 그 부트스트랩 95% 구간으로 비교·동률 판정한다(설계 6.7 (4) 보충)",
+    "keys_n": {
+      "abs": 91,
+      "curl": 173,
+      "deadlift": 42,
+      "lunge": 50,
+      "pushup": 168,
+      "rehab_armAbduction": 42,
+      "rehab_armVW": 40,
+      "rehab_legAbduction": 42,
+      "rehab_tablePushup": 20,
+      "row": 157,
+      "shoulderPress": 142,
+      "squat": 171,
+      "triceps": 176
+    },
+    "rows_n_by_candidate": {
+      "10": {
+        "abs": 91,
+        "curl": 173,
+        "deadlift": 42,
+        "lunge": 50,
+        "pushup": 168,
+        "rehab_armAbduction": 42,
+        "rehab_armVW": 40,
+        "rehab_legAbduction": 42,
+        "rehab_tablePushup": 20,
+        "row": 157,
+        "shoulderPress": 142,
+        "squat": 171,
+        "triceps": 176
+      },
+      "15": {
+        "abs": 91,
+        "curl": 173,
+        "deadlift": 42,
+        "lunge": 50,
+        "pushup": 168,
+        "rehab_armAbduction": 42,
+        "rehab_armVW": 40,
+        "rehab_legAbduction": 42,
+        "rehab_tablePushup": 20,
+        "row": 157,
+        "shoulderPress": 142,
+        "squat": 171,
+        "triceps": 176
+      },
+      "9": {
+        "abs": 91,
+        "curl": 173,
+        "deadlift": 42,
+        "lunge": 50,
+        "pushup": 168,
+        "rehab_armAbduction": 42,
+        "rehab_armVW": 40,
+        "rehab_legAbduction": 42,
+        "rehab_tablePushup": 20,
+        "row": 157,
+        "shoulderPress": 142,
+        "squat": 171,
+        "triceps": 176
+      }
+    },
+    "rows_n_equal": true
+  },
+  "rule": "full val 주 지표 1위와 부트스트랩 95% 구간이 겹치면 동률 → 처리 시간 짧은 쪽(설계 6.6·6.7 (4)). 관절·영상이 섞이면 묶음 안 순위·동률은 자기 full val, 묶음 대표끼리 비교·동률은 공통 val 행 점수(6.7 (4) 보충)",
+  "mode": "common_val",
+  "recommended": 9,
+  "recommended_ids": [
+    9
+  ],
+  "recommended_by_family": null,
+  "by_family": {
+    "joint": 9,
+    "video": 15
+  },
+  "top_by_family": {
+    "joint": 10,
+    "video": 15
+  },
+  "family_tie_groups": {
+    "joint": [
+      10,
+      9
+    ],
+    "video": [
+      15
+    ]
+  },
+  "top_by_val": 9,
+  "tie_group": [
+    9,
+    15
+  ],
+  "latency_missing": [],
+  "note": "묶음 안 순위·동률은 묶음 자신의 full val(처리 시간 규칙 포함), 묶음 대표끼리 비교·동률은 공통 val 행 점수: 1위와 구간이 겹치는 동률 후보 중 처리 시간이 가장 짧은 후보",
+  "decided_before_final_scoring": true,
+  "source": "full/full_rank.json(full의 val)",
+  "pc_latency": {
+    "10": {
+      "ms_p50": 816.0605999873951,
+      "ms_p90": 819.0564200980589,
+      "size_mb": 78.05573081970215,
+      "backend": "onnxruntime",
+      "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+    },
+    "15": {
+      "ms_p50": 1034.8827500129119,
+      "ms_p90": 1059.1416398528963,
+      "size_mb": 85.92868995666504,
+      "backend": "onnxruntime",
+      "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+    },
+    "9": {
+      "ms_p50": 296.98179999832064,
+      "ms_p90": 300.64753994811326,
+      "size_mb": 129.11432647705078,
+      "backend": "onnxruntime",
+      "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+    }
+  },
+  "smoke": false
+}

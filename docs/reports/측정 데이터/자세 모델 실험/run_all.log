@@ -1,0 +1,22 @@
+
+  ml\runs\rules\run_rules.cjs  8.6kb
+
+Done in 3ms
+[rules] 규칙 판정 끝, 지표는 파일에만: C:\Coding\work-out-mate\ml\runs\rules\metrics.json
+[small] seed 0 squat: epochs 19 best 4 (early_stop, 2.9s) | val loss 0.1891 F1 kneeIn=0.000 shallow=0.583 feetWide=0.000 trunkLean=0.000
+[small] seed 0 lunge: epochs 10 best 10 (fixed_epochs, 0.9s)
+[small] seed 0 plank: epochs 10 best 10 (fixed_epochs, 0.7s)
+[small] seed 1 squat: epochs 24 best 9 (early_stop, 3.2s) | val loss 0.0910 F1 kneeIn=0.000 shallow=0.903 feetWide=0.000 trunkLean=0.000
+[small] seed 1 lunge: epochs 10 best 10 (fixed_epochs, 0.9s)
+[small] seed 1 plank: epochs 10 best 10 (fixed_epochs, 0.7s)
+[small] seed 2 squat: epochs 19 best 4 (early_stop, 2.5s) | val loss 0.1623 F1 kneeIn=0.000 shallow=0.381 feetWide=0.000 trunkLean=0.000
+[small] seed 2 lunge: epochs 10 best 10 (fixed_epochs, 0.9s)
+[small] seed 2 plank: epochs 10 best 10 (fixed_epochs, 0.7s)
+[small] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\small\summary.json
+MotionBERT-Lite 가중치 파일이 없음: C:\Coding\work-out-mate\ml\weights\motionbert_lite.bin
+받는 법은 ml/README.md의 'MotionBERT-Lite 사전학습 가중치' 절을 보세요 (OneDrive https://1drv.ms/f/s!AvAdh0LSjEOlgS27Ydcbpxlkl0ng?e=rq2Btn 의 Lite 체크포인트 best_epoch.bin 을 받아 C:\Coding\work-out-mate\ml\weights\motionbert_lite.bin 즉 ml/weights/motionbert_lite.bin 으로 두기).
+가중치를 넣은 뒤 같은 명령을 다시 실행하면 끝난 단계는 건너뛰고 mb_* 단계만 이어서 돈다.
+[mb_probe] 가중치 없음으로 건너뜀
+[mb_partial] 가중치 없음으로 건너뜀
+[mb_full] 가중치 없음으로 건너뜀
+[mb_full_lunge_plank] 가중치 없음으로 건너뜀

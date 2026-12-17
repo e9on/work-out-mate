@@ -1,0 +1,177 @@
+{
+  "candidate": 4,
+  "name": "tcn",
+  "conf": {
+    "channels": 128,
+    "levels": 4,
+    "kernel": 5,
+    "dropout": 0.2,
+    "lr": 0.001
+  },
+  "seed": 0,
+  "status": "ok",
+  "smoke": true,
+  "run_hash": "1a66088875aebb99",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "val_score": 0.6349784335528132,
+  "split": "loso_test",
+  "exercises": {
+    "squat": {
+      "n": 128,
+      "n_pos": 37,
+      "n_neg": 91,
+      "any_auc": 0.44015444015444016,
+      "recall": 0.6486486486486487,
+      "normal_false_alarm_rate": 0.8021978021978022,
+      "any_error": {
+        "n": 128,
+        "n_pos": 37,
+        "n_neg": 91,
+        "auc": 0.44015444015444016,
+        "precision": 0.24742268041237114,
+        "recall": 0.6486486486486487,
+        "f1": 0.3582089552238806,
+        "tp": 24,
+        "fp": 73,
+        "fn": 13,
+        "errors_total": 37,
+        "errors_caught": 24,
+        "errors_caught_rate": 0.6486486486486487,
+        "clean_total": 91,
+        "clean_flagged": 73,
+        "clean_flagged_rate": 0.8021978021978022,
+        "normal_false_alarm_rate": 0.8021978021978022
+      },
+      "kind_f1": {
+        "kneeIn": null,
+        "shallow": null,
+        "feetWide": null,
+        "trunkLean": null
+      },
+      "per_error": {
+        "kneeIn": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "shallow": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "feetWide": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "trunkLean": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "by_source": {
+        "rehab": {
+          "n": 128,
+          "n_pos": 37,
+          "n_neg": 91,
+          "auc": 0.44015444015444016,
+          "precision": 0.24742268041237114,
+          "recall": 0.6486486486486487,
+          "f1": 0.3582089552238806,
+          "tp": 24,
+          "fp": 73,
+          "fn": 13,
+          "errors_total": 37,
+          "errors_caught": 24,
+          "errors_caught_rate": 0.6486486486486487,
+          "clean_total": 91,
+          "clean_flagged": 73,
+          "clean_flagged_rate": 0.8021978021978022,
+          "normal_false_alarm_rate": 0.8021978021978022,
+          "person_split": true
+        }
+      },
+      "by_view": {
+        "rehab/front": {
+          "n": 43,
+          "n_pos": 10,
+          "n_neg": 33,
+          "auc": 0.43333333333333335,
+          "precision": 0.1935483870967742,
+          "recall": 0.6,
+          "f1": 0.2926829268292683,
+          "tp": 6,
+          "fp": 25,
+          "fn": 4,
+          "errors_total": 10,
+          "errors_caught": 6,
+          "errors_caught_rate": 0.6,
+          "clean_total": 33,
+          "clean_flagged": 25,
+          "clean_flagged_rate": 0.7575757575757576,
+          "normal_false_alarm_rate": 0.7575757575757576
+        },
+        "rehab/half-profile": {
+          "n": 60,
+          "n_pos": 21,
+          "n_neg": 39,
+          "auc": 0.43223443223443225,
+          "precision": 0.2926829268292683,
+          "recall": 0.5714285714285714,
+          "f1": 0.3870967741935484,
+          "tp": 12,
+          "fp": 29,
+          "fn": 9,
+          "errors_total": 21,
+          "errors_caught": 12,
+          "errors_caught_rate": 0.5714285714285714,
+          "clean_total": 39,
+          "clean_flagged": 29,
+          "clean_flagged_rate": 0.7435897435897436,
+          "normal_false_alarm_rate": 0.7435897435897436
+        },
+        "rehab/profile": {
+          "n": 25,
+          "n_pos": 6,
+          "n_neg": 19,
+          "auc": 0.45614035087719296,
+          "precision": 0.24,
+          "recall": 1.0,
+          "f1": 0.3870967741935484,
+          "tp": 6,
+          "fp": 19,
+          "fn": 0,
+          "errors_total": 6,
+          "errors_caught": 6,
+          "errors_caught_rate": 1.0,
+          "clean_total": 19,
+          "clean_flagged": 19,
+          "clean_flagged_rate": 1.0,
+          "normal_false_alarm_rate": 1.0
+        }
+      }
+    }
+  },
+  "mean_any_auc": 0.44015444015444016,
+  "mean_over": [
+    "squat"
+  ],
+  "excluded_from_mean": {},
+  "n_unscorable_dropped": 0,
+  "kind_f1_mean": null
+}

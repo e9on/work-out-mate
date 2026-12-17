@@ -1,0 +1,9 @@
+{
+  "stage": "mb_full_lunge_plank",
+  "seed": 0,
+  "seconds": 1335.5,
+  "vram": {
+    "peak_allocated_gib": 2.28,
+    "peak_reserved_gib": 5.77
+  }
+}

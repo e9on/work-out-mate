@@ -1,0 +1,30 @@
+{
+  "candidate": 1,
+  "name": "feat_lr",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 5.7,
+  "vram": {
+    "peak_allocated_gib": 0.0,
+    "peak_reserved_gib": 0.0
+  },
+  "val_score": 0.6275623627029925,
+  "run_hash": "e4dc72ed2e95d23d",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "C": 0.1
+  },
+  "epochs_run": null,
+  "best_epoch": null,
+  "batch_size": null,
+  "oom_retries": null,
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

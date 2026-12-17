@@ -1,0 +1,36 @@
+{
+  "candidate": 10,
+  "name": "motionbert_full",
+  "conf": {
+    "head_hidden": 512,
+    "lr": 0.0003
+  },
+  "seed": 2,
+  "status": "ok",
+  "refit_hash": "227ac167292169c1",
+  "select_run_hash": "b2192702a1c6a708",
+  "select_dir": "C:\\Coding\\work-out-mate\\ml\\runs\\ms\\full\\select\\10_motionbert_full\\c1\\seed2",
+  "epochs": 14,
+  "exercises": [
+    "abs",
+    "bench",
+    "curl",
+    "deadlift",
+    "fms_aslr",
+    "fms_hurdleStep",
+    "fms_rotary",
+    "fms_shoulderMobility",
+    "lunge",
+    "plank",
+    "pushup",
+    "rehab_armAbduction",
+    "rehab_armVW",
+    "rehab_legAbduction",
+    "rehab_tablePushup",
+    "row",
+    "shoulderPress",
+    "squat",
+    "triceps"
+  ],
+  "seconds": 11895.6
+}

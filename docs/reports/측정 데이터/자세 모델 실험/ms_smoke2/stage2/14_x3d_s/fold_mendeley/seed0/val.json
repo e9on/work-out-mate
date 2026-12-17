@@ -1,0 +1,300 @@
+{
+  "candidate": 14,
+  "name": "x3d_s",
+  "conf": {
+    "freeze": "full",
+    "lr": 0.0001
+  },
+  "seed": 0,
+  "status": "ok",
+  "smoke": true,
+  "run_hash": "ae05a2f4a50fa07f",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "val_score": 0.575,
+  "mean_any_auc": 0.575,
+  "kind_f1_mean": null,
+  "fit": {
+    "exercises": [
+      "pushup",
+      "squat"
+    ],
+    "epochs_run": 1,
+    "best_epoch": 1,
+    "stopped_by": "max_epochs",
+    "val_score": 0.575,
+    "val_by_exercise": {
+      "pushup": {
+        "auc": 0.775,
+        "n": 13,
+        "n_pos": 5,
+        "n_neg": 8
+      },
+      "squat": {
+        "auc": 0.375,
+        "n": 10,
+        "n_pos": 6,
+        "n_neg": 4
+      }
+    },
+    "val_excluded": {},
+    "threshold_rule": {
+      "pushup": {
+        "anyError": "youden_source_balanced"
+      },
+      "squat": {
+        "kneeIn": "fixed_0.5_one_class",
+        "shallow": "fixed_0.5_one_class",
+        "feetWide": "fixed_0.5_one_class",
+        "trunkLean": "fixed_0.5_one_class",
+        "anyError": "youden_source_balanced"
+      }
+    },
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": {
+          "pushup": 0.5636056810617447,
+          "squat": 1.0745297074317932
+        },
+        "val_score": 0.575,
+        "val_auc": {
+          "pushup": 0.775,
+          "squat": 0.375
+        }
+      }
+    ],
+    "n_train": {
+      "pushup": 74,
+      "squat": 48
+    },
+    "batch_size": 8,
+    "grad_accum": 2,
+    "amp": true,
+    "seconds": 6.5,
+    "guard": "people",
+    "sample_weight": true,
+    "oom_retries": []
+  },
+  "thresholds": {
+    "pushup": {
+      "anyError": 0.5128706693649292
+    },
+    "squat": {
+      "kneeIn": 0.5,
+      "shallow": 0.5,
+      "feetWide": 0.5,
+      "trunkLean": 0.5,
+      "anyError": 0.4463050663471222
+    }
+  },
+  "score": {
+    "exercises": {
+      "pushup": {
+        "n": 13,
+        "n_pos": 5,
+        "n_neg": 8,
+        "any_auc": 0.775,
+        "recall": 1.0,
+        "normal_false_alarm_rate": 0.375,
+        "any_error": {
+          "n": 13,
+          "n_pos": 5,
+          "n_neg": 8,
+          "auc": 0.775,
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692307692307693,
+          "tp": 5,
+          "fp": 3,
+          "fn": 0,
+          "errors_total": 5,
+          "errors_caught": 5,
+          "errors_caught_rate": 1.0,
+          "clean_total": 8,
+          "clean_flagged": 3,
+          "clean_flagged_rate": 0.375,
+          "normal_false_alarm_rate": 0.375
+        },
+        "by_source": {
+          "mohamad": {
+            "n": 13,
+            "n_pos": 5,
+            "n_neg": 8,
+            "auc": 0.775,
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693,
+            "tp": 5,
+            "fp": 3,
+            "fn": 0,
+            "errors_total": 5,
+            "errors_caught": 5,
+            "errors_caught_rate": 1.0,
+            "clean_total": 8,
+            "clean_flagged": 3,
+            "clean_flagged_rate": 0.375,
+            "normal_false_alarm_rate": 0.375,
+            "person_split": false
+          }
+        }
+      },
+      "squat": {
+        "n": 10,
+        "n_pos": 6,
+        "n_neg": 4,
+        "any_auc": 0.375,
+        "recall": 1.0,
+        "normal_false_alarm_rate": 0.75,
+        "any_error": {
+          "n": 10,
+          "n_pos": 6,
+          "n_neg": 4,
+          "auc": 0.375,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "tp": 6,
+          "fp": 3,
+          "fn": 0,
+          "errors_total": 6,
+          "errors_caught": 6,
+          "errors_caught_rate": 1.0,
+          "clean_total": 4,
+          "clean_flagged": 3,
+          "clean_flagged_rate": 0.75,
+          "normal_false_alarm_rate": 0.75
+        },
+        "kind_f1": {
+          "kneeIn": null,
+          "shallow": null,
+          "feetWide": null,
+          "trunkLean": null
+        },
+        "per_error": {
+          "kneeIn": {
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "shallow": {
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "feetWide": {
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "trunkLean": {
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "by_source": {
+          "rehab": {
+            "n": 10,
+            "n_pos": 6,
+            "n_neg": 4,
+            "auc": 0.375,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8,
+            "tp": 6,
+            "fp": 3,
+            "fn": 0,
+            "errors_total": 6,
+            "errors_caught": 6,
+            "errors_caught_rate": 1.0,
+            "clean_total": 4,
+            "clean_flagged": 3,
+            "clean_flagged_rate": 0.75,
+            "normal_false_alarm_rate": 0.75,
+            "person_split": true
+          }
+        },
+        "by_view": {
+          "rehab/front": {
+            "n": 4,
+            "n_pos": 2,
+            "n_neg": 2,
+            "auc": 1.0,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8,
+            "tp": 2,
+            "fp": 1,
+            "fn": 0,
+            "errors_total": 2,
+            "errors_caught": 2,
+            "errors_caught_rate": 1.0,
+            "clean_total": 2,
+            "clean_flagged": 1,
+            "clean_flagged_rate": 0.5,
+            "normal_false_alarm_rate": 0.5
+          },
+          "rehab/half-profile": {
+            "n": 5,
+            "n_pos": 3,
+            "n_neg": 2,
+            "auc": 0.0,
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.7499999999999999,
+            "tp": 3,
+            "fp": 2,
+            "fn": 0,
+            "errors_total": 3,
+            "errors_caught": 3,
+            "errors_caught_rate": 1.0,
+            "clean_total": 2,
+            "clean_flagged": 2,
+            "clean_flagged_rate": 1.0,
+            "normal_false_alarm_rate": 1.0
+          },
+          "rehab/profile": {
+            "n": 1,
+            "n_pos": 1,
+            "n_neg": 0,
+            "auc": null,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "errors_total": 1,
+            "errors_caught": 1,
+            "errors_caught_rate": 1.0,
+            "clean_total": 0,
+            "clean_flagged": 0,
+            "clean_flagged_rate": null,
+            "normal_false_alarm_rate": null
+          }
+        }
+      }
+    },
+    "mean_any_auc": 0.575,
+    "mean_over": [
+      "pushup",
+      "squat"
+    ],
+    "excluded_from_mean": {},
+    "n_unscorable_dropped": 0
+  }
+}

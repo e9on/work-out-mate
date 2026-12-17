@@ -1,0 +1,43 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-11-26-finetune-v2.md
+
+spec: docs/specs/2026-11-25-finetune-v2-design.md (3절+7절). 사용자 "파인튜닝까지 진행해"(2026-11-26)로 실행.
+- Ruling: FMS Azure Kinect는 이번에 제외 — 압축 해제 실패(7-Zip 필요)·점수 파일 별도·막대 든 딥스쿼트 — 대가: 상업 가능 데이터 하나를 아직 못 씀
+- Ruling: Mendeley bad 세트의 반복은 모두 anyError=1(약한 라벨) — 세트 단위 라벨뿐 — 대가: 바른 반복이 오류로 섞여 정밀도 저하
+- Ruling: 2차 설계 승인은 사용자 "파인튜닝까지 진행해"로 갈음 — 대가: 설계 수정 시 재작업
+- Task 1: 시작 BASE 31bc56f
+- Task 1: 구현 DONE_WITH_CONCERNS 92160c4 (Mendeley 1705 Rep/136영상, 정면 bad 10영상 0회로 제외, rehab 728, own2 20), 리뷰로
+- Task 1 리뷰: 스펙 대체로 ✅, Important 1(Mendeley 2D 무릎각 분할이 front bad 51% 손실·라벨 상관 편향) + Minor 5. fix round 1 진행(골반 높이 분할 교체, rehab 경계 1프레임, head/nose, own2 docstring, 추출 순수함수 시험)
+- Task 1: fix round 1/5 (6 addressed, 0 open; commits 92160c4..a173727). Mendeley 1902 Rep(시점·품질 균형), rehab 730, own2 20
+- Task 1: complete (commits 31bc56f..a173727, review clean)
+- Task 1: minor (deferred): 반복 최소 길이 하한 없음, 반복 앞뒤 서 있는 여유 프레임 적음(Task 2 리샘플 때 판단), 영상 전체 퍼센타일 정규화로 깊은 반복 섞인 영상의 얕은 반복 누락 가능, needs_check 28개 영상 육안 미확인, 4초 초과로 영상 2개 통째 제외
+- Task 2: 시작 BASE a173727
+- Ruling: REHAB24-6 스쿼트·런지는 9명뿐 → 분할 6/2/2 대신 5/2/2 — 사람 수 부족 — 대가: 학습 1명 감소
+- Task 2: 구현 DONE ef8704e (161 passed; 우려: app_style가 -1 행 통째 제외 → Task 4에서 anyError 단독 계산 필요, squat train 72% Mendeley), 리뷰로
+- Task 2 리뷰: 스펙 ✅ 승인, Important 1(version=1 재실행 시 anyError로 1차와 값 달라짐) — Ruling: 방법 B(문서화, 1차 재현은 이전 커밋 체크아웃) — 1차 결과 파일은 고정, 재실행 필요 없음 — 대가: 지금 코드로 1차 재현 불가
+- Task 2: fix round 1 진행(Important 1 문서화, Minor 3 assert_not_test v2, Minor 2 _div None)
+- Task 2: minor (Task 4로 이관): app_style이 -1 섞인 행 통째 제외 → 알려진 칸/anyError만 계산
+- Task 2: minor (deferred): check_split_v2가 EC3D·Zenodo val 구성 미검사, _label_dist 1차 요약에 anyError 열 추가, 사람 단위 부트스트랩 권장, 소스 지름길(Mendeley 72%) 대응 필요(Task 3/4)
+- Task 2: fix round 1/5 (3 addressed, 0 open; commits ef8704e..1af3c97)
+- Task 2: complete (commits a173727..1af3c97, review clean)
+- Task 3: 시작 BASE 1af3c97
+- Task 3: 구현 DONE 5f63b6e (198 passed, 캐시 2048개 14.9s·3.73GiB), 리뷰로
+- Task 3 리뷰: 승인, Important 1(임계값 후보가 val 고유값 그대로 → 경계 과적합·캐시/전체 출력 미세차로 뒤집힘). fix round 1 진행(중점 후보, nb==0 예외, 캐시 키에 몸통 지문, no_val 대체 명시, sample_weight BN 주석)
+- Task 3: minor (deferred): threshold 호환 키 혼동, NaN 확률 시 예외 종류 다름, 캐시 동등성 시험 1e-3 환경 민감
+- Task 3: fix round 1/5 (5 addressed, 0 open; commits 5f63b6e..b8f1aff)
+- Task 3: complete (commits 1af3c97..b8f1aff, review clean)
+- Task 3: minor (deferred): 전부 양성 후보 u0/2가 낮은 임계값을 만들 수 있음, 고유값 간격 2e-6 미만이면 흔들림 보장 약함, 옛 feat_cache 파일 정리 필요, weights_sha16 이름 어긋남
+- Task 4: 시작 BASE b8f1aff
+- Ruling: 소스 불균형 대응으로 balance_sources(소스별 총 가중치 동일) sample_weight를 v2 학습 기본으로 켬 — squat train 72% Mendeley 약한 라벨 — 대가: 소수 소스(EC3D·REHAB) 과대 반영 가능
+- Task 4: 구현 DONE 0bf69ff (240 passed, smoke 통과; 우려: anyError 임계값 전부 지적 쪽, REHAB 규칙 기준선 이상). 리뷰와 전체 학습 병행(수정 시 runs/v2 폐기 후 재실행)
+- Task 4 리뷰: 승인 조건부. Important I1(anyError F1 최대 규칙이 전부 지적으로 붕괴) — Ruling: 결과 보기 전 7.4절에 소스 균형 Youden J 사전 등록(커밋 7561789), 재학습 없이 사후 재임계값, F1 규칙 값은 보조 — 대가: 지표 두 벌; I2(1차 대비 anyError 숫자 없음 → 1차 체크포인트를 v2 test로 평가), I3(붕괴 판정 표). REHAB 규칙 나쁨은 매핑 오류 아님(시점 의존) 확인.
+- Task 4: fix round 1 진행(I1~I3, M2~M6, M1 한 줄)
+- Task 4: fix round 1 구현 d455606 (253 passed, retune·v1_anyerror 실행, 기존 결과 해시 불변). 데이터 폴더 D:\work-out-mate-data로 이동(junction)
+- Task 4: fix round 1/5 (I1·I2·I3·M1~M6 addressed; commits 7561789..d455606)
+- Task 4: complete (commits b8f1aff..d455606, review clean). Task 5로 이관: I-a 우려 해석 정정(스쿼트 Youden 낮은 임계값은 ec3d·mendeley J 기여 0, rehab·zenodo가 결정 = 사전 등록 규칙의 성질; test_own2 전부 지적은 mb2·raw_lr AUC 0.93~1.00이라 판별력 아닌 확률 눈금 이동(도메인 이동), small만 순서 뒤집힘), m2 플랭크 단일 소스, m1 retune train_info 혼동, m3 종류 칸 판별력 없음 미표시, m4 동점 실수 비교
+- Task 5: 시작 BASE d455606
+- Task 5: 구현 DONE_WITH_CONCERNS b4aa289 (255 passed). 결과: 본인 녹화에서 앱 규칙보다 나은 모델 없음(성공 기준 미달). 결과 본 뒤 표 F1 표시 수정(None 시드 제외→0으로) — Ruling: 계산 오류 정정이라 허용, 해석에 명시 — 대가: 사후 변경 의심
+- Task 5 리뷰: 조건부 승인(숫자 모두 정확, 1차 절 불변, F1 집계 정정 정당). Important I1(요약 '나은 모델 없음'이 test_own2 shallow와 어긋남) I2(도메인 이동 단정) I3(7.3 판정 불완전, 0.533은 전부 지적 F1). fix round 1 진행(문서만)
+- Task 5: fix round 1 (1bb5b36, 문서만; I1~I3·Minor 반영). 범위 재리뷰는 최종 리뷰에 포함
+- Task 5: complete (commits d455606..1bb5b36)
+- 최종 리뷰(opus): Critical 0, Important I1(사전 등록 시점 표현 과장) I2(test_own anyError 오지적에 실제 틀린 자세 16회 섞임 해석 누락), Minor M1~M8. 최종 수정 1회(I1·I2·M1~M5) 진행
+- 최종 수정 9eb08cd (259 passed; I1·I2·M1~M5). I2 결과: 정상 12회만 봐도 오지적 ①81% ②81% small 94% raw 67% → 낮은 임계값이 정상에도 걸림. 최종 수정 범위 재리뷰 미실시(남은 것)

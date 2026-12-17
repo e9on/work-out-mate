@@ -1,0 +1,138 @@
+{
+  "joint": [
+    2,
+    4
+  ],
+  "video": [
+    14
+  ],
+  "ensemble": {
+    "joint": 2,
+    "video": 14
+  },
+  "from": "stage1_rank.json(val만)",
+  "stage1_complete": false,
+  "stage1_incomplete": [
+    {
+      "id": 1,
+      "name": "feat_lr",
+      "missing": [
+        {
+          "config_index": 3,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "gru",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "transformer",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "stgcn",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "ctrgcn",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "efficientgcn_b0",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "motionbert_probe",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "motionbert_full",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "motionagformer",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "posec3d",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "tsm_mbv2",
+      "missing": [
+        {
+          "config_index": 1,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "videomae_s",
+      "missing": [
+        {
+          "config_index": 1,
+          "seed": 0
+        }
+      ]
+    }
+  ],
+  "stage1_skipped": []
+}

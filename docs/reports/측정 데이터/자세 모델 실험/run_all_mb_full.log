@@ -1,0 +1,12 @@
+VRAM 상한 6.41GiB (남은 6.91GiB - 여유 0.5GiB)
+[mb_full] seed 0 squat: epochs 16 best 1 (early_stop, 533.1s) | val loss 0.2206 F1 kneeIn=0.000 shallow=0.000 feetWide=0.000 trunkLean=0.000
+[mb_full] seed 1 squat: epochs 16 best 1 (early_stop, 533.0s) | val loss 0.2343 F1 kneeIn=0.000 shallow=0.000 feetWide=0.000 trunkLean=0.000
+[mb_full] seed 2 squat: epochs 16 best 1 (early_stop, 532.9s) | val loss 0.2172 F1 kneeIn=0.000 shallow=0.000 feetWide=0.000 trunkLean=0.000
+[mb_full] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\mb_full\summary.json
+[mb_full_lunge_plank] seed 0 lunge: epochs 100 best 100 (fixed_epochs, 731.1s)
+[mb_full_lunge_plank] seed 0 plank: epochs 100 best 100 (fixed_epochs, 599.6s)
+[mb_full_lunge_plank] seed 1 lunge: epochs 100 best 100 (fixed_epochs, 731.5s)
+[mb_full_lunge_plank] seed 1 plank: epochs 100 best 100 (fixed_epochs, 599.8s)
+[mb_full_lunge_plank] seed 2 lunge: epochs 100 best 100 (fixed_epochs, 731.1s)
+[mb_full_lunge_plank] seed 2 plank: epochs 100 best 100 (fixed_epochs, 599.8s)
+[mb_full_lunge_plank] 요약 저장(시드 평균·편차, 평가 지표는 파일에만): C:\Coding\work-out-mate\ml\runs\mb_full_lunge_plank\summary.json

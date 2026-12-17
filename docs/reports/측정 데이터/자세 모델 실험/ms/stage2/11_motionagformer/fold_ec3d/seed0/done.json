@@ -1,0 +1,33 @@
+{
+  "candidate": 11,
+  "name": "motionagformer",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 531.6,
+  "vram": {
+    "peak_allocated_gib": 3.8,
+    "peak_reserved_gib": 4.2
+  },
+  "val_score": 0.7096967298056093,
+  "run_hash": "717d11acc9ee608f",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "conf": {
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "lr": 0.001,
+    "batch_size": 64
+  },
+  "epochs_run": 20,
+  "best_epoch": 18,
+  "batch_size": 64,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

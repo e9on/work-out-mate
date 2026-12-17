@@ -1,0 +1,355 @@
+{
+  "ec3d_subjects": {
+    "Hugues": "1",
+    "Isinsu": "2",
+    "Sena": "3",
+    "Vidit": "4"
+  },
+  "ec3d_mapping": [
+    {
+      "exercise": "SQUAT",
+      "class": 1,
+      "actual": [
+        10,
+        10,
+        11,
+        10
+      ],
+      "paper": [
+        10,
+        10,
+        11,
+        10
+      ],
+      "match": true
+    },
+    {
+      "exercise": "SQUAT",
+      "class": 2,
+      "actual": [
+        5,
+        8,
+        5,
+        5
+      ],
+      "paper": [
+        5,
+        8,
+        5,
+        5
+      ],
+      "match": true
+    },
+    {
+      "exercise": "SQUAT",
+      "class": 3,
+      "actual": [
+        6,
+        7,
+        5,
+        5
+      ],
+      "paper": [
+        6,
+        7,
+        5,
+        5
+      ],
+      "match": true
+    },
+    {
+      "exercise": "SQUAT",
+      "class": 4,
+      "actual": [
+        5,
+        7,
+        5,
+        4
+      ],
+      "paper": [
+        5,
+        7,
+        5,
+        4
+      ],
+      "match": true
+    },
+    {
+      "exercise": "SQUAT",
+      "class": 5,
+      "actual": [
+        5,
+        6,
+        6,
+        7
+      ],
+      "paper": [
+        5,
+        6,
+        6,
+        7
+      ],
+      "match": true
+    },
+    {
+      "exercise": "Lunges",
+      "class": 1,
+      "actual": [
+        12,
+        11,
+        11,
+        12
+      ],
+      "paper": [
+        12,
+        11,
+        11,
+        12
+      ],
+      "match": true
+    },
+    {
+      "exercise": "Lunges",
+      "class": 4,
+      "actual": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "paper": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "match": true
+    },
+    {
+      "exercise": "Lunges",
+      "class": 6,
+      "actual": [
+        10,
+        10,
+        11,
+        10
+      ],
+      "paper": [
+        10,
+        10,
+        11,
+        10
+      ],
+      "match": true
+    },
+    {
+      "exercise": "Plank",
+      "class": 1,
+      "actual": [
+        7,
+        8,
+        11,
+        7
+      ],
+      "paper": [
+        7,
+        8,
+        11,
+        7
+      ],
+      "match": true
+    },
+    {
+      "exercise": "Plank",
+      "class": 7,
+      "actual": [
+        5,
+        5,
+        11,
+        9
+      ],
+      "paper": [
+        5,
+        5,
+        11,
+        9
+      ],
+      "match": true
+    },
+    {
+      "exercise": "Plank",
+      "class": 8,
+      "actual": [
+        10,
+        10,
+        11,
+        9
+      ],
+      "paper": [
+        10,
+        10,
+        11,
+        9
+      ],
+      "match": true
+    }
+  ],
+  "ec3d_excluded": {
+    "SQUAT 10": 9
+  },
+  "zenodo_duplicates_removed": 216,
+  "zenodo_people": {
+    "train": [
+      "p01",
+      "p02",
+      "p05",
+      "p06",
+      "p07",
+      "p08",
+      "p09",
+      "p10",
+      "p12",
+      "p13",
+      "p15",
+      "p16",
+      "p17",
+      "p18"
+    ],
+    "val": [
+      "p03",
+      "p04",
+      "p11"
+    ]
+  },
+  "own_excluded": {
+    "front.json": "제외(R7)"
+  },
+  "too_short_reps": 0,
+  "splits": {
+    "train": {
+      "reps": {
+        "ec3d/lunge": 95,
+        "ec3d/plank": 78,
+        "ec3d/squat": 101,
+        "zenodo/squat": 176
+      },
+      "labels": {
+        "squat": {
+          "n": 277,
+          "none": 191,
+          "kneeIn": 18,
+          "shallow": 23,
+          "feetWide": 18,
+          "trunkLean": 27
+        },
+        "lunge": {
+          "n": 95,
+          "none": 34,
+          "shallow": 30,
+          "kneeOverToe": 31
+        },
+        "plank": {
+          "n": 78,
+          "none": 26,
+          "archedBack": 21,
+          "hunchBack": 31
+        }
+      },
+      "samples": 3092,
+      "samples_by_exercise": {
+        "squat": 1362,
+        "lunge": 950,
+        "plank": 780
+      }
+    },
+    "val": {
+      "reps": {
+        "zenodo/squat": 50
+      },
+      "labels": {
+        "squat": {
+          "n": 50,
+          "none": 33,
+          "kneeIn": 0,
+          "shallow": 17,
+          "feetWide": 0,
+          "trunkLean": 0
+        }
+      },
+      "samples": 50,
+      "samples_by_exercise": {
+        "squat": 50
+      }
+    },
+    "test_ec3d": {
+      "reps": {
+        "ec3d/lunge": 32,
+        "ec3d/plank": 25,
+        "ec3d/squat": 31
+      },
+      "labels": {
+        "squat": {
+          "n": 31,
+          "none": 10,
+          "kneeIn": 5,
+          "shallow": 4,
+          "feetWide": 5,
+          "trunkLean": 7
+        },
+        "lunge": {
+          "n": 32,
+          "none": 12,
+          "shallow": 10,
+          "kneeOverToe": 10
+        },
+        "plank": {
+          "n": 25,
+          "none": 7,
+          "archedBack": 9,
+          "hunchBack": 9
+        }
+      },
+      "samples": 440,
+      "samples_by_exercise": {
+        "squat": 155,
+        "lunge": 160,
+        "plank": 125
+      }
+    },
+    "test_own": {
+      "reps": {
+        "own/squat": 44
+      },
+      "labels": {
+        "squat": {
+          "n": 44,
+          "none": 28,
+          "kneeIn": 12,
+          "shallow": 4,
+          "feetWide": 0,
+          "trunkLean": 0
+        }
+      },
+      "own_groups": {
+        "diag45-12.json:kneeForward": 4,
+        "diag45-12.json:kneeIn": 4,
+        "diag45-12.json:normal": 4,
+        "diag45.json:kneeForward": 2,
+        "diag45.json:kneeIn": 2,
+        "diag45.json:normal": 2,
+        "rtm-litebox-1.0.json:fast": 4,
+        "rtm-litebox-1.0.json:heel": 4,
+        "rtm-litebox-1.0.json:kneeIn": 4,
+        "rtm-litebox-1.0.json:normal": 4,
+        "rtm-litebox-1.0.json:shallow": 4,
+        "side.json:kneeForward": 2,
+        "side.json:kneeIn": 2,
+        "side.json:normal": 2
+      },
+      "samples": 44,
+      "samples_by_exercise": {
+        "squat": 44
+      }
+    }
+  }
+}

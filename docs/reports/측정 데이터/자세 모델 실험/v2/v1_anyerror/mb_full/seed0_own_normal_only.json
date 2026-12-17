@@ -1,0 +1,49 @@
+{
+  "stage": "mb_full",
+  "seed": 0,
+  "split": "test_own",
+  "source_checkpoint": "C:\\Coding\\work-out-mate\\ml\\runs\\mb_full\\seed0\\squat\\model.pt",
+  "device": "cpu",
+  "note": "test_own(44회) 가운데 anyError 정답이 0인 반복을 group별로 나눠 anyError 지적 수를 센 값. normal만 '진짜 오류 없는 반복'이고, kneeForward·heel·fast는 실제로 틀린 자세지만 머리에 칸이 없어 정답 0이다.",
+  "threshold": 0.5,
+  "any_rule": "종류 칸 4개 지적의 OR(1차 모델은 anyError 칸 없음)",
+  "by_group": {
+    "normal": {
+      "n": 12,
+      "flagged": 2,
+      "rate": 0.16666666666666666
+    },
+    "kneeForward": {
+      "n": 8,
+      "flagged": 2,
+      "rate": 0.25
+    },
+    "heel": {
+      "n": 4,
+      "flagged": 0,
+      "rate": 0.0
+    },
+    "fast": {
+      "n": 4,
+      "flagged": 0,
+      "rate": 0.0
+    },
+    "all_clean": {
+      "n": 28,
+      "flagged": 4,
+      "rate": 0.14285714285714285
+    },
+    "errors": {
+      "n": 16,
+      "caught": 1,
+      "rate": 0.0625
+    }
+  },
+  "check_vs_file": {
+    "recount_clean_flagged": 4,
+    "file_clean_flagged": 4,
+    "recount_errors_caught": 1,
+    "file_errors_caught": 1,
+    "match": true
+  }
+}

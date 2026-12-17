@@ -1,0 +1,72 @@
+{
+ "sq_weight_up_worse": {
+  "가": "qwen2.5-3b-instruct-q4_k_m",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "다": "qwen2.5-0.5b-instruct-q4_k_m",
+  "라": "qwen2.5-1.5b-instruct-q4_k_m",
+  "마": "Qwen3-0.6B-Q4_K_M"
+ },
+ "sq_faster_descent": {
+  "가": "Qwen3-0.6B-Q4_K_M",
+  "나": "qwen2.5-3b-instruct-q4_k_m",
+  "다": "qwen2.5-1.5b-instruct-q4_k_m",
+  "라": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "마": "qwen2.5-0.5b-instruct-q4_k_m"
+ },
+ "sq_first_session": {
+  "가": "qwen2.5-1.5b-instruct-q4_k_m",
+  "나": "Qwen3-0.6B-Q4_K_M",
+  "다": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "라": "qwen2.5-0.5b-instruct-q4_k_m",
+  "마": "qwen2.5-3b-instruct-q4_k_m"
+ },
+ "sq_fatigue": {
+  "가": "qwen2.5-0.5b-instruct-q4_k_m",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "다": "Qwen3-0.6B-Q4_K_M",
+  "라": "qwen2.5-3b-instruct-q4_k_m",
+  "마": "qwen2.5-1.5b-instruct-q4_k_m"
+ },
+ "sq_bias_info": {
+  "가": "Qwen3-0.6B-Q4_K_M",
+  "나": "qwen2.5-0.5b-instruct-q4_k_m",
+  "다": "qwen2.5-1.5b-instruct-q4_k_m",
+  "라": "qwen2.5-3b-instruct-q4_k_m",
+  "마": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "pu_depth_worse": {
+  "가": "Qwen3-0.6B-Q4_K_M",
+  "나": "qwen2.5-3b-instruct-q4_k_m",
+  "다": "qwen2.5-0.5b-instruct-q4_k_m",
+  "라": "qwen2.5-1.5b-instruct-q4_k_m",
+  "마": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "curl_rom": {
+  "가": "Qwen3-0.6B-Q4_K_M",
+  "나": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "다": "qwen2.5-3b-instruct-q4_k_m",
+  "라": "qwen2.5-1.5b-instruct-q4_k_m",
+  "마": "qwen2.5-0.5b-instruct-q4_k_m"
+ },
+ "rdl_knee": {
+  "가": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "나": "qwen2.5-1.5b-instruct-q4_k_m",
+  "다": "Qwen3-0.6B-Q4_K_M",
+  "라": "qwen2.5-0.5b-instruct-q4_k_m",
+  "마": "qwen2.5-3b-instruct-q4_k_m"
+ },
+ "plank_sag": {
+  "가": "Qwen3-0.6B-Q4_K_M",
+  "나": "qwen2.5-3b-instruct-q4_k_m",
+  "다": "qwen2.5-1.5b-instruct-q4_k_m",
+  "라": "qwen2.5-0.5b-instruct-q4_k_m",
+  "마": "kanana-1.5-2.1b-instruct-Q4_K_M"
+ },
+ "lateral_shrug": {
+  "가": "kanana-1.5-2.1b-instruct-Q4_K_M",
+  "나": "qwen2.5-1.5b-instruct-q4_k_m",
+  "다": "Qwen3-0.6B-Q4_K_M",
+  "라": "qwen2.5-0.5b-instruct-q4_k_m",
+  "마": "qwen2.5-3b-instruct-q4_k_m"
+ }
+}

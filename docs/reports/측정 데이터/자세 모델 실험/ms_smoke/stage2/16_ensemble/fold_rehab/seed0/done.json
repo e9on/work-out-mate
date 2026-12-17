@@ -1,0 +1,15 @@
+{
+  "candidate": 16,
+  "name": "ensemble",
+  "members": {
+    "joint": 2,
+    "video": 14
+  },
+  "seed": 0,
+  "status": "ok",
+  "val_score": 0.7676413255360623,
+  "n_rows": {
+    "val": 144,
+    "loso_test": 128
+  }
+}

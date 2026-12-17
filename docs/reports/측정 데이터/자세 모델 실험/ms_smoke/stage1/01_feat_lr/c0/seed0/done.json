@@ -1,0 +1,26 @@
+{
+  "candidate": 1,
+  "name": "feat_lr",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 10.5,
+  "vram": {
+    "peak_allocated_gib": 0.06,
+    "peak_reserved_gib": 1.41
+  },
+  "val_score": 0.6106419987349778,
+  "conf": {
+    "C": 0.003
+  },
+  "epochs_run": null,
+  "best_epoch": null,
+  "batch_size": null,
+  "oom_retries": null,
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

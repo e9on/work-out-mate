@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "kind": "lr",
+  "seed": 0,
+  "exercises": [
+    "pushup",
+    "squat"
+  ],
+  "chosen": {
+    "pushup": {
+      "C": 0.01
+    },
+    "squat": {
+      "C": 0.01
+    }
+  },
+  "val_auc_by_config": null,
+  "val_score": null,
+  "val_by_exercise": null,
+  "val_excluded": null,
+  "thresholds": null,
+  "threshold_rule": null,
+  "constant_columns": {
+    "pushup": [],
+    "squat": []
+  },
+  "n_train": {
+    "pushup": 256,
+    "squat": 249
+  },
+  "guard": "people",
+  "feature_dim": 88,
+  "seconds": 0.3,
+  "sample_weight": true
+}

@@ -1,0 +1,54 @@
+# coach-v4 기록 (2026-12-16 사용자 요청)
+요청 순서: 1 코치 load 시간 상한+나중 재시도 2 분석 영영 null 대기 상한 3 16KB 정렬 4 재학습(새 데이터·지어냄 줄이기·Fable로 학습·평가 데이터 전수조사) 5 Fable로 규칙 다듬기 6 말투 '~하십시오'→'~하시길 바랍니다', 모든 문장 '다.'로 끝 7 카운트다운 오 사 삼 이 일 8 올바른 자세 보기 데이터 9 조사 보고서 커밋. 병렬 가능한 것 병렬.
+- 9: docs/research-reports 7aa189c (push 안 함). 루트 research_notes/는 docs 쪽과 내용 달라(옛 사본) 그대로 둠.
+- 3·7·8: 세션 align-16kb(local_36252525…), countdown-sino(local_abe70481…), form-guide-data(local_2f0166eb…), 각자 worktree.
+- 1·2: 브랜치 feat/coach-v4(main fcf2e96), 구현자 opus 진행.
+- Ruling D1: 전수조사는 말투 바꾼 새 데이터에 대해 함(말투 바꿈으로 답 4,085개를 다시 쓰므로). 지금은 Fable로 규칙 검토·평가 세트 80문제 전수·학습 표본 480 유형 조사(읽기만) — 틀리면 옛 데이터 조사가 늦어질 뿐
+- Ruling D2: load 시간 상한 30초, 넘기면 잠금 풀고 늦게 성공하면 즉시 unload, 재시도 1→2→4분(최대10) 3번, 다 넘기면 loadTimeout 템플릿 / 분석 대기 상한 3분(쉬는 동안만 셈) — 틀리면 상수만 바꿈
+- 1·2 구현 1d2f3b8+0a119ee(loadTimeout 템플릿은 다음 실행·ensure에서 다시)
+- 1·2 검토: Needs fixes(재시도 횟수 해석) — Ruling D3: 재시도 3번(총 load 4번)으로 맞춤, 시간 초과로 잠금 푼 뒤 늦은 성공까지 두 모델 잠깐 함께 오를 수 있음은 D2에서 받아들인 위험(사용자에게 알림)
+- 1·2 수정 2회차 5cd7d2f(재시도 3번, dispose 타이머, deps.now) 앱 696 통과
+- 1·2 complete (fcf2e96..5cd7d2f, 재검토 통과). Fable 조사: 표본 1·2·3, 평가 세트 끝(fable-*.md). Ruling D4: 옛 공식 세트 A·B·C는 동결 보관(비교용), v4 규칙·말투로 새 세트(A4·B4·C4 + D 40)를 만든다 — 23~29/60이 지금 규칙과 달라 그대로는 못 씀 — 틀리면 v3e와 직접 비교가 어려움
+- 사용자 결정(AskUserQuestion): 스쿼트 빠른 내림 기준 2초로 맞춤(판정 코드 1초→2초). Ruling D5: 말투 '다.'는 코치뿐 아니라 자세 분석 칸 조언(checkAdvice·formPhrases)·안전 안내(equipment)까지 — 사용자 '전부' — 틀리면 그 문장만 되돌림. Ruling D6: 규칙 다듬기를 T1 기준·말투 → T2 결론·항목 규칙(Fable) → T3 지어냄 검사(Fable) → T4 synth·새 평가 세트 순서로
+- T1 270f5e8 (2초, 말투 102곳). Ruling D7: 확인 창 물음 문장('…하겠습니까?')은 그대로 — 물음은 '다.' 규칙 대상 아님 — 틀리면 4곳만 바꿈. 이 브랜치는 v4 재학습 전에는 병합하지 않음(옛 모델 답이 새 끝말 검사에 걸림)
+- T1 검토: 승인(고치면 좋음 2+α). Ruling D8: 수정 1회차에서 음성 '바랍니다' 겹침, 안전 경고 '~해야 합니다', validate '~해야 합니다', '다시 시도해 주시길', 피로 뜻 복원, ADVICE_AFTER 좁힘, setAction 주석, 시험 기본 2400, rescore 문구, Placement 조각 문장 완성까지 고침. 마침표 없는 짧은 화면·음성 낱말(phrases.ts 횟수 등)은 그대로 — 문장이 아닌 표지 — 틀리면 따로 손봄
+- T1 수정 1회차 5886132 (해시 9b854b9…)
+- T1: complete (commits c9c0d4a..5886132, review clean)
+- T2 51a83b3 (해시 87fe481, core 1405). node_modules 일부 지워짐→offline 복구
+- T2 검토: 고쳐야 함(Important 2). 수정 1회차. Ruling D9: 문턱 아래 걸림 — (a) 판정 반복 6회 이하면 1회라도 20%↑이면 stillHit, (b) 그래도 문턱 아래 걸림이 있으면 '같은/지금 자세' 대신 중립 권유 — 둘 다 적용; synth도 맞춤 — 틀리면 stillHit 빈도 과다. Minor 1(이름 꼴)·2(weightDownBetter A5 일관)·4(시험 입력)·교사 예시 3도 이번에 고침
+- T2 수정 1회차 a8ebdf2 (해시 e6a0491, core 1412)
+- T2: complete (commits 5886132..a8ebdf2, review clean; Minor 2개 T3로 넘김: keepGoing 무게 내림 '~으로' 겹침, T2 시험 입력 3곳 불일치)
+- T3 ac700d7 (검사 16, 해시 dbc12b7, core 1477, py 121). Ruling D10: 가벼운 검사(판정 못 함 까닭, 평가 말)도 학습 거름·앱 대체 기준 모두에 넣음 — 사용자 '빡세게', v4는 깨끗한 데이터로 배워 걸림이 줄 것 — 틀리면 v4 평가에서 템플릿 대체율이 높게 나오고, 그때 앱 쪽만 완화
+- T3 검토: 고칠 것 있음(Important 2: connective '아서,' 오탐, madeUpCause/reversedNoPair/pairArithmetic 오탐). 수정 1회차에 Minor 1~6도. Ruling D11: Minor 7('기준이 됩니다' 첫 기록 문장 거름)은 그대로 — Fable 금지 권고 — 틀리면 첫 기록 템플릿 대체 조금 늘어남
+- T3 수정 1회차 d3a6fe7 (core 1492, py 136)
+- T3 수정 1회차 재검토: 열림(Important 3: connective 진짜 까닭 놓침, madeUpCause 결과 안 봄, reversedNoPair 다는/다고 과다 제외; Minor 3). 수정 2회차. 검토자가 스크래치 맨 위 *.json/*.ts/*.py 지움(cdp.mjs·q5.js는 js라 남음)
+- T3 수정 2회차 cd2cda9 (core 1506, py 150)
+- T3 수정 2회차 재검토: 7개 해결, 새 Important 1(METHOD_ASEO가 주어+부사 까닭 넘김), Minor 3, 범위밖(줄인 꼴 아파서·쌓여서 못 잡음). 수정 3회차(같은 구현자, 마지막 같은 구현자 회차). Ruling D12: 3회차에 줄인 꼴도 포함, 대조 예문 묶음(잡기/통과 각 25+)을 고정 시험으로 — 정규식 두더지잡기 방지 — 틀리면 4회차는 상위 모델로
+- T3 수정 3회차 14ab758 (대조 160개, core 1667, py 313)
+- T3: complete (commits a8ebdf2..14ab758, 4 parked: P1 connective 관형꼴·다른 앞머리 오탐, P2 madeUpCause 방향동사만으로 결과 넘김, P3 reversedNoPair 유보꼴 오탐, P4 주어 빠진 까닭 놓침 — 최종 검토 때 다룸)
+- Ruling D13: v4 교사 답은 전부 새로 씀(결론·말투가 모두 바뀌어 v3e 답 재사용 불가) — 틀리면 비용만 더 듦. T4 = 입력·평가 세트·v4 지시서까지(구현자 1명), 교사 쓰기·Fable 전수조사는 컨트롤러가 묶음으로 맡김
+- T4 717f07b (학습 3818+val 183, 세트 v4a/b/c 20·v4d 40, 묶음 20)
+- T4 검토: 고쳐야 함(Important 3: judge_prompt 예시 2가 audit과 어긋남, d40 도구 바뀜 시험 불가, 짧은 입력 200자 하한). Ruling D14: d40은 다른 조건으로 바꿈(앱 입력 규칙 변경은 범위 밖, 도구 바뀜 때 앱이 지난번을 어떻게 고르는지는 최종 검토 때 확인) / 카프·버티기 하한 150자 / Minor 1~8 모두 이번에 고침(세트는 쓰기 전이라 지금 바꿀 수 있음) / audit→build_sft 합치기 스크립트도 구현자가
+- T4 수정 1회차 3953fd0. Ruling D15: 감사에서 문제(왜곡·말투·어색함 무엇이든)가 하나라도 적힌 답은 다시 쓰고 다시 감사, 학습에는 마지막 감사에서 문제 0인 답만 넣음 — '빡세게' — 틀리면 다시 쓰기 비용 늘어남
+- 교사 쓰기 시작: 묶음 01~05 sonnet 병렬(스크립트 수정 2회차와 동시, 파일 겹침 없음)
+- T4 수정 2회차 5bae617 + llmtrain 스크립트(assemble_v4.py 등)
+- T4: complete (commits 14ab758..5bae617, review clean; parked: assemble/merge_audit 빈 회차·덮어쓰기 경고 없음(학습엔 안전), audit_task 경로 고정 → 회차마다 컨트롤러가 경로 지정)
+- 묶음 04·02 확인: 200/200 통과, 되풀이 0.36·0.42(입력 밖 되풀이는 대부분 결론·근거 바꿔 옮김), 생성기 없음. '몸 전체가 화면에 보여야 자세를 판정할 수 있습니다' 같은 덧말은 감사에 맡김
+- 교사 답 20묶음 4001줄 완료, checked_r0 재검사 4001/4001 통과. audit_in 21묶음(21번 1줄) 생성, Fable 감사 r0 시작 01:05
+- 감사03: distortion 0, awkward 13. 경계 7줄(랫풀다운 '덜 쓰였으므로'→'덜 쓰입니다' 0410·0421·0551·0576, '판정한 N회에서는' 0484·0541·0555)은 고침 묶음에 손으로 더함(관찰을 일반화한 근거 오용 의심)
+- Ruling D16: '연구에서는' 덧붙임(연구 근거에만)·유보 단 일반화('~것으로 알려져 있습니다')는 문제 아님 — teacher_prompt 4번이 그렇게 쓰라 함 — 틀리면 출처 말을 더 배워 근거를 세게 말할 수 있음. 앱 사실 앞 '연구', 유보 없는 단정, 단서 뺌은 계속 문제. audit_task.md 7장 추가, 01~05는 해당 problems만 컨트롤러가 걸러 냄(목록 손으로 확인)
+- 감사 r0 완료: judge_r0 4001줄, 문제 331(조사자 왜곡 38 + D16로 덜 쓰이 단정 4 추가). 03 경계 '판정한 N회에서는' 3줄은 분모가 입력과 같아 문제 아님(Ruling). fix_r1 4묶음 331줄 다시 쓰기 시작
+- Ruling D17: fix_r1 03의 train-2576(180자)·3327(173자)는 되풀이 없이 입력 사실을 다 옮겨도 200자 미만이라 받아들임 — 하한은 채움 문장을 막으려는 것이지 되풀이를 강요하려는 게 아님 — 틀리면 짧은 답 2줄이 학습에 들어감(4000줄 중 영향 미미)
+- fix_r2 17줄 통과, 7줄 150~200자는 D17대로 받아들임. audit_in_r2 시작
+- Ruling D18: r2 감사의 '연구에서는 ~지만, 앱은 ~기본으로 합니다'(주어로 갈라 씀)는 허용, awkward 2줄은 더 고치지 않고 학습에서 뺌 — 회차 수확 체감 — 2줄 손실. build_sft: train 3816, val 183, 제외 2
+- LoRA v4 학습 시작 06:20(백그라운드, runs/lora_v4, 설정 v3e와 같음). 평가 스크립트 runs/eval_v4.sh 준비. 최종 전체 검토(Fable) 병렬 시작 → final-review.md
+- 최종 검토: Critical 0, Important 3, Minor 16(final-review.md). Ruling D19: 고침 한 번에 I1+M6, I2(noteKey에 모델 파일·규칙 판 번호, 모델 상수 v4 바꿈은 폰 확인 때), I3, M1~M3, M8, M11, M12, M4. M5·M9는 학습 입력 문구라 다음 회차, M10은 사용자 결정, M7은 나중. P1~P4는 v4 평가 뒤
+- 최종 검토 고침: 5e79e0a..6cbdcc6(10개 해결, 재검토 확인) + c1a4c8c(재검토 Minor: 모델·규칙 판만 바뀌면 지우지 않고 대기열). app 719 통과
+- v4 학습 끝: 3 epoch 7361s, best epoch 2 val 0.0898(epoch3 0.0978), 최대 5.42GB. 변환·평가 bw8diafbx 진행
+- v4 GGUF 변환(F16·Q8_0·Q5_K_M·Q4_K_M·Q4_0). PC 평가 v4a~d(100문항): v4 세 형식 TS 검사 100% 통과, v3e Q4_K_M 93~97.5%(unjudgedExcuse 4, connective 1). 7기준 2~7 모두 통과, 1번(왜곡) 미판정 → Fable 4명 가린 판정(scratchpad/v4judge, 키 _key.json). 옛 세트 A·B·C는 입력 결론이 옛 말투(~하십시오)라 전 형식 danakka 실패 → 판단에서 뺌. Q4_K_M 147 tok/s(v3e와 같음)
+- 왜곡 판정(Fable 가린 판정): v4 Q4_K_M 2/100(v4c pushup_judgeWorse_0061 '39회 중 39회' 지어냄, v4d romanianDeadlift_keepGoing_d40 '각각 14회 중 1회씩' 묶음 오류), v3e 10/100. 7기준 최종: v4 A4·B4 합격, C4·D4 각 1건으로 불합격. Ruling: v4가 v3e보다 분명히 나으므로 v4를 쓰는 쪽으로 가고, 'A회 중 B회' 쌍 검사(madeUpRatio)를 더해 1건을 템플릿으로 돌린다 — 엄격 기준 0건은 학습만으로 못 맞춤 — 틀리면 쌍 검사가 정상 답을 버려 템플릿 비율이 오른다(거짓 걸림 확인으로 막음). 구현자 af4fa8c5 진행
+- madeUpRatio 08538e1+4c589c5(검토 Minor 1·3 고침, Minor 2 앞자리 0은 둠), 모델 상수 v4 9f906a4, 규칙 판 2 e6c1905. 거짓 걸림 0(템플릿 13800, 평가 입력 100, sft 3999). 평가 답에서 v4 pushup_judgeWorse_0061만 걸림 → 앱에서는 v4 왜곡 2/100 중 1이 템플릿으로 감. 폰 미연결로 폰 확인 대기
+- main f54aa13 병합 9a4b6cd: 충돌 3곳(안전 문구). 노르딕 컬=main 근거 문구, 나머지=해야 합니다. core 1734·app 743·pytest 340 통과
+- 폰 확인(S23, 12/17 14:07): v4 Q4_K_M push, APK 설치(ANDROID_HOME 지정 필요, local.properties 없음). 불러오기 4.1s, 답 130~162토큰 5.1~6.4s(약 24 tok/s), 6개 다시 만든 뒤 unload. 화면의 스쿼트·푸시업 답 숫자 모두 맞음. 흠: 푸시업 '지난번도 3세트'(도 어색), 스쿼트 덜 앉음 문장이 근거 뒤. 화면 조언 두 줄이 마침표 없음/'(오류 아님)'으로 끝남(기존)
+- push·PR: e9on/work-out-mate#46 (feat/coach-v4 → main), Auto-fix 켬. 병합은 사용자 승인
+- PR #46 병합(12/17, fec1044). CI 2개 통과

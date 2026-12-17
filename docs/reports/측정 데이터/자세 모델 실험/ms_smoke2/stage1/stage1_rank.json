@@ -1,0 +1,229 @@
+{
+  "metric": "val 운동별 anyError AUC의 운동 평균(같은 가중치), 시드 평균. 관절과 영상은 묶음 안에서만 비교",
+  "profile": "screening",
+  "ranking": [
+    {
+      "id": 2,
+      "name": "feat_lgbm",
+      "input": "feature",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "num_leaves": 7,
+        "learning_rate": 0.05,
+        "n_estimators": 100
+      },
+      "val_mean": 0.6657179000632512,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.5345238095238095,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6657179000632512,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "complete": true,
+      "missing": [],
+      "skipped_runs": [],
+      "rank": 1
+    },
+    {
+      "id": 4,
+      "name": "tcn",
+      "input": "joint",
+      "family": "joint",
+      "status": "ok",
+      "config_index": 0,
+      "conf": {
+        "channels": 128,
+        "levels": 4,
+        "kernel": 5,
+        "dropout": 0.2,
+        "lr": 0.001
+      },
+      "val_mean": 0.6124446552814674,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": 0.3311915535444947,
+      "configs": [
+        {
+          "config_index": 0,
+          "val_mean": 0.6124446552814674,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "complete": true,
+      "missing": [],
+      "skipped_runs": [],
+      "rank": 2
+    },
+    {
+      "id": 14,
+      "name": "x3d_s",
+      "input": "video",
+      "family": "video",
+      "status": "ok",
+      "config_index": 1,
+      "conf": {
+        "freeze": "full",
+        "lr": 0.0001
+      },
+      "val_mean": 0.5207452391662918,
+      "val_std": 0.0,
+      "n_seeds": 1,
+      "seeds_used": [
+        "seed0"
+      ],
+      "val_kind_f1_mean": null,
+      "configs": [
+        {
+          "config_index": 1,
+          "val_mean": 0.5207452391662918,
+          "val_std": 0.0,
+          "n_seeds": 1
+        }
+      ],
+      "complete": true,
+      "missing": [],
+      "skipped_runs": [],
+      "comparable_with_joint": false,
+      "note": "영상 후보의 val은 영상 클립이 있는 행(부분집합)이라 관절 후보 값과 직접 비교하지 않는다",
+      "rank": 3
+    }
+  ],
+  "skipped": [],
+  "incomplete": [
+    {
+      "id": 1,
+      "name": "feat_lr",
+      "missing": [
+        {
+          "config_index": 3,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "gru",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "transformer",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "stgcn",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "ctrgcn",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "efficientgcn_b0",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "motionbert_probe",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "motionbert_full",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "motionagformer",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "posec3d",
+      "missing": [
+        {
+          "config_index": 0,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "tsm_mbv2",
+      "missing": [
+        {
+          "config_index": 1,
+          "seed": 0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "videomae_s",
+      "missing": [
+        {
+          "config_index": 1,
+          "seed": 0
+        }
+      ]
+    }
+  ],
+  "complete": false
+}

@@ -1,0 +1,183 @@
+{
+  "status": "ok",
+  "squat": {
+    "n": 300,
+    "per_error": null,
+    "app_style_rule_columns": null,
+    "any_error": {
+      "n": 300,
+      "n_pos": 94,
+      "n_neg": 206,
+      "auc": null,
+      "precision": 0.30735930735930733,
+      "recall": 0.7553191489361702,
+      "f1": 0.43692307692307686,
+      "tp": 71,
+      "fp": 160,
+      "fn": 23,
+      "errors_total": 94,
+      "errors_caught": 71,
+      "errors_caught_rate": 0.7553191489361702,
+      "clean_total": 206,
+      "clean_flagged": 160,
+      "clean_flagged_rate": 0.7766990291262136
+    },
+    "skipped": {
+      "noPerson": 0,
+      "oneLeg": 41
+    },
+    "columns_with_rules": [
+      "kneeIn",
+      "shallow"
+    ],
+    "columns_without_rules": [
+      "feetWide",
+      "trunkLean"
+    ]
+  },
+  "by_source": {
+    "rehab": {
+      "n": 300,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 300,
+        "n_pos": 94,
+        "n_neg": 206,
+        "auc": null,
+        "precision": 0.30735930735930733,
+        "recall": 0.7553191489361702,
+        "f1": 0.43692307692307686,
+        "tp": 71,
+        "fp": 160,
+        "fn": 23,
+        "errors_total": 94,
+        "errors_caught": 71,
+        "errors_caught_rate": 0.7553191489361702,
+        "clean_total": 206,
+        "clean_flagged": 160,
+        "clean_flagged_rate": 0.7766990291262136
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 41
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    }
+  },
+  "by_view": {
+    "rehab/front": {
+      "n": 78,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 78,
+        "n_pos": 21,
+        "n_neg": 57,
+        "auc": null,
+        "precision": 0.2542372881355932,
+        "recall": 0.7142857142857143,
+        "f1": 0.375,
+        "tp": 15,
+        "fp": 44,
+        "fn": 6,
+        "errors_total": 21,
+        "errors_caught": 15,
+        "errors_caught_rate": 0.7142857142857143,
+        "clean_total": 57,
+        "clean_flagged": 44,
+        "clean_flagged_rate": 0.7719298245614035
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 12
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "rehab/half-profile": {
+      "n": 144,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 144,
+        "n_pos": 52,
+        "n_neg": 92,
+        "auc": null,
+        "precision": 0.3877551020408163,
+        "recall": 0.7307692307692307,
+        "f1": 0.5066666666666667,
+        "tp": 38,
+        "fp": 60,
+        "fn": 14,
+        "errors_total": 52,
+        "errors_caught": 38,
+        "errors_caught_rate": 0.7307692307692307,
+        "clean_total": 92,
+        "clean_flagged": 60,
+        "clean_flagged_rate": 0.6521739130434783
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 29
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "rehab/profile": {
+      "n": 78,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 78,
+        "n_pos": 21,
+        "n_neg": 57,
+        "auc": null,
+        "precision": 0.24324324324324326,
+        "recall": 0.8571428571428571,
+        "f1": 0.37894736842105264,
+        "tp": 18,
+        "fp": 56,
+        "fn": 3,
+        "errors_total": 21,
+        "errors_caught": 18,
+        "errors_caught_rate": 0.8571428571428571,
+        "clean_total": 57,
+        "clean_flagged": 56,
+        "clean_flagged_rate": 0.9824561403508771
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 0
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    }
+  },
+  "note": "규칙은 스쿼트(mendeley·rehab)만 채점한다. 다른 운동·소스는 '없음'. AUC는 점수가 없어 None"
+}

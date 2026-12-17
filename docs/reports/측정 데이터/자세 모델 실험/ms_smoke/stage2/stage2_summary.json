@@ -1,0 +1,274 @@
+{
+  "metric": "소스 빼기 채점의 (운동, 소스) 쌍별 anyError AUC 평균, 시드 평균",
+  "candidates": {
+    "02_feat_lgbm": {
+      "loso": {
+        "mean": 0.6110729729150781,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.6110729729150781
+        }
+      },
+      "loso_video_subset": {
+        "mean": 0.6110729729150781,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.6110729729150781
+        }
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.6422064777327935,
+              "squat": 0.6118618618618619
+            },
+            "loso_test_video": {
+              "pushup": 0.6422064777327935,
+              "squat": 0.6118618618618619
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.5791505791505791
+            },
+            "loso_test_video": {
+              "squat": 0.5791505791505791
+            }
+          }
+        }
+      }
+    },
+    "05_transformer": {
+      "loso": {
+        "mean": 0.45966414168168557,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.45966414168168557
+        }
+      },
+      "loso_video_subset": {
+        "mean": 0.45966414168168557,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.45966414168168557
+        }
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.5440283400809717,
+              "squat": 0.49074074074074076
+            },
+            "loso_test_video": {
+              "pushup": 0.5440283400809717,
+              "squat": 0.49074074074074076
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.3442233442233442
+            },
+            "loso_test_video": {
+              "squat": 0.3442233442233442
+            }
+          }
+        }
+      }
+    },
+    "12_posec3d": {
+      "loso": {
+        "mean": 0.5507293308828397,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5507293308828397
+        }
+      },
+      "loso_video_subset": {
+        "mean": 0.5507293308828397,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5507293308828397
+        }
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.510247975708502,
+              "squat": 0.41428928928928926
+            },
+            "loso_test_video": {
+              "pushup": 0.510247975708502,
+              "squat": 0.41428928928928926
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.7276507276507277
+            },
+            "loso_test_video": {
+              "squat": 0.7276507276507277
+            }
+          }
+        }
+      }
+    },
+    "08_efficientgcn_b0": {
+      "loso": {
+        "mean": 0.5154397457029035,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5154397457029035
+        }
+      },
+      "loso_video_subset": {
+        "mean": 0.5154397457029035,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5154397457029035
+        }
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.6027327935222672,
+              "squat": 0.5825825825825826
+            },
+            "loso_test_video": {
+              "pushup": 0.6027327935222672,
+              "squat": 0.5825825825825826
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.361003861003861
+            },
+            "loso_test_video": {
+              "squat": 0.361003861003861
+            }
+          }
+        }
+      }
+    },
+    "14_x3d_s": {
+      "loso": {
+        "mean": 0.5120840548472128,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5120840548472128
+        }
+      },
+      "loso_video_subset": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.3575404858299595,
+              "squat": 0.5870870870870871
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.5916245916245916
+            }
+          }
+        }
+      }
+    },
+    "13_tsm_mbv2": {
+      "loso": {
+        "mean": 0.5380834613290754,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.5380834613290754
+        }
+      },
+      "loso_video_subset": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.6067813765182186,
+              "squat": 0.48148148148148145
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.525987525987526
+            }
+          }
+        }
+      }
+    },
+    "00_rules": {
+      "loso": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "loso_video_subset": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "folds": {
+        "mendeley": {},
+        "rehab": {}
+      }
+    },
+    "16_ensemble": {
+      "loso": {
+        "mean": 0.6208769739471494,
+        "std": 0.0,
+        "by_seed": {
+          "seed0": 0.6208769739471494
+        }
+      },
+      "loso_video_subset": {
+        "mean": null,
+        "std": null,
+        "by_seed": {}
+      },
+      "folds": {
+        "mendeley": {
+          "seed0": {
+            "loso_test": {
+              "pushup": 0.6280364372469636,
+              "squat": 0.6408908908908909
+            }
+          }
+        },
+        "rehab": {
+          "seed0": {
+            "loso_test": {
+              "squat": 0.5937035937035937
+            }
+          }
+        }
+      }
+    }
+  }
+}

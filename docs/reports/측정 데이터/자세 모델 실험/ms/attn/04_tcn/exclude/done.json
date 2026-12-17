@@ -1,0 +1,34 @@
+{
+  "candidate": 4,
+  "name": "tcn",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 39.3,
+  "vram": {
+    "peak_allocated_gib": 0.13,
+    "peak_reserved_gib": 0.16
+  },
+  "val_score": 0.6479170572443491,
+  "run_hash": "d18628b7c8b44127",
+  "profile": "screening",
+  "attn_include": false,
+  "balance_sources": true,
+  "conf": {
+    "channels": 128,
+    "levels": 4,
+    "kernel": 5,
+    "dropout": 0.2,
+    "lr": 0.001
+  },
+  "epochs_run": 20,
+  "best_epoch": 18,
+  "batch_size": 64,
+  "oom_retries": [],
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

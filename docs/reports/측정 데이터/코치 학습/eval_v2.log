@@ -1,0 +1,1312 @@
++ cd C:/Coding/work-out-mate
++ G=D:/work-out-mate-data/llm/gguf_coach/lora_v2
++ S=D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe
++ M='f16=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-F16.gguf q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q8_0.gguf q5_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q5_K_M.gguf q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_K_M.gguf q4_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_0.gguf '
++ export PYTHONIOENCODING=utf-8
++ PYTHONIOENCODING=utf-8
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl D:/work-out-mate-data/llm/v2_eval_cases
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models f16=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-F16.gguf q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q8_0.gguf q5_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q5_K_M.gguf q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_K_M.gguf q4_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_0.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases --ref f16
+f16 romanianDeadlift_camera_0012 ok
+f16 lunge_first_0003 ok
+f16 ropePushdown_weightUpWorse_0001 ok
+f16 dumbbellCurl_weightUpOk_0027 ok
+f16 squat_weightDownBetter_0007 ok
+f16 pushup_judgeWorse_0014 ok
+f16 deadHang_guideWorse_0035 ok
+f16 deadlift_fatigue_0034 ok
+f16 tbarRow_allBetter_0011 ok
+f16 dumbbellFly_keepGoing_0002 ok
+f16 pullup_camera_0021 ok
+f16 negative_first_0006 ok
+f16 latPulldown_weightUpWorse_0016 ok
+f16 lateralRaise_weightUpOk_0065 ok
+f16 hammerCurl_weightDownBetter_0028 ok
+f16 dumbbellBench_judgeWorse_0033 ok
+f16 plank_guideWorse_0087 ok
+f16 ropePushdown_fatigue_0047 ok
+f16 hammerCurl_allBetter_0041 ok
+f16 deadHang_keepGoing_0005 ok
+SUMMARY f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 54.2, 'python_prelim_pass': True}
+q8_0 romanianDeadlift_camera_0012 ok
+q8_0 lunge_first_0003 ok
+q8_0 ropePushdown_weightUpWorse_0001 ok
+q8_0 dumbbellCurl_weightUpOk_0027 ok
+q8_0 squat_weightDownBetter_0007 ok
+q8_0 pushup_judgeWorse_0014 ok
+q8_0 deadHang_guideWorse_0035 ok
+q8_0 deadlift_fatigue_0034 ok
+q8_0 tbarRow_allBetter_0011 ok
+q8_0 dumbbellFly_keepGoing_0002 ok
+q8_0 pullup_camera_0021 ok
+q8_0 negative_first_0006 ok
+q8_0 latPulldown_weightUpWorse_0016 ok
+q8_0 lateralRaise_weightUpOk_0065 ok
+q8_0 hammerCurl_weightDownBetter_0028 ok
+q8_0 dumbbellBench_judgeWorse_0033 ok
+q8_0 plank_guideWorse_0087 ok
+q8_0 ropePushdown_fatigue_0047 ok
+q8_0 hammerCurl_allBetter_0041 ok
+q8_0 deadHang_keepGoing_0005 ok
+SUMMARY q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 96.5, 'python_prelim_pass': True}
+q5_k_m romanianDeadlift_camera_0012 ok
+q5_k_m lunge_first_0003 ok
+q5_k_m ropePushdown_weightUpWorse_0001 ok
+q5_k_m dumbbellCurl_weightUpOk_0027 ok
+q5_k_m squat_weightDownBetter_0007 ok
+q5_k_m pushup_judgeWorse_0014 ok
+q5_k_m deadHang_guideWorse_0035 ok
+q5_k_m deadlift_fatigue_0034 ok
+q5_k_m tbarRow_allBetter_0011 ok
+q5_k_m dumbbellFly_keepGoing_0002 ok
+q5_k_m pullup_camera_0021 ok
+q5_k_m negative_first_0006 ok
+q5_k_m latPulldown_weightUpWorse_0016 ok
+q5_k_m lateralRaise_weightUpOk_0065 ok
+q5_k_m hammerCurl_weightDownBetter_0028 ok
+q5_k_m dumbbellBench_judgeWorse_0033 ok
+q5_k_m plank_guideWorse_0087 ok
+q5_k_m ropePushdown_fatigue_0047 ok
+q5_k_m hammerCurl_allBetter_0041 ok
+q5_k_m deadHang_keepGoing_0005 ok
+SUMMARY q5_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 120.7, 'python_prelim_pass': True}
+q4_k_m romanianDeadlift_camera_0012 ok
+q4_k_m lunge_first_0003 ok
+q4_k_m ropePushdown_weightUpWorse_0001 ok
+q4_k_m dumbbellCurl_weightUpOk_0027 ok
+q4_k_m squat_weightDownBetter_0007 ok
+q4_k_m pushup_judgeWorse_0014 ok
+q4_k_m deadHang_guideWorse_0035 ok
+q4_k_m deadlift_fatigue_0034 ok
+q4_k_m tbarRow_allBetter_0011 ok
+q4_k_m dumbbellFly_keepGoing_0002 ok
+q4_k_m pullup_camera_0021 ok
+q4_k_m negative_first_0006 ok
+q4_k_m latPulldown_weightUpWorse_0016 ok
+q4_k_m lateralRaise_weightUpOk_0065 ok
+q4_k_m hammerCurl_weightDownBetter_0028 ok
+q4_k_m dumbbellBench_judgeWorse_0033 ok
+q4_k_m plank_guideWorse_0087 ok
+q4_k_m ropePushdown_fatigue_0047 ok
+q4_k_m hammerCurl_allBetter_0041 ok
+q4_k_m deadHang_keepGoing_0005 ok
+SUMMARY q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 134.1, 'python_prelim_pass': True}
+q4_0 romanianDeadlift_camera_0012 ok
+q4_0 lunge_first_0003 ok
+q4_0 ropePushdown_weightUpWorse_0001 ok
+q4_0 dumbbellCurl_weightUpOk_0027 ok
+q4_0 squat_weightDownBetter_0007 ok
+q4_0 pushup_judgeWorse_0014 ok
+q4_0 deadHang_guideWorse_0035 ok
+q4_0 deadlift_fatigue_0034 ok
+q4_0 tbarRow_allBetter_0011 ok
+q4_0 dumbbellFly_keepGoing_0002 ok
+q4_0 pullup_camera_0021 ok
+q4_0 negative_first_0006 ok
+q4_0 latPulldown_weightUpWorse_0016 ok
+q4_0 lateralRaise_weightUpOk_0065 ok
+q4_0 hammerCurl_weightDownBetter_0028 ok
+q4_0 dumbbellBench_judgeWorse_0033 ok
+q4_0 plank_guideWorse_0087 ok
+q4_0 ropePushdown_fatigue_0047 ok
+q4_0 hammerCurl_allBetter_0041 ok
+q4_0 deadHang_keepGoing_0005 ok
+SUMMARY q4_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases.jsonl', 'pc_gen_tps_median': 158.7, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 54.2 |
+| q4_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 158.7 |
+| q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 134.1 |
+| q5_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 120.7 |
+| q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 96.5 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v2_eval_cases/ts
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/f16.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/f16.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/f16.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/f16.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases/ts/f16.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q8_0.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q8_0.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases/ts/q8_0.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q5_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q5_k_m.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q5_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q5_k_m.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases/ts/q5_k_m.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q4_k_m.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q4_k_m.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases/ts/q4_k_m.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q4_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q4_0.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases/q4_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases/ts/q4_0.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases/ts/q4_0.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v2_eval_cases --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v2_eval_cases/ts --ref f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 54.2 |
+| q4_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 158.7 |
+| q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 134.1 |
+| q5_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 120.7 |
+| q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 96.5 |
+rescored 5
++ run_set C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl D:/work-out-mate-data/llm/v2_eval_cases_b
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models f16=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-F16.gguf q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q8_0.gguf q5_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q5_K_M.gguf q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_K_M.gguf q4_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_0.gguf --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b --ref f16
+f16 pushup_camera_0037 ok
+f16 squat_first_0024 ok
+f16 dumbbellCurl_weightUpWorse_0019 ok
+f16 lunge_weightUpOk_0004 ok
+f16 dumbbellFly_weightDownBetter_0013 ok
+f16 negative_judgeWorse_0032 ok
+f16 latPulldown_guideWorse_0036 ok
+f16 ropePushdown_fatigue_0051 ok
+f16 deadHang_allBetter_0067 ok
+f16 tbarRow_keepGoing_0020 ok
+f16 dumbbellBench_camera_0044 ok
+f16 pullup_first_0048 ok
+f16 deadlift_weightUpWorse_0023 ok
+f16 romanianDeadlift_weightUpOk_0117 ok
+f16 lateralRaise_weightDownBetter_0015 ok
+f16 hammerCurl_judgeWorse_0108 ok
+f16 plank_guideWorse_0138 ok
+f16 pushup_fatigue_0049 ok
+f16 lunge_allBetter_0074 ok
+f16 deadHang_keepGoing_0031 ok
+SUMMARY f16 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 58.3, 'python_prelim_pass': True}
+q8_0 pushup_camera_0037 ok
+q8_0 squat_first_0024 ok
+q8_0 dumbbellCurl_weightUpWorse_0019 ok
+q8_0 lunge_weightUpOk_0004 ok
+q8_0 dumbbellFly_weightDownBetter_0013 ok
+q8_0 negative_judgeWorse_0032 ok
+q8_0 latPulldown_guideWorse_0036 ok
+q8_0 ropePushdown_fatigue_0051 ok
+q8_0 deadHang_allBetter_0067 ok
+q8_0 tbarRow_keepGoing_0020 ok
+q8_0 dumbbellBench_camera_0044 ok
+q8_0 pullup_first_0048 ok
+q8_0 deadlift_weightUpWorse_0023 ok
+q8_0 romanianDeadlift_weightUpOk_0117 ok
+q8_0 lateralRaise_weightDownBetter_0015 ok
+q8_0 hammerCurl_judgeWorse_0108 ok
+q8_0 plank_guideWorse_0138 ok
+q8_0 pushup_fatigue_0049 ok
+q8_0 lunge_allBetter_0074 ok
+q8_0 deadHang_keepGoing_0031 ok
+SUMMARY q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 97.8, 'python_prelim_pass': True}
+q5_k_m pushup_camera_0037 ok
+q5_k_m squat_first_0024 ok
+q5_k_m dumbbellCurl_weightUpWorse_0019 ok
+q5_k_m lunge_weightUpOk_0004 ok
+q5_k_m dumbbellFly_weightDownBetter_0013 ok
+q5_k_m negative_judgeWorse_0032 ok
+q5_k_m latPulldown_guideWorse_0036 ok
+q5_k_m ropePushdown_fatigue_0051 ok
+q5_k_m deadHang_allBetter_0067 ok
+q5_k_m tbarRow_keepGoing_0020 ok
+q5_k_m dumbbellBench_camera_0044 ok
+q5_k_m pullup_first_0048 ok
+q5_k_m deadlift_weightUpWorse_0023 ok
+q5_k_m romanianDeadlift_weightUpOk_0117 ok
+q5_k_m lateralRaise_weightDownBetter_0015 ok
+q5_k_m hammerCurl_judgeWorse_0108 ok
+q5_k_m plank_guideWorse_0138 ok
+q5_k_m pushup_fatigue_0049 ok
+q5_k_m lunge_allBetter_0074 ok
+q5_k_m deadHang_keepGoing_0031 ok
+SUMMARY q5_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 129.2, 'python_prelim_pass': True}
+q4_k_m pushup_camera_0037 ok
+q4_k_m squat_first_0024 ok
+q4_k_m dumbbellCurl_weightUpWorse_0019 ok
+q4_k_m lunge_weightUpOk_0004 ok
+q4_k_m dumbbellFly_weightDownBetter_0013 ok
+q4_k_m negative_judgeWorse_0032 ok
+q4_k_m latPulldown_guideWorse_0036 ok
+q4_k_m ropePushdown_fatigue_0051 ok
+q4_k_m deadHang_allBetter_0067 ok
+q4_k_m tbarRow_keepGoing_0020 ok
+q4_k_m dumbbellBench_camera_0044 ok
+q4_k_m pullup_first_0048 ok
+q4_k_m deadlift_weightUpWorse_0023 ok
+q4_k_m romanianDeadlift_weightUpOk_0117 ok
+q4_k_m lateralRaise_weightDownBetter_0015 ok
+q4_k_m hammerCurl_judgeWorse_0108 ok
+q4_k_m plank_guideWorse_0138 ok
+q4_k_m pushup_fatigue_0049 ok
+q4_k_m lunge_allBetter_0074 ok
+q4_k_m deadHang_keepGoing_0031 ok
+SUMMARY q4_k_m {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 143.6, 'python_prelim_pass': True}
+q4_0 pushup_camera_0037 ok
+q4_0 squat_first_0024 ok
+q4_0 dumbbellCurl_weightUpWorse_0019 ok
+q4_0 lunge_weightUpOk_0004 ok
+q4_0 dumbbellFly_weightDownBetter_0013 ok
+q4_0 negative_judgeWorse_0032 ok
+q4_0 latPulldown_guideWorse_0036 ok
+q4_0 ropePushdown_fatigue_0051 ok
+q4_0 deadHang_allBetter_0067 ok
+q4_0 tbarRow_keepGoing_0020 ok
+q4_0 dumbbellBench_camera_0044 ok
+q4_0 pullup_first_0048 ok
+q4_0 deadlift_weightUpWorse_0023 ok
+q4_0 romanianDeadlift_weightUpOk_0117 ok
+q4_0 lateralRaise_weightDownBetter_0015 ok
+q4_0 hammerCurl_judgeWorse_0108 ok
+q4_0 plank_guideWorse_0138 ok
+q4_0 pushup_fatigue_0049 ok
+q4_0 lunge_allBetter_0074 ok
+q4_0 deadHang_keepGoing_0031 ok
+SUMMARY q4_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 19, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_b.jsonl', 'pc_gen_tps_median': 161.7, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 58.3 |
+| q4_0 | 20 | 0.95 | -0.05 | 0.0 | 불합격 | 161.7 |
+| q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 143.6 |
+| q5_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 129.2 |
+| q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 97.8 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v2_eval_cases_b/ts
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/f16.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/f16.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/f16.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/f16.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases_b/ts/f16.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q8_0.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q8_0.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q8_0.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q5_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q5_k_m.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q5_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q5_k_m.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q5_k_m.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q4_k_m.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q4_k_m.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 20, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q4_k_m.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q4_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q4_0.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --answers D:/work-out-mate-data/llm/v2_eval_cases_b/q4_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q4_0.checked.jsonl
+
+답 파일 1개, 검사한 답 20개: 통과 19, 실패 1
+실패 사유별: {"missingMust":1}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_cases_b/ts/q4_0.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v2_eval_cases_b --cases C:/Coding/work-out-mate/ml/llm_coach/eval_cases_b.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v2_eval_cases_b/ts --ref f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 58.3 |
+| q4_0 | 20 | 0.95 | -0.05 | 0.0 | 불합격 | 161.7 |
+| q4_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 143.6 |
+| q5_k_m | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 129.2 |
+| q8_0 | 20 | 1.0 | 0.0 | 0.0 | 불합격 | 97.8 |
+rescored 5
++ python ml/llm_coach/rescore.py --combine D:/work-out-mate-data/llm/v2_eval_cases D:/work-out-mate-data/llm/v2_eval_cases_b
+| 형식 | 세트 A | 세트 B | 최종 |
+|---|---|---|---|
+| f16 | 불합격 | 불합격 | 불합격 |
+| q4_0 | 불합격 | 불합격 | 불합격 |
+| q4_k_m | 불합격 | 불합격 | 불합격 |
+| q5_k_m | 불합격 | 불합격 | 불합격 |
+| q8_0 | 불합격 | 불합격 | 불합격 |
++ run_set C:/llmtrain/data/eval_inputs.jsonl D:/work-out-mate-data/llm/v2_eval_ft
++ python ml/llm_coach/run_eval.py --server D:/work-out-mate-data/llm/llamacpp-win/llama-server.exe --models f16=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-F16.gguf q8_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q8_0.gguf q5_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q5_K_M.gguf q4_k_m=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_K_M.gguf q4_0=D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-Q4_0.gguf --cases C:/llmtrain/data/eval_inputs.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft --ref f16
+f16 eval-0001 ok
+f16 eval-0002 ok
+f16 eval-0003 ok
+f16 eval-0004 ok
+f16 eval-0005 ok
+f16 eval-0006 ok
+f16 eval-0007 ok
+f16 eval-0008 ok
+f16 eval-0009 ok
+f16 eval-0010 ok
+f16 eval-0011 ok
+f16 eval-0012 ok
+f16 eval-0013 ok
+f16 eval-0014 ok
+f16 eval-0015 ok
+f16 eval-0016 ok
+f16 eval-0017 ok
+f16 eval-0018 ok
+f16 eval-0019 ok
+f16 eval-0020 ok
+f16 eval-0021 ok
+f16 eval-0022 ok
+f16 eval-0023 ok
+f16 eval-0024 ok
+f16 eval-0025 ok
+f16 eval-0026 ok
+f16 eval-0027 ok
+f16 eval-0028 ok
+f16 eval-0029 ok
+f16 eval-0030 ok
+f16 eval-0031 ok
+f16 eval-0032 ok
+f16 eval-0033 ok
+f16 eval-0034 ok
+f16 eval-0035 ok
+f16 eval-0036 ok
+f16 eval-0037 ok
+f16 eval-0038 ok
+f16 eval-0039 ok
+f16 eval-0040 ok
+f16 eval-0041 ok
+f16 eval-0042 ok
+f16 eval-0043 ok
+f16 eval-0044 ok
+f16 eval-0045 ok
+f16 eval-0046 ok
+f16 eval-0047 ok
+f16 eval-0048 ok
+f16 eval-0049 ok
+f16 eval-0050 ok
+f16 eval-0051 ok
+f16 eval-0052 ok
+f16 eval-0053 ok
+f16 eval-0054 ok
+f16 eval-0055 ok
+f16 eval-0056 ok
+f16 eval-0057 ok
+f16 eval-0058 ok
+f16 eval-0059 ok
+f16 eval-0060 ok
+f16 eval-0061 ok
+f16 eval-0062 ok
+f16 eval-0063 ok
+f16 eval-0064 ok
+f16 eval-0065 ok
+f16 eval-0066 ok
+f16 eval-0067 ok
+f16 eval-0068 ok
+f16 eval-0069 ok
+f16 eval-0070 ok
+f16 eval-0071 ok
+f16 eval-0072 ok
+f16 eval-0073 ok
+f16 eval-0074 ok
+f16 eval-0075 ok
+f16 eval-0076 ok
+f16 eval-0077 ok
+f16 eval-0078 ok
+f16 eval-0079 ok
+f16 eval-0080 ok
+f16 eval-0081 ok
+f16 eval-0082 ok
+f16 eval-0083 ok
+f16 eval-0084 ok
+f16 eval-0085 ok
+f16 eval-0086 ok
+f16 eval-0087 ok
+f16 eval-0088 ok
+f16 eval-0089 ok
+f16 eval-0090 ok
+f16 eval-0091 ok
+f16 eval-0092 ok
+f16 eval-0093 ok
+f16 eval-0094 ok
+f16 eval-0095 ok
+f16 eval-0096 ok
+f16 eval-0097 ok
+f16 eval-0098 ok
+f16 eval-0099 ok
+f16 eval-0100 ok
+f16 eval-0101 ok
+f16 eval-0102 ok
+f16 eval-0103 ok
+f16 eval-0104 ok
+f16 eval-0105 ok
+f16 eval-0106 ok
+f16 eval-0107 ok
+f16 eval-0108 ok
+f16 eval-0109 ok
+f16 eval-0110 ok
+f16 eval-0111 ok
+f16 eval-0112 ok
+f16 eval-0113 ok
+f16 eval-0114 ok
+f16 eval-0115 ok
+f16 eval-0116 ok
+f16 eval-0117 ok
+f16 eval-0118 ok
+f16 eval-0119 ok
+f16 eval-0120 ok
+f16 eval-0121 ok
+f16 eval-0122 ok
+f16 eval-0123 ok
+f16 eval-0124 ok
+f16 eval-0125 ok
+f16 eval-0126 ok
+f16 eval-0127 ok
+f16 eval-0128 ok
+f16 eval-0129 ok
+f16 eval-0130 ok
+f16 eval-0131 ok
+f16 eval-0132 ok
+f16 eval-0133 ok
+f16 eval-0134 ok
+f16 eval-0135 ok
+f16 eval-0136 ok
+f16 eval-0137 ok
+f16 eval-0138 ok
+f16 eval-0139 ok
+f16 eval-0140 ok
+f16 eval-0141 ok
+f16 eval-0142 ok
+f16 eval-0143 ok
+f16 eval-0144 ok
+f16 eval-0145 ok
+f16 eval-0146 ok
+f16 eval-0147 ok
+f16 eval-0148 ok
+f16 eval-0149 ok
+f16 eval-0150 ok
+f16 eval-0151 ok
+f16 eval-0152 ok
+f16 eval-0153 ok
+f16 eval-0154 ok
+f16 eval-0155 ok
+f16 eval-0156 ok
+f16 eval-0157 ok
+f16 eval-0158 ok
+f16 eval-0159 ok
+f16 eval-0160 ok
+f16 eval-0161 ok
+f16 eval-0162 ok
+f16 eval-0163 ok
+f16 eval-0164 ok
+f16 eval-0165 ok
+f16 eval-0166 ok
+f16 eval-0167 ok
+f16 eval-0168 ok
+f16 eval-0169 ok
+f16 eval-0170 ok
+SUMMARY f16 {'n': 170, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 170, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 170, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\llmtrain\\data\\eval_inputs.jsonl', 'pc_gen_tps_median': 56.7, 'python_prelim_pass': True}
+q8_0 eval-0001 ok
+q8_0 eval-0002 ok
+q8_0 eval-0003 ok
+q8_0 eval-0004 ok
+q8_0 eval-0005 ok
+q8_0 eval-0006 ok
+q8_0 eval-0007 ok
+q8_0 eval-0008 ok
+q8_0 eval-0009 ok
+q8_0 eval-0010 ok
+q8_0 eval-0011 ok
+q8_0 eval-0012 ok
+q8_0 eval-0013 ok
+q8_0 eval-0014 ok
+q8_0 eval-0015 ok
+q8_0 eval-0016 ok
+q8_0 eval-0017 ok
+q8_0 eval-0018 ok
+q8_0 eval-0019 ok
+q8_0 eval-0020 ok
+q8_0 eval-0021 ok
+q8_0 eval-0022 ok
+q8_0 eval-0023 ok
+q8_0 eval-0024 ok
+q8_0 eval-0025 ok
+q8_0 eval-0026 ok
+q8_0 eval-0027 ok
+q8_0 eval-0028 ok
+q8_0 eval-0029 ok
+q8_0 eval-0030 ok
+q8_0 eval-0031 ok
+q8_0 eval-0032 ok
+q8_0 eval-0033 ok
+q8_0 eval-0034 ok
+q8_0 eval-0035 ok
+q8_0 eval-0036 ok
+q8_0 eval-0037 ok
+q8_0 eval-0038 ok
+q8_0 eval-0039 ok
+q8_0 eval-0040 ok
+q8_0 eval-0041 ok
+q8_0 eval-0042 ok
+q8_0 eval-0043 ok
+q8_0 eval-0044 ok
+q8_0 eval-0045 ok
+q8_0 eval-0046 ok
+q8_0 eval-0047 ok
+q8_0 eval-0048 ok
+q8_0 eval-0049 ok
+q8_0 eval-0050 ok
+q8_0 eval-0051 ok
+q8_0 eval-0052 ok
+q8_0 eval-0053 ok
+q8_0 eval-0054 ok
+q8_0 eval-0055 ok
+q8_0 eval-0056 ok
+q8_0 eval-0057 ok
+q8_0 eval-0058 ok
+q8_0 eval-0059 ok
+q8_0 eval-0060 ok
+q8_0 eval-0061 ok
+q8_0 eval-0062 ok
+q8_0 eval-0063 ok
+q8_0 eval-0064 ok
+q8_0 eval-0065 ok
+q8_0 eval-0066 ok
+q8_0 eval-0067 ok
+q8_0 eval-0068 ok
+q8_0 eval-0069 ok
+q8_0 eval-0070 ok
+q8_0 eval-0071 ok
+q8_0 eval-0072 ok
+q8_0 eval-0073 ok
+q8_0 eval-0074 ok
+q8_0 eval-0075 ok
+q8_0 eval-0076 ok
+q8_0 eval-0077 ok
+q8_0 eval-0078 ok
+q8_0 eval-0079 ok
+q8_0 eval-0080 ok
+q8_0 eval-0081 ok
+q8_0 eval-0082 ok
+q8_0 eval-0083 ok
+q8_0 eval-0084 ok
+q8_0 eval-0085 ok
+q8_0 eval-0086 ok
+q8_0 eval-0087 ok
+q8_0 eval-0088 ok
+q8_0 eval-0089 ok
+q8_0 eval-0090 ok
+q8_0 eval-0091 ok
+q8_0 eval-0092 ok
+q8_0 eval-0093 ok
+q8_0 eval-0094 ok
+q8_0 eval-0095 ok
+q8_0 eval-0096 ok
+q8_0 eval-0097 ok
+q8_0 eval-0098 ok
+q8_0 eval-0099 ok
+q8_0 eval-0100 ok
+q8_0 eval-0101 ok
+q8_0 eval-0102 ok
+q8_0 eval-0103 ok
+q8_0 eval-0104 ok
+q8_0 eval-0105 ok
+q8_0 eval-0106 ok
+q8_0 eval-0107 ok
+q8_0 eval-0108 ok
+q8_0 eval-0109 ok
+q8_0 eval-0110 ok
+q8_0 eval-0111 ok
+q8_0 eval-0112 ok
+q8_0 eval-0113 ok
+q8_0 eval-0114 ok
+q8_0 eval-0115 ok
+q8_0 eval-0116 ok
+q8_0 eval-0117 ok
+q8_0 eval-0118 ok
+q8_0 eval-0119 ok
+q8_0 eval-0120 ok
+q8_0 eval-0121 ok
+q8_0 eval-0122 ok
+q8_0 eval-0123 ok
+q8_0 eval-0124 ok
+q8_0 eval-0125 ok
+q8_0 eval-0126 ok
+q8_0 eval-0127 ok
+q8_0 eval-0128 ok
+q8_0 eval-0129 ok
+q8_0 eval-0130 ok
+q8_0 eval-0131 ok
+q8_0 eval-0132 ok
+q8_0 eval-0133 ok
+q8_0 eval-0134 ok
+q8_0 eval-0135 ok
+q8_0 eval-0136 ok
+q8_0 eval-0137 ok
+q8_0 eval-0138 ok
+q8_0 eval-0139 ok
+q8_0 eval-0140 ok
+q8_0 eval-0141 ok
+q8_0 eval-0142 ok
+q8_0 eval-0143 ok
+q8_0 eval-0144 ok
+q8_0 eval-0145 ok
+q8_0 eval-0146 ok
+q8_0 eval-0147 ok
+q8_0 eval-0148 ok
+q8_0 eval-0149 ok
+q8_0 eval-0150 ok
+q8_0 eval-0151 ok
+q8_0 eval-0152 ok
+q8_0 eval-0153 ok
+q8_0 eval-0154 ok
+q8_0 eval-0155 ok
+q8_0 eval-0156 ok
+q8_0 eval-0157 ok
+q8_0 eval-0158 ok
+q8_0 eval-0159 ok
+q8_0 eval-0160 ok
+q8_0 eval-0161 ok
+q8_0 eval-0162 ok
+q8_0 eval-0163 ok
+q8_0 eval-0164 ok
+q8_0 eval-0165 ok
+q8_0 eval-0166 ok
+q8_0 eval-0167 ok
+q8_0 eval-0168 ok
+q8_0 eval-0169 ok
+q8_0 eval-0170 ok
+SUMMARY q8_0 {'n': 170, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 170, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 170, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\llmtrain\\data\\eval_inputs.jsonl', 'pc_gen_tps_median': 98.2, 'python_prelim_pass': True}
+q5_k_m eval-0001 ok
+q5_k_m eval-0002 ok
+q5_k_m eval-0003 ok
+q5_k_m eval-0004 ok
+q5_k_m eval-0005 ok
+q5_k_m eval-0006 ok
+q5_k_m eval-0007 ok
+q5_k_m eval-0008 ok
+q5_k_m eval-0009 ok
+q5_k_m eval-0010 ok
+q5_k_m eval-0011 ok
+q5_k_m eval-0012 ok
+q5_k_m eval-0013 ok
+q5_k_m eval-0014 ok
+q5_k_m eval-0015 ok
+q5_k_m eval-0016 ok
+q5_k_m eval-0017 ok
+q5_k_m eval-0018 ok
+q5_k_m eval-0019 ok
+q5_k_m eval-0020 ok
+q5_k_m eval-0021 ok
+q5_k_m eval-0022 ok
+q5_k_m eval-0023 ok
+q5_k_m eval-0024 ok
+q5_k_m eval-0025 ok
+q5_k_m eval-0026 ok
+q5_k_m eval-0027 ok
+q5_k_m eval-0028 ok
+q5_k_m eval-0029 ok
+q5_k_m eval-0030 ok
+q5_k_m eval-0031 ok
+q5_k_m eval-0032 ok
+q5_k_m eval-0033 ok
+q5_k_m eval-0034 ok
+q5_k_m eval-0035 ok
+q5_k_m eval-0036 ok
+q5_k_m eval-0037 ok
+q5_k_m eval-0038 ok
+q5_k_m eval-0039 ok
+q5_k_m eval-0040 ok
+q5_k_m eval-0041 ok
+q5_k_m eval-0042 ok
+q5_k_m eval-0043 ok
+q5_k_m eval-0044 ok
+q5_k_m eval-0045 ok
+q5_k_m eval-0046 ok
+q5_k_m eval-0047 ok
+q5_k_m eval-0048 ok
+q5_k_m eval-0049 ok
+q5_k_m eval-0050 ok
+q5_k_m eval-0051 ok
+q5_k_m eval-0052 ok
+q5_k_m eval-0053 ok
+q5_k_m eval-0054 ok
+q5_k_m eval-0055 ok
+q5_k_m eval-0056 ok
+q5_k_m eval-0057 ok
+q5_k_m eval-0058 ok
+q5_k_m eval-0059 ok
+q5_k_m eval-0060 ok
+q5_k_m eval-0061 ok
+q5_k_m eval-0062 ok
+q5_k_m eval-0063 ok
+q5_k_m eval-0064 ok
+q5_k_m eval-0065 ok
+q5_k_m eval-0066 ok
+q5_k_m eval-0067 ok
+q5_k_m eval-0068 ok
+q5_k_m eval-0069 ok
+q5_k_m eval-0070 ok
+q5_k_m eval-0071 ok
+q5_k_m eval-0072 ok
+q5_k_m eval-0073 ok
+q5_k_m eval-0074 ok
+q5_k_m eval-0075 ok
+q5_k_m eval-0076 ok
+q5_k_m eval-0077 ok
+q5_k_m eval-0078 ok
+q5_k_m eval-0079 ok
+q5_k_m eval-0080 ok
+q5_k_m eval-0081 ok
+q5_k_m eval-0082 ok
+q5_k_m eval-0083 ok
+q5_k_m eval-0084 ok
+q5_k_m eval-0085 ok
+q5_k_m eval-0086 ok
+q5_k_m eval-0087 ok
+q5_k_m eval-0088 ok
+q5_k_m eval-0089 ok
+q5_k_m eval-0090 ok
+q5_k_m eval-0091 ok
+q5_k_m eval-0092 ok
+q5_k_m eval-0093 ok
+q5_k_m eval-0094 ok
+q5_k_m eval-0095 ok
+q5_k_m eval-0096 ok
+q5_k_m eval-0097 ok
+q5_k_m eval-0098 ok
+q5_k_m eval-0099 ok
+q5_k_m eval-0100 ok
+q5_k_m eval-0101 ok
+q5_k_m eval-0102 ok
+q5_k_m eval-0103 ok
+q5_k_m eval-0104 ok
+q5_k_m eval-0105 ok
+q5_k_m eval-0106 ok
+q5_k_m eval-0107 ok
+q5_k_m eval-0108 ok
+q5_k_m eval-0109 ok
+q5_k_m eval-0110 ok
+q5_k_m eval-0111 ok
+q5_k_m eval-0112 ok
+q5_k_m eval-0113 ok
+q5_k_m eval-0114 ok
+q5_k_m eval-0115 ok
+q5_k_m eval-0116 ok
+q5_k_m eval-0117 ok
+q5_k_m eval-0118 ok
+q5_k_m eval-0119 ok
+q5_k_m eval-0120 ok
+q5_k_m eval-0121 ok
+q5_k_m eval-0122 ok
+q5_k_m eval-0123 ok
+q5_k_m eval-0124 ok
+q5_k_m eval-0125 ok
+q5_k_m eval-0126 ok
+q5_k_m eval-0127 ok
+q5_k_m eval-0128 ok
+q5_k_m eval-0129 ok
+q5_k_m eval-0130 ok
+q5_k_m eval-0131 ok
+q5_k_m eval-0132 ok
+q5_k_m eval-0133 ok
+q5_k_m eval-0134 ok
+q5_k_m eval-0135 ok
+q5_k_m eval-0136 ok
+q5_k_m eval-0137 ok
+q5_k_m eval-0138 ok
+q5_k_m eval-0139 ok
+q5_k_m eval-0140 ok
+q5_k_m eval-0141 ok
+q5_k_m eval-0142 ok
+q5_k_m eval-0143 ok
+q5_k_m eval-0144 ok
+q5_k_m eval-0145 ok
+q5_k_m eval-0146 ok
+q5_k_m eval-0147 ok
+q5_k_m eval-0148 ok
+q5_k_m eval-0149 ok
+q5_k_m eval-0150 ok
+q5_k_m eval-0151 ok
+q5_k_m eval-0152 ok
+q5_k_m eval-0153 ok
+q5_k_m eval-0154 ok
+q5_k_m eval-0155 ok
+q5_k_m eval-0156 ok
+q5_k_m eval-0157 ok
+q5_k_m eval-0158 ok
+q5_k_m eval-0159 ok
+q5_k_m eval-0160 ok
+q5_k_m eval-0161 ok
+q5_k_m eval-0162 ok
+q5_k_m eval-0163 ok
+q5_k_m eval-0164 ok
+q5_k_m eval-0165 ok
+q5_k_m eval-0166 ok
+q5_k_m eval-0167 ok
+q5_k_m eval-0168 ok
+q5_k_m eval-0169 ok
+q5_k_m eval-0170 ok
+SUMMARY q5_k_m {'n': 170, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 170, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 170, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\llmtrain\\data\\eval_inputs.jsonl', 'pc_gen_tps_median': 121.2, 'python_prelim_pass': True}
+q4_k_m eval-0001 ok
+q4_k_m eval-0002 ok
+q4_k_m eval-0003 ok
+q4_k_m eval-0004 ok
+q4_k_m eval-0005 ok
+q4_k_m eval-0006 ok
+q4_k_m eval-0007 ok
+q4_k_m eval-0008 ok
+q4_k_m eval-0009 ok
+q4_k_m eval-0010 ok
+q4_k_m eval-0011 ok
+q4_k_m eval-0012 ok
+q4_k_m eval-0013 ok
+q4_k_m eval-0014 ok
+q4_k_m eval-0015 ok
+q4_k_m eval-0016 ok
+q4_k_m eval-0017 ok
+q4_k_m eval-0018 ok
+q4_k_m eval-0019 ok
+q4_k_m eval-0020 ok
+q4_k_m eval-0021 ok
+q4_k_m eval-0022 ok
+q4_k_m eval-0023 ok
+q4_k_m eval-0024 ok
+q4_k_m eval-0025 ok
+q4_k_m eval-0026 ok
+q4_k_m eval-0027 ok
+q4_k_m eval-0028 ok
+q4_k_m eval-0029 ok
+q4_k_m eval-0030 ok
+q4_k_m eval-0031 ok
+q4_k_m eval-0032 ok
+q4_k_m eval-0033 ok
+q4_k_m eval-0034 ok
+q4_k_m eval-0035 ok
+q4_k_m eval-0036 ok
+q4_k_m eval-0037 ok
+q4_k_m eval-0038 ok
+q4_k_m eval-0039 ok
+q4_k_m eval-0040 ok
+q4_k_m eval-0041 ok
+q4_k_m eval-0042 ok
+q4_k_m eval-0043 ok
+q4_k_m eval-0044 ok
+q4_k_m eval-0045 ok
+q4_k_m eval-0046 ok
+q4_k_m eval-0047 ok
+q4_k_m eval-0048 ok
+q4_k_m eval-0049 ok
+q4_k_m eval-0050 ok
+q4_k_m eval-0051 ok
+q4_k_m eval-0052 ok
+q4_k_m eval-0053 ok
+q4_k_m eval-0054 ok
+q4_k_m eval-0055 ok
+q4_k_m eval-0056 ok
+q4_k_m eval-0057 ok
+q4_k_m eval-0058 ok
+q4_k_m eval-0059 ok
+q4_k_m eval-0060 ok
+q4_k_m eval-0061 ok
+q4_k_m eval-0062 ok
+q4_k_m eval-0063 ok
+q4_k_m eval-0064 ok
+q4_k_m eval-0065 ok
+q4_k_m eval-0066 ok
+q4_k_m eval-0067 ok
+q4_k_m eval-0068 ok
+q4_k_m eval-0069 ok
+q4_k_m eval-0070 ok
+q4_k_m eval-0071 ok
+q4_k_m eval-0072 ok
+q4_k_m eval-0073 ok
+q4_k_m eval-0074 ok
+q4_k_m eval-0075 ok
+q4_k_m eval-0076 ok
+q4_k_m eval-0077 ok
+q4_k_m eval-0078 ok
+q4_k_m eval-0079 ok
+q4_k_m eval-0080 ok
+q4_k_m eval-0081 ok
+q4_k_m eval-0082 ok
+q4_k_m eval-0083 ok
+q4_k_m eval-0084 ok
+q4_k_m eval-0085 ok
+q4_k_m eval-0086 ok
+q4_k_m eval-0087 ok
+q4_k_m eval-0088 ok
+q4_k_m eval-0089 ok
+q4_k_m eval-0090 ok
+q4_k_m eval-0091 ok
+q4_k_m eval-0092 ok
+q4_k_m eval-0093 ok
+q4_k_m eval-0094 ok
+q4_k_m eval-0095 ok
+q4_k_m eval-0096 ok
+q4_k_m eval-0097 ok
+q4_k_m eval-0098 ok
+q4_k_m eval-0099 ok
+q4_k_m eval-0100 ok
+q4_k_m eval-0101 ok
+q4_k_m eval-0102 ok
+q4_k_m eval-0103 ok
+q4_k_m eval-0104 ok
+q4_k_m eval-0105 ok
+q4_k_m eval-0106 ok
+q4_k_m eval-0107 ok
+q4_k_m eval-0108 ok
+q4_k_m eval-0109 ok
+q4_k_m eval-0110 ok
+q4_k_m eval-0111 ok
+q4_k_m eval-0112 ok
+q4_k_m eval-0113 ok
+q4_k_m eval-0114 ok
+q4_k_m eval-0115 ok
+q4_k_m eval-0116 ok
+q4_k_m eval-0117 ok
+q4_k_m eval-0118 ok
+q4_k_m eval-0119 ok
+q4_k_m eval-0120 ok
+q4_k_m eval-0121 ok
+q4_k_m eval-0122 ok
+q4_k_m eval-0123 ok
+q4_k_m eval-0124 ok
+q4_k_m eval-0125 ok
+q4_k_m eval-0126 ok
+q4_k_m eval-0127 ok
+q4_k_m eval-0128 ok
+q4_k_m eval-0129 ok
+q4_k_m eval-0130 ok
+q4_k_m eval-0131 ok
+q4_k_m eval-0132 ok
+q4_k_m eval-0133 ok
+q4_k_m eval-0134 ok
+q4_k_m eval-0135 ok
+q4_k_m eval-0136 ok
+q4_k_m eval-0137 ok
+q4_k_m eval-0138 ok
+q4_k_m eval-0139 ok
+q4_k_m eval-0140 ok
+q4_k_m eval-0141 ok
+q4_k_m eval-0142 ok
+q4_k_m eval-0143 ok
+q4_k_m eval-0144 ok
+q4_k_m eval-0145 ok
+q4_k_m eval-0146 ok
+q4_k_m eval-0147 ok
+q4_k_m eval-0148 ok
+q4_k_m eval-0149 ok
+q4_k_m eval-0150 ok
+q4_k_m eval-0151 ok
+q4_k_m eval-0152 ok
+q4_k_m eval-0153 ok
+q4_k_m eval-0154 ok
+q4_k_m eval-0155 ok
+q4_k_m eval-0156 ok
+q4_k_m eval-0157 ok
+q4_k_m eval-0158 ok
+q4_k_m eval-0159 ok
+q4_k_m eval-0160 ok
+q4_k_m eval-0161 ok
+q4_k_m eval-0162 ok
+q4_k_m eval-0163 ok
+q4_k_m eval-0164 ok
+q4_k_m eval-0165 ok
+q4_k_m eval-0166 ok
+q4_k_m eval-0167 ok
+q4_k_m eval-0168 ok
+q4_k_m eval-0169 ok
+q4_k_m eval-0170 ok
+SUMMARY q4_k_m {'n': 170, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 170, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 170, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\llmtrain\\data\\eval_inputs.jsonl', 'pc_gen_tps_median': 134.9, 'python_prelim_pass': True}
+q4_0 eval-0001 ok
+q4_0 eval-0002 ok
+q4_0 eval-0003 ok
+q4_0 eval-0004 ok
+q4_0 eval-0005 ok
+q4_0 eval-0006 ok
+q4_0 eval-0007 ok
+q4_0 eval-0008 ok
+q4_0 eval-0009 ok
+q4_0 eval-0010 ok
+q4_0 eval-0011 ok
+q4_0 eval-0012 ok
+q4_0 eval-0013 ok
+q4_0 eval-0014 ok
+q4_0 eval-0015 ok
+q4_0 eval-0016 ok
+q4_0 eval-0017 ok
+q4_0 eval-0018 ok
+q4_0 eval-0019 ok
+q4_0 eval-0020 ok
+q4_0 eval-0021 ok
+q4_0 eval-0022 ok
+q4_0 eval-0023 ok
+q4_0 eval-0024 ok
+q4_0 eval-0025 ok
+q4_0 eval-0026 ok
+q4_0 eval-0027 ok
+q4_0 eval-0028 ok
+q4_0 eval-0029 ok
+q4_0 eval-0030 ok
+q4_0 eval-0031 ok
+q4_0 eval-0032 ok
+q4_0 eval-0033 ok
+q4_0 eval-0034 ok
+q4_0 eval-0035 ok
+q4_0 eval-0036 ok
+q4_0 eval-0037 ok
+q4_0 eval-0038 ok
+q4_0 eval-0039 ok
+q4_0 eval-0040 ok
+q4_0 eval-0041 ok
+q4_0 eval-0042 ok
+q4_0 eval-0043 ok
+q4_0 eval-0044 ok
+q4_0 eval-0045 ok
+q4_0 eval-0046 ok
+q4_0 eval-0047 ok
+q4_0 eval-0048 ok
+q4_0 eval-0049 ok
+q4_0 eval-0050 ok
+q4_0 eval-0051 ok
+q4_0 eval-0052 ok
+q4_0 eval-0053 ok
+q4_0 eval-0054 ok
+q4_0 eval-0055 ok
+q4_0 eval-0056 ok
+q4_0 eval-0057 ok
+q4_0 eval-0058 ok
+q4_0 eval-0059 ok
+q4_0 eval-0060 ok
+q4_0 eval-0061 ok
+q4_0 eval-0062 ok
+q4_0 eval-0063 ok
+q4_0 eval-0064 ok
+q4_0 eval-0065 ok
+q4_0 eval-0066 ok
+q4_0 eval-0067 ok
+q4_0 eval-0068 ok
+q4_0 eval-0069 ok
+q4_0 eval-0070 ok
+q4_0 eval-0071 ok
+q4_0 eval-0072 ok
+q4_0 eval-0073 ok
+q4_0 eval-0074 ok
+q4_0 eval-0075 ok
+q4_0 eval-0076 ok
+q4_0 eval-0077 ok
+q4_0 eval-0078 ok
+q4_0 eval-0079 ok
+q4_0 eval-0080 ok
+q4_0 eval-0081 ok
+q4_0 eval-0082 ok
+q4_0 eval-0083 ok
+q4_0 eval-0084 ok
+q4_0 eval-0085 ok
+q4_0 eval-0086 ok
+q4_0 eval-0087 ok
+q4_0 eval-0088 ok
+q4_0 eval-0089 ok
+q4_0 eval-0090 ok
+q4_0 eval-0091 ok
+q4_0 eval-0092 ok
+q4_0 eval-0093 ok
+q4_0 eval-0094 ok
+q4_0 eval-0095 ok
+q4_0 eval-0096 ok
+q4_0 eval-0097 ok
+q4_0 eval-0098 ok
+q4_0 eval-0099 ok
+q4_0 eval-0100 ok
+q4_0 eval-0101 ok
+q4_0 eval-0102 ok
+q4_0 eval-0103 ok
+q4_0 eval-0104 ok
+q4_0 eval-0105 ok
+q4_0 eval-0106 ok
+q4_0 eval-0107 ok
+q4_0 eval-0108 ok
+q4_0 eval-0109 ok
+q4_0 eval-0110 ok
+q4_0 eval-0111 ok
+q4_0 eval-0112 ok
+q4_0 eval-0113 ok
+q4_0 eval-0114 ok
+q4_0 eval-0115 ok
+q4_0 eval-0116 ok
+q4_0 eval-0117 ok
+q4_0 eval-0118 ok
+q4_0 eval-0119 ok
+q4_0 eval-0120 ok
+q4_0 eval-0121 ok
+q4_0 eval-0122 ok
+q4_0 eval-0123 ok
+q4_0 eval-0124 ok
+q4_0 eval-0125 ok
+q4_0 eval-0126 ok
+q4_0 eval-0127 ok
+q4_0 eval-0128 ok
+q4_0 eval-0129 ok
+q4_0 eval-0130 ok
+q4_0 eval-0131 ok
+q4_0 eval-0132 ok
+q4_0 eval-0133 ok
+q4_0 eval-0134 ok
+q4_0 eval-0135 ok
+q4_0 eval-0136 ok
+q4_0 eval-0137 ok
+q4_0 eval-0138 ok
+q4_0 eval-0139 ok
+q4_0 eval-0140 ok
+q4_0 eval-0141 ok
+q4_0 eval-0142 ok
+q4_0 eval-0143 ok
+q4_0 eval-0144 ok
+q4_0 eval-0145 ok
+q4_0 eval-0146 ok
+q4_0 eval-0147 ok
+q4_0 eval-0148 ok
+q4_0 eval-0149 ok
+q4_0 eval-0150 ok
+q4_0 eval-0151 ok
+q4_0 eval-0152 ok
+q4_0 eval-0153 ok
+q4_0 eval-0154 ok
+q4_0 eval-0155 ok
+q4_0 eval-0156 ok
+q4_0 eval-0157 ok
+q4_0 eval-0158 ok
+q4_0 eval-0159 ok
+q4_0 eval-0160 ok
+q4_0 eval-0161 ok
+q4_0 eval-0162 ok
+q4_0 eval-0163 ok
+q4_0 eval-0164 ok
+q4_0 eval-0165 ok
+q4_0 eval-0166 ok
+q4_0 eval-0167 ok
+q4_0 eval-0168 ok
+q4_0 eval-0169 ok
+q4_0 eval-0170 ok
+SUMMARY q4_0 {'n': 170, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 167, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 170, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\llmtrain\\data\\eval_inputs.jsonl', 'pc_gen_tps_median': 159.0, 'python_prelim_pass': False}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 56.7 |
+| q4_0 | 170 | 0.982 | -0.018 | 0.0 | 참고만 | 159.0 |
+| q4_k_m | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 134.9 |
+| q5_k_m | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 121.2 |
+| q8_0 | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 98.2 |
+ALL DONE
++ mkdir -p D:/work-out-mate-data/llm/v2_eval_ft/ts
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/f16.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/f16.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/f16.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/f16.checked.jsonl
+
+답 파일 1개, 검사한 답 170개: 통과 170, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_ft/ts/f16.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q8_0.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q8_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q8_0.checked.jsonl
+
+답 파일 1개, 검사한 답 170개: 통과 170, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_ft/ts/q8_0.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q5_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q5_k_m.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q5_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q5_k_m.checked.jsonl
+
+답 파일 1개, 검사한 답 170개: 통과 170, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_ft/ts/q5_k_m.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q4_k_m.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q4_k_m.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q4_k_m.checked.jsonl
+
+답 파일 1개, 검사한 답 170개: 통과 170, 실패 0
+실패 사유별: {}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_ft/ts/q4_k_m.checked.jsonl
++ for f in f16 q8_0 q5_k_m q4_k_m q4_0
++ npm run coach-check -w packages/core -- --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q4_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q4_0.checked.jsonl
+
+> @wom/core@0.0.0 coach-check
+> tsx scripts/coach-check.ts --inputs C:/llmtrain/data/eval_inputs.jsonl --answers D:/work-out-mate-data/llm/v2_eval_ft/q4_0.answers.jsonl --out D:/work-out-mate-data/llm/v2_eval_ft/ts/q4_0.checked.jsonl
+
+답 파일 1개, 검사한 답 170개: 통과 167, 실패 3
+실패 사유별: {"missingMust":3}
+답 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0,"unknownId":0}
+입력 파일에서 건너뜀: {"blank":0,"badJson":0,"badShape":0}
+결과 D:/work-out-mate-data/llm/v2_eval_ft/ts/q4_0.checked.jsonl
++ python ml/llm_coach/rescore.py D:/work-out-mate-data/llm/v2_eval_ft --cases C:/llmtrain/data/eval_inputs.jsonl --ts-checked-dir D:/work-out-mate-data/llm/v2_eval_ft/ts --ref f16
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| f16 | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 56.7 |
+| q4_0 | 170 | 0.982 | -0.018 | 0.0 | 참고만 | 159.0 |
+| q4_k_m | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 134.9 |
+| q5_k_m | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 121.2 |
+| q8_0 | 170 | 1.0 | 0.0 | 0.0 | 참고만 | 98.2 |
+rescored 5
++ echo ALLDONE
+ALLDONE

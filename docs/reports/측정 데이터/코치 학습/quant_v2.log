@@ -1,0 +1,41 @@
+{
+  "f16": "D:/work-out-mate-data/llm/gguf_coach/lora_v2/lora_v2-F16.gguf",
+  "text": "C:/llmtrain/data/quant_text.txt",
+  "ctx": 512,
+  "ppl_f16": 3.107,
+  "kld_file": "C:\\llmtrain\\runs\\kld_v2.bin",
+  "quants": {
+    "Q8_0": {
+      "kld_mean": 0.000559,
+      "same_top_p": 98.652,
+      "ppl": 3.106301,
+      "ppl_base": 3.106236,
+      "ppl_increase_pct": 0.002092564763267468,
+      "size_bytes": 2225613664
+    },
+    "Q5_K_M": {
+      "kld_mean": 0.004725,
+      "same_top_p": 96.863,
+      "ppl": 3.137996,
+      "ppl_base": 3.106236,
+      "ppl_increase_pct": 1.0224593366376489,
+      "size_bytes": 1578617920
+    },
+    "Q4_K_M": {
+      "kld_mean": 0.016943,
+      "same_top_p": 94.804,
+      "ppl": 3.129976,
+      "ppl_base": 3.106236,
+      "ppl_increase_pct": 0.7642690381542083,
+      "size_bytes": 1393511488
+    },
+    "Q4_0": {
+      "kld_mean": 0.03986,
+      "same_top_p": 92.377,
+      "ppl": 3.161482,
+      "ppl_base": 3.106236,
+      "ppl_increase_pct": 1.7785512755631006,
+      "size_bytes": 1241435200
+    }
+  }
+}

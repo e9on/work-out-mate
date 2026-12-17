@@ -1,0 +1,140 @@
+{
+  "candidate": 9,
+  "name": "motionbert_probe",
+  "conf": {
+    "head_hidden": 2048,
+    "lr": 0.0001
+  },
+  "seed": 1,
+  "status": "ok",
+  "refit_hash": "aedf15996930a933",
+  "select_run_hash": "282208f07298d769",
+  "select_dir": "C:\\Coding\\work-out-mate\\ml\\runs\\ms\\full\\select\\09_motionbert_probe\\c3\\seed1",
+  "epochs": 13,
+  "exercises": [
+    "abs",
+    "bench",
+    "curl",
+    "deadlift",
+    "fms_aslr",
+    "fms_hurdleStep",
+    "fms_rotary",
+    "fms_shoulderMobility",
+    "lunge",
+    "plank",
+    "pushup",
+    "rehab_armAbduction",
+    "rehab_armVW",
+    "rehab_legAbduction",
+    "rehab_tablePushup",
+    "row",
+    "shoulderPress",
+    "squat",
+    "triceps"
+  ],
+  "seconds": 72.6,
+  "thresholds": {
+    "abs": {
+      "anyError": 0.1698470264673233
+    },
+    "bench": {
+      "anyError": 0.5
+    },
+    "curl": {
+      "drag": 0.4389516278170049,
+      "half": 0.5,
+      "heave": 0.5,
+      "swing": 0.5005209688097239,
+      "anyError": 0.1954311579465866
+    },
+    "deadlift": {
+      "kneeForward": 0.5023276060819626,
+      "roundBack": 0.6704480946063995,
+      "anyError": 0.5201090276241302
+    },
+    "fms_aslr": {
+      "anyError": 0.6629770398139954
+    },
+    "fms_hurdleStep": {
+      "anyError": 0.5894950032234192
+    },
+    "fms_rotary": {
+      "anyError": 0.9864403307437897
+    },
+    "fms_shoulderMobility": {
+      "anyError": 0.5
+    },
+    "lunge": {
+      "shallow": 0.6078674793243408,
+      "kneeOverToe": 0.33812014758586884,
+      "anyError": 0.32843929529190063
+    },
+    "plank": {
+      "archedBack": 0.31567790172994137,
+      "hunchBack": 0.9994721710681915,
+      "anyError": 0.9919537901878357
+    },
+    "pushup": {
+      "anyError": 0.4440494030714035
+    },
+    "rehab_armAbduction": {
+      "anyError": 0.5135767906904221
+    },
+    "rehab_armVW": {
+      "anyError": 0.12890209257602692
+    },
+    "rehab_legAbduction": {
+      "anyError": 0.268660306930542
+    },
+    "rehab_tablePushup": {
+      "anyError": 0.5
+    },
+    "row": {
+      "anyError": 0.3655393272638321
+    },
+    "shoulderPress": {
+      "anyError": 0.8303358554840088
+    },
+    "squat": {
+      "kneeIn": 0.6675204634666443,
+      "shallow": 0.9478980004787445,
+      "feetWide": 0.6488647162914276,
+      "trunkLean": 0.24097748845815659,
+      "anyError": 0.07355572283267975
+    },
+    "triceps": {
+      "anyError": 0.06736159697175026
+    }
+  },
+  "threshold_source": "고른 설정 실행의 val(같은 시드)",
+  "info": {
+    "epochs_run": 13,
+    "stopped_by": "fixed_epochs",
+    "n_train": {
+      "abs": 2030,
+      "bench": 310,
+      "curl": 4100,
+      "deadlift": 534,
+      "fms_aslr": 904,
+      "fms_hurdleStep": 912,
+      "fms_rotary": 1700,
+      "fms_shoulderMobility": 304,
+      "lunge": 2398,
+      "plank": 830,
+      "pushup": 3074,
+      "rehab_armAbduction": 588,
+      "rehab_armVW": 656,
+      "rehab_legAbduction": 660,
+      "rehab_tablePushup": 304,
+      "row": 3266,
+      "shoulderPress": 2530,
+      "squat": 6256,
+      "triceps": 3380
+    },
+    "batch_size": 64,
+    "oom_retries": [],
+    "seconds": 69.8,
+    "guard": "people",
+    "amp": false
+  }
+}

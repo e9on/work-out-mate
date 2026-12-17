@@ -1,0 +1,11 @@
+{
+  "n_pool": 17532,
+  "n_unique": 17234,
+  "n_new": 17234,
+  "elapsed_s": 413.2,
+  "by_split": {
+    "train": 13009,
+    "val": 2396,
+    "test": 2127
+  }
+}

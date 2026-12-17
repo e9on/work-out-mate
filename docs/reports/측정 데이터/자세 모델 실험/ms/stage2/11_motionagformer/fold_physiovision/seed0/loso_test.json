@@ -1,0 +1,117 @@
+{
+  "candidate": 11,
+  "name": "motionagformer",
+  "conf": {
+    "freeze": "probe",
+    "head_hidden": 2048,
+    "lr": 0.001,
+    "batch_size": 64
+  },
+  "seed": 0,
+  "status": "ok",
+  "smoke": false,
+  "run_hash": "717d11acc9ee608f",
+  "profile": "screening",
+  "attn_include": true,
+  "balance_sources": true,
+  "val_score": 0.7173882713843496,
+  "split": "loso_test",
+  "exercises": {
+    "curl": {
+      "n": 43,
+      "n_pos": 27,
+      "n_neg": 16,
+      "any_auc": 0.9050925925925926,
+      "recall": 0.9629629629629629,
+      "normal_false_alarm_rate": 0.9375,
+      "any_error": {
+        "n": 43,
+        "n_pos": 27,
+        "n_neg": 16,
+        "auc": 0.9050925925925926,
+        "precision": 0.6341463414634146,
+        "recall": 0.9629629629629629,
+        "f1": 0.7647058823529412,
+        "tp": 26,
+        "fp": 15,
+        "fn": 1,
+        "errors_total": 27,
+        "errors_caught": 26,
+        "errors_caught_rate": 0.9629629629629629,
+        "clean_total": 16,
+        "clean_flagged": 15,
+        "clean_flagged_rate": 0.9375,
+        "normal_false_alarm_rate": 0.9375
+      },
+      "kind_f1": {
+        "drag": 0.0,
+        "half": 0.34146341463414637,
+        "heave": 0.3157894736842105,
+        "swing": 0.28
+      },
+      "per_error": {
+        "drag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 2,
+          "fn": 6
+        },
+        "half": {
+          "precision": 0.20588235294117646,
+          "recall": 1.0,
+          "f1": 0.34146341463414637,
+          "tp": 7,
+          "fp": 27,
+          "fn": 0
+        },
+        "heave": {
+          "precision": 0.1935483870967742,
+          "recall": 0.8571428571428571,
+          "f1": 0.3157894736842105,
+          "tp": 6,
+          "fp": 25,
+          "fn": 1
+        },
+        "swing": {
+          "precision": 0.16279069767441862,
+          "recall": 1.0,
+          "f1": 0.28,
+          "tp": 7,
+          "fp": 36,
+          "fn": 0
+        }
+      },
+      "by_source": {
+        "physiovision": {
+          "n": 43,
+          "n_pos": 27,
+          "n_neg": 16,
+          "auc": 0.9050925925925926,
+          "precision": 0.6341463414634146,
+          "recall": 0.9629629629629629,
+          "f1": 0.7647058823529412,
+          "tp": 26,
+          "fp": 15,
+          "fn": 1,
+          "errors_total": 27,
+          "errors_caught": 26,
+          "errors_caught_rate": 0.9629629629629629,
+          "clean_total": 16,
+          "clean_flagged": 15,
+          "clean_flagged_rate": 0.9375,
+          "normal_false_alarm_rate": 0.9375,
+          "person_split": false
+        }
+      }
+    }
+  },
+  "mean_any_auc": 0.9050925925925926,
+  "mean_over": [
+    "curl"
+  ],
+  "excluded_from_mean": {},
+  "n_unscorable_dropped": 430,
+  "kind_f1_mean": 0.2343132220795892
+}

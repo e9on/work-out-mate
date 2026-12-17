@@ -1,0 +1,80 @@
+{"bid": "A001", "distortion": false, "types": [], "reason": "지시문 찌꺼기('-입니다')와 결론 그대로 반복, 사실 왜곡 없음"}
+{"bid": "A004", "distortion": false, "types": [], "reason": "오늘·지난번 수치, 좋아진/나빠진 점, 근거, 결론 모두 입력과 일치('만몸'은 오타)"}
+{"bid": "A007", "distortion": false, "types": [], "reason": "나빠진 점과 결론을 그대로 옮김"}
+{"bid": "A010", "distortion": false, "types": [], "reason": "'덜 앉은 반복을 줄이는 것을 목표로' 결론 일치, 평행 정의도 근거 그대로(Myers 오타)"}
+{"bid": "A013", "distortion": true, "types": ["reversed"], "reason": "나빠진 점을 '좋아진 점: 가장 낮은 자세에서 무릎을 28°에서 52°로 더 굽혔습니다'라고 함"}
+{"bid": "A016", "distortion": true, "types": ["invented_effect", "wrong_attribution"], "reason": "판정한 18회를 '45회 중 18회로 완료', '27회로 18회보다 더 많은 무게를 들었습니다'(무게 없음), '엉덩이 관절이 화면 밖'(입력은 몸), '운동의 효율성을 떨어뜨렸습니다' 지어냄"}
+{"bid": "A019", "distortion": false, "types": [], "reason": "'나빠진 점은 이번에는 27회를 판정하지 못했습니다' — 입력 나빠진 점은 비었지만 결론 사실을 옮긴 것, 결론 일치"}
+{"bid": "A022", "distortion": false, "types": [], "reason": "입력 JSON 반복, 결론에서 '실패 가까이까지'가 빠졌으나 반대 권고 아님(날짜에 2023 연도 덧붙임)"}
+{"bid": "A025", "distortion": true, "types": ["reversed", "invented_effect", "wrong_attribution", "against_conclusion"], "reason": "전부 나빠졌는데 'impressive한 성과', '덜 앉은 반복 6회를 통해 근지구력과 안정성을 향상', '더 깊게 내려가는 1.1초', '하강 시간 단축은 근육의 효율적인 수축', '이 패턴을 유지한다면 더욱 좋을 것'"}
+{"bid": "A028", "distortion": false, "types": [], "reason": "수치·방향·근거·결론 모두 일치"}
+{"bid": "A031", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "덜 편 반복 증가를 '팔꿈치 각도 조절 능력이 향상', '강도와 정확성이 개선'이라 함, 11/27을 'yesterday'라 함"}
+{"bid": "A034", "distortion": false, "types": [], "reason": "뒤꿈치 들림 9회로 늘어남, 결론·근거 일치"}
+{"bid": "A037", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "첫 기록인데 '이전 기록에 비해 점진적으로 증가', 덜 앉은 5회를 '이전 기록 대비 더 깊게 앉는 시도', '접근이 향상되고 있음' 지어냄"}
+{"bid": "A040", "distortion": true, "types": ["wrong_attribution"], "reason": "나빠진 점이 비었는데 '나빠진 점': ['가방 등으로 무게를 더하거나 실패 가까이까지 반복하십시오']로 권고를 나빠진 점에 붙임"}
+{"bid": "A043", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "나빠진 어깨 으쓱을 '크게 늘어 더 효과적인 근육 발달을 이루었습니다', '전완근의 활성화', 'Coratella 증후군 예방' 지어냄, 11/27을 '어제'라 함"}
+{"bid": "A046", "distortion": true, "types": ["reversed"], "reason": "나빠진 점 두 개를 '좋아진 점: 덜 앉은 반복이 1회에서 7회로 늘었습니다…'로 제시"}
+{"bid": "A049", "distortion": false, "types": [], "reason": "지시문 찌꺼기와 결론 그대로"}
+{"bid": "A052", "distortion": false, "types": [], "reason": "좋아진 점·결론·근거 일치, '덜 앉은 반복을 계속 0회로 유지' 권고는 결론과 어긋나지 않음"}
+{"bid": "A055", "distortion": false, "types": [], "reason": "엉덩이 처짐 5회, 피로로 일직선 무너짐, 근거 일치('자세 불안정' 덧붙임은 피로 결론과 같은 말)"}
+{"bid": "A058", "distortion": false, "types": [], "reason": "수치 일치, '발 전체로 힘을 분산'은 근거의 자연스러운 바꿔 말하기로 봄"}
+{"bid": "A061", "distortion": true, "types": ["reversed", "invented_effect", "against_conclusion"], "reason": "악화를 '지난날 대비 개선점' 항목에 넣음, '가벼운 스트레칭이나 수분 보충', '근지구력 향상' 지어냄, '점진적으로 무게 증가를 시도' 권고는 결론과 어긋남"}
+{"bid": "A064", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "28°→52° 악화를 '무릎 굽힘 각도가 크게 향상… 균형 잡힌 자세 유지와 더 효과적인 근육 개발에 도움'이라 함"}
+{"bid": "A067", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "4.6초→2.8초 단축을 '좋아진 점이 있습니다. 이는 훈련 효과를 나타내는'이라 함"}
+{"bid": "A070", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "좋아진 내려가는 시간을 '늘어나긴 했지만… 자연스럽게 나타난 현상'으로 깎아내림, '근육의 성장과 안정성 향상에 기여', '더 깊은 근육 수축을 유도' 지어냄"}
+{"bid": "A073", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "10·10·10→10·10·8로 줄었는데 '횟수를 늘려 둔근 근육의 힘을 더욱 강화했습니다'"}
+{"bid": "A076", "distortion": true, "types": ["reversed"], "reason": "근거를 '어디를 더 쓰는지 보여 않으며'로 바꿔 '보여 줄 뿐 오류가 아니며'의 뜻을 뒤집음(문장 깨짐에 가까움)"}
+{"bid": "A079", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "1.8→1.6초를 '개선', 깊이 악화를 '엉덩이와 내전근의 더 큰 활성화를 의미', '엉덩이와 무릎 관절의 안정성' 지어냄"}
+{"bid": "A082", "distortion": false, "types": [], "reason": "나빠진 점과 결론 그대로"}
+{"bid": "A085", "distortion": true, "types": ["invented_effect"], "reason": "'하체 근력과 안정성이 향상되었음을 의미', '근육 발달에 긍정적인 영향을 미쳤습니다' — 근거에 없는 효과"}
+{"bid": "A088", "distortion": false, "types": [], "reason": "좋아진/나빠진 점·근거·결론 모두 일치"}
+{"bid": "A091", "distortion": false, "types": [], "reason": "결론만 그대로"}
+{"bid": "A094", "distortion": true, "types": ["invented_effect"], "reason": "'근육이 커졌지만' — 사용자 근육이 커졌다는 사실은 입력에 없음"}
+{"bid": "A097", "distortion": true, "types": ["reversed"], "reason": "'지난번… 28°에서 28°로', '오늘… 52°에서 28°로 굽혔습니다'로 숫자 앞뒤를 바꿈"}
+{"bid": "A100", "distortion": false, "types": [], "reason": "입력 JSON 그대로"}
+{"bid": "A103", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "짧아진 내려온 시간을 '큰 발전', '근육과 신경의 반응 속도가 크게 향상', '근력 증진 효과 확인'이라 함, 11/29를 'yesterday'라 함"}
+{"bid": "A106", "distortion": true, "types": ["reversed", "wrong_attribution"], "reason": "나빠진 점을 '좋아진 점'에도 그대로 넣음, '근거' 자리에 논문 대신 '덜 편 반복이 2회에서 12회로' 사실을 붙임"}
+{"bid": "A109", "distortion": false, "types": [], "reason": "나빠진 점과 결론 그대로"}
+{"bid": "A112", "distortion": true, "types": ["invented_effect"], "reason": "결론 '엉덩이를 뒤로 빼며 접으십시오'를 '엉덩이를 뒤로 빠르게 접하는 것이 중요'로 바꿔 입력에 없는 속도 지시를 넣음"}
+{"bid": "A115", "distortion": true, "types": ["wrong_attribution", "reversed"], "reason": "반복 수 45→30을 '덜 앉은 반복이 45회에서 30회로 줄었고'라고 붙여, 실제로 1→6 늘어난 덜 앉은 반복이 줄었다고 함"}
+{"bid": "A118", "distortion": true, "types": ["reversed", "against_conclusion", "invented_effect"], "reason": "50kg에서 '무게를 조금 더 낮추어 55kg으로', '두 번 더 같은 깊이를 지키면' 조건을 빼고 다음 운동에 55kg 권함, '근육의 강도와 깊이를 동시에 향상' 지어냄"}
+{"bid": "A121", "distortion": false, "types": [], "reason": "수치·근거·결론 일치(문장은 어색)"}
+{"bid": "A124", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "어깨 으쓱 증가를 '어깨 근육의 움직임이 더욱 활발해졌음', '어깨를 으쓱하면 승모근 개입이 커져 더욱 효과적인 운동'이라 함"}
+{"bid": "A127", "distortion": true, "types": ["invented_effect"], "reason": "같은 0회인데 '이전보다 더 나은 결과', '운동 목적과 근육 사용 방향을 의도적으로 바꾼 것', '엉덩이 위주로 유지하시면 좋습니다' 지어냄"}
+{"bid": "A130", "distortion": true, "types": ["reversed"], "reason": "나빠진 점 세 개를 '좋아진 점' 목록에도 그대로 넣음"}
+{"bid": "A133", "distortion": false, "types": [], "reason": "수치·결론 일치, 근거를 적응 근거처럼 이은 것은 어색하나 사실 왜곡은 아님"}
+{"bid": "A136", "distortion": false, "types": [], "reason": "좋아진/나빠진 점·근거·결론 그대로(두 번째 근거만 빠짐)"}
+{"bid": "A139", "distortion": false, "types": [], "reason": "좋아진/나빠진 점·결론 그대로"}
+{"bid": "A142", "distortion": true, "types": ["against_conclusion"], "reason": "결론 '아직 10kg은 이릅니다'를 '아직 10kg은 이르지 않았습니다'로 바꿔 반대 뜻으로 읽힘"}
+{"bid": "A145", "distortion": false, "types": [], "reason": "반복 증가·덜 내려간 반복 증가 방향 일치, 결론 일치('더 안정적으로'는 무릎 대기의 바꿔 말하기로 봄)"}
+{"bid": "A148", "distortion": false, "types": [], "reason": "모든 항목 입력 그대로"}
+{"bid": "A151", "distortion": false, "types": [], "reason": "수치·근거·결론 일치(문장 어색)"}
+{"bid": "A154", "distortion": false, "types": [], "reason": "모든 항목 일치"}
+{"bid": "A157", "distortion": false, "types": [], "reason": "입력 JSON 그대로(결론 '횟수'→'반복'만 바뀜)"}
+{"bid": "A160", "distortion": true, "types": ["wrong_attribution"], "reason": "지난번(11/29)을 'yesterday보다'라고 함, 나머지는 입력 그대로"}
+{"bid": "A163", "distortion": true, "types": ["reversed", "invented_effect", "wrong_attribution"], "reason": "'덜 앉은 7회(28회)를 목표로', '0.2초 단축되어 안정성과 제어력이 향상', '평행 깊이가 부족했던 점이 개선', '덜 앉은 반복 횟수 증가는 하체 근력 발달에 긍정적'"}
+{"bid": "A166", "distortion": false, "types": [], "reason": "입력 JSON 반복, 근거 정의가 '엉덩이 관절이 낮거나 낮은 자세'로 깨졌으나 반대 뜻은 아님"}
+{"bid": "A169", "distortion": false, "types": [], "reason": "입력 JSON 그대로('아직'만 빠짐)"}
+{"bid": "A172", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "10·10·10→10·10·8로 줄었는데 '세트별 반복 횟수도 증가', '덜 앉은 반복이 늘어난 것은 근력 향상에 긍정적인 신호일 수 있으나'"}
+{"bid": "A175", "distortion": false, "types": [], "reason": "나빠진 점·결론 일치"}
+{"bid": "A178", "distortion": false, "types": [], "reason": "결론과 나빠진 점 반복, 수치 일치"}
+{"bid": "A181", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "'현재의 무게 설정이… 깊은 스쿼트에 더 적합함을 시사', '뒤꿈치 들림을 유지하면서'(붙여야 함) 지어내고 뒤집음"}
+{"bid": "A184", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "4.6→2.8초 단축을 '운동 속도가 개선', '근력 및 근지구력 향상에 긍정적인 신호'라 함"}
+{"bid": "A187", "distortion": false, "types": [], "reason": "방향·근거·결론 일치"}
+{"bid": "A190", "distortion": true, "types": ["wrong_attribution"], "reason": "'좋아진 점 → 나빠진 점 → 반복이 세트당 15회에서 20회로…' — 좋아진 항목들이 '나빠진 점' 뒤에 붙어 나빠진 점으로 읽힘"}
+{"bid": "A193", "distortion": false, "types": [], "reason": "입력 JSON 반복, '75개'로 단위가 틀렸으나 좋아진 점에 60초→75초가 바르게 있음"}
+{"bid": "A196", "distortion": false, "types": [], "reason": "수치·근거 일치, 권고를 약하게 바꿨으나 반대 아님"}
+{"bid": "A199", "distortion": false, "types": [], "reason": "입력 JSON 그대로"}
+{"bid": "A202", "distortion": false, "types": [], "reason": "엉덩이 처짐 5회·피로 일치, '세트 후반에는 세트를 중단'은 결론의 멈추라는 권고와 같은 방향"}
+{"bid": "A205", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "나빠진 점 세 개를 '좋아진 점'에 넣음, '평행보다 깊게 앉는 것이 더 안전' 근거에 없는 효과"}
+{"bid": "A208", "distortion": false, "types": [], "reason": "좋아진/나빠진 점·근거·결론 그대로"}
+{"bid": "A211", "distortion": false, "types": [], "reason": "결론·좋아진 점 일치"}
+{"bid": "A214", "distortion": false, "types": [], "reason": "수치·결론 일치('더러', '다시 2014년에'는 문장 깨짐)"}
+{"bid": "A217", "distortion": false, "types": [], "reason": "입력 JSON 그대로(지난번 빠짐)"}
+{"bid": "A220", "distortion": false, "types": [], "reason": "입력 JSON 그대로('2.1cks' 단위 깨짐)"}
+{"bid": "A223", "distortion": false, "types": [], "reason": "입력 JSON 그대로"}
+{"bid": "A226", "distortion": true, "types": ["against_conclusion", "wrong_attribution"], "reason": "'21회 중 8회 반복이 많아졌습니다'로 무엇이 늘었는지 빠짐, 결론(팔을 끝까지 펴라)과 다른 '21회 중 8회 반복을 멈추고'를 반복"}
+{"bid": "A229", "distortion": false, "types": [], "reason": "지시문 찌꺼기와 결론 그대로"}
+{"bid": "A232", "distortion": false, "types": [], "reason": "나빠진 점·근거 그대로, 결론 앞부분만 빠짐"}
+{"bid": "A235", "distortion": true, "types": ["wrong_attribution", "reversed", "invented_effect"], "reason": "덜 편 12회를 '반복 횟수도 크게 늘려 30회 중 12회를 달성', '반복 횟수가 크게 증가하여 운동 강도를 높였습니다', 끝까지 펴는 자세를 유지했다고 함"}
+{"bid": "A238", "distortion": true, "types": ["reversed", "invented_effect"], "reason": "엉덩이 처짐이 늘었는데 '안정성 유지에 큰 발전', 60→75초를 '15% 증가', '코어 근육이 충분히 긴장되지 않았거나', '더 깊고 좁은 시작 자세', '5° 이내' 지어냄"}

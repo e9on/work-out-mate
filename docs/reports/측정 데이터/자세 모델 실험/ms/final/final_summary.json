@@ -1,0 +1,1938 @@
+{
+  "note": "최종 관문 채점(한 번만). 추천은 full val로 채점 전에 정했다(recommendation.json). final 점수는 확인용",
+  "smoke": false,
+  "recommendation": {
+    "candidates": [
+      {
+        "id": 10,
+        "name": "motionbert_full",
+        "family": "joint",
+        "val_mean": 0.7524467047110347,
+        "val_ci": [
+          0.6837128548908532,
+          0.8496856789268609
+        ],
+        "common_val_mean": 0.8275746029892583,
+        "common_val_ci": [
+          0.7441796287196459,
+          0.9630054821721489
+        ],
+        "latency_ms_p50": 816.0605999873951
+      },
+      {
+        "id": 15,
+        "name": "videomae_s",
+        "family": "video",
+        "val_mean": 0.7315871315350813,
+        "val_ci": [
+          0.6116759245512987,
+          0.8444266176566999
+        ],
+        "common_val_mean": 0.7315871315350813,
+        "common_val_ci": [
+          0.6116759245512987,
+          0.8444266176566999
+        ],
+        "latency_ms_p50": 1034.8827500129119
+      },
+      {
+        "id": 9,
+        "name": "motionbert_probe",
+        "family": "joint",
+        "val_mean": 0.7120407102891074,
+        "val_ci": [
+          0.6000337130306462,
+          0.8332532133799094
+        ],
+        "common_val_mean": 0.7950001087253163,
+        "common_val_ci": [
+          0.6756110566685728,
+          0.9518612046389824
+        ],
+        "latency_ms_p50": 296.98179999832064
+      }
+    ],
+    "common_val": {
+      "needed": true,
+      "available": true,
+      "rule": "관절·영상 후보를 함께 비교할 때는 관절 후보 확률을 영상 클립이 있는 공통 val 행(모든 후보의 probs_val.npz 행 키의 교집합)으로 잘라 낸 공통 val 점수와 그 부트스트랩 95% 구간으로 비교·동률 판정한다(설계 6.7 (4) 보충)",
+      "keys_n": {
+        "abs": 91,
+        "curl": 173,
+        "deadlift": 42,
+        "lunge": 50,
+        "pushup": 168,
+        "rehab_armAbduction": 42,
+        "rehab_armVW": 40,
+        "rehab_legAbduction": 42,
+        "rehab_tablePushup": 20,
+        "row": 157,
+        "shoulderPress": 142,
+        "squat": 171,
+        "triceps": 176
+      },
+      "rows_n_by_candidate": {
+        "10": {
+          "abs": 91,
+          "curl": 173,
+          "deadlift": 42,
+          "lunge": 50,
+          "pushup": 168,
+          "rehab_armAbduction": 42,
+          "rehab_armVW": 40,
+          "rehab_legAbduction": 42,
+          "rehab_tablePushup": 20,
+          "row": 157,
+          "shoulderPress": 142,
+          "squat": 171,
+          "triceps": 176
+        },
+        "15": {
+          "abs": 91,
+          "curl": 173,
+          "deadlift": 42,
+          "lunge": 50,
+          "pushup": 168,
+          "rehab_armAbduction": 42,
+          "rehab_armVW": 40,
+          "rehab_legAbduction": 42,
+          "rehab_tablePushup": 20,
+          "row": 157,
+          "shoulderPress": 142,
+          "squat": 171,
+          "triceps": 176
+        },
+        "9": {
+          "abs": 91,
+          "curl": 173,
+          "deadlift": 42,
+          "lunge": 50,
+          "pushup": 168,
+          "rehab_armAbduction": 42,
+          "rehab_armVW": 40,
+          "rehab_legAbduction": 42,
+          "rehab_tablePushup": 20,
+          "row": 157,
+          "shoulderPress": 142,
+          "squat": 171,
+          "triceps": 176
+        }
+      },
+      "rows_n_equal": true
+    },
+    "rule": "full val 주 지표 1위와 부트스트랩 95% 구간이 겹치면 동률 → 처리 시간 짧은 쪽(설계 6.6·6.7 (4)). 관절·영상이 섞이면 묶음 안 순위·동률은 자기 full val, 묶음 대표끼리 비교·동률은 공통 val 행 점수(6.7 (4) 보충)",
+    "mode": "common_val",
+    "recommended": 9,
+    "recommended_ids": [
+      9
+    ],
+    "recommended_by_family": null,
+    "by_family": {
+      "joint": 9,
+      "video": 15
+    },
+    "top_by_family": {
+      "joint": 10,
+      "video": 15
+    },
+    "family_tie_groups": {
+      "joint": [
+        10,
+        9
+      ],
+      "video": [
+        15
+      ]
+    },
+    "top_by_val": 9,
+    "tie_group": [
+      9,
+      15
+    ],
+    "latency_missing": [],
+    "note": "묶음 안 순위·동률은 묶음 자신의 full val(처리 시간 규칙 포함), 묶음 대표끼리 비교·동률은 공통 val 행 점수: 1위와 구간이 겹치는 동률 후보 중 처리 시간이 가장 짧은 후보",
+    "decided_before_final_scoring": true,
+    "source": "full/full_rank.json(full의 val)",
+    "pc_latency": {
+      "10": {
+        "ms_p50": 816.0605999873951,
+        "ms_p90": 819.0564200980589,
+        "size_mb": 78.05573081970215,
+        "backend": "onnxruntime",
+        "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+      },
+      "15": {
+        "ms_p50": 1034.8827500129119,
+        "ms_p90": 1059.1416398528963,
+        "size_mb": 85.92868995666504,
+        "backend": "onnxruntime",
+        "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+      },
+      "9": {
+        "ms_p50": 296.98179999832064,
+        "ms_p90": 300.64753994811326,
+        "size_mb": 129.11432647705078,
+        "backend": "onnxruntime",
+        "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+      }
+    },
+    "smoke": false
+  },
+  "candidates": {
+    "10_motionbert_full": {
+      "id": 10,
+      "name": "motionbert_full",
+      "family": "joint",
+      "config_index": 1,
+      "conf": {
+        "head_hidden": 512,
+        "lr": 0.0003
+      },
+      "final": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.7441983211744899,
+        "mean_any_auc_seed_std": 0.009942028736558951,
+        "kind_f1_mean": 0.6159809917273099,
+        "by_exercise": {
+          "abs": {
+            "any_auc": 0.5402129402129402,
+            "recall": 0.4666666666666666,
+            "normal_false_alarm_rate": 0.490990990990991,
+            "n": 129
+          },
+          "curl": {
+            "any_auc": 0.7622284138241585,
+            "recall": 0.6190476190476191,
+            "normal_false_alarm_rate": 0.2127659574468085,
+            "n": 309
+          },
+          "deadlift": {
+            "any_auc": 0.5989583333333334,
+            "recall": 0.0,
+            "normal_false_alarm_rate": 0.0,
+            "n": 16
+          },
+          "fms_aslr": {
+            "any_auc": 0.6023060796645702,
+            "recall": 0.5408805031446541,
+            "normal_false_alarm_rate": 0.4222222222222222,
+            "n": 83
+          },
+          "fms_hurdleStep": {
+            "any_auc": 0.7253086419753086,
+            "recall": 0.9393939393939394,
+            "normal_false_alarm_rate": 0.8703703703703703,
+            "n": 84
+          },
+          "fms_rotary": {
+            "any_auc": 0.5216450216450217,
+            "recall": 0.41558441558441556,
+            "normal_false_alarm_rate": 0.3888888888888889,
+            "n": 160
+          },
+          "fms_shoulderMobility": {
+            "any_auc": 0.673611111111111,
+            "recall": 0.7916666666666666,
+            "normal_false_alarm_rate": 0.5833333333333334,
+            "n": 28
+          },
+          "lunge": {
+            "any_auc": 0.8632038065027755,
+            "recall": 0.8109965635738833,
+            "normal_false_alarm_rate": 0.3230769230769231,
+            "n": 324
+          },
+          "plank": {
+            "any_auc": 0.9691975308641975,
+            "recall": 0.6925925925925925,
+            "normal_false_alarm_rate": 0.005555555555555556,
+            "n": 150
+          },
+          "pushup": {
+            "any_auc": 0.7093557098765432,
+            "recall": 0.7999999999999999,
+            "normal_false_alarm_rate": 0.6276041666666666,
+            "n": 263
+          },
+          "rehab_armAbduction": {
+            "any_auc": 0.9486111111111111,
+            "recall": 0.5104166666666666,
+            "normal_false_alarm_rate": 0.0,
+            "n": 62
+          },
+          "rehab_armVW": {
+            "any_auc": 0.7165977961432507,
+            "recall": 0.8636363636363636,
+            "normal_false_alarm_rate": 0.6287878787878788,
+            "n": 88
+          },
+          "rehab_legAbduction": {
+            "any_auc": 0.9299932523616734,
+            "recall": 0.9385964912280702,
+            "normal_false_alarm_rate": 0.3782051282051282,
+            "n": 90
+          },
+          "rehab_tablePushup": {
+            "any_auc": 0.9400000000000001,
+            "recall": 0.8666666666666666,
+            "normal_false_alarm_rate": 0.20000000000000004,
+            "n": 40
+          },
+          "row": {
+            "any_auc": 0.7033794162826421,
+            "recall": 0.7763440860215054,
+            "normal_false_alarm_rate": 0.6277056277056277,
+            "n": 309
+          },
+          "shoulderPress": {
+            "any_auc": 0.687899851298544,
+            "recall": 0.7486772486772487,
+            "normal_false_alarm_rate": 0.485838779956427,
+            "n": 279
+          },
+          "squat": {
+            "any_auc": 0.7256716993573833,
+            "recall": 0.8364779874213837,
+            "normal_false_alarm_rate": 0.5558852621167162,
+            "n": 655
+          },
+          "triceps": {
+            "any_auc": 0.7773890655762532,
+            "recall": 0.6384976525821596,
+            "normal_false_alarm_rate": 0.4774193548387096,
+            "n": 297
+          }
+        },
+        "by_source": {
+          "abs": {
+            "mendeley": {
+              "auc": 0.5402129402129402,
+              "recall": 0.4666666666666666,
+              "normal_false_alarm_rate": 0.490990990990991
+            }
+          },
+          "curl": {
+            "mendeley": {
+              "auc": 0.7528063438819497,
+              "recall": 0.6094069529652352,
+              "normal_false_alarm_rate": 0.2158273381294964
+            },
+            "physiovision": {
+              "auc": 1.0,
+              "recall": 0.9333333333333332,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "deadlift": {
+            "mydeadlift": {
+              "auc": 0.5989583333333334,
+              "recall": 0.0,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "fms_aslr": {
+            "fms": {
+              "auc": 0.6023060796645702,
+              "recall": 0.5408805031446541,
+              "normal_false_alarm_rate": 0.4222222222222222
+            }
+          },
+          "fms_hurdleStep": {
+            "fms": {
+              "auc": 0.7253086419753086,
+              "recall": 0.9393939393939394,
+              "normal_false_alarm_rate": 0.8703703703703703
+            }
+          },
+          "fms_rotary": {
+            "fms": {
+              "auc": 0.5216450216450217,
+              "recall": 0.41558441558441556,
+              "normal_false_alarm_rate": 0.3888888888888889
+            }
+          },
+          "fms_shoulderMobility": {
+            "fms": {
+              "auc": 0.673611111111111,
+              "recall": 0.7916666666666666,
+              "normal_false_alarm_rate": 0.5833333333333334
+            }
+          },
+          "lunge": {
+            "ec3d": {
+              "auc": 0.9774444444444444,
+              "recall": 0.9733333333333333,
+              "normal_false_alarm_rate": 0.37222222222222223
+            },
+            "fms": {
+              "auc": 0.6018518518518519,
+              "recall": 0.7098765432098766,
+              "normal_false_alarm_rate": 0.6222222222222222
+            },
+            "rehab": {
+              "auc": 0.8447916666666666,
+              "recall": 0.5416666666666666,
+              "normal_false_alarm_rate": 0.025000000000000005
+            }
+          },
+          "plank": {
+            "ec3d": {
+              "auc": 0.9691975308641975,
+              "recall": 0.6925925925925925,
+              "normal_false_alarm_rate": 0.005555555555555556
+            }
+          },
+          "pushup": {
+            "fms": {
+              "auc": 0.7808641975308642,
+              "recall": 0.9074074074074074,
+              "normal_false_alarm_rate": 0.8888888888888888
+            },
+            "mendeley": {
+              "auc": 0.6224239528587354,
+              "recall": 0.7619047619047619,
+              "normal_false_alarm_rate": 0.6521739130434783
+            },
+            "mohamad": {
+              "auc": 0.9107142857142856,
+              "recall": 0.75,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "rehab_armAbduction": {
+            "rehab": {
+              "auc": 0.9486111111111111,
+              "recall": 0.5104166666666666,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "rehab_armVW": {
+            "rehab": {
+              "auc": 0.7165977961432507,
+              "recall": 0.8636363636363636,
+              "normal_false_alarm_rate": 0.6287878787878788
+            }
+          },
+          "rehab_legAbduction": {
+            "rehab": {
+              "auc": 0.9299932523616734,
+              "recall": 0.9385964912280702,
+              "normal_false_alarm_rate": 0.3782051282051282
+            }
+          },
+          "rehab_tablePushup": {
+            "rehab": {
+              "auc": 0.9400000000000001,
+              "recall": 0.8666666666666666,
+              "normal_false_alarm_rate": 0.20000000000000004
+            }
+          },
+          "row": {
+            "mendeley": {
+              "auc": 0.7033794162826421,
+              "recall": 0.7763440860215054,
+              "normal_false_alarm_rate": 0.6277056277056277
+            }
+          },
+          "shoulderPress": {
+            "mendeley": {
+              "auc": 0.687899851298544,
+              "recall": 0.7486772486772487,
+              "normal_false_alarm_rate": 0.485838779956427
+            }
+          },
+          "squat": {
+            "ec3d": {
+              "auc": 0.6091428571428571,
+              "recall": 0.9047619047619048,
+              "normal_false_alarm_rate": 0.8799999999999999
+            },
+            "fms": {
+              "auc": 0.5671699574138598,
+              "recall": 0.8888888888888888,
+              "normal_false_alarm_rate": 0.9024390243902439
+            },
+            "mendeley": {
+              "auc": 0.7221736171867406,
+              "recall": 0.7847769028871391,
+              "normal_false_alarm_rate": 0.5061728395061729
+            },
+            "rehab": {
+              "auc": 0.91820987654321,
+              "recall": 0.8928571428571429,
+              "normal_false_alarm_rate": 0.36419753086419754
+            },
+            "zenodo": {
+              "auc": 0.6972222222222223,
+              "recall": 0.5625,
+              "normal_false_alarm_rate": 0.15555555555555556
+            }
+          },
+          "triceps": {
+            "mendeley": {
+              "auc": 0.7773890655762532,
+              "recall": 0.6384976525821596,
+              "normal_false_alarm_rate": 0.4774193548387096
+            }
+          }
+        },
+        "mendeley_by_view": {
+          "abs": {
+            "mendeley/diagonal": 0.7537878787878788,
+            "mendeley/front": 0.4164835164835165,
+            "mendeley/side": null
+          },
+          "curl": {
+            "mendeley/diagonal": 0.7899103439047237,
+            "mendeley/front": 0.818342151675485,
+            "mendeley/side": 0.6925975177304964
+          },
+          "pushup": {
+            "mendeley/diagonal": 0.6138306138306139,
+            "mendeley/front": 0.5979736575481257,
+            "mendeley/side": 0.6780952380952381
+          },
+          "row": {
+            "mendeley/diagonal": 0.7841634738186462,
+            "mendeley/front": 0.7221633085896076,
+            "mendeley/side": 0.6657848324514991
+          },
+          "shoulderPress": {
+            "mendeley/diagonal": 0.7342192691029901,
+            "mendeley/front": 0.8292929292929293,
+            "mendeley/side": 0.6318991742720557
+          },
+          "squat": {
+            "mendeley/diagonal": 0.726984126984127,
+            "mendeley/front": 0.7172314158129761,
+            "mendeley/side": 0.7787356321839081
+          },
+          "triceps": {
+            "mendeley/diagonal": 0.7112451818334171,
+            "mendeley/front": 0.9341278995258233,
+            "mendeley/side": 0.6785195936139332
+          }
+        },
+        "exercises_without_head": []
+      },
+      "final_rule_rows": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.7571883711668659,
+        "mean_any_auc_seed_std": 0.017086938551405705,
+        "kind_f1_mean": null,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.7571883711668659,
+            "recall": 0.8043010752688172,
+            "normal_false_alarm_rate": 0.47067901234567905,
+            "n": 371
+          }
+        },
+        "by_source": {
+          "squat": {
+            "mendeley": {
+              "auc": 0.7221736171867406,
+              "recall": 0.7847769028871391,
+              "normal_false_alarm_rate": 0.5061728395061729
+            },
+            "rehab": {
+              "auc": 0.91820987654321,
+              "recall": 0.8928571428571429,
+              "normal_false_alarm_rate": 0.36419753086419754
+            }
+          }
+        },
+        "mendeley_by_view": {
+          "squat": {
+            "mendeley/diagonal": 0.726984126984127,
+            "mendeley/front": 0.7172314158129761,
+            "mendeley/side": 0.7787356321839081
+          }
+        },
+        "exercises_without_head": []
+      },
+      "test_own": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.4769345238095238,
+        "mean_any_auc_seed_std": 0.06382350093454568,
+        "kind_f1_mean": 0.0,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.4769345238095238,
+            "recall": 0.7916666666666666,
+            "normal_false_alarm_rate": 0.8452380952380952,
+            "n": 44
+          }
+        },
+        "by_source": {
+          "squat": {
+            "own": {
+              "auc": 0.4769345238095238,
+              "recall": 0.7916666666666666,
+              "normal_false_alarm_rate": 0.8452380952380952
+            }
+          }
+        },
+        "mendeley_by_view": {},
+        "exercises_without_head": []
+      },
+      "test_own2": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.9933333333333333,
+        "mean_any_auc_seed_std": 0.009428090415820642,
+        "kind_f1_mean": 0.0,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.9933333333333333,
+            "recall": 1.0,
+            "normal_false_alarm_rate": 0.9666666666666667,
+            "n": 20
+          }
+        },
+        "by_source": {
+          "squat": {
+            "own2": {
+              "auc": 0.9933333333333333,
+              "recall": 1.0,
+              "normal_false_alarm_rate": 0.9666666666666667
+            }
+          }
+        },
+        "mendeley_by_view": {},
+        "exercises_without_head": []
+      }
+    },
+    "15_videomae_s": {
+      "id": 15,
+      "name": "videomae_s",
+      "family": "video",
+      "config_index": 1,
+      "conf": {
+        "freeze": "full",
+        "lr": 0.0001
+      },
+      "final": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.7113117384323543,
+        "mean_any_auc_seed_std": 0.020249218221406247,
+        "kind_f1_mean": 0.29523809523809524,
+        "by_exercise": {
+          "abs": {
+            "any_auc": 0.6448812448812449,
+            "recall": 0.6242424242424242,
+            "normal_false_alarm_rate": 0.481981981981982,
+            "n": 129
+          },
+          "curl": {
+            "any_auc": 0.5854996984007886,
+            "recall": 0.5296523517382413,
+            "normal_false_alarm_rate": 0.45803357314148685,
+            "n": 302
+          },
+          "deadlift": {
+            "any_auc": 0.6510416666666666,
+            "recall": 0.041666666666666664,
+            "normal_false_alarm_rate": 0.0,
+            "n": 16
+          },
+          "lunge": {
+            "any_auc": 0.6856249999999999,
+            "recall": 0.6583333333333333,
+            "normal_false_alarm_rate": 0.375,
+            "n": 80
+          },
+          "pushup": {
+            "any_auc": 0.7847601700060717,
+            "recall": 0.5521885521885522,
+            "normal_false_alarm_rate": 0.2650273224043716,
+            "n": 221
+          },
+          "rehab_armAbduction": {
+            "any_auc": 0.8947916666666665,
+            "recall": 0.3125,
+            "normal_false_alarm_rate": 0.011111111111111112,
+            "n": 62
+          },
+          "rehab_armVW": {
+            "any_auc": 0.7167699724517907,
+            "recall": 0.8030303030303031,
+            "normal_false_alarm_rate": 0.5151515151515151,
+            "n": 88
+          },
+          "rehab_legAbduction": {
+            "any_auc": 0.899122807017544,
+            "recall": 0.9912280701754387,
+            "normal_false_alarm_rate": 0.7115384615384617,
+            "n": 90
+          },
+          "rehab_tablePushup": {
+            "any_auc": 0.7808333333333334,
+            "recall": 0.6833333333333332,
+            "normal_false_alarm_rate": 0.3,
+            "n": 40
+          },
+          "row": {
+            "any_auc": 0.5969557324396034,
+            "recall": 0.19354838709677416,
+            "normal_false_alarm_rate": 0.16883116883116886,
+            "n": 309
+          },
+          "shoulderPress": {
+            "any_auc": 0.6387937891205865,
+            "recall": 0.9206349206349206,
+            "normal_false_alarm_rate": 0.8039215686274511,
+            "n": 279
+          },
+          "squat": {
+            "any_auc": 0.6811230585424134,
+            "recall": 0.6043010752688173,
+            "normal_false_alarm_rate": 0.3503086419753087,
+            "n": 371
+          },
+          "triceps": {
+            "any_auc": 0.6868544600938967,
+            "recall": 0.9154929577464789,
+            "normal_false_alarm_rate": 0.7225806451612904,
+            "n": 297
+          }
+        },
+        "by_source": {
+          "abs": {
+            "mendeley": {
+              "auc": 0.6448812448812449,
+              "recall": 0.6242424242424242,
+              "normal_false_alarm_rate": 0.481981981981982
+            }
+          },
+          "curl": {
+            "mendeley": {
+              "auc": 0.5854996984007886,
+              "recall": 0.5296523517382413,
+              "normal_false_alarm_rate": 0.45803357314148685
+            }
+          },
+          "deadlift": {
+            "mydeadlift": {
+              "auc": 0.6510416666666666,
+              "recall": 0.041666666666666664,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "lunge": {
+            "rehab": {
+              "auc": 0.6856249999999999,
+              "recall": 0.6583333333333333,
+              "normal_false_alarm_rate": 0.375
+            }
+          },
+          "pushup": {
+            "mendeley": {
+              "auc": 0.7679566810001592,
+              "recall": 0.5311355311355311,
+              "normal_false_alarm_rate": 0.27246376811594203
+            },
+            "mohamad": {
+              "auc": 0.9464285714285715,
+              "recall": 0.7916666666666666,
+              "normal_false_alarm_rate": 0.14285714285714285
+            }
+          },
+          "rehab_armAbduction": {
+            "rehab": {
+              "auc": 0.8947916666666665,
+              "recall": 0.3125,
+              "normal_false_alarm_rate": 0.011111111111111112
+            }
+          },
+          "rehab_armVW": {
+            "rehab": {
+              "auc": 0.7167699724517907,
+              "recall": 0.8030303030303031,
+              "normal_false_alarm_rate": 0.5151515151515151
+            }
+          },
+          "rehab_legAbduction": {
+            "rehab": {
+              "auc": 0.899122807017544,
+              "recall": 0.9912280701754387,
+              "normal_false_alarm_rate": 0.7115384615384617
+            }
+          },
+          "rehab_tablePushup": {
+            "rehab": {
+              "auc": 0.7808333333333334,
+              "recall": 0.6833333333333332,
+              "normal_false_alarm_rate": 0.3
+            }
+          },
+          "row": {
+            "mendeley": {
+              "auc": 0.5969557324396034,
+              "recall": 0.19354838709677416,
+              "normal_false_alarm_rate": 0.16883116883116886
+            }
+          },
+          "shoulderPress": {
+            "mendeley": {
+              "auc": 0.6387937891205865,
+              "recall": 0.9206349206349206,
+              "normal_false_alarm_rate": 0.8039215686274511
+            }
+          },
+          "squat": {
+            "mendeley": {
+              "auc": 0.6255306049706749,
+              "recall": 0.5354330708661417,
+              "normal_false_alarm_rate": 0.33539094650205764
+            },
+            "rehab": {
+              "auc": 0.9384920634920634,
+              "recall": 0.9166666666666666,
+              "normal_false_alarm_rate": 0.3950617283950617
+            }
+          },
+          "triceps": {
+            "mendeley": {
+              "auc": 0.6868544600938967,
+              "recall": 0.9154929577464789,
+              "normal_false_alarm_rate": 0.7225806451612904
+            }
+          }
+        },
+        "mendeley_by_view": {
+          "abs": {
+            "mendeley/diagonal": 0.7064393939393939,
+            "mendeley/front": 0.5924908424908425,
+            "mendeley/side": null
+          },
+          "curl": {
+            "mendeley/diagonal": 0.6187608724742406,
+            "mendeley/front": 0.5661375661375662,
+            "mendeley/side": 0.5675975177304965
+          },
+          "pushup": {
+            "mendeley/diagonal": 0.832944832944833,
+            "mendeley/front": 0.8008105369807498,
+            "mendeley/side": 0.7190476190476192
+          },
+          "row": {
+            "mendeley/diagonal": 0.652085994040017,
+            "mendeley/front": 0.5284552845528455,
+            "mendeley/side": 0.6162918871252204
+          },
+          "shoulderPress": {
+            "mendeley/diagonal": 0.6411960132890365,
+            "mendeley/front": 0.6691919191919191,
+            "mendeley/side": 0.6124873243517311
+          },
+          "squat": {
+            "mendeley/diagonal": 0.5655555555555556,
+            "mendeley/front": 0.6581297609666404,
+            "mendeley/side": 0.734271022383545
+          },
+          "triceps": {
+            "mendeley/diagonal": 0.632646220881515,
+            "mendeley/front": 0.8751762142765602,
+            "mendeley/side": 0.4819787131107886
+          }
+        },
+        "exercises_without_head": []
+      },
+      "final_rule_rows": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.6811230585424134,
+        "mean_any_auc_seed_std": 0.036576778489084326,
+        "kind_f1_mean": null,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.6811230585424134,
+            "recall": 0.6043010752688173,
+            "normal_false_alarm_rate": 0.3503086419753087,
+            "n": 371
+          }
+        },
+        "by_source": {
+          "squat": {
+            "mendeley": {
+              "auc": 0.6255306049706749,
+              "recall": 0.5354330708661417,
+              "normal_false_alarm_rate": 0.33539094650205764
+            },
+            "rehab": {
+              "auc": 0.9384920634920634,
+              "recall": 0.9166666666666666,
+              "normal_false_alarm_rate": 0.3950617283950617
+            }
+          }
+        },
+        "mendeley_by_view": {
+          "squat": {
+            "mendeley/diagonal": 0.5655555555555556,
+            "mendeley/front": 0.6581297609666404,
+            "mendeley/side": 0.734271022383545
+          }
+        },
+        "exercises_without_head": []
+      },
+      "test_own": {
+        "status": "no_video",
+        "note": "영상 없음(본인 녹화 1은 원본 영상이 없어 영상 모델은 채점하지 않는다)"
+      },
+      "test_own2": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.03,
+        "mean_any_auc_seed_std": 0.02449489742783178,
+        "kind_f1_mean": 0.04761904761904762,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.03,
+            "recall": 0.3666666666666667,
+            "normal_false_alarm_rate": 0.8333333333333334,
+            "n": 20
+          }
+        },
+        "by_source": {
+          "squat": {
+            "own2": {
+              "auc": 0.03,
+              "recall": 0.3666666666666667,
+              "normal_false_alarm_rate": 0.8333333333333334
+            }
+          }
+        },
+        "mendeley_by_view": {},
+        "exercises_without_head": []
+      }
+    },
+    "09_motionbert_probe": {
+      "id": 9,
+      "name": "motionbert_probe",
+      "family": "joint",
+      "config_index": 3,
+      "conf": {
+        "head_hidden": 2048,
+        "lr": 0.0001
+      },
+      "final": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.7053413588872904,
+        "mean_any_auc_seed_std": 0.003366119811063248,
+        "kind_f1_mean": 0.6764554244517685,
+        "by_exercise": {
+          "abs": {
+            "any_auc": 0.8395577395577396,
+            "recall": 0.8363636363636363,
+            "normal_false_alarm_rate": 0.44144144144144154,
+            "n": 129
+          },
+          "curl": {
+            "any_auc": 0.7769616120679951,
+            "recall": 0.9821428571428572,
+            "normal_false_alarm_rate": 0.9716312056737589,
+            "n": 309
+          },
+          "deadlift": {
+            "any_auc": 0.17708333333333334,
+            "recall": 0.20833333333333334,
+            "normal_false_alarm_rate": 0.5833333333333334,
+            "n": 16
+          },
+          "fms_aslr": {
+            "any_auc": 0.559329140461216,
+            "recall": 0.13836477987421383,
+            "normal_false_alarm_rate": 0.022222222222222223,
+            "n": 83
+          },
+          "fms_hurdleStep": {
+            "any_auc": 0.6857463524130191,
+            "recall": 0.6616161616161617,
+            "normal_false_alarm_rate": 0.5185185185185185,
+            "n": 84
+          },
+          "fms_rotary": {
+            "any_auc": 0.6078643578643579,
+            "recall": 0.025974025974025972,
+            "normal_false_alarm_rate": 0.1111111111111111,
+            "n": 160
+          },
+          "fms_shoulderMobility": {
+            "any_auc": 0.5868055555555555,
+            "recall": 0.34722222222222215,
+            "normal_false_alarm_rate": 0.16666666666666666,
+            "n": 28
+          },
+          "lunge": {
+            "any_auc": 0.7294078773460217,
+            "recall": 0.865979381443299,
+            "normal_false_alarm_rate": 0.6153846153846153,
+            "n": 324
+          },
+          "plank": {
+            "any_auc": 0.9640740740740741,
+            "recall": 0.2148148148148148,
+            "normal_false_alarm_rate": 0.0,
+            "n": 150
+          },
+          "pushup": {
+            "any_auc": 0.6311728395061729,
+            "recall": 0.6,
+            "normal_false_alarm_rate": 0.4140625,
+            "n": 263
+          },
+          "rehab_armAbduction": {
+            "any_auc": 0.8118055555555556,
+            "recall": 0.3020833333333333,
+            "normal_false_alarm_rate": 0.12222222222222222,
+            "n": 62
+          },
+          "rehab_armVW": {
+            "any_auc": 0.7565426997245179,
+            "recall": 0.8484848484848485,
+            "normal_false_alarm_rate": 0.6818181818181818,
+            "n": 88
+          },
+          "rehab_legAbduction": {
+            "any_auc": 0.9063765182186235,
+            "recall": 0.9649122807017544,
+            "normal_false_alarm_rate": 0.7435897435897436,
+            "n": 90
+          },
+          "rehab_tablePushup": {
+            "any_auc": 0.89,
+            "recall": 0.7999999999999999,
+            "normal_false_alarm_rate": 0.2333333333333333,
+            "n": 40
+          },
+          "row": {
+            "any_auc": 0.6913140622818043,
+            "recall": 0.8021505376344086,
+            "normal_false_alarm_rate": 0.5865800865800865,
+            "n": 309
+          },
+          "shoulderPress": {
+            "any_auc": 0.5620742124010097,
+            "recall": 0.21164021164021163,
+            "normal_false_alarm_rate": 0.16122004357298472,
+            "n": 279
+          },
+          "squat": {
+            "any_auc": 0.7143341482684185,
+            "recall": 0.9486373165618449,
+            "normal_false_alarm_rate": 0.8387734915924826,
+            "n": 655
+          },
+          "triceps": {
+            "any_auc": 0.8056943813418144,
+            "recall": 0.7910798122065729,
+            "normal_false_alarm_rate": 0.36129032258064514,
+            "n": 297
+          }
+        },
+        "by_source": {
+          "abs": {
+            "mendeley": {
+              "auc": 0.8395577395577396,
+              "recall": 0.8363636363636363,
+              "normal_false_alarm_rate": 0.44144144144144154
+            }
+          },
+          "curl": {
+            "mendeley": {
+              "auc": 0.771314236953995,
+              "recall": 0.9815950920245399,
+              "normal_false_alarm_rate": 0.985611510791367
+            },
+            "physiovision": {
+              "auc": 1.0,
+              "recall": 1.0,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "deadlift": {
+            "mydeadlift": {
+              "auc": 0.17708333333333334,
+              "recall": 0.20833333333333334,
+              "normal_false_alarm_rate": 0.5833333333333334
+            }
+          },
+          "fms_aslr": {
+            "fms": {
+              "auc": 0.559329140461216,
+              "recall": 0.13836477987421383,
+              "normal_false_alarm_rate": 0.022222222222222223
+            }
+          },
+          "fms_hurdleStep": {
+            "fms": {
+              "auc": 0.6857463524130191,
+              "recall": 0.6616161616161617,
+              "normal_false_alarm_rate": 0.5185185185185185
+            }
+          },
+          "fms_rotary": {
+            "fms": {
+              "auc": 0.6078643578643579,
+              "recall": 0.025974025974025972,
+              "normal_false_alarm_rate": 0.1111111111111111
+            }
+          },
+          "fms_shoulderMobility": {
+            "fms": {
+              "auc": 0.5868055555555555,
+              "recall": 0.34722222222222215,
+              "normal_false_alarm_rate": 0.16666666666666666
+            }
+          },
+          "lunge": {
+            "ec3d": {
+              "auc": 0.853611111111111,
+              "recall": 0.9933333333333333,
+              "normal_false_alarm_rate": 0.9
+            },
+            "fms": {
+              "auc": 0.7267489711934156,
+              "recall": 0.95679012345679,
+              "normal_false_alarm_rate": 0.8111111111111112
+            },
+            "rehab": {
+              "auc": 0.6314583333333333,
+              "recall": 0.425,
+              "normal_false_alarm_rate": 0.041666666666666664
+            }
+          },
+          "plank": {
+            "ec3d": {
+              "auc": 0.9640740740740741,
+              "recall": 0.2148148148148148,
+              "normal_false_alarm_rate": 0.0
+            }
+          },
+          "pushup": {
+            "fms": {
+              "auc": 0.6172839506172839,
+              "recall": 0.9814814814814815,
+              "normal_false_alarm_rate": 0.9444444444444445
+            },
+            "mendeley": {
+              "auc": 0.5486860965121835,
+              "recall": 0.45787545787545786,
+              "normal_false_alarm_rate": 0.40869565217391307
+            },
+            "mohamad": {
+              "auc": 0.8452380952380952,
+              "recall": 0.5,
+              "normal_false_alarm_rate": 0.047619047619047616
+            }
+          },
+          "rehab_armAbduction": {
+            "rehab": {
+              "auc": 0.8118055555555556,
+              "recall": 0.3020833333333333,
+              "normal_false_alarm_rate": 0.12222222222222222
+            }
+          },
+          "rehab_armVW": {
+            "rehab": {
+              "auc": 0.7565426997245179,
+              "recall": 0.8484848484848485,
+              "normal_false_alarm_rate": 0.6818181818181818
+            }
+          },
+          "rehab_legAbduction": {
+            "rehab": {
+              "auc": 0.9063765182186235,
+              "recall": 0.9649122807017544,
+              "normal_false_alarm_rate": 0.7435897435897436
+            }
+          },
+          "rehab_tablePushup": {
+            "rehab": {
+              "auc": 0.89,
+              "recall": 0.7999999999999999,
+              "normal_false_alarm_rate": 0.2333333333333333
+            }
+          },
+          "row": {
+            "mendeley": {
+              "auc": 0.6913140622818043,
+              "recall": 0.8021505376344086,
+              "normal_false_alarm_rate": 0.5865800865800865
+            }
+          },
+          "shoulderPress": {
+            "mendeley": {
+              "auc": 0.5620742124010097,
+              "recall": 0.21164021164021163,
+              "normal_false_alarm_rate": 0.16122004357298472
+            }
+          },
+          "squat": {
+            "ec3d": {
+              "auc": 0.8857777777777778,
+              "recall": 1.0,
+              "normal_false_alarm_rate": 1.0
+            },
+            "fms": {
+              "auc": 0.5629113433991483,
+              "recall": 1.0,
+              "normal_false_alarm_rate": 1.0
+            },
+            "mendeley": {
+              "auc": 0.5726645280451055,
+              "recall": 0.9081364829396326,
+              "normal_false_alarm_rate": 0.8724279835390947
+            },
+            "rehab": {
+              "auc": 0.8811728395061729,
+              "recall": 0.9166666666666666,
+              "normal_false_alarm_rate": 0.6851851851851852
+            },
+            "zenodo": {
+              "auc": 0.8270833333333334,
+              "recall": 0.8541666666666666,
+              "normal_false_alarm_rate": 0.4444444444444445
+            }
+          },
+          "triceps": {
+            "mendeley": {
+              "auc": 0.8056943813418144,
+              "recall": 0.7910798122065729,
+              "normal_false_alarm_rate": 0.36129032258064514
+            }
+          }
+        },
+        "mendeley_by_view": {
+          "abs": {
+            "mendeley/diagonal": 0.9924242424242423,
+            "mendeley/front": 0.7133699633699634,
+            "mendeley/side": null
+          },
+          "curl": {
+            "mendeley/diagonal": 0.7789375083634417,
+            "mendeley/front": 0.7739858906525573,
+            "mendeley/side": 0.8100620567375887
+          },
+          "pushup": {
+            "mendeley/diagonal": 0.7871017871017871,
+            "mendeley/front": 0.2674772036474164,
+            "mendeley/side": 0.9174603174603174
+          },
+          "row": {
+            "mendeley/diagonal": 0.662090251170711,
+            "mendeley/front": 0.8396960056557088,
+            "mendeley/side": 0.6318342151675485
+          },
+          "shoulderPress": {
+            "mendeley/diagonal": 0.6206296472077203,
+            "mendeley/front": 0.6346801346801346,
+            "mendeley/side": 0.5659858032739388
+          },
+          "squat": {
+            "mendeley/diagonal": 0.638095238095238,
+            "mendeley/front": 0.5752561071710008,
+            "mendeley/side": 0.44313369630973987
+          },
+          "triceps": {
+            "mendeley/diagonal": 0.7883358471593765,
+            "mendeley/front": 0.8619761630142252,
+            "mendeley/side": 0.8403483309143686
+          }
+        },
+        "exercises_without_head": []
+      },
+      "final_rule_rows": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.6447829549980088,
+        "mean_any_auc_seed_std": 0.012793293160934428,
+        "kind_f1_mean": null,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.6447829549980088,
+            "recall": 0.9096774193548387,
+            "normal_false_alarm_rate": 0.8256172839506172,
+            "n": 371
+          }
+        },
+        "by_source": {
+          "squat": {
+            "mendeley": {
+              "auc": 0.5726645280451055,
+              "recall": 0.9081364829396326,
+              "normal_false_alarm_rate": 0.8724279835390947
+            },
+            "rehab": {
+              "auc": 0.8811728395061729,
+              "recall": 0.9166666666666666,
+              "normal_false_alarm_rate": 0.6851851851851852
+            }
+          }
+        },
+        "mendeley_by_view": {
+          "squat": {
+            "mendeley/diagonal": 0.638095238095238,
+            "mendeley/front": 0.5752561071710008,
+            "mendeley/side": 0.44313369630973987
+          }
+        },
+        "exercises_without_head": []
+      },
+      "test_own": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 0.5744047619047619,
+        "mean_any_auc_seed_std": 0.009352533549089655,
+        "kind_f1_mean": 0.29248366013071897,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 0.5744047619047619,
+            "recall": 1.0,
+            "normal_false_alarm_rate": 1.0,
+            "n": 44
+          }
+        },
+        "by_source": {
+          "squat": {
+            "own": {
+              "auc": 0.5744047619047619,
+              "recall": 1.0,
+              "normal_false_alarm_rate": 1.0
+            }
+          }
+        },
+        "mendeley_by_view": {},
+        "exercises_without_head": []
+      },
+      "test_own2": {
+        "status": "ok",
+        "n_seeds": 3,
+        "mean_any_auc": 1.0,
+        "mean_any_auc_seed_std": 0.0,
+        "kind_f1_mean": 0.0,
+        "by_exercise": {
+          "squat": {
+            "any_auc": 1.0,
+            "recall": 1.0,
+            "normal_false_alarm_rate": 1.0,
+            "n": 20
+          }
+        },
+        "by_source": {
+          "squat": {
+            "own2": {
+              "auc": 1.0,
+              "recall": 1.0,
+              "normal_false_alarm_rate": 1.0
+            }
+          }
+        },
+        "mendeley_by_view": {},
+        "exercises_without_head": []
+      }
+    }
+  },
+  "rules": {
+    "final_rule_rows": {
+      "status": "ok",
+      "squat": {
+        "n": 371,
+        "per_error": null,
+        "app_style_rule_columns": null,
+        "any_error": {
+          "n": 371,
+          "n_pos": 155,
+          "n_neg": 216,
+          "auc": null,
+          "precision": 0.510752688172043,
+          "recall": 0.6129032258064516,
+          "f1": 0.5571847507331379,
+          "tp": 95,
+          "fp": 91,
+          "fn": 60,
+          "errors_total": 155,
+          "errors_caught": 95,
+          "errors_caught_rate": 0.6129032258064516,
+          "clean_total": 216,
+          "clean_flagged": 91,
+          "clean_flagged_rate": 0.4212962962962963
+        },
+        "skipped": {
+          "noPerson": 0,
+          "oneLeg": 13
+        },
+        "columns_with_rules": [
+          "kneeIn",
+          "shallow"
+        ],
+        "columns_without_rules": [
+          "feetWide",
+          "trunkLean"
+        ]
+      },
+      "by_source": {
+        "mendeley": {
+          "n": 289,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 289,
+            "n_pos": 127,
+            "n_neg": 162,
+            "auc": null,
+            "precision": 0.5902777777777778,
+            "recall": 0.6692913385826772,
+            "f1": 0.6273062730627307,
+            "tp": 85,
+            "fp": 59,
+            "fn": 42,
+            "errors_total": 127,
+            "errors_caught": 85,
+            "errors_caught_rate": 0.6692913385826772,
+            "clean_total": 162,
+            "clean_flagged": 59,
+            "clean_flagged_rate": 0.36419753086419754
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 0
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        },
+        "rehab": {
+          "n": 82,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 82,
+            "n_pos": 28,
+            "n_neg": 54,
+            "auc": null,
+            "precision": 0.23809523809523808,
+            "recall": 0.35714285714285715,
+            "f1": 0.2857142857142857,
+            "tp": 10,
+            "fp": 32,
+            "fn": 18,
+            "errors_total": 28,
+            "errors_caught": 10,
+            "errors_caught_rate": 0.35714285714285715,
+            "clean_total": 54,
+            "clean_flagged": 32,
+            "clean_flagged_rate": 0.5925925925925926
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 13
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        }
+      },
+      "by_view": {
+        "mendeley/diagonal": {
+          "n": 92,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 92,
+            "n_pos": 42,
+            "n_neg": 50,
+            "auc": null,
+            "precision": 0.9,
+            "recall": 0.42857142857142855,
+            "f1": 0.5806451612903225,
+            "tp": 18,
+            "fp": 2,
+            "fn": 24,
+            "errors_total": 42,
+            "errors_caught": 18,
+            "errors_caught_rate": 0.42857142857142855,
+            "clean_total": 50,
+            "clean_flagged": 2,
+            "clean_flagged_rate": 0.04
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 0
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        },
+        "mendeley/front": {
+          "n": 101,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 101,
+            "n_pos": 47,
+            "n_neg": 54,
+            "auc": null,
+            "precision": 0.45977011494252873,
+            "recall": 0.851063829787234,
+            "f1": 0.5970149253731344,
+            "tp": 40,
+            "fp": 47,
+            "fn": 7,
+            "errors_total": 47,
+            "errors_caught": 40,
+            "errors_caught_rate": 0.851063829787234,
+            "clean_total": 54,
+            "clean_flagged": 47,
+            "clean_flagged_rate": 0.8703703703703703
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 0
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        },
+        "mendeley/side": {
+          "n": 96,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 96,
+            "n_pos": 38,
+            "n_neg": 58,
+            "auc": null,
+            "precision": 0.7297297297297297,
+            "recall": 0.7105263157894737,
+            "f1": 0.7200000000000001,
+            "tp": 27,
+            "fp": 10,
+            "fn": 11,
+            "errors_total": 38,
+            "errors_caught": 27,
+            "errors_caught_rate": 0.7105263157894737,
+            "clean_total": 58,
+            "clean_flagged": 10,
+            "clean_flagged_rate": 0.1724137931034483
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 0
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        },
+        "rehab/front": {
+          "n": 20,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 20,
+            "n_pos": 5,
+            "n_neg": 15,
+            "auc": null,
+            "precision": 0.07142857142857142,
+            "recall": 0.2,
+            "f1": 0.10526315789473682,
+            "tp": 1,
+            "fp": 13,
+            "fn": 4,
+            "errors_total": 5,
+            "errors_caught": 1,
+            "errors_caught_rate": 0.2,
+            "clean_total": 15,
+            "clean_flagged": 13,
+            "clean_flagged_rate": 0.8666666666666667
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 4
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        },
+        "rehab/half-profile": {
+          "n": 42,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 42,
+            "n_pos": 18,
+            "n_neg": 24,
+            "auc": null,
+            "precision": 0.5,
+            "recall": 0.2222222222222222,
+            "f1": 0.30769230769230765,
+            "tp": 4,
+            "fp": 4,
+            "fn": 14,
+            "errors_total": 18,
+            "errors_caught": 4,
+            "errors_caught_rate": 0.2222222222222222,
+            "clean_total": 24,
+            "clean_flagged": 4,
+            "clean_flagged_rate": 0.16666666666666666
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 9
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        },
+        "rehab/profile": {
+          "n": 20,
+          "per_error": null,
+          "app_style_rule_columns": null,
+          "any_error": {
+            "n": 20,
+            "n_pos": 5,
+            "n_neg": 15,
+            "auc": null,
+            "precision": 0.25,
+            "recall": 1.0,
+            "f1": 0.4,
+            "tp": 5,
+            "fp": 15,
+            "fn": 0,
+            "errors_total": 5,
+            "errors_caught": 5,
+            "errors_caught_rate": 1.0,
+            "clean_total": 15,
+            "clean_flagged": 15,
+            "clean_flagged_rate": 1.0
+          },
+          "skipped": {
+            "noPerson": 0,
+            "oneLeg": 0
+          },
+          "columns_with_rules": [
+            "kneeIn",
+            "shallow"
+          ],
+          "columns_without_rules": [
+            "feetWide",
+            "trunkLean"
+          ]
+        }
+      },
+      "note": "규칙은 스쿼트(mendeley·rehab)만 채점한다. 다른 운동·소스는 '없음'. AUC는 점수가 없어 None"
+    },
+    "test_own": {
+      "status": "ok",
+      "squat": {
+        "n": 44,
+        "per_error": {
+          "kneeIn": {
+            "precision": 1.0,
+            "recall": 0.4166666666666667,
+            "f1": 0.5882352941176471,
+            "tp": 5,
+            "fp": 0,
+            "fn": 7
+          },
+          "shallow": {
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8,
+            "tp": 4,
+            "fp": 2,
+            "fn": 0
+          }
+        },
+        "app_style_rule_columns": {
+          "errors_total": 16,
+          "errors_caught": 9,
+          "errors_caught_rate": 0.5625,
+          "clean_total": 28,
+          "clean_flagged": 2,
+          "clean_flagged_rate": 0.07142857142857142
+        },
+        "any_error": {
+          "n": 44,
+          "n_pos": 16,
+          "n_neg": 28,
+          "auc": null,
+          "precision": 0.8181818181818182,
+          "recall": 0.5625,
+          "f1": 0.6666666666666666,
+          "tp": 9,
+          "fp": 2,
+          "fn": 7,
+          "errors_total": 16,
+          "errors_caught": 9,
+          "errors_caught_rate": 0.5625,
+          "clean_total": 28,
+          "clean_flagged": 2,
+          "clean_flagged_rate": 0.07142857142857142
+        },
+        "skipped": {
+          "noPerson": 9,
+          "oneLeg": 1
+        },
+        "columns_with_rules": [
+          "kneeIn",
+          "shallow"
+        ],
+        "columns_without_rules": [
+          "feetWide",
+          "trunkLean"
+        ]
+      },
+      "n_reps_rules": 44
+    },
+    "test_own2": {
+      "status": "ok",
+      "squat": {
+        "n": 20,
+        "per_error": {
+          "kneeIn": {
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "shallow": {
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714285714285715,
+            "tp": 4,
+            "fp": 0,
+            "fn": 6
+          }
+        },
+        "app_style_rule_columns": {
+          "errors_total": 10,
+          "errors_caught": 4,
+          "errors_caught_rate": 0.4,
+          "clean_total": 10,
+          "clean_flagged": 0,
+          "clean_flagged_rate": 0.0
+        },
+        "any_error": {
+          "n": 20,
+          "n_pos": 10,
+          "n_neg": 10,
+          "auc": null,
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.5714285714285715,
+          "tp": 4,
+          "fp": 0,
+          "fn": 6,
+          "errors_total": 10,
+          "errors_caught": 4,
+          "errors_caught_rate": 0.4,
+          "clean_total": 10,
+          "clean_flagged": 0,
+          "clean_flagged_rate": 0.0
+        },
+        "skipped": {
+          "noPerson": 0,
+          "oneLeg": 0
+        },
+        "columns_with_rules": [
+          "kneeIn",
+          "shallow"
+        ],
+        "columns_without_rules": [
+          "feetWide",
+          "trunkLean"
+        ]
+      },
+      "n_reps_rules": 20
+    }
+  },
+  "rules_comparison": {
+    "10_motionbert_full": {
+      "final_rule_rows": {
+        "better": false,
+        "model_recall": 0.8043010752688172,
+        "model_normal_false_alarm_rate": 0.47067901234567905,
+        "rules_recall": 0.6129032258064516,
+        "rules_normal_false_alarm_rate": 0.4212962962962963,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 371,
+        "n_model_keys": 371
+      },
+      "test_own": {
+        "better": false,
+        "model_recall": 0.7916666666666666,
+        "model_normal_false_alarm_rate": 0.8452380952380952,
+        "rules_recall": 0.5625,
+        "rules_normal_false_alarm_rate": 0.07142857142857142,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 44,
+        "n_model_keys": 44
+      },
+      "test_own2": {
+        "better": false,
+        "model_recall": 1.0,
+        "model_normal_false_alarm_rate": 0.9666666666666667,
+        "rules_recall": 0.4,
+        "rules_normal_false_alarm_rate": 0.0,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 20,
+        "n_model_keys": 20
+      }
+    },
+    "15_videomae_s": {
+      "final_rule_rows": {
+        "better": false,
+        "model_recall": 0.6043010752688173,
+        "model_normal_false_alarm_rate": 0.3503086419753087,
+        "rules_recall": 0.6129032258064516,
+        "rules_normal_false_alarm_rate": 0.4212962962962963,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 371,
+        "n_model_keys": 371
+      },
+      "test_own": {
+        "better": null,
+        "rule_rows": "none",
+        "note": "후보가 채점된 같은 행의 규칙 결과가 없어 비교하지 않음(영상 후보는 행이 달라 전체 값으로 비교하지 않는다)"
+      },
+      "test_own2": {
+        "better": false,
+        "model_recall": 0.3666666666666667,
+        "model_normal_false_alarm_rate": 0.8333333333333334,
+        "rules_recall": 0.4,
+        "rules_normal_false_alarm_rate": 0.0,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 20,
+        "n_model_keys": 20
+      }
+    },
+    "09_motionbert_probe": {
+      "final_rule_rows": {
+        "better": false,
+        "model_recall": 0.9096774193548387,
+        "model_normal_false_alarm_rate": 0.8256172839506172,
+        "rules_recall": 0.6129032258064516,
+        "rules_normal_false_alarm_rate": 0.4212962962962963,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 371,
+        "n_model_keys": 371
+      },
+      "test_own": {
+        "better": false,
+        "model_recall": 1.0,
+        "model_normal_false_alarm_rate": 1.0,
+        "rules_recall": 0.5625,
+        "rules_normal_false_alarm_rate": 0.07142857142857142,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 44,
+        "n_model_keys": 44
+      },
+      "test_own2": {
+        "better": false,
+        "model_recall": 1.0,
+        "model_normal_false_alarm_rate": 1.0,
+        "rules_recall": 0.4,
+        "rules_normal_false_alarm_rate": 0.0,
+        "rule": "재현율이 더 높고 정상 헛경보율이 규칙 이하",
+        "rule_rows": "same_rows",
+        "n_rule_reps": 20,
+        "n_model_keys": 20
+      }
+    }
+  },
+  "pc_latency": {
+    "10": {
+      "ms_p50": 816.0605999873951,
+      "ms_p90": 819.0564200980589,
+      "size_mb": 78.05573081970215,
+      "backend": "onnxruntime",
+      "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+    },
+    "15": {
+      "ms_p50": 1034.8827500129119,
+      "ms_p90": 1059.1416398528963,
+      "size_mb": 85.92868995666504,
+      "backend": "onnxruntime",
+      "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+    },
+    "9": {
+      "ms_p50": 296.98179999832064,
+      "ms_p90": 300.64753994811326,
+      "size_mb": 129.11432647705078,
+      "backend": "onnxruntime",
+      "note": "full에서 고른 설정의 refit 모델(첫 시드), 더미 입력, CPU 1스레드"
+    }
+  },
+  "s23_latency": {
+    "status": "미측정",
+    "note": "S23 처리 시간은 폰 연결이 필요해 final 단계에서 재지 않는다(나중에 이 파일로 채운다)"
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "splits": {
+    "final": "공개 정답 데이터 final 사람(모든 운동)",
+    "final_rule_rows": "final 중 규칙이 채점하는 mendeley·rehab 스쿼트 행(규칙 비교용)",
+    "test_own": "본인 녹화 1",
+    "test_own2": "본인 녹화 2"
+  },
+  "caveats": [
+    "본인 녹화 두 개는 1·2차에서 결과를 봤고 규칙 임계값 결정에 영향을 줬다(완전히 새 시험이 아님, 설계 6.5)",
+    "영상 후보는 클립이 있는 행만 채점한다(관절 후보와 행이 다름). 본인 녹화 2(test_own2)는 영상 클립이 있는 행으로 채점하고, 본인 녹화 1(test_own)은 원본 영상이 없어 \"영상 없음\"",
+    "규칙의 본인 녹화 반복 집합은 rules_v2 입력(모델 평가 반복보다 조금 많을 수 있음)",
+    "16번(합치기)은 제대로 학습 후보가 아니라 최종 관문에서 빠진다"
+  ]
+}

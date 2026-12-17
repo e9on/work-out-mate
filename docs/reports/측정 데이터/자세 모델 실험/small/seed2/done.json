@@ -1,0 +1,9 @@
+{
+  "stage": "small",
+  "seed": 2,
+  "seconds": 4.2,
+  "vram": {
+    "peak_allocated_gib": 0.24,
+    "peak_reserved_gib": 0.68
+  }
+}

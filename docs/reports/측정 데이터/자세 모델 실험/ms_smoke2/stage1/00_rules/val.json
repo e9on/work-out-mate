@@ -1,0 +1,323 @@
+{
+  "status": "ok",
+  "squat": {
+    "n": 53,
+    "per_error": null,
+    "app_style_rule_columns": null,
+    "any_error": {
+      "n": 53,
+      "n_pos": 27,
+      "n_neg": 26,
+      "auc": null,
+      "precision": 0.5151515151515151,
+      "recall": 0.6296296296296297,
+      "f1": 0.5666666666666667,
+      "tp": 17,
+      "fp": 16,
+      "fn": 10,
+      "errors_total": 27,
+      "errors_caught": 17,
+      "errors_caught_rate": 0.6296296296296297,
+      "clean_total": 26,
+      "clean_flagged": 16,
+      "clean_flagged_rate": 0.6153846153846154
+    },
+    "skipped": {
+      "noPerson": 0,
+      "oneLeg": 4
+    },
+    "columns_with_rules": [
+      "kneeIn",
+      "shallow"
+    ],
+    "columns_without_rules": [
+      "feetWide",
+      "trunkLean"
+    ]
+  },
+  "by_source": {
+    "mendeley": {
+      "n": 42,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 42,
+        "n_pos": 21,
+        "n_neg": 21,
+        "auc": null,
+        "precision": 0.5,
+        "recall": 0.6190476190476191,
+        "f1": 0.5531914893617021,
+        "tp": 13,
+        "fp": 13,
+        "fn": 8,
+        "errors_total": 21,
+        "errors_caught": 13,
+        "errors_caught_rate": 0.6190476190476191,
+        "clean_total": 21,
+        "clean_flagged": 13,
+        "clean_flagged_rate": 0.6190476190476191
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 2
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "rehab": {
+      "n": 11,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 11,
+        "n_pos": 6,
+        "n_neg": 5,
+        "auc": null,
+        "precision": 0.5714285714285714,
+        "recall": 0.6666666666666666,
+        "f1": 0.6153846153846153,
+        "tp": 4,
+        "fp": 3,
+        "fn": 2,
+        "errors_total": 6,
+        "errors_caught": 4,
+        "errors_caught_rate": 0.6666666666666666,
+        "clean_total": 5,
+        "clean_flagged": 3,
+        "clean_flagged_rate": 0.6
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 2
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    }
+  },
+  "by_view": {
+    "mendeley/diagonal": {
+      "n": 14,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 14,
+        "n_pos": 10,
+        "n_neg": 4,
+        "auc": null,
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1": 0.9,
+        "tp": 9,
+        "fp": 1,
+        "fn": 1,
+        "errors_total": 10,
+        "errors_caught": 9,
+        "errors_caught_rate": 0.9,
+        "clean_total": 4,
+        "clean_flagged": 1,
+        "clean_flagged_rate": 0.25
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 2
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "mendeley/front": {
+      "n": 13,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 13,
+        "n_pos": 4,
+        "n_neg": 9,
+        "auc": null,
+        "precision": 0.36363636363636365,
+        "recall": 1.0,
+        "f1": 0.5333333333333333,
+        "tp": 4,
+        "fp": 7,
+        "fn": 0,
+        "errors_total": 4,
+        "errors_caught": 4,
+        "errors_caught_rate": 1.0,
+        "clean_total": 9,
+        "clean_flagged": 7,
+        "clean_flagged_rate": 0.7777777777777778
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 0
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "mendeley/side": {
+      "n": 15,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 15,
+        "n_pos": 7,
+        "n_neg": 8,
+        "auc": null,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 5,
+        "fn": 7,
+        "errors_total": 7,
+        "errors_caught": 0,
+        "errors_caught_rate": 0.0,
+        "clean_total": 8,
+        "clean_flagged": 5,
+        "clean_flagged_rate": 0.625
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 0
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "rehab/front": {
+      "n": 2,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 2,
+        "n_pos": 2,
+        "n_neg": 0,
+        "auc": null,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "errors_total": 2,
+        "errors_caught": 2,
+        "errors_caught_rate": 1.0,
+        "clean_total": 0,
+        "clean_flagged": 0,
+        "clean_flagged_rate": null
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 0
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "rehab/half-profile": {
+      "n": 5,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 5,
+        "n_pos": 2,
+        "n_neg": 3,
+        "auc": null,
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1": 0.5,
+        "tp": 1,
+        "fp": 1,
+        "fn": 1,
+        "errors_total": 2,
+        "errors_caught": 1,
+        "errors_caught_rate": 0.5,
+        "clean_total": 3,
+        "clean_flagged": 1,
+        "clean_flagged_rate": 0.3333333333333333
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 2
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    },
+    "rehab/profile": {
+      "n": 4,
+      "per_error": null,
+      "app_style_rule_columns": null,
+      "any_error": {
+        "n": 4,
+        "n_pos": 2,
+        "n_neg": 2,
+        "auc": null,
+        "precision": 0.3333333333333333,
+        "recall": 0.5,
+        "f1": 0.4,
+        "tp": 1,
+        "fp": 2,
+        "fn": 1,
+        "errors_total": 2,
+        "errors_caught": 1,
+        "errors_caught_rate": 0.5,
+        "clean_total": 2,
+        "clean_flagged": 2,
+        "clean_flagged_rate": 1.0
+      },
+      "skipped": {
+        "noPerson": 0,
+        "oneLeg": 0
+      },
+      "columns_with_rules": [
+        "kneeIn",
+        "shallow"
+      ],
+      "columns_without_rules": [
+        "feetWide",
+        "trunkLean"
+      ]
+    }
+  },
+  "note": "규칙은 스쿼트(mendeley·rehab)만 채점한다. 다른 운동·소스는 '없음'. AUC는 점수가 없어 None"
+}

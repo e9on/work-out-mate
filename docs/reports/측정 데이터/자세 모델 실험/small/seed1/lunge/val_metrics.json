@@ -1,0 +1,57 @@
+{
+  "exercise": "lunge",
+  "seed": 1,
+  "threshold": 0.5,
+  "train_info": {
+    "epochs_run": 10,
+    "best_epoch": 10,
+    "stopped_by": "fixed_epochs",
+    "val_loss": null,
+    "n_train": 950,
+    "n_val": 0,
+    "seconds": 0.9,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.9469981988271078
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.9246695280075073
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.8300344546635946
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.649355016152064
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.5314600110054016
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.48892269730567933
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.47282406091690066
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.40317113399505616
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.35357267657915753
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.33775633374849956
+      }
+    ]
+  },
+  "val": null
+}

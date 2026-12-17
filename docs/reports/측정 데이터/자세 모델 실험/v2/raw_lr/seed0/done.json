@@ -1,0 +1,11 @@
+{
+  "stage": "raw_lr",
+  "seed": 0,
+  "seconds": 7.1,
+  "vram": {
+    "peak_allocated_gib": 0.06,
+    "peak_reserved_gib": 0.73
+  },
+  "batch_size": null,
+  "oom_retries": []
+}

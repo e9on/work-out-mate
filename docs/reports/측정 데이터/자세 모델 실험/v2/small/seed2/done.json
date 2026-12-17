@@ -1,0 +1,11 @@
+{
+  "stage": "small",
+  "seed": 2,
+  "seconds": 16.3,
+  "vram": {
+    "peak_allocated_gib": 0.38,
+    "peak_reserved_gib": 0.73
+  },
+  "batch_size": 64,
+  "oom_retries": []
+}

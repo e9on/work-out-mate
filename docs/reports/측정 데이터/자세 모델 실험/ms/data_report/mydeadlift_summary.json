@@ -1,0 +1,31 @@
+{
+ "n_reps": {
+  "Gerakan Benar": 81,
+  "Lutut Lebih Jari Kaki": 54,
+  "Punggung Bungkuk": 54
+ },
+ "n_videos": {
+  "Gerakan Benar": 81,
+  "Lutut Lebih Jari Kaki": 54,
+  "Punggung Bungkuk": 54
+ },
+ "n_excluded": {
+  "Gerakan Benar": 0,
+  "Lutut Lebih Jari Kaki": 0,
+  "Punggung Bungkuk": 0
+ },
+ "excluded": [],
+ "n_hyst_reps_hist": {
+  "1": 189
+ },
+ "n_subjects": 7,
+ "subjects": [
+  "dl_S01",
+  "dl_S02",
+  "dl_S03",
+  "dl_S04",
+  "dl_S05",
+  "dl_S06",
+  "dl_S07"
+ ]
+}

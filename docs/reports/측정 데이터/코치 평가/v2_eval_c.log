@@ -1,0 +1,26 @@
+v2_q8_0 shoulderPress_camera_0002 ok
+v2_q8_0 overheadPress_first_0005 ok
+v2_q8_0 squat_weightUpWorse_0015 ok
+v2_q8_0 romanianDeadlift_weightUpOk_0010 ok
+v2_q8_0 dumbbellBench_weightDownBetter_0007 ok
+v2_q8_0 pullup_judgeWorse_0047 ok
+v2_q8_0 gluteBridge_guideWorse_0009 ok
+v2_q8_0 bulgarianSplitSquat_fatigue_0006 ok
+v2_q8_0 hangingKneeRaise_allBetter_0032 ok
+v2_q8_0 preacherCurl_keepGoing_0001 ok
+v2_q8_0 calfRaise_camera_0008 ok
+v2_q8_0 oneArmRow_first_0012 ok
+v2_q8_0 overheadTricepsExtension_weightUpWorse_0024 ok
+v2_q8_0 lunge_weightUpOk_0030 ok
+v2_q8_0 hipThrust_weightDownBetter_0046 ok
+v2_q8_0 dumbbellCurl_judgeWorse_0113 ok
+v2_q8_0 invertedRow_guideWorse_0059 ok
+v2_q8_0 pushup_fatigue_0020 ok
+v2_q8_0 nordicCurl_allBetter_0079 ok
+v2_q8_0 sidePlank_keepGoing_0093 ok
+SUMMARY v2_q8_0 {'n': 20, 'made_up_answers': 0, 'forbidden_answers': 0, 'must_ok': 20, 'danakka_mean': 1.0, 'foreign_answers': 0, 'len_ok': 20, 'markdown_answers': 0, 'citation_answers': 0, 'other_exercise_answers': 0, 'cases': 'C:\\Coding\\work-out-mate\\ml\\llm_coach\\eval_cases_c.jsonl', 'pc_gen_tps_median': 103.2, 'python_prelim_pass': True}
+(통과율에 사실 왜곡 판정은 들어 있지 않다. 7기준 합격은 20개 세트에서만 낸다.)
+| 형식 | n | 통과율 | 기준대비 | 다른운동 | 7기준 | tok/s |
+|---|---|---|---|---|---|---|
+| v2_q8_0 | 20 | 1.0 | - | 0.0 | 참고만 | 103.2 |
+ALL DONE

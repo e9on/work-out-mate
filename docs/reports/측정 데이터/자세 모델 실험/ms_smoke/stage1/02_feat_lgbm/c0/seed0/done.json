@@ -1,0 +1,28 @@
+{
+  "candidate": 2,
+  "name": "feat_lgbm",
+  "seed": 0,
+  "status": "ok",
+  "seconds": 0.9,
+  "vram": {
+    "peak_allocated_gib": 0.06,
+    "peak_reserved_gib": 0.07
+  },
+  "val_score": 0.6657179000632512,
+  "conf": {
+    "num_leaves": 7,
+    "learning_rate": 0.05,
+    "n_estimators": 100
+  },
+  "epochs_run": null,
+  "best_epoch": null,
+  "batch_size": null,
+  "oom_retries": null,
+  "vram_cap": {
+    "fraction": 0.8016,
+    "cap_gib": 6.41,
+    "free_gib": 6.91,
+    "total_gib": 8.0,
+    "margin_gib": 0.5
+  }
+}

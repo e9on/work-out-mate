@@ -1,0 +1,37 @@
+{
+ "f16": {
+  "sets": {
+   "A": true,
+   "B": true
+  },
+  "pass": true
+ },
+ "q4_0": {
+  "sets": {
+   "A": true,
+   "B": false
+  },
+  "pass": false
+ },
+ "q4_k_m": {
+  "sets": {
+   "A": false,
+   "B": false
+  },
+  "pass": false
+ },
+ "q5_k_m": {
+  "sets": {
+   "A": false,
+   "B": false
+  },
+  "pass": false
+ },
+ "q8_0": {
+  "sets": {
+   "A": true,
+   "B": true
+  },
+  "pass": true
+ }
+}

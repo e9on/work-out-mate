@@ -1,0 +1,1159 @@
+{
+  "splits": {
+    "train": {
+      "reps": {
+        "ec3d/lunge": 63,
+        "ec3d/plank": 45,
+        "ec3d/squat": 69,
+        "mendeley/squat": 1267,
+        "rehab/lunge": 176,
+        "rehab/squat": 220,
+        "zenodo/squat": 199
+      },
+      "labels": {
+        "squat": {
+          "n": 1755,
+          "kneeIn": {
+            "pos": 13,
+            "neg": 255,
+            "unknown": 1487
+          },
+          "shallow": {
+            "pos": 24,
+            "neg": 244,
+            "unknown": 1487
+          },
+          "feetWide": {
+            "pos": 13,
+            "neg": 255,
+            "unknown": 1487
+          },
+          "trunkLean": {
+            "pos": 21,
+            "neg": 247,
+            "unknown": 1487
+          },
+          "anyError": {
+            "pos": 736,
+            "neg": 1019,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 239,
+          "shallow": {
+            "pos": 20,
+            "neg": 43,
+            "unknown": 176
+          },
+          "kneeOverToe": {
+            "pos": 20,
+            "neg": 43,
+            "unknown": 176
+          },
+          "anyError": {
+            "pos": 126,
+            "neg": 113,
+            "unknown": 0
+          }
+        },
+        "plank": {
+          "n": 45,
+          "archedBack": {
+            "pos": 10,
+            "neg": 35,
+            "unknown": 0
+          },
+          "hunchBack": {
+            "pos": 20,
+            "neg": 25,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 30,
+            "neg": 15,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "ec3d": {
+          "squat": {
+            "n": 69,
+            "kneeIn": {
+              "pos": 13,
+              "neg": 56,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 12,
+              "neg": 57,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 13,
+              "neg": 56,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 11,
+              "neg": 58,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 49,
+              "neg": 20,
+              "unknown": 0
+            }
+          },
+          "lunge": {
+            "n": 63,
+            "shallow": {
+              "pos": 20,
+              "neg": 43,
+              "unknown": 0
+            },
+            "kneeOverToe": {
+              "pos": 20,
+              "neg": 43,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 40,
+              "neg": 23,
+              "unknown": 0
+            }
+          },
+          "plank": {
+            "n": 45,
+            "archedBack": {
+              "pos": 10,
+              "neg": 35,
+              "unknown": 0
+            },
+            "hunchBack": {
+              "pos": 20,
+              "neg": 25,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 30,
+              "neg": 15,
+              "unknown": 0
+            }
+          }
+        },
+        "mendeley": {
+          "squat": {
+            "n": 1267,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 1267
+            },
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 1267
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 1267
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 1267
+            },
+            "anyError": {
+              "pos": 625,
+              "neg": 642,
+              "unknown": 0
+            }
+          }
+        },
+        "rehab": {
+          "squat": {
+            "n": 220,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 220
+            },
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 220
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 220
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 220
+            },
+            "anyError": {
+              "pos": 40,
+              "neg": 180,
+              "unknown": 0
+            }
+          },
+          "lunge": {
+            "n": 176,
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 176
+            },
+            "kneeOverToe": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 176
+            },
+            "anyError": {
+              "pos": 86,
+              "neg": 90,
+              "unknown": 0
+            }
+          }
+        },
+        "zenodo": {
+          "squat": {
+            "n": 199,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 199,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 12,
+              "neg": 187,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 199,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 10,
+              "neg": 189,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 22,
+              "neg": 177,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {
+        "ec3d": [
+          "1",
+          "2"
+        ],
+        "mendeley": [
+          "m001",
+          "m002",
+          "m004",
+          "m006",
+          "m008",
+          "m009",
+          "m010",
+          "m013",
+          "m014",
+          "m015",
+          "m016",
+          "m017",
+          "m018",
+          "m019",
+          "m021",
+          "m022",
+          "m023"
+        ],
+        "rehab": [
+          "r1",
+          "r2",
+          "r4",
+          "r8",
+          "r9"
+        ],
+        "zenodo": [
+          "p01",
+          "p02",
+          "p04",
+          "p05",
+          "p06",
+          "p07",
+          "p08",
+          "p09",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p15",
+          "p16",
+          "p17",
+          "p18"
+        ]
+      },
+      "samples": 5494,
+      "samples_by_exercise": {
+        "squat": 4062,
+        "lunge": 982,
+        "plank": 450
+      }
+    },
+    "val": {
+      "reps": {
+        "ec3d/lunge": 32,
+        "ec3d/plank": 33,
+        "ec3d/squat": 32,
+        "mendeley/squat": 346,
+        "rehab/lunge": 82,
+        "rehab/squat": 82,
+        "zenodo/squat": 27
+      },
+      "labels": {
+        "squat": {
+          "n": 487,
+          "kneeIn": {
+            "pos": 5,
+            "neg": 54,
+            "unknown": 428
+          },
+          "shallow": {
+            "pos": 16,
+            "neg": 43,
+            "unknown": 428
+          },
+          "feetWide": {
+            "pos": 5,
+            "neg": 54,
+            "unknown": 428
+          },
+          "trunkLean": {
+            "pos": 6,
+            "neg": 53,
+            "unknown": 428
+          },
+          "anyError": {
+            "pos": 260,
+            "neg": 227,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 114,
+          "shallow": {
+            "pos": 10,
+            "neg": 22,
+            "unknown": 82
+          },
+          "kneeOverToe": {
+            "pos": 11,
+            "neg": 21,
+            "unknown": 82
+          },
+          "anyError": {
+            "pos": 83,
+            "neg": 31,
+            "unknown": 0
+          }
+        },
+        "plank": {
+          "n": 33,
+          "archedBack": {
+            "pos": 11,
+            "neg": 22,
+            "unknown": 0
+          },
+          "hunchBack": {
+            "pos": 11,
+            "neg": 22,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 22,
+            "neg": 11,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "ec3d": {
+          "squat": {
+            "n": 32,
+            "kneeIn": {
+              "pos": 5,
+              "neg": 27,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 5,
+              "neg": 27,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 5,
+              "neg": 27,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 6,
+              "neg": 26,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 21,
+              "neg": 11,
+              "unknown": 0
+            }
+          },
+          "lunge": {
+            "n": 32,
+            "shallow": {
+              "pos": 10,
+              "neg": 22,
+              "unknown": 0
+            },
+            "kneeOverToe": {
+              "pos": 11,
+              "neg": 21,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 21,
+              "neg": 11,
+              "unknown": 0
+            }
+          },
+          "plank": {
+            "n": 33,
+            "archedBack": {
+              "pos": 11,
+              "neg": 22,
+              "unknown": 0
+            },
+            "hunchBack": {
+              "pos": 11,
+              "neg": 22,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 22,
+              "neg": 11,
+              "unknown": 0
+            }
+          }
+        },
+        "mendeley": {
+          "squat": {
+            "n": 346,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 346
+            },
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 346
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 346
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 346
+            },
+            "anyError": {
+              "pos": 186,
+              "neg": 160,
+              "unknown": 0
+            }
+          }
+        },
+        "rehab": {
+          "squat": {
+            "n": 82,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 82
+            },
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 82
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 82
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 82
+            },
+            "anyError": {
+              "pos": 42,
+              "neg": 40,
+              "unknown": 0
+            }
+          },
+          "lunge": {
+            "n": 82,
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 82
+            },
+            "kneeOverToe": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 82
+            },
+            "anyError": {
+              "pos": 62,
+              "neg": 20,
+              "unknown": 0
+            }
+          }
+        },
+        "zenodo": {
+          "squat": {
+            "n": 27,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 27,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 11,
+              "neg": 16,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 27,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 27,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 11,
+              "neg": 16,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {
+        "ec3d": [
+          "3"
+        ],
+        "mendeley": [
+          "m003",
+          "m007",
+          "m024",
+          "m026"
+        ],
+        "rehab": [
+          "r3",
+          "r6"
+        ],
+        "zenodo": [
+          "p03"
+        ]
+      },
+      "samples": 1022,
+      "samples_by_exercise": {
+        "squat": 615,
+        "lunge": 242,
+        "plank": 165
+      }
+    },
+    "test_ec3d": {
+      "reps": {
+        "ec3d/lunge": 32,
+        "ec3d/plank": 25,
+        "ec3d/squat": 31
+      },
+      "labels": {
+        "squat": {
+          "n": 31,
+          "kneeIn": {
+            "pos": 5,
+            "neg": 26,
+            "unknown": 0
+          },
+          "shallow": {
+            "pos": 4,
+            "neg": 27,
+            "unknown": 0
+          },
+          "feetWide": {
+            "pos": 5,
+            "neg": 26,
+            "unknown": 0
+          },
+          "trunkLean": {
+            "pos": 7,
+            "neg": 24,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 21,
+            "neg": 10,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 32,
+          "shallow": {
+            "pos": 10,
+            "neg": 22,
+            "unknown": 0
+          },
+          "kneeOverToe": {
+            "pos": 10,
+            "neg": 22,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 20,
+            "neg": 12,
+            "unknown": 0
+          }
+        },
+        "plank": {
+          "n": 25,
+          "archedBack": {
+            "pos": 9,
+            "neg": 16,
+            "unknown": 0
+          },
+          "hunchBack": {
+            "pos": 9,
+            "neg": 16,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 18,
+            "neg": 7,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "ec3d": {
+          "squat": {
+            "n": 31,
+            "kneeIn": {
+              "pos": 5,
+              "neg": 26,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 4,
+              "neg": 27,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 5,
+              "neg": 26,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 7,
+              "neg": 24,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 21,
+              "neg": 10,
+              "unknown": 0
+            }
+          },
+          "lunge": {
+            "n": 32,
+            "shallow": {
+              "pos": 10,
+              "neg": 22,
+              "unknown": 0
+            },
+            "kneeOverToe": {
+              "pos": 10,
+              "neg": 22,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 20,
+              "neg": 12,
+              "unknown": 0
+            }
+          },
+          "plank": {
+            "n": 25,
+            "archedBack": {
+              "pos": 9,
+              "neg": 16,
+              "unknown": 0
+            },
+            "hunchBack": {
+              "pos": 9,
+              "neg": 16,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 18,
+              "neg": 7,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {
+        "ec3d": [
+          "4"
+        ]
+      },
+      "samples": 440,
+      "samples_by_exercise": {
+        "squat": 155,
+        "lunge": 160,
+        "plank": 125
+      }
+    },
+    "test_own": {
+      "reps": {
+        "own/squat": 44
+      },
+      "labels": {
+        "squat": {
+          "n": 44,
+          "kneeIn": {
+            "pos": 12,
+            "neg": 32,
+            "unknown": 0
+          },
+          "shallow": {
+            "pos": 4,
+            "neg": 40,
+            "unknown": 0
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 44,
+            "unknown": 0
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 44,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 16,
+            "neg": 28,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "own": {
+          "squat": {
+            "n": 44,
+            "kneeIn": {
+              "pos": 12,
+              "neg": 32,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 4,
+              "neg": 40,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 44,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 44,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 16,
+              "neg": 28,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {},
+      "samples": 44,
+      "samples_by_exercise": {
+        "squat": 44
+      }
+    },
+    "test_own2": {
+      "reps": {
+        "own2/squat": 20
+      },
+      "labels": {
+        "squat": {
+          "n": 20,
+          "kneeIn": {
+            "pos": 0,
+            "neg": 20,
+            "unknown": 0
+          },
+          "shallow": {
+            "pos": 10,
+            "neg": 10,
+            "unknown": 0
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 20,
+            "unknown": 0
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 20,
+            "unknown": 0
+          },
+          "anyError": {
+            "pos": 10,
+            "neg": 10,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "own2": {
+          "squat": {
+            "n": 20,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 20,
+              "unknown": 0
+            },
+            "shallow": {
+              "pos": 10,
+              "neg": 10,
+              "unknown": 0
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 20,
+              "unknown": 0
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 20,
+              "unknown": 0
+            },
+            "anyError": {
+              "pos": 10,
+              "neg": 10,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {},
+      "samples": 20,
+      "samples_by_exercise": {
+        "squat": 20
+      }
+    },
+    "test_mendeley": {
+      "reps": {
+        "mendeley/squat": 289
+      },
+      "labels": {
+        "squat": {
+          "n": 289,
+          "kneeIn": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 289
+          },
+          "shallow": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 289
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 289
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 289
+          },
+          "anyError": {
+            "pos": 127,
+            "neg": 162,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "mendeley": {
+          "squat": {
+            "n": 289,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 289
+            },
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 289
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 289
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 289
+            },
+            "anyError": {
+              "pos": 127,
+              "neg": 162,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {
+        "mendeley": [
+          "m005",
+          "m011",
+          "m012",
+          "m020"
+        ]
+      },
+      "samples": 289,
+      "samples_by_exercise": {
+        "squat": 289
+      }
+    },
+    "test_rehab": {
+      "reps": {
+        "rehab/lunge": 90,
+        "rehab/squat": 80
+      },
+      "labels": {
+        "squat": {
+          "n": 80,
+          "kneeIn": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 80
+          },
+          "shallow": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 80
+          },
+          "feetWide": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 80
+          },
+          "trunkLean": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 80
+          },
+          "anyError": {
+            "pos": 40,
+            "neg": 40,
+            "unknown": 0
+          }
+        },
+        "lunge": {
+          "n": 90,
+          "shallow": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 90
+          },
+          "kneeOverToe": {
+            "pos": 0,
+            "neg": 0,
+            "unknown": 90
+          },
+          "anyError": {
+            "pos": 44,
+            "neg": 46,
+            "unknown": 0
+          }
+        }
+      },
+      "labels_by_source": {
+        "rehab": {
+          "squat": {
+            "n": 80,
+            "kneeIn": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 80
+            },
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 80
+            },
+            "feetWide": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 80
+            },
+            "trunkLean": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 80
+            },
+            "anyError": {
+              "pos": 40,
+              "neg": 40,
+              "unknown": 0
+            }
+          },
+          "lunge": {
+            "n": 90,
+            "shallow": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 90
+            },
+            "kneeOverToe": {
+              "pos": 0,
+              "neg": 0,
+              "unknown": 90
+            },
+            "anyError": {
+              "pos": 44,
+              "neg": 46,
+              "unknown": 0
+            }
+          }
+        }
+      },
+      "people": {
+        "rehab": [
+          "r5",
+          "r7"
+        ]
+      },
+      "samples": 170,
+      "samples_by_exercise": {
+        "lunge": 90,
+        "squat": 80
+      }
+    }
+  },
+  "all": {
+    "reps": {
+      "ec3d/lunge": 127,
+      "ec3d/plank": 103,
+      "ec3d/squat": 132,
+      "mendeley/squat": 1902,
+      "own/squat": 44,
+      "own2/squat": 20,
+      "rehab/lunge": 348,
+      "rehab/squat": 382,
+      "zenodo/squat": 226
+    },
+    "labels": {
+      "squat": {
+        "n": 2706,
+        "kneeIn": {
+          "pos": 35,
+          "neg": 387,
+          "unknown": 2284
+        },
+        "shallow": {
+          "pos": 58,
+          "neg": 364,
+          "unknown": 2284
+        },
+        "feetWide": {
+          "pos": 23,
+          "neg": 399,
+          "unknown": 2284
+        },
+        "trunkLean": {
+          "pos": 34,
+          "neg": 388,
+          "unknown": 2284
+        },
+        "anyError": {
+          "pos": 1210,
+          "neg": 1496,
+          "unknown": 0
+        }
+      },
+      "lunge": {
+        "n": 475,
+        "shallow": {
+          "pos": 40,
+          "neg": 87,
+          "unknown": 348
+        },
+        "kneeOverToe": {
+          "pos": 41,
+          "neg": 86,
+          "unknown": 348
+        },
+        "anyError": {
+          "pos": 273,
+          "neg": 202,
+          "unknown": 0
+        }
+      },
+      "plank": {
+        "n": 103,
+        "archedBack": {
+          "pos": 30,
+          "neg": 73,
+          "unknown": 0
+        },
+        "hunchBack": {
+          "pos": 40,
+          "neg": 63,
+          "unknown": 0
+        },
+        "anyError": {
+          "pos": 70,
+          "neg": 33,
+          "unknown": 0
+        }
+      }
+    }
+  }
+}

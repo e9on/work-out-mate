@@ -1,0 +1,11 @@
+# 이 계획의 지켜야 할 제약(검토 기준)
+- 사용자에게 보이는 글과 코치 문장은 한국어 다나까체. 코드 주석도 한국어.
+- 코치 말·근거 문장에 논문 이름·저자·연도를 넣지 않는다.
+- 사실과 결론은 core 규칙이 정하고 LLM은 말로만 풀어 쓴다.
+- 지시문(ml/llm_coach/system_prompt.txt = core COACH_SYSTEM)과 사용자 메시지(coachUserMessage = prompt.py user_message)는 바이트 단위로 같아야 한다.
+- 새 교사 답: 새 이름 28개마다 85개. 지난 답과 합쳐 원본에서 처음부터 학습.
+- 새 패키지·데이터셋은 받지 않는다. 데이터·체크포인트는 C:/llmtrain/, GGUF는 D:/work-out-mate-data/llm/ — git에 넣지 않는다(공식 평가 세트 jsonl만 커밋).
+- 개인 녹화를 쓰지 않는다. 공개 데이터셋 검토 분포와 합성 값만.
+- 합격 기준: ml/llm_coach/CRITERIA.md 7개 기준(20문제, 왜곡 0)을 세트 A·B·C 모두에서. 기준과 세트는 결과 보고 바꾸지 않는다. 공식 세트 문제는 학습에 넣지 않는다.
+- apps/app/src/screens, styles는 고치지 않는다. 앱 연결은 계획 3.
+- 갈림길(coachUsesLlm)은 합격 뒤 Task 9에서만 켠다.
