@@ -1,8 +1,9 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
+import type { ExerciseId } from '../src/exercises/catalog';
 import { CATALOG, EXERCISES, isExerciseId, type ExerciseEntry } from '../src/exercises/catalog';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
-import { equipmentsOf, resolveEquipment } from '../src/exercises/equipment';
+import { equipmentsOf, resolveEquipment, safetyNote, isUnilateral, weightFieldLabel } from '../src/exercises/equipment';
 import { variantsOf } from '../src/exercises/variant';
 
 registerBuiltinSpecs();
@@ -72,5 +73,14 @@ describe('운동 카탈로그', () => {
   test('방식이 있는 운동의 첫 방식이 기본이다', () => {
     expect(variantsOf('pushup')[0]).toBe('standard');
     expect(variantsOf('pullup')[0]).toBe('overhand');
+  });
+
+  test('모르는 운동 id도 옛 표처럼 던지지 않고 값을 낸다', () => {
+    const x = 'unknownExercise' as ExerciseId;
+    expect(equipmentsOf(x)).toBeUndefined();
+    expect(safetyNote(x, 'barbell')).toBeNull();
+    expect(isUnilateral(x, 'dumbbell')).toBe(false);
+    expect(weightFieldLabel(x, 'dumbbell')).toBe('덤벨 합계(kg)');
+    expect(weightFieldLabel(x, 'bodyweight')).toBeNull();
   });
 });

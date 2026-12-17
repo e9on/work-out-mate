@@ -3,14 +3,22 @@ import type { ExerciseId } from './definitions';
 import { ENTRY_BY_ID, type ExerciseEntry } from './catalog';
 import { nonDefaultVariant, variantLabel, type Variant } from './variant';
 
-/** 운동 id → 카탈로그 항목(id는 ExerciseId라 항상 있다) */
+/** 운동 id → 카탈로그 항목. 모르는 id면 undefined다(타입은 ExerciseId라 정상 호출에는 없다). */
+function lookup(ex: ExerciseId): ExerciseEntry | undefined {
+  return ENTRY_BY_ID.get(ex);
+}
+
+/** 항목을 꼭 요구하는 함수용. 모르는 id면 옛 표(EQUIPMENTS[ex][0])처럼 TypeError를 낸다. */
 function entryOf(ex: ExerciseId): ExerciseEntry {
-  return ENTRY_BY_ID.get(ex)!;
+  const e = lookup(ex);
+  if (!e) throw new TypeError(`알 수 없는 운동 id: ${ex}`);
+  return e;
 }
 
 /** 운동의 도구 목록. 첫째가 기본 도구다. */
 export function equipmentsOf(ex: ExerciseId): readonly Equipment[] {
-  return entryOf(ex).equipment;
+  // 모르는 id면 옛 표처럼 undefined가 나간다
+  return lookup(ex)?.equipment as readonly Equipment[];
 }
 
 /**
@@ -29,7 +37,7 @@ export function resolveEquipment(ex: ExerciseId, eq: string | undefined, weightK
 /** 한쪽 운동인가. 번갈아 방식은 양팔을 번갈아 한 세트로 하므로 아니다(방식 해석은 부르는 쪽 책임). */
 export function isUnilateral(ex: ExerciseId, eq: Equipment, variant?: Variant): boolean {
   if (variant === 'alternating') return false;
-  return entryOf(ex).unilateralWith?.includes(eq) ?? false;
+  return lookup(ex)?.unilateralWith?.includes(eq) ?? false;
 }
 
 /** 학습·기록에 쓰는 이름. 기본이 아닌 방식이면 그 방식 이름(인클라인 푸시업·친업) */
@@ -44,12 +52,12 @@ export function exerciseLabel(ex: ExerciseId, eq: Equipment, variant?: Variant):
 /** 무게 입력 칸 이름. 맨몸이면 null */
 export function weightFieldLabel(ex: ExerciseId, eq: Equipment): string | null {
   if (eq === 'bodyweight') return null;
-  if (eq === 'dumbbell') return entryOf(ex).singleDumbbell ? '덤벨 무게(kg)' : '덤벨 합계(kg)';
+  if (eq === 'dumbbell') return lookup(ex)?.singleDumbbell ? '덤벨 무게(kg)' : '덤벨 합계(kg)';
   return '무게(kg)';
 }
 
 export function safetyNote(ex: ExerciseId, eq: Equipment): string | null {
-  const s = entryOf(ex).safety;
+  const s = lookup(ex)?.safety;
   if (!s) return null;
   return s.onlyEquipment === undefined || s.onlyEquipment === eq ? s.note : null;
 }
