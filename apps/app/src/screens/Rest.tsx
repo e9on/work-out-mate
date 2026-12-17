@@ -1,8 +1,11 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
 import type { Routine } from '@wom/core';
-import { equipmentOf, exerciseName, setTitle, targetText } from '../domain/format';
+import { equipmentOf, exerciseName, setTitle, targetText, variantOf } from '../domain/format';
 import { sideFacing } from '../domain/phrases';
+import { useState } from 'react';
 import { ExerciseFigure } from './ExerciseFigure';
+import { FormGuide } from './FormGuide';
+import { guideImagesFor } from '../guide/guideImages';
 
 export type RestProps = {
   view: EngineView;
@@ -19,7 +22,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
- * 다음 세트와 그 운동의 동작 그림, 바로 시작, +30초(남은 시간 10분까지), 일시정지.
+ * 다음 세트와 그 운동의 사진(시작·끝, 못 읽으면 막대 그림)과 "올바른 자세 보기", 바로 시작, +30초(남은 시간 10분까지), 일시정지.
  */
 export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest }: RestProps) {
   const rest = view.rest;
@@ -30,6 +33,11 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
   const nextItem = next ? (re && re.exercise === next.exercise ? re : { exercise: next.exercise }) : undefined;
   // 한쪽 운동의 왼쪽 하위 세트 뒤: 쉬는 시간이 아니라 반대쪽으로 바꾸는 짧은 대기
   const switching = rest?.switchSide === true;
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState<string | null>(null);
+  const nextEq = nextItem ? equipmentOf(nextItem) : undefined;
+  const photos = nextItem ? guideImagesFor(nextItem.exercise, nextEq).frames : [];
+  const photoKey = nextItem ? `${nextItem.exercise}-${nextEq}` : '';
   return (
     <section className="rest screen" aria-label={switching ? '반대쪽으로 바꾸기' : '쉬는 시간'}>
       <p className="label rest-label">{view.paused ? '일시정지' : switching ? '반대쪽' : '쉬는 시간'}</p>
@@ -61,8 +69,28 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
           <span className="rest-next-text">{`${setTitle(nextItem!, next.setIndex)} · ${targetText(next.target)}`}</span>
         </div>
       )}
+      {nextItem &&
+        (photoFailed === photoKey ? (
+          <ExerciseFigure className="rest-figure" exercise={nextItem.exercise} equipment={nextEq} label={exerciseName(nextItem)} />
+        ) : (
+          <div className={photos.length > 1 ? 'rest-photos' : 'rest-photos rest-photos-one'}>
+            {photos.map((f) => (
+              <img key={f.src} src={f.src} alt={`${exerciseName(nextItem)} ${f.label}`} decoding="async" onError={() => setPhotoFailed(photoKey)} />
+            ))}
+          </div>
+        ))}
       {nextItem && (
-        <ExerciseFigure className="rest-figure" exercise={nextItem.exercise} equipment={equipmentOf(nextItem)} label={exerciseName(nextItem)} />
+        <button type="button" className="btn btn-ghost btn-sm rest-guide" onClick={() => setGuideOpen(true)}>
+          올바른 자세 보기
+        </button>
+      )}
+      {guideOpen && nextItem && (
+        <FormGuide
+          exercise={nextItem.exercise}
+          equipment={nextEq}
+          variant={variantOf(nextItem)}
+          onClose={() => setGuideOpen(false)}
+        />
       )}
       <div className="rest-actions">
         <button type="button" className="btn btn-primary" onClick={onSkipRest}>
