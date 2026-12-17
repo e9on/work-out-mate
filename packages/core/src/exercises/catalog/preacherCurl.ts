@@ -1,10 +1,16 @@
 // 운동 카탈로그 항목: preacherCurl
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, bentReady } from '../signals';
+import { PREACHER_CURL_SPEC } from '../../form/specs/preacherCurl';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 프리처 컬은 받침대에 몸을 숙이므로 누워 있지만 않으면 준비 자세(bentReady). 카메라 쪽 팔
 export const PREACHER_CURL = defineExercise({
   id: 'preacherCurl',
+  label: '덤벨 프리처 컬',
+  equipment: ['dumbbell'],
+  unilateralWith: ['dumbbell'],
+  singleDumbbell: true,
+  spec: PREACHER_CURL_SPEC,
   tracker: {
     id: 'preacherCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: bentReady,

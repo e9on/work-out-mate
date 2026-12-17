@@ -1,10 +1,15 @@
 // 운동 카탈로그 항목: invertedRow
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, notUprightReady } from '../signals';
+import { INVERTED_ROW_SPEC } from '../../form/specs/invertedRow';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 인버티드 로우는 비스듬히 누워, 인클라인 덤벨 프레스는 기운 벤치에 기대어 하므로 서 있지만 않으면 준비 자세(측면이라 잘 보이는 쪽 팔)
 export const INVERTED_ROW = defineExercise({
   id: 'invertedRow',
+  label: '인버티드 로우',
+  equipment: ['bodyweight'],
+  safety: { note: '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.' },
+  spec: INVERTED_ROW_SPEC,
   tracker: {
     id: 'invertedRow', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: notUprightReady,

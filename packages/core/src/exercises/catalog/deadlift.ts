@@ -1,10 +1,15 @@
 // 운동 카탈로그 항목: deadlift
 import { CALIBRATE, COMMON, IDLE_END_MS, L_HIPANGLE, R_HIPANGLE, bentReady, betterSideAngle } from '../signals';
+import { DEADLIFT_SPEC } from '../../form/specs/deadlifts';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
 export const DEADLIFT = defineExercise({
   id: 'deadlift',
+  label: '바벨 데드리프트',
+  equipment: ['barbell'],
+  coachV2: true,
+  spec: DEADLIFT_SPEC,
   tracker: {
     id: 'deadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     // 준비 자세는 바닥에서 바를 잡고 숙인 자세: 몸통이 수평에서 20° 넘게 일어나 있음(티바로우와 같음)

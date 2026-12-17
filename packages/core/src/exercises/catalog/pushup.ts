@@ -1,9 +1,15 @@
 // 운동 카탈로그 항목: pushup
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, lyingReady, notUprightReady } from '../signals';
+import { PUSHUP_SPEC } from '../../form/specs/pushup';
 import { defineExercise, type ExerciseDef } from './types';
 
 export const PUSHUP = defineExercise({
   id: 'pushup',
+  label: '푸시업',
+  equipment: ['bodyweight'],
+  coachV2: true,
+  variants: [{ id: 'standard' }, { id: 'incline', label: '인클라인 푸시업' }],
+  spec: PUSHUP_SPEC,
   tracker: {
     id: 'pushup', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: lyingReady,

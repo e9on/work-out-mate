@@ -1,7 +1,9 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
-import { CATALOG, EXERCISES, isExerciseId } from '../src/exercises/catalog';
+import { CATALOG, EXERCISES, isExerciseId, type ExerciseEntry } from '../src/exercises/catalog';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
+import { equipmentsOf, resolveEquipment } from '../src/exercises/equipment';
+import { variantsOf } from '../src/exercises/variant';
 
 registerBuiltinSpecs();
 
@@ -49,5 +51,26 @@ describe('운동 카탈로그', () => {
     expect(isExerciseId('toString')).toBe(false);
     expect(isExerciseId('constructor')).toBe(false);
     expect(isExerciseId('x')).toBe(false);
+  });
+
+  test('판정 스펙 id와 항목 id가 같다', () => {
+    for (const e of CATALOG) expect(e.spec.id).toBe(e.id);
+  });
+
+  test('스펙의 한쪽 운동 여부는 항목의 unilateralWith 유무와 같다', () => {
+    for (const e of CATALOG) {
+      expect(e.spec.unilateral).toBe((e as ExerciseEntry).unilateralWith !== undefined);
+    }
+  });
+
+  test('스쿼트의 기본 도구는 바벨이고, 옛 기록은 무게로 해석한다', () => {
+    expect(equipmentsOf('squat')[0]).toBe('barbell');
+    expect(resolveEquipment('squat', undefined, undefined)).toBe('bodyweight');
+    expect(resolveEquipment('squat', undefined, 60)).toBe('barbell');
+  });
+
+  test('방식이 있는 운동의 첫 방식이 기본이다', () => {
+    expect(variantsOf('pushup')[0]).toBe('standard');
+    expect(variantsOf('pullup')[0]).toBe('overhand');
   });
 });

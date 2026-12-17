@@ -112,7 +112,7 @@ export function isExerciseId(x: string): x is ExerciseId {
 }
 
 /** 운동 id → 카탈로그 항목 */
-const ENTRY_BY_ID: ReadonlyMap<string, ExerciseEntry> = new Map(CATALOG.map((e) => [e.id, e]));
+export const ENTRY_BY_ID: ReadonlyMap<string, ExerciseEntry> = new Map(CATALOG.map((e) => [e.id, e]));
 
 /** 운동 정의에 방식별 덮어쓰기(항목의 variantTrackers)를 얹은 것. 덮어쓰기가 없으면 EXERCISES[ex] 그 객체를 낸다. */
 export function exerciseDefFor(ex: ExerciseId, variant?: Variant): ExerciseDef {

@@ -1,10 +1,17 @@
 // 운동 카탈로그 항목: hammerCurl
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, uprightReady } from '../signals';
+import { HAMMER_CURL_SPEC } from '../../form/specs/curl';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
 export const HAMMER_CURL = defineExercise({
   id: 'hammerCurl',
+  label: '해머 컬',
+  equipment: ['dumbbell'],
+  unilateralWith: ['dumbbell'],
+  coachV2: true,
+  variants: [{ id: 'standard' }, { id: 'alternating', label: '얼터네이트 해머 컬' }],
+  spec: HAMMER_CURL_SPEC,
   tracker: {
     id: 'hammerCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: uprightReady,

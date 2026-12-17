@@ -1,10 +1,14 @@
 // 운동 카탈로그 항목: inclineDumbbellPress
 import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, notUprightReady } from '../signals';
+import { INCLINE_DUMBBELL_PRESS_SPEC } from '../../form/specs/inclineDumbbellPress';
 import { defineExercise, type ExerciseDef } from './types';
 
 // 인버티드 로우는 비스듬히 누워, 인클라인 덤벨 프레스는 기운 벤치에 기대어 하므로 서 있지만 않으면 준비 자세(측면이라 잘 보이는 쪽 팔)
 export const INCLINE_DUMBBELL_PRESS = defineExercise({
   id: 'inclineDumbbellPress',
+  label: '인클라인 덤벨 프레스',
+  equipment: ['dumbbell'],
+  spec: INCLINE_DUMBBELL_PRESS_SPEC,
   tracker: {
     id: 'inclineDumbbellPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: notUprightReady,

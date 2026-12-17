@@ -3,6 +3,7 @@ import type { RepConfig } from '../../counter/repCounter';
 import type { AdaptiveConfig } from '../../counter/adaptiveRepCounter';
 import type { HoldConfig } from '../../counter/holdTimer';
 import type { Variant } from '../variant';
+import type { Equipment, ExerciseSpec } from '../../form/spec';
 
 // 이 파일의 타입은 ExerciseId를 쓰지 않는다. ExerciseId가 카탈로그(CATALOG)에서 만들어지기 때문이다(순환 타입).
 
@@ -55,6 +56,26 @@ export interface ExerciseEntry {
   readonly tracker: ExerciseDef;
   /** 방식별 반복 세기 덮어쓰기. 없는 방식은 tracker 그대로 */
   readonly variantTrackers?: Partial<Record<Variant, VariantTracker>>;
+  /** 기본 도구의 학습 이름 */
+  readonly label: string;
+  /** 기본이 아닌 도구의 학습 이름 */
+  readonly labelByEquipment?: Partial<Record<Equipment, string>>;
+  /** 쓸 수 있는 도구. 첫째가 기본 도구(옛 기록·도구를 모를 때) */
+  readonly equipment: readonly Equipment[];
+  /** 옛 기록 해석(도구가 없을 때): 무게가 있으면 withWeight, 없으면 withoutWeight. 스쿼트만 */
+  readonly legacyEquipment?: { readonly withWeight: Equipment; readonly withoutWeight: Equipment };
+  /** 한쪽씩 할 수 있는 도구(실제 판단은 isUnilateral) */
+  readonly unilateralWith?: readonly Equipment[];
+  /** 덤벨 하나를 드는 운동(무게 칸 이름이 다르다) */
+  readonly singleDumbbell?: true;
+  /** 안전 안내. onlyEquipment가 있으면 그 도구일 때만 */
+  readonly safety?: { readonly note: string; readonly onlyEquipment?: Equipment };
+  /** 계획 2(lora_v2) 학습 범위 운동 */
+  readonly coachV2?: true;
+  /** 방식 목록. 첫째가 기본 방식. label은 기본이 아닌 방식의 이름 */
+  readonly variants?: readonly { readonly id: Variant; readonly label?: string }[];
+  /** 판정 스펙(form/specs/<파일>의 *_SPEC) */
+  readonly spec: ExerciseSpec;
 }
 
 /** ExerciseEntry에 없는 칸(오타 등)을 never로 막는다 */
