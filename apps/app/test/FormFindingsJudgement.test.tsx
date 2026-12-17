@@ -4,6 +4,7 @@ import type { CheckResult, ExerciseId, RepItem, SetLog, WorkoutSession } from '@
 import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { FormFindings } from '../src/screens/FormFindings';
+import { makeSession, makeSetLog } from './fixtures';
 
 afterEach(cleanup);
 
@@ -11,22 +12,18 @@ const SID = 's1';
 const T = 100_000;
 const repsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ index: i + 1, startT: T + i * 3000, bottomT: T + i * 3000 + 1500, endT: T + i * 3000 + 2800 }));
 
-const log = (exercise: ExerciseId, exerciseIndex: number, n: number, over: Partial<SetLog> = {}): SetLog => ({
-  exercise,
-  target: { kind: 'reps', reps: n },
-  count: n,
-  heldMs: 0,
-  negativeDescentMs: [],
-  startT: T,
-  endT: T + 60_000,
-  endReason: 'target',
-  exerciseIndex,
-  setIndex: 0,
-  restTakenMs: null,
-  reps: repsOf(n),
-  ...over,
-});
-const session = (sets: SetLog[]): WorkoutSession => ({ id: SID, routineId: 'r', routineName: '루틴', startedAt: T, endedAt: T + 90_000, completed: true, sets });
+const log = (exercise: ExerciseId, exerciseIndex: number, n: number, over: Partial<SetLog> = {}): SetLog =>
+  makeSetLog({
+    exercise,
+    target: { kind: 'reps', reps: n },
+    count: n,
+    startT: T,
+    endT: T + 60_000,
+    exerciseIndex,
+    reps: repsOf(n),
+    ...over,
+  });
+const session = (sets: SetLog[]): WorkoutSession => makeSession({ id: SID, routineId: 'r', startedAt: T, endedAt: T + 90_000, sets });
 const video = (exerciseIndex: number): SetVideo => ({
   key: setKey(SID, exerciseIndex, 0), sessionId: SID, routineId: 'r', exerciseIndex, setIndex: 0, startedAt: T,
   mimeType: 'video/webm', blob: new Blob([new Uint8Array(1)]), boxes: [],

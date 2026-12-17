@@ -7,6 +7,7 @@ import type { ExportFile } from '../src/ports/exportFile';
 import { setKey, type RepLabel, type SetAnalysis } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { makeSession, makeSetLog } from './fixtures';
 
 /** 앞으로도 등록될 일 없는 가짜 운동 id(설정이 없는 운동의 대리) */
 const NOT_AN_EXERCISE = 'notAnExercise' as never;
@@ -14,15 +15,15 @@ const NOT_AN_EXERCISE = 'notAnExercise' as never;
 const frame = (t: number): KpFrame => ({ t, kps: [] }) as unknown as KpFrame;
 
 function mkSession(id: string, startedAt: number): WorkoutSession {
-  const set = {
+  const set = makeSetLog({
     exercise: 'squat', exerciseIndex: 0, setIndex: 0, startT: startedAt, endT: startedAt + 30_000, count: 2, heldMs: 0,
-    negativeDescentMs: [], endReason: 'button', restTakenMs: null, target: { kind: 'reps', value: 2 },
+    negativeDescentMs: [], endReason: 'button', restTakenMs: null, target: { kind: 'reps', value: 2 } as never,
     reps: [
       { index: 0, startT: 1000, bottomT: 1500, endT: 2000 },
       { index: 1, startT: 5000, bottomT: 5500, endT: 6000 },
     ],
-  } as unknown as SetLog;
-  return { id, routineId: 'r', routineName: '루틴', startedAt, endedAt: startedAt + 40_000, completed: true, sets: [set] };
+  });
+  return makeSession({ id, routineId: 'r', startedAt, endedAt: startedAt + 40_000, sets: [set] });
 }
 
 const analysis = (sid: string, uncertain: number[] = []): SetAnalysis => ({

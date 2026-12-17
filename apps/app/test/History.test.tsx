@@ -6,14 +6,11 @@ import type { SetLog, WorkoutSession } from '@wom/core';
 import { History } from '../src/screens/History';
 import { SessionDetail } from '../src/screens/SessionDetail';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { makeSession, makeSetLog } from './fixtures';
 
-const log = (p: Partial<SetLog>): SetLog => ({
-  exercise: 'squat', target: { kind: 'reps', reps: 10 }, count: 8, heldMs: 0, negativeDescentMs: [],
-  startT: 0, endT: 1, endReason: 'target', exerciseIndex: 0, setIndex: 0, restTakenMs: null, ...p,
-});
-const mk = (id: string, name: string, endedAt: number, completed: boolean, sets: SetLog[] = []): WorkoutSession => ({
-  id, routineId: 'r', routineName: name, startedAt: endedAt - 1000, endedAt, completed, sets,
-});
+const log = (p: Partial<SetLog>): SetLog => makeSetLog({ count: 8, endT: 1, ...p });
+const mk = (id: string, name: string, endedAt: number, completed: boolean, sets: SetLog[] = []): WorkoutSession =>
+  makeSession({ id, routineId: 'r', routineName: name, startedAt: endedAt - 1000, endedAt, completed, sets });
 
 describe('History', () => {
   it('endedAt 내림차순으로 날짜 숫자·저장 당시 루틴 이름·시각과 걸린 시간·완료 여부를 보이고, 누르면 onOpen', async () => {

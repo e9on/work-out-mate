@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCoachFacts, type CheckResult, type SetLog, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import { findLastSummary, summarizeExercise } from '../src/coach/summarize';
 import type { SetAnalysis } from '../src/form/types';
+import { makeSession, makeSetLog } from './fixtures';
 
 const rep = (index: number, o: Partial<SquatRepMetrics> = {}): SquatRepMetrics => ({
   index,
@@ -29,32 +30,13 @@ const analysis = (sessionId: string, exerciseIndex: number, setIndex: number, o:
   ...o,
 });
 
-const setLog = (exerciseIndex: number, setIndex: number, count: number, o: Partial<SetLog> = {}): SetLog => ({
-  exercise: 'squat',
-  target: { kind: 'reps', reps: count },
-  count,
-  heldMs: 0,
-  negativeDescentMs: [],
-  startT: 0,
-  endT: 0,
-  endReason: 'target',
-  exerciseIndex,
-  setIndex,
-  restTakenMs: null,
-  ...o,
-});
+const setLog = (exerciseIndex: number, setIndex: number, count: number, o: Partial<SetLog> = {}): SetLog =>
+  makeSetLog({ target: { kind: 'reps', reps: count }, count, exerciseIndex, setIndex, ...o });
 
 const at = (m: number, d: number) => new Date(2026, m - 1, d, 10, 0).getTime();
 
-const session = (id: string, startedAt: number, sets: SetLog[], routineId = 'r1'): WorkoutSession => ({
-  id,
-  routineId,
-  routineName: '루틴',
-  startedAt,
-  endedAt: startedAt + 1000,
-  completed: true,
-  sets,
-});
+const session = (id: string, startedAt: number, sets: SetLog[], routineId = 'r1'): WorkoutSession =>
+  makeSession({ id, routineId, startedAt, endedAt: startedAt + 1000, sets });
 
 const reps = (n: number, f: (i: number) => Partial<SquatRepMetrics> = () => ({})) =>
   Array.from({ length: n }, (_, i) => rep(i + 1, f(i + 1)));

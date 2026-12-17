@@ -5,28 +5,22 @@ import type { ClipCutter } from '../src/ports/clipCutter';
 import { setKey, type RepLabel, type SetAnalysis, type SetVideo } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { makeSession, makeSetLog } from './fixtures';
 
 const set0 = (sid: string) => setKey(sid, 0, 0);
 
 function mkSet(startT: number, reps: { index: number; startT: number; endT: number }[]): SetLog {
-  return {
-    exercise: 'squat',
+  return makeSetLog({
     target: { kind: 'reps', reps: 5 },
     count: reps.length,
-    heldMs: 0,
-    negativeDescentMs: [],
     startT,
     endT: startT + 30_000,
-    endReason: 'target',
     reps: reps.map((r) => ({ ...r, bottomT: (r.startT + r.endT) / 2 })),
-    exerciseIndex: 0,
-    setIndex: 0,
-    restTakenMs: null,
-  } as SetLog;
+  });
 }
 
 function mkSession(id: string, endedAt: number, routineId = 'r1', reps: { index: number; startT: number; endT: number }[] = []): WorkoutSession {
-  return { id, routineId, routineName: '루틴', startedAt: endedAt - 60_000, endedAt, completed: true, sets: [mkSet(endedAt - 50_000, reps)] };
+  return makeSession({ id, routineId, startedAt: endedAt - 60_000, endedAt, sets: [mkSet(endedAt - 50_000, reps)] });
 }
 
 const analysis = (sid: string, indices: number[]): SetAnalysis =>
