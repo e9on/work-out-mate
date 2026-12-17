@@ -7,6 +7,7 @@ import {
   coachTargets, factsKey, mulberry32, synthPair, targetKey, targetSetup,
   type CoachTarget, type ExerciseDist, type InputRow, type Rng, type SummaryPair,
 } from './synth';
+import { pad2 } from './pad2';
 import type { CoachFacts, ConclusionKind, ExerciseSummary } from '../types';
 
 /**
@@ -89,7 +90,7 @@ export function daysBefore(date: string, n: number): string {
     m = m === 1 ? 12 : m - 1;
     d += 28;
   }
-  return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`;
+  return `${pad2(m)}/${pad2(d)}`;
 }
 /** 다른 대상의 요약을 지난번으로 쓴다(날짜는 오늘보다 3일 앞, T4 수정 1회차 Minor 7: 같은 날이 되지 않게). */
 function lastFrom(t: CoachTarget, today: ExerciseSummary, g: Gen): ExerciseSummary | null {

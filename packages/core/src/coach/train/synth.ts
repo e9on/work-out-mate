@@ -10,6 +10,7 @@ import { coachExerciseLabel } from '../names';
 import { coachUserMessage } from '../prompt';
 import { passes, isGraded, type Change } from '../shared';
 import { factsKey } from '../factsKey';
+import { pad2 } from './pad2';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../types';
 
 const ENTRIES: readonly ExerciseEntry[] = CATALOG;
@@ -241,7 +242,6 @@ const SHORT_SET_RATE = 0.15;
  */
 const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['weightUpOk', 'fatigue', 'allBetter', 'keepGoing']);
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 // ---- 결론 가능 여부 ----
 
