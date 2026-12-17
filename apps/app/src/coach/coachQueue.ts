@@ -85,7 +85,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       }
     }
   };
-  const speaker = createSpeaker(state, slot, { storage, store, engine: deps.engine, now, timeoutMs, notify });
+  const speaker = createSpeaker(state, slot, { storage, store, analysis, engine: deps.engine, now, timeoutMs, notify });
 
   /**
    * 화면이 보이고, 분석 대기열이 쉬고, 그 세션의 분석이 빠진 영상이 없을 때까지 기다린다. 기다려야 하면 코치 모델은 먼저 내린다.
@@ -240,20 +240,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       state.known.clear();
       listeners.clear();
       wake(state);
-      // 불러오는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 풀고, 늦게 성공하면 내린다
-      const w = state.loadWait;
-      state.loadWait = null;
-      if (w) {
-        clearTimeout(w.timer);
-        w.expire();
-      }
-      // 내리기를 기다리는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 푼다
-      const u = state.unloadWait;
-      state.unloadWait = null;
-      if (u) {
-        clearTimeout(u.timer);
-        u.expire();
-      }
+      slot.expireWaits(); // 기다리는 불러오기·내리기 시간 한도를 바로 끝낸다(동기)
       void slot.unload();
     },
   };

@@ -1,9 +1,10 @@
 import { COACH_SYSTEM, buildCoachFacts, checkAnswer, coachPrompt, coachRoute, coachUserMessage, renderTemplate, type CoachFacts, type CoachRoute, type WorkoutSession } from '@wom/core';
+import type { AnalysisQueue } from '../../form/analysisQueue';
 import type { CoachNote, SetAnalysis } from '../../form/types';
 import type { LlmEngine } from '../../platform/llm';
 import type { MediaStore } from '../../ports/mediaStore';
 import type { Storage } from '../../ports/storage';
-import { COACH_GEN_OPTS, COACH_MODEL_FILE, COACH_MODEL_PATH, COACH_NOTE_RETRIES, COACH_RULES_VERSION } from '../coachModel';
+import { COACH_GEN_OPTS, COACH_LOAD_TIMEOUT_MS, COACH_MODEL_FILE, COACH_MODEL_PATH, COACH_NOTE_RETRIES, COACH_RULES_VERSION } from '../coachModel';
 import { findLastSummary, summarizeExercise } from '../summarize';
 import type { ModelSlot } from './modelSlot';
 import { blockKey, loadExhausted, TIMEOUT, warn, type Block, type QueueState } from './state';
@@ -40,6 +41,7 @@ export type CoachInput = { facts: CoachFacts; route: CoachRoute } | null;
 type SpeakerDeps = {
   storage: Storage;
   store: MediaStore;
+  analysis: AnalysisQueue;
   engine: () => LlmEngine;
   now: () => number;
   /** 블록 하나의 생성 시간 한도 */
@@ -55,9 +57,9 @@ export type Speaker = {
   processOne(b: Block): Promise<void | 'retry' | 'loadRetry'>;
 };
 
-/** 블록마다 코치 말을 만들어 저장한다. 모델 불러오기·내리기는 slot이 맡는다 */
+/** 블록마다 코치 말을 만들어 저장한다. 모델 불러오기는 speak 안에 그대로 두고(약속 단계를 늘리지 않게), 내리기·재시도·잠금 도우미는 slot이 맡는다 */
 export function createSpeaker(state: QueueState, slot: ModelSlot, deps: SpeakerDeps): Speaker {
-  const { storage, store, now, timeoutMs, notify } = deps;
+  const { storage, store, analysis, now, timeoutMs, notify } = deps;
 
   /** 블록의 입력. 세트가 없는 블록이면 null */
   const factsOf = async (session: WorkoutSession, exerciseIndex: number): Promise<CoachInput> => {
@@ -134,10 +136,66 @@ export function createSpeaker(state: QueueState, slot: ModelSlot, deps: SpeakerD
     }
     if (!exists) return template(['noModel']);
     if (!state.loaded) {
-      const r = await slot.acquire(engine);
-      if (r === 'stop') return;
-      if (r === 'retry' || r === 'loadRetry') return r;
-      if (r === 'loadFailed' || r === 'loadTimeout') return template([r]);
+      // 코치 모델과 자세 모델은 동시에 메모리에 오르지 않는다.
+      // 자세 모델을 내리기 전에 잠금을 잡아, 코치 모델이 내려갈 때까지 분석이 자세 모델을 다시 불러오지 못하게 한다
+      if (!state.releaseHold) state.releaseHold = analysis.hold();
+      state.loading = true;
+      try {
+        await analysis.releaseModel();
+        if (state.disposed) {
+          slot.dropHold();
+          return;
+        }
+        // 확인과 releaseModel 사이에 분석이 일을 받았으면 자세 모델이 그대로 있으므로 불러오지 않고 양보한다
+        if (!analysis.isIdle()) {
+          slot.dropHold();
+          return 'retry';
+        }
+        let timedOut = false;
+        try {
+          // NPU 실패 시 CPU로 다시 시도하지 않는다(2.2GB 모델은 CPU에서 너무 느리다)
+          const loadP = engine.load(COACH_MODEL_PATH, 'npu');
+          let res: void | typeof TIMEOUT;
+          try {
+            res = await Promise.race([
+              loadP,
+              new Promise<typeof TIMEOUT>((r) => {
+                const expire = () => r(TIMEOUT);
+                state.loadWait = { timer: setTimeout(expire, COACH_LOAD_TIMEOUT_MS), expire };
+              }),
+            ]);
+          } finally {
+            if (state.loadWait) clearTimeout(state.loadWait.timer);
+            state.loadWait = null;
+          }
+          if (res === TIMEOUT) {
+            // 잠금을 영영 쥐고 있으면 자세 분석까지 멈춘다. 잠금은 풀고, 늦게 끝나면 바로 내린다
+            warn('코치 모델 불러오기 시간 초과', COACH_LOAD_TIMEOUT_MS);
+            slot.watchStalled(loadP);
+            slot.dropHold();
+            timedOut = true;
+          } else {
+            state.loaded = true;
+            state.loadTimeouts = 0;
+            state.loadRetryAt = null;
+          }
+        } catch (e) {
+          warn('코치 모델 불러오기 실패', e);
+          slot.dropHold();
+          return template(['loadFailed']);
+        }
+        if (timedOut) {
+          if (state.disposed) return;
+          // 이 블록은 저장하지 않고 대기열에 남긴다. 기회를 다 썼을 때만 템플릿으로
+          if (slot.countLoadTimeout()) return template(['loadTimeout']);
+          return 'loadRetry';
+        }
+      } catch (e) {
+        slot.dropHold();
+        throw e;
+      } finally {
+        state.loading = false;
+      }
     }
     // 불러오는 동안 dispose됐으면 dispose의 내리기를 놓쳤으므로 여기서 내린다
     if (state.disposed) return slot.unload();

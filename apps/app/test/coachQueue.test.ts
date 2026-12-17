@@ -1208,6 +1208,7 @@ describe('createCoachQueue 시간 상한(가짜 시계)', () => {
     expect(t.analysis.holds()).toBe(0);
     expect(vi.getTimerCount()).toBeLessThanOrEqual(before);
     // 지금 동작: dispose는 생성 시간 한도(60초) 타이머를 지우지 않는다. 멈춘 생성이 끝나지 않으면 그 타이머 하나가 남는다
+    // dispose가 생성 시간 한도 타이머를 지우지 않음 — 버그 후보, 코드 정리 3단계 장부에 기록, 고치지 않음
     leftTimers = 1;
   });
 

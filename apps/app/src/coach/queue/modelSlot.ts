@@ -1,6 +1,6 @@
 import type { AnalysisQueue } from '../../form/analysisQueue';
 import type { LlmEngine } from '../../platform/llm';
-import { COACH_LOAD_RETRY_MAX_MS, COACH_LOAD_RETRY_MS, COACH_LOAD_TIMEOUT_MS, COACH_MODEL_PATH, COACH_UNLOAD_TIMEOUT_MS } from '../coachModel';
+import { COACH_LOAD_RETRY_MAX_MS, COACH_LOAD_RETRY_MS, COACH_UNLOAD_TIMEOUT_MS } from '../coachModel';
 import { loadExhausted, sleep, TIMEOUT, wake, warn, type QueueState } from './state';
 
 type ModelSlotDeps = {
@@ -9,22 +9,16 @@ type ModelSlotDeps = {
   now: () => number;
 };
 
-/**
- * 불러오기 결과. 'loaded'면 모델이 올랐으니 이어서 만든다.
- * 'stop'이면 저장하지 않고 끝낸다(dispose). 'retry'·'loadRetry'는 그대로 대기열에 돌려준다.
- * 'loadFailed'·'loadTimeout'은 그 사유로 템플릿을 저장한다
- */
-export type AcquireResult = 'loaded' | 'stop' | 'retry' | 'loadRetry' | 'loadFailed' | 'loadTimeout';
-
 export type ModelSlot = {
   unload(): Promise<void>;
   waitLoadRetry(): Promise<void>;
   countLoadTimeout(): boolean;
   watchStalled(p: Promise<void>): void;
-  acquire(engine: LlmEngine): Promise<AcquireResult>;
+  dropHold(): void;
+  expireWaits(): void;
 };
 
-/** 코치 모델 불러오기·내리기와 분석 잠금. 모든 상태는 state에 둔다 */
+/** 코치 모델 내리기·불러오기 재시도·멈춘 약속 지켜보기와 분석 잠금. 불러오기 자체는 speak 안에 둔다(약속 단계를 늘리지 않게). 모든 상태는 state에 둔다 */
 export function createModelSlot(state: QueueState, deps: ModelSlotDeps): ModelSlot {
   const { analysis, now } = deps;
 
@@ -129,72 +123,24 @@ export function createModelSlot(state: QueueState, deps: ModelSlotDeps): ModelSl
   };
 
   /**
-   * 코치 모델을 불러온다(모델이 아직 없을 때만 부른다). 옛 speak 안의 불러오기 부분을 그대로 옮겼다.
-   * 템플릿 저장은 말 만들기 쪽이 결과를 보고 한다
+   * dispose용(동기). 기다리는 불러오기·내리기 시간 한도가 있으면 타이머를 지우고 바로 시간 초과로 끝낸다
    */
-  const acquire = async (engine: LlmEngine): Promise<AcquireResult> => {
-    // 코치 모델과 자세 모델은 동시에 메모리에 오르지 않는다.
-    // 자세 모델을 내리기 전에 잠금을 잡아, 코치 모델이 내려갈 때까지 분석이 자세 모델을 다시 불러오지 못하게 한다
-    if (!state.releaseHold) state.releaseHold = analysis.hold();
-    state.loading = true;
-    try {
-      await analysis.releaseModel();
-      if (state.disposed) {
-        dropHold();
-        return 'stop';
-      }
-      // 확인과 releaseModel 사이에 분석이 일을 받았으면 자세 모델이 그대로 있으므로 불러오지 않고 양보한다
-      if (!analysis.isIdle()) {
-        dropHold();
-        return 'retry';
-      }
-      let timedOut = false;
-      try {
-        // NPU 실패 시 CPU로 다시 시도하지 않는다(2.2GB 모델은 CPU에서 너무 느리다)
-        const loadP = engine.load(COACH_MODEL_PATH, 'npu');
-        let res: void | typeof TIMEOUT;
-        try {
-          res = await Promise.race([
-            loadP,
-            new Promise<typeof TIMEOUT>((r) => {
-              const expire = () => r(TIMEOUT);
-              state.loadWait = { timer: setTimeout(expire, COACH_LOAD_TIMEOUT_MS), expire };
-            }),
-          ]);
-        } finally {
-          if (state.loadWait) clearTimeout(state.loadWait.timer);
-          state.loadWait = null;
-        }
-        if (res === TIMEOUT) {
-          // 잠금을 영영 쥐고 있으면 자세 분석까지 멈춘다. 잠금은 풀고, 늦게 끝나면 바로 내린다
-          warn('코치 모델 불러오기 시간 초과', COACH_LOAD_TIMEOUT_MS);
-          watchStalled(loadP);
-          dropHold();
-          timedOut = true;
-        } else {
-          state.loaded = true;
-          state.loadTimeouts = 0;
-          state.loadRetryAt = null;
-        }
-      } catch (e) {
-        warn('코치 모델 불러오기 실패', e);
-        dropHold();
-        return 'loadFailed';
-      }
-      if (timedOut) {
-        if (state.disposed) return 'stop';
-        // 이 블록은 저장하지 않고 대기열에 남긴다. 기회를 다 썼을 때만 템플릿으로
-        if (countLoadTimeout()) return 'loadTimeout';
-        return 'loadRetry';
-      }
-      return 'loaded';
-    } catch (e) {
-      dropHold();
-      throw e;
-    } finally {
-      state.loading = false;
+  const expireWaits = (): void => {
+    // 불러오는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 풀고, 늦게 성공하면 내린다
+    const w = state.loadWait;
+    state.loadWait = null;
+    if (w) {
+      clearTimeout(w.timer);
+      w.expire();
+    }
+    // 내리기를 기다리는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 푼다
+    const u = state.unloadWait;
+    state.unloadWait = null;
+    if (u) {
+      clearTimeout(u.timer);
+      u.expire();
     }
   };
 
-  return { unload, waitLoadRetry, countLoadTimeout, watchStalled, acquire };
+  return { unload, waitLoadRetry, countLoadTimeout, watchStalled, dropHold, expireWaits };
 }
