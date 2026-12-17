@@ -8,7 +8,6 @@ import type { Storage } from '../ports/storage';
 import {
   COACH_ANALYSIS_WAIT_MS,
   COACH_GEN_OPTS,
-  COACH_LOAD_RETRIES,
   COACH_LOAD_RETRY_MAX_MS,
   COACH_LOAD_RETRY_MS,
   COACH_LOAD_TIMEOUT_MS,
@@ -19,6 +18,7 @@ import {
   COACH_TIMEOUT_MS,
   COACH_UNLOAD_TIMEOUT_MS,
 } from './coachModel';
+import { blockKey, createQueueState, loadExhausted, nap, sleep, TIMEOUT, wake, warn, type Block } from './queue/state';
 import { findLastSummary, summarizeExercise } from './summarize';
 
 type CoachQueueDeps = {
@@ -48,10 +48,6 @@ export type CoachQueue = {
 
 /** 브라우저 화면이 숨겨졌나(백그라운드). document가 없으면 false */
 const pageHidden = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'hidden';
-
-const warn = (what: string, e: unknown) => console.warn(what, e);
-
-const TIMEOUT = Symbol('timeout');
 
 /**
  * 저장된 말이 지금 입력과 맞는지 가르는 열쇠. core의 factsKey는 학습 데이터 중복을 막으려고
@@ -95,63 +91,23 @@ const factsPartOf = (key: string): string | null => {
 const retryReasonOf = (n: CoachNote): string | undefined =>
   n.source === 'template' ? n.reasons.find((r) => Object.prototype.hasOwnProperty.call(COACH_NOTE_RETRIES, r)) : undefined;
 
-type Block = { sessionId: string; exerciseIndex: number };
-const blockKey = (b: Block): string => `${b.sessionId}/${b.exerciseIndex}`;
-
 export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   const { storage, store, analysis, now } = deps;
   const timeoutMs = deps.timeoutMs ?? COACH_TIMEOUT_MS;
   const recheckMs = deps.recheckMs ?? 1000;
 
-  const pending: Block[] = [];
-  /** 대기열에 있거나 만드는 중인 블록 key */
-  const known = new Set<string>();
+  const state = createQueueState();
   const listeners = new Set<(sessionId: string) => void>();
-  let running = false;
-  let disposed = false;
-  /** 코치 모델이 메모리에 올라 있나 */
-  let loaded = false;
-  /** 코치 모델을 불러오는 중인가(이때는 잠금을 풀지 않는다) */
-  let loading = false;
-  /** 분석 대기열에 잡은 잠금의 풀기 함수. 코치 모델이 오르기 전부터 내린 뒤까지 잡는다 */
-  let releaseHold: (() => void) | null = null;
-  let waiters: (() => void)[] = [];
-  /**
-   * 시간 한도를 넘기고도 아직 끝나지 않은 불러오기·내리기 약속("끝 대기").
-   * 네이티브는 스레드가 하나라 이 뒤에 부른 load·unload도 함께 멈추므로, 끝나기 전에는 load를 다시 부르지 않는다
-   */
-  let stalledLoad: Promise<void> | null = null;
-  /** 기다리는 중인 내리기 시간 한도. dispose가 타이머를 지우고 바로 시간 초과로 끝낸다 */
-  let unloadWait: { timer: ReturnType<typeof setTimeout>; expire: () => void } | null = null;
-  /** 이번 실행에서 다시 시도할 수 있는 템플릿을 만들었거나 다시 시도하려고 넣은 블록 key(실행 한 번에 블록마다 한 번) */
-  const retriedThisRun = new Set<string>();
-  /** 다시 시도 중인 블록 key → 저장할 때 적을 시도 횟수 */
-  const retryCount = new Map<string, number>();
-  /** 이번 앱 실행에서 불러오기가 시간 한도를 넘긴 횟수(시간 안에 불러오면 0으로) */
-  let loadTimeouts = 0;
-  /** 불러오기를 다시 시도해도 되는 때(deps.now 기준). null이면 기다리지 않는다 */
-  let loadRetryAt: number | null = null;
-  /** 기다리는 중인 불러오기 시간 한도. dispose가 타이머를 지우고 바로 시간 초과로 끝낸다 */
-  let loadWait: { timer: ReturnType<typeof setTimeout>; expire: () => void } | null = null;
-  /** 첫 시도와 재시도를 모두 시간 초과로 써서, 이번 실행에서는 엔진이 멈췄다고 본다 */
-  const loadExhausted = (): boolean => loadTimeouts > COACH_LOAD_RETRIES;
-  /** 세션마다 "분석이 쉬는데도 분석 없는 영상이 남아" 기다린 시간(ms) */
-  const missingWaited = new Map<string, number>();
 
-  const wake = () => {
-    const w = waiters;
-    waiters = [];
-    for (const f of w) f();
-  };
   const onVisibility = () => {
-    if (!pageHidden()) wake();
+    if (!pageHidden()) wake(state);
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
   const offAnalysis = analysis.onProgress((sessionId) => {
-    wake();
+    wake(state);
     // 분석이 저장되면, 이미 말이 저장된 세션은 입력이 바뀌었는지 다시 본다(마지막 세트 분석 없이 만든 말을 고친다)
     void (async () => {
-      if (disposed) return;
+      if (state.disposed) return;
       if ((await store.listCoachNotes(sessionId)).length > 0) await ensure(sessionId);
     })().catch((e) => warn('분석 뒤 코치 말 다시 확인 실패', e));
   });
@@ -167,8 +123,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   };
 
   const dropHold = (): void => {
-    const r = releaseHold;
-    releaseHold = null;
+    const r = state.releaseHold;
+    state.releaseHold = null;
     r?.();
   };
 
@@ -178,10 +134,10 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       () => undefined,
       (e: unknown) => warn('시간을 넘긴 코치 모델 내리기가 실패로 끝남', e),
     );
-    stalledLoad = watched;
+    state.stalledLoad = watched;
     void watched.finally(() => {
-      if (stalledLoad === watched) stalledLoad = null;
-      wake();
+      if (state.stalledLoad === watched) state.stalledLoad = null;
+      wake(state);
     });
   };
 
@@ -192,8 +148,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
    */
   const unload = async (): Promise<void> => {
     try {
-      if (!loaded) return;
-      loaded = false;
+      if (!state.loaded) return;
+      state.loaded = false;
       let p: Promise<void>;
       try {
         p = deps.engine().unload();
@@ -201,7 +157,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         warn('코치 모델 내리기 실패', e);
         return;
       }
-      if (disposed) {
+      if (state.disposed) {
         watchStalledUnload(p);
         return;
       }
@@ -211,43 +167,24 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           p,
           new Promise<typeof TIMEOUT>((r) => {
             const expire = () => r(TIMEOUT);
-            unloadWait = { timer: setTimeout(expire, COACH_UNLOAD_TIMEOUT_MS), expire };
+            state.unloadWait = { timer: setTimeout(expire, COACH_UNLOAD_TIMEOUT_MS), expire };
           }),
         ]);
       } catch (e) {
         warn('코치 모델 내리기 실패', e);
         return;
       } finally {
-        if (unloadWait) clearTimeout(unloadWait.timer);
-        unloadWait = null;
+        if (state.unloadWait) clearTimeout(state.unloadWait.timer);
+        state.unloadWait = null;
       }
       if (res === TIMEOUT) {
         warn('코치 모델 내리기 시간 초과', COACH_UNLOAD_TIMEOUT_MS);
         watchStalledUnload(p);
       }
     } finally {
-      if (!loading) dropHold();
+      if (!state.loading) dropHold();
     }
   };
-
-  /**
-   * ms가 지나거나 알림(분석 진행·화면 보임·dispose)이 오면 돌아온다.
-   * 최종 검토 M12: 타이머로 끝나면 waiters에서 자기를 빼, 다음 wake까지 쌓이지 않게 한다
-   */
-  const sleep = (ms: number): Promise<void> =>
-    new Promise<void>((r) => {
-      let t: ReturnType<typeof setTimeout> | undefined;
-      const done = () => {
-        clearTimeout(t);
-        waiters = waiters.filter((f) => f !== done);
-        r();
-      };
-      t = setTimeout(done, ms);
-      waiters.push(done);
-    });
-
-  /** 알림(분석 진행·화면 보임·dispose)이나 recheckMs가 지나면 돌아온다 */
-  const nap = (): Promise<void> => sleep(recheckMs);
 
   /**
    * 화면이 보이고, 분석 대기열이 쉬고, 그 세션의 분석이 빠진 영상이 없을 때까지 기다린다. 기다려야 하면 코치 모델은 먼저 내린다.
@@ -255,10 +192,10 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
    * 그 영상 없이 만든다. 나중에 분석이 저장되면 onProgress → ensure가 말을 다시 만든다
    */
   const waitReady = async (sessionId: string): Promise<void> => {
-    while (!disposed) {
+    while (!state.disposed) {
       let blocked = pageHidden() || !analysis.isIdle();
       let missingOnly = false;
-      if (!blocked && (missingWaited.get(sessionId) ?? 0) < COACH_ANALYSIS_WAIT_MS) {
+      if (!blocked && (state.missingWaited.get(sessionId) ?? 0) < COACH_ANALYSIS_WAIT_MS) {
         try {
           missingOnly = await sessionAnalysisMissing(store, sessionId);
         } catch (e) {
@@ -266,13 +203,13 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         }
         blocked = missingOnly;
       }
-      if (!blocked || disposed) return;
+      if (!blocked || state.disposed) return;
       await unload();
       const t0 = now();
-      await nap();
+      await nap(state, recheckMs);
       if (missingOnly) {
-        const waited = (missingWaited.get(sessionId) ?? 0) + (now() - t0);
-        missingWaited.set(sessionId, waited);
+        const waited = (state.missingWaited.get(sessionId) ?? 0) + (now() - t0);
+        state.missingWaited.set(sessionId, waited);
         if (waited >= COACH_ANALYSIS_WAIT_MS) warn('분석 없는 영상을 기다리다 한도를 넘겨 그 영상 없이 만든다', sessionId);
       }
     }
@@ -280,25 +217,25 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
 
   /** 불러오기 재시도 때까지 기다린다(dispose면 바로 끝) */
   const waitLoadRetry = async (): Promise<void> => {
-    while (!disposed && loadRetryAt !== null && now() < loadRetryAt) {
-      await sleep(loadRetryAt - now());
+    while (!state.disposed && state.loadRetryAt !== null && now() < state.loadRetryAt) {
+      await sleep(state, state.loadRetryAt - now());
     }
   };
 
   /** 불러오기 시간 초과를 한 번 센다. 남은 기회가 있으면 다음 재시도 때를 정한다. 기회를 다 썼으면 true */
   const countLoadTimeout = (): boolean => {
-    loadTimeouts++;
-    if (loadExhausted()) {
-      loadRetryAt = null;
+    state.loadTimeouts++;
+    if (loadExhausted(state)) {
+      state.loadRetryAt = null;
       return true;
     }
-    loadRetryAt = now() + Math.min(COACH_LOAD_RETRY_MS * 2 ** (loadTimeouts - 1), COACH_LOAD_RETRY_MAX_MS);
+    state.loadRetryAt = now() + Math.min(COACH_LOAD_RETRY_MS * 2 ** (state.loadTimeouts - 1), COACH_LOAD_RETRY_MAX_MS);
     return false;
   };
 
   /** 시간 한도를 넘긴 불러오기를 지켜본다. 나중에 성공하면 바로 내려 메모리를 비우고, 실패하면 그대로 둔다 */
   const watchStalled = (p: Promise<void>): void => {
-    stalledLoad = p;
+    state.stalledLoad = p;
     p.then(
       async () => {
         try {
@@ -309,8 +246,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       },
       (e: unknown) => warn('시간을 넘긴 코치 모델 불러오기가 실패로 끝남', e),
     ).finally(() => {
-      if (stalledLoad === p) stalledLoad = null;
-      wake();
+      if (state.stalledLoad === p) state.stalledLoad = null;
+      wake(state);
     });
   };
 
@@ -344,7 +281,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   };
 
   const save = async (b: Block, facts: CoachFacts, text: string, source: CoachNote['source'], reasons: string[]): Promise<void> => {
-    if (disposed) return;
+    if (state.disposed) return;
     const note: CoachNote = {
       key: blockKey(b),
       sessionId: b.sessionId,
@@ -359,8 +296,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     // 다시 시도할 수 있는 템플릿이면 몇 번째 시도였는지 적는다(다음 실행에서 한도를 본다).
     // 이번 실행에서 이미 모델로 만들어 본 블록이므로 같은 실행 안에서는 다시 시도하지 않는다
     if (retryReasonOf(note) !== undefined) {
-      note.retries = retryCount.get(note.key) ?? 0;
-      retriedThisRun.add(note.key);
+      note.retries = state.retryCount.get(note.key) ?? 0;
+      state.retriedThisRun.add(note.key);
     }
     await store.putCoachNote(note);
     notify(b.sessionId);
@@ -374,9 +311,9 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     const template = (reasons: string[]) => save(b, facts, renderTemplate(facts), 'template', reasons);
     // 이번 실행에서 불러오기 기회를 다 썼다: 영영 "살펴보는 중"이 되지 않게 템플릿으로.
     // 저장한 템플릿은 다시 만들지 않는다(앱을 다시 켜면 resumePending이 저장되지 않고 남은 블록만 다시 시도한다)
-    if (!loaded && loadExhausted()) return template(['loadTimeout']);
+    if (!state.loaded && loadExhausted(state)) return template(['loadTimeout']);
     // 시간을 넘긴 앞 불러오기가 재시도 때까지도 안 끝났다: load를 다시 부르지 않고 기회 하나를 쓴다
-    if (!loaded && stalledLoad) {
+    if (!state.loaded && state.stalledLoad) {
       if (countLoadTimeout()) return template(['loadTimeout']);
       return 'loadRetry';
     }
@@ -388,14 +325,14 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       warn('코치 모델 파일 확인 실패', e);
     }
     if (!exists) return template(['noModel']);
-    if (!loaded) {
+    if (!state.loaded) {
       // 코치 모델과 자세 모델은 동시에 메모리에 오르지 않는다.
       // 자세 모델을 내리기 전에 잠금을 잡아, 코치 모델이 내려갈 때까지 분석이 자세 모델을 다시 불러오지 못하게 한다
-      if (!releaseHold) releaseHold = analysis.hold();
-      loading = true;
+      if (!state.releaseHold) state.releaseHold = analysis.hold();
+      state.loading = true;
       try {
         await analysis.releaseModel();
-        if (disposed) {
+        if (state.disposed) {
           dropHold();
           return;
         }
@@ -414,12 +351,12 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
               loadP,
               new Promise<typeof TIMEOUT>((r) => {
                 const expire = () => r(TIMEOUT);
-                loadWait = { timer: setTimeout(expire, COACH_LOAD_TIMEOUT_MS), expire };
+                state.loadWait = { timer: setTimeout(expire, COACH_LOAD_TIMEOUT_MS), expire };
               }),
             ]);
           } finally {
-            if (loadWait) clearTimeout(loadWait.timer);
-            loadWait = null;
+            if (state.loadWait) clearTimeout(state.loadWait.timer);
+            state.loadWait = null;
           }
           if (res === TIMEOUT) {
             // 잠금을 영영 쥐고 있으면 자세 분석까지 멈춘다. 잠금은 풀고, 늦게 끝나면 바로 내린다
@@ -428,9 +365,9 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
             dropHold();
             timedOut = true;
           } else {
-            loaded = true;
-            loadTimeouts = 0;
-            loadRetryAt = null;
+            state.loaded = true;
+            state.loadTimeouts = 0;
+            state.loadRetryAt = null;
           }
         } catch (e) {
           warn('코치 모델 불러오기 실패', e);
@@ -438,7 +375,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           return template(['loadFailed']);
         }
         if (timedOut) {
-          if (disposed) return;
+          if (state.disposed) return;
           // 이 블록은 저장하지 않고 대기열에 남긴다. 기회를 다 썼을 때만 템플릿으로
           if (countLoadTimeout()) return template(['loadTimeout']);
           return 'loadRetry';
@@ -447,11 +384,11 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         dropHold();
         throw e;
       } finally {
-        loading = false;
+        state.loading = false;
       }
     }
     // 불러오는 동안 dispose됐으면 dispose의 내리기를 놓쳤으므로 여기서 내린다
-    if (disposed) return unload();
+    if (state.disposed) return unload();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let out: { text: string } | typeof TIMEOUT;
     try {
@@ -491,7 +428,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     } catch (e) {
       warn('코치 입력 만들기 실패', e);
       // 화면이 "살펴보는 중"에 머물지 않게 빈 말을 남긴다(화면은 text가 빈 블록을 그리지 않는다)
-      if (disposed) return;
+      if (state.disposed) return;
       await store.putCoachNote({
         key: blockKey(b),
         sessionId: b.sessionId,
@@ -514,56 +451,56 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
   };
 
   const pump = async (): Promise<void> => {
-    if (running) return;
-    running = true;
+    if (state.running) return;
+    state.running = true;
     try {
-      while (!disposed && pending.length > 0) {
-        const b = pending[0]!;
+      while (!state.disposed && state.pending.length > 0) {
+        const b = state.pending[0]!;
         // 기다릴 게 없으면 부르지 않는다(괜히 한 박자 늦어 깨우기 알림보다 늦게 nap에 들어가지 않게)
-        if (loadRetryAt !== null) {
+        if (state.loadRetryAt !== null) {
           await waitLoadRetry();
-          if (disposed) break;
+          if (state.disposed) break;
         }
         await waitReady(b.sessionId);
-        if (disposed) break;
-        pending.shift();
+        if (state.disposed) break;
+        state.pending.shift();
         let result: void | 'retry' | 'loadRetry' = undefined;
         try {
           result = await processOne(b);
         } catch (e) {
           warn('코치 대기열 처리 실패', e);
         }
-        if ((result === 'retry' || result === 'loadRetry') && !disposed) {
-          pending.unshift(b); // 대기열 앞으로 되돌려 분석이 쉴 때까지 다시 기다린다
+        if ((result === 'retry' || result === 'loadRetry') && !state.disposed) {
+          state.pending.unshift(b); // 대기열 앞으로 되돌려 분석이 쉴 때까지 다시 기다린다
           continue;
         }
-        known.delete(blockKey(b));
-        retryCount.delete(blockKey(b));
+        state.known.delete(blockKey(b));
+        state.retryCount.delete(blockKey(b));
         // 대기열이 비었거나 분석이 일을 받았으면 지금 블록을 마친 뒤 모델을 내리고 양보한다
-        if (pending.length === 0 || !analysis.isIdle()) await unload();
+        if (state.pending.length === 0 || !analysis.isIdle()) await unload();
       }
     } finally {
       try {
         // 예외나 dispose로 빠져나와도 모델을 내리고 잠금을 푼다(running을 풀기 전에 해서 새 pump와 겹치지 않게)
-        if (disposed || pending.length === 0) await unload();
+        if (state.disposed || state.pending.length === 0) await unload();
       } finally {
-        running = false;
+        state.running = false;
       }
     }
-    if (!disposed && pending.length > 0) void pump();
+    if (!state.disposed && state.pending.length > 0) void pump();
   };
 
   const enqueue = (b: Block): void => {
     const k = blockKey(b);
-    if (disposed || known.has(k)) return;
-    known.add(k);
-    pending.push(b);
+    if (state.disposed || state.known.has(k)) return;
+    state.known.add(k);
+    state.pending.push(b);
     notify(b.sessionId);
     void pump();
   };
 
   const ensure = async (sessionId: string): Promise<void> => {
-    if (disposed) return;
+    if (state.disposed) return;
     const session = await storage.getSession(sessionId);
     if (!session || session.sets.length === 0) return;
     const notes = await store.listCoachNotes(sessionId);
@@ -576,7 +513,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     const blocks = [...new Set(session.sets.map((s) => s.exerciseIndex))].sort((x, y) => x - y);
     for (const exerciseIndex of blocks) {
       const b = { sessionId, exerciseIndex };
-      if (known.has(blockKey(b))) continue;
+      if (state.known.has(blockKey(b))) continue;
       const note = notes.find((n) => n.exerciseIndex === exerciseIndex);
       if (note) {
         let input: Awaited<ReturnType<typeof factsOf>>;
@@ -593,10 +530,10 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           const k = blockKey(b);
           const r = retryReasonOf(note);
           const tried = note.retries ?? 0;
-          const retry = r !== undefined && !retriedThisRun.has(k) && tried < COACH_NOTE_RETRIES[r]! && !(r === 'loadTimeout' && loadExhausted());
+          const retry = r !== undefined && !state.retriedThisRun.has(k) && tried < COACH_NOTE_RETRIES[r]! && !(r === 'loadTimeout' && loadExhausted(state));
           if (!retry) continue;
-          retriedThisRun.add(k);
-          retryCount.set(k, tried + 1);
+          state.retriedThisRun.add(k);
+          state.retryCount.set(k, tried + 1);
         } else if (input && factsPartOf(noteKey(input.facts)) === factsPartOf(note.factsKey)) {
           // facts는 같고 모델·규칙 판만 다르다: 지우지 않고 대기열에만 넣는다(보이던 말이 "살펴보는 중"으로 돌아가지 않게, 새 말이 덮어쓴다)
         } else {
@@ -604,7 +541,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
           await store.deleteCoachNote(note.key);
         }
       }
-      if (disposed) return;
+      if (state.disposed) return;
       enqueue(b);
     }
   };
@@ -618,7 +555,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         since = (await updateSettings(store, (s) => (s.coachSince === undefined ? { ...s, coachSince: t } : s))).coachSince ?? t;
       }
       for (const s of await storage.listSessions()) {
-        if (disposed) return;
+        if (state.disposed) return;
         if (s.sets.length === 0 || s.endedAt < since) continue;
         await ensure(s.id);
       }
@@ -630,23 +567,23 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       };
     },
     dispose() {
-      disposed = true;
+      state.disposed = true;
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
       offAnalysis();
-      pending.length = 0;
-      known.clear();
+      state.pending.length = 0;
+      state.known.clear();
       listeners.clear();
-      wake();
+      wake(state);
       // 불러오는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 풀고, 늦게 성공하면 내린다
-      const w = loadWait;
-      loadWait = null;
+      const w = state.loadWait;
+      state.loadWait = null;
       if (w) {
         clearTimeout(w.timer);
         w.expire();
       }
       // 내리기를 기다리는 중이면 30초 타이머를 남기지 않는다: 바로 시간 초과로 끝내 잠금을 푼다
-      const u = unloadWait;
-      unloadWait = null;
+      const u = state.unloadWait;
+      state.unloadWait = null;
       if (u) {
         clearTimeout(u.timer);
         u.expire();
