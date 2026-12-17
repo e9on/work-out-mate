@@ -30,7 +30,7 @@ export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFix
 
 export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExists }: SettingsProps) {
   const [usage, setUsage] = useState<number | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'consent' | 'deleteAll' | null>(null);
   const [busy, setBusy] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
@@ -61,7 +61,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
   const { raw, error: loadError, update } = useSettings(mediaStore);
   // 읽기에 실패하면 기본 설정으로 화면을 그리고 오류 문구를 같은 렌더에 보인다
   const settings: AppSettings | null = raw ?? (loadError !== null ? DEFAULT_SETTINGS : null);
-  const shownError = error || (loadError !== null && raw === null ? retryText('불러오지 못했습니다.') : '');
+  const shownError = error ?? (loadError !== null && raw === null ? retryText('불러오지 못했습니다.') : '');
 
   useEffect(() => {
     alive.current = true;
