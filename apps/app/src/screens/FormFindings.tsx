@@ -8,7 +8,7 @@ import { ANALYZING_SET, FINDING_PHRASES, NO_FINDINGS, REASON_PHRASES, analyzingT
 import { parseSetKey } from '../form/types';
 import { setEquipment, setVariant } from '../form/setEquipment';
 import { SHALLOW_LABEL, buildFormSummary, collectSetKeys, findSummaryTarget, judgedExercise, openingRep, summaryHint, type SummaryRow } from '../domain/findingSummary';
-import { withVerdict } from '../domain/repLabel';
+import { useSetFindingLabels } from './useSetFindingLabels';
 import { judgementView } from '../domain/judgementView';
 import { JudgementFindings } from './JudgementFindings';
 import { FindingRow, NoteLine } from './FindingRow';
@@ -81,38 +81,12 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
     };
   }, [load, queue, sessionId, reloadKey]);
 
+  const { vote } = useSetFindingLabels({ store, sessionId, labelsRef, setData, setSaveError });
+
   if (!data) return null;
 
   const videoKeys = new Set(data.videoStart.keys());
   const done = data.analyses.filter((a) => videoKeys.has(a.key)).length;
-
-  const vote = async (a: SetAnalysis, index: number, kind: string, agree: boolean) => {
-    const key = `${a.key}#${index}`;
-    // 재생 화면 등 다른 곳이 저장한 최신 라벨을 덮어쓰지 않도록 저장 직전에 저장소를 읽는다
-    const fresh = (await store.listLabels(sessionId).catch(() => [] as RepLabel[])).find((l) => l.key === key);
-    const cur = labelsRef.current.get(key);
-    const old = fresh && (!cur || fresh.updatedAt > cur.updatedAt) ? fresh : cur;
-    const label = withVerdict(old, { sessionId, setKey: a.key, index }, kind, agree);
-    const apply = (l: RepLabel | undefined) => {
-      const next = new Map(labelsRef.current);
-      if (l) next.set(key, l);
-      else next.delete(key);
-      labelsRef.current = next;
-      setData((d) => (d ? { ...d, labels: next } : d));
-    };
-    setSaveError(false);
-    apply(label);
-    store.putLabel(label).catch((e) => {
-      console.warn('라벨 저장 실패', e);
-      // 그 사이 같은 반복의 다른 지적에 판정이 더해졌을 수 있어 이 지적의 판정만 되돌린다
-      const cur = labelsRef.current.get(key);
-      const rest = (cur?.verdicts ?? []).filter((v) => v.kind !== kind);
-      const before = old?.verdicts.find((v) => v.kind === kind);
-      const verdicts = before ? [...rest, before] : rest;
-      apply(cur && (verdicts.length > 0 || old) ? { ...cur, verdicts } : undefined);
-      setSaveError(true);
-    });
-  };
 
   const byKey = new Map(data.analyses.map((a) => [a.key, a]));
   const ordered = collectSetKeys(sessionId, data.analyses, videoKeys, session.sets);
