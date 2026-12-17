@@ -1,7 +1,7 @@
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormGuide } from './FormGuide';
 import { useRef, useState } from 'react';
-import { EXERCISES, equipmentsOf, isExerciseId, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
+import { EXERCISES, equipmentsOf, isExerciseId, resolveItem, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { choseBodyweight, showsWeightField } from '../domain/weightField';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
@@ -58,12 +58,13 @@ const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 function toRows(r?: Routine): Row[] {
   return (r?.exercises ?? []).map((e) => {
     // 도구 칸 없는 옛 루틴은 해석한 도구를 보인다(스쿼트는 무게 있으면 바벨, 없으면 맨몸)
-    const equipment: Equipment = isExerciseId(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight';
+    const resolved = isExerciseId(e.exercise) ? resolveItem(e) : undefined;
+    const equipment: Equipment = resolved?.equipment ?? 'bodyweight';
     const legacyWeight = e.equipment === undefined && e.weightKg !== undefined && choseBodyweight(e.exercise, equipment);
     return {
       exercise: e.exercise,
       equipment,
-      variant: isExerciseId(e.exercise) ? resolveVariant(e.exercise, e.variant, equipment) : 'standard',
+      variant: resolved?.variant ?? 'standard',
       ...(legacyWeight ? { legacyWeight } : {}),
       sets: String(e.sets),
       value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
@@ -149,6 +150,7 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
    * 옛 루틴의 무게 칸 예외(legacyWeight)도 끝난다.
    */
   const changeEquipment = (i: number, equipment: Equipment) =>
+    // 사용자가 방금 고른 도구에 맞춰 방식만 다시 읽는다(저장된 항목이 아니라 resolveItem으로 모을 수 없다)
     setRows((rs) => rs.map((r, j) => (j !== i || r.equipment === equipment ? r : { ...r, equipment, variant: resolveVariant(r.exercise, r.variant, equipment), weight: '', legacyWeight: false })));
 
   /** 진행 중 중복 실행을 막고, 실패하면 오류 문구를 보인 뒤 다시 누를 수 있게 한다. */

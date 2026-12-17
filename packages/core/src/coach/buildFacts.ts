@@ -2,8 +2,8 @@ import type { CheckResult } from '../form/engine';
 import { specFor, type CheckSpec, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
 import { isExerciseId, type ExerciseId } from '../exercises/definitions';
-import { resolveEquipment, safetyNote } from '../exercises/equipment';
-import { resolveVariant } from '../exercises/variant';
+import { safetyNote } from '../exercises/equipment';
+import { resolveItem } from '../exercises/resolveItem';
 import { evidenceFor, type EvidenceOpts } from './evidence';
 import { coachName, itemWords, type ItemWords } from './items';
 import { passes, isGraded, type Change } from './shared';
@@ -209,7 +209,8 @@ type Compare = {
 
 /** 두 요약의 방식이 같은가(없는 칸은 그 운동의 기본 방식으로 해석) */
 function sameVariant(t: ExerciseSummary, l: ExerciseSummary): boolean {
-  return resolveVariant(t.exercise, t.variant, t.equipment) === resolveVariant(l.exercise, l.variant, l.equipment);
+  const variantOfSummary = (s: ExerciseSummary) => resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined, variant: s.variant }).variant;
+  return variantOfSummary(t) === variantOfSummary(l);
 }
 
 function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
@@ -337,7 +338,7 @@ function cameraAdvice(s: ExerciseSummary): string {
   let view: View = 'side';
   if (isExerciseId(s.exercise)) {
     registerBuiltinSpecs(); // 멱등
-    const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
+    const eq = resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined }).equipment;
     const spec = specFor(s.exercise, eq, s.variant);
     if (spec) {
       const usable = spec.views.filter((v) => v.checks.length > 0).map((v) => v.view);
@@ -362,7 +363,7 @@ function cameraAdvice(s: ExerciseSummary): string {
 function noFailureAdvice(s: ExerciseSummary): boolean {
   if (!isExerciseId(s.exercise)) return false;
   if (s.exercise === 'nordicCurl') return true;
-  const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
+  const eq = resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined }).equipment;
   return safetyNote(s.exercise, eq)?.includes('실패 지점') ?? false;
 }
 

@@ -1,6 +1,6 @@
 import { registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type Routine, type RoutineEvent, type SetEvent, type Variant, type View } from '@wom/core';
 import { koCount, koSeconds } from './koNumbers';
-import { equipmentOf, exerciseName, isUnilateralItem, targetText, variantOf } from './format';
+import { itemEquipment, exerciseName, isUnilateralItem, targetText, itemVariant } from './format';
 
 type Ctx = { routine: Routine };
 
@@ -76,7 +76,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
       switch (e.diagnosis) {
         case 'notReady': {
           const ex = ctx.routine.exercises[exerciseIndex];
-          return `${shootFrom(ex?.exercise, ex && equipmentOf(ex), ex && variantOf(ex))} 찍으시길 바랍니다`;
+          return `${shootFrom(ex?.exercise, ex && itemEquipment(ex), ex && itemVariant(ex))} 찍으시길 바랍니다`;
         }
         case 'notVisible':
           return '몸이 화면에 다 보이게 하시길 바랍니다';
@@ -106,7 +106,7 @@ export function phraseFor(e: RoutineEvent, ctx: Ctx): string | null {
       if (!ex) return null;
       // 운동 이름과 한쪽 여부는 루틴의 도구를 따른다(바벨 컬은 한쪽씩 하지 않는다)
       const head = `${exerciseName(ex)}, ${ex.sets}세트`;
-      if (variantOf(ex) === 'alternating') return `${head}. ${ALTERNATING_FACING}`;
+      if (itemVariant(ex) === 'alternating') return `${head}. ${ALTERNATING_FACING}`;
       return isUnilateralItem(ex) ? `${head}. ${leftFacing(e.exercise)}` : head;
     }
     case 'restStart':

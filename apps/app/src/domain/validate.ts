@@ -85,6 +85,7 @@ export function validateRoutine(r: Routine): string[] {
     if (e.equipment !== undefined && EXERCISES[e.exercise] && !equipmentsOf(e.exercise).includes(e.equipment)) {
       errors.push(`${label}: ${EQUIPMENT_ERROR}`);
     }
+    // 저장된 방식 값 자체가 허용 목록에 있는지 보므로 resolveItem(기본 방식으로 바꿔 읽는다)으로 모으지 않는다
     if (e.variant !== undefined && EXERCISES[e.exercise] && !variantsOf(e.exercise, resolveEquipment(e.exercise, e.equipment, e.weightKg)).includes(e.variant)) {
       errors.push(`${label}: ${VARIANT_ERROR}`);
     }

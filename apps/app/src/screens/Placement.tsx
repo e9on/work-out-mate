@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { safetyNote, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
 import type { EngineView } from '../workout/engine';
 import type { MediaStore } from '../ports/mediaStore';
-import { equipmentOf, exerciseName, isUnilateralItem, variantOf } from '../domain/format';
+import { itemEquipment, exerciseName, isUnilateralItem, itemVariant } from '../domain/format';
 import { ALTERNATING_FACING, leftFacing, shootFrom, shootViews } from '../domain/phrases';
 import { PlacementMap, postureOf, type MapView } from './PlacementMap';
 import { updateSettings } from '../form/updateSettings';
@@ -20,12 +20,12 @@ const BAR_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['pullup', 'n
  */
 export function floorChecks(ex: RoutineExercise): string[] {
   const id = ex.exercise;
-  const from = shootFrom(id, equipmentOf(ex), variantOf(ex));
+  const from = shootFrom(id, itemEquipment(ex), itemVariant(ex));
   const where = LOW_CAMERA[id]
     ? `${from} ${LOW_CAMERA[id]} 두시길 바랍니다`
     : from === '발 쪽에서' ? `${from} 벤치 높이에 두시길 바랍니다` : `${from} 허리 높이에 두시길 바랍니다`;
   const checks = [where, '머리부터 발끝까지 보이게 하시길 바랍니다'];
-  if (variantOf(ex) === 'alternating') checks.push(ALTERNATING_FACING);
+  if (itemVariant(ex) === 'alternating') checks.push(ALTERNATING_FACING);
   else if (isUnilateralItem(ex)) checks.push(leftFacing(id));
   const extra = EXTRA_CHECKS[id];
   if (extra) checks.push(extra);
@@ -48,7 +48,7 @@ export const EXTRA_CHECKS: Partial<Record<ExerciseId, string>> = {
 
 /** 루틴 항목의 도구로 본 안전 안내. 알 수 없는 운동이면 없음 */
 function safetyOf(ex: RoutineExercise | undefined): string | null {
-  const eq = ex && equipmentOf(ex);
+  const eq = ex && itemEquipment(ex);
   return ex && eq ? safetyNote(ex.exercise, eq) : null;
 }
 const BAR_CHECKS = ['철봉과 손이 보이게 하시길 바랍니다'];
@@ -59,7 +59,7 @@ const BAR_CHECKS = ['철봉과 손이 보이게 하시길 바랍니다'];
  */
 export function barChecks(ex: RoutineExercise): string[] {
   if (ex.exercise !== 'hangingKneeRaise') return BAR_CHECKS;
-  return [...BAR_CHECKS, `${shootFrom(ex.exercise, equipmentOf(ex), variantOf(ex))} 철봉부터 발끝까지 보이게 두시길 바랍니다`];
+  return [...BAR_CHECKS, `${shootFrom(ex.exercise, itemEquipment(ex), itemVariant(ex))} 철봉부터 발끝까지 보이게 두시길 바랍니다`];
 }
 
 export const isBarExercise = (id: ExerciseId) => BAR_EXERCISES.has(id);
@@ -212,7 +212,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
         )}
       </div>
       {guideOpen === idx && (
-        <FormGuide exercise={ex.exercise} equipment={equipmentOf(ex)} variant={variantOf(ex)} onClose={() => setGuideOpen(null)} />
+        <FormGuide exercise={ex.exercise} equipment={itemEquipment(ex)} variant={itemVariant(ex)} onClose={() => setGuideOpen(null)} />
       )}
     </div>
   );
@@ -220,7 +220,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
 
 /** 배치 그림의 폰 자리: 운동 설정의 기본 보기(문구의 '옆에서'·'정면에서'·'발 쪽에서'와 같은 규칙). 그 밖의 보기는 옆 */
 function mapViewOf(ex: RoutineExercise): MapView {
-  const v = shootViews(ex.exercise, equipmentOf(ex), variantOf(ex))[0];
+  const v = shootViews(ex.exercise, itemEquipment(ex), itemVariant(ex))[0];
   return v === 'front' || v === 'feet' ? v : 'side';
 }
 

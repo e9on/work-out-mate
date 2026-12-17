@@ -1,6 +1,6 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
 import type { Routine } from '@wom/core';
-import { equipmentOf, exerciseName, setTitle, targetText, variantOf } from '../domain/format';
+import { itemEquipment, exerciseName, setTitle, targetText, itemVariant } from '../domain/format';
 import { sideFacing } from '../domain/phrases';
 import { useState } from 'react';
 import { ExerciseFigure } from './ExerciseFigure';
@@ -35,7 +35,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
   const switching = rest?.switchSide === true;
   const [guideOpen, setGuideOpen] = useState(false);
   const [photoFailed, setPhotoFailed] = useState<string | null>(null);
-  const nextEq = nextItem ? equipmentOf(nextItem) : undefined;
+  const nextEq = nextItem ? itemEquipment(nextItem) : undefined;
   const photos = nextItem ? guideImagesFor(nextItem.exercise, nextEq).frames : [];
   const photoKey = nextItem ? `${nextItem.exercise}-${nextEq}` : '';
   return (
@@ -88,7 +88,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
         <FormGuide
           exercise={nextItem.exercise}
           equipment={nextEq}
-          variant={variantOf(nextItem)}
+          variant={itemVariant(nextItem)}
           onClose={() => setGuideOpen(false)}
         />
       )}

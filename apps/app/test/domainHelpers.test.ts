@@ -5,6 +5,7 @@ import { deleteVideosOf } from '../src/form/deleteVideos';
 import { clockText, dateText, formatDateTime, pad2 } from '../src/domain/dateText';
 import { showsWeightField } from '../src/domain/weightField';
 import { setEquipment, setVariant } from '../src/form/setEquipment';
+import { isUnilateralItem, itemEquipment, itemVariant } from '../src/domain/format';
 
 describe('세트 키', () => {
   it('parseSetKey·sessionIdOfKey·setKey 왕복', () => {
@@ -51,6 +52,23 @@ describe('setEquipment·setVariant 둘째 인자', () => {
     expect(setVariant(log, 'pushup')).toBeUndefined();
     expect(setEquipment(log, 'squat')).toBe(setEquipment(log));
     expect(setEquipment(log)).toBe('barbell');
+  });
+});
+
+describe('도구·방식 해석(itemEquipment·itemVariant·setEquipment·setVariant)', () => {
+  it('옛 스쿼트 기록: 무게 60이면 barbell, 무게가 없으면 bodyweight', () => {
+    expect(itemEquipment({ exercise: 'squat', weightKg: 60 })).toBe('barbell');
+    expect(itemEquipment({ exercise: 'squat' })).toBe('bodyweight');
+    expect(setEquipment({ exercise: 'squat', weightKg: 60 })).toBe('barbell');
+    expect(setEquipment({ exercise: 'squat' })).toBe('bodyweight');
+  });
+  it('알 수 없는 방식 값은 기본 방식', () => {
+    expect(itemVariant({ exercise: 'pushup', variant: 'nope' as never })).toBe('standard');
+    expect(setVariant({ exercise: 'pushup', variant: 'nope' as never })).toBe('standard');
+  });
+  it('번갈아 컬은 한쪽 운동이 아니다', () => {
+    expect(isUnilateralItem({ exercise: 'dumbbellCurl', equipment: 'dumbbell', variant: 'alternating' })).toBe(false);
+    expect(isUnilateralItem({ exercise: 'dumbbellCurl', equipment: 'dumbbell' })).toBe(true);
   });
 });
 
