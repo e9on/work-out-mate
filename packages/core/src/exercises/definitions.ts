@@ -127,6 +127,8 @@ const DEAD_HANG_MIN_ELBOW = 150;
 const SIDE_PLANK_MAX_SAG_DEG = 30;
 /** 준비 자세 확인: 몸통이 수평(푸시업·벤치) 또는 수직(스쿼트)에서 이 각도 이내 */
 const READY_TORSO_TOL_DEG = 35;
+/** 티바로우 준비 자세: 몸통이 수평에서 이 각도 이상 일어나 있어야 한다(엎드려 눕지 않음) */
+const BENT_READY_MIN_DEG = 20;
 
 type Triple = readonly [number, number, number];
 const L_ARM: Triple = [LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST];
@@ -270,7 +272,7 @@ function deadHangHolding(f: PoseFrame): boolean | null {
 /** 몸이 숙여 있어도 됨(티바로우): 몸통이 수평에서 20° 넘게 일어나 있음(엎드려 눕지 않음) */
 function bentReady(f: PoseFrame): boolean | null {
   const a = torsoTiltFromHorizontal(f);
-  return a === null ? null : a >= 20;
+  return a === null ? null : a >= BENT_READY_MIN_DEG;
 }
 
 /** 서 있지 않으면 준비 자세로 보는 상한(몸통이 수평에서 이 각도 이하). 임시, 촬영으로 확인할 값 */

@@ -1,4 +1,4 @@
-import { exerciseLabel, isExerciseId, isUnilateral, resolveEquipment, resolveVariant, type Equipment, type ExerciseId, type Target, type Variant } from '@wom/core';
+import { exerciseLabel, isExerciseId, isUnilateral, resolveItem, type Equipment, type ExerciseId, type Target, type Variant } from '@wom/core';
 import { EXERCISE_NAMES } from './validate';
 
 /** 루틴 운동·세트 기록처럼 운동 id와 (선택) 도구·무게를 가진 것 */
@@ -11,7 +11,7 @@ export type ExerciseItem = { exercise: ExerciseId; equipment?: Equipment; weight
  */
 export function equipmentOf(item: ExerciseItem): Equipment | undefined {
   if (!isExerciseId(item.exercise)) return undefined;
-  return resolveEquipment(item.exercise, item.equipment, item.weightKg);
+  return resolveItem(item).equipment;
 }
 
 /**
@@ -21,7 +21,7 @@ export function equipmentOf(item: ExerciseItem): Equipment | undefined {
 export function variantOf(item: ExerciseItem): Variant | undefined {
   if (!isExerciseId(item.exercise)) return undefined;
   // 도구를 넘겨 바벨인데 번갈아가 저장된 기록은 기본 방식으로 읽는다
-  return resolveVariant(item.exercise, item.variant, equipmentOf(item));
+  return resolveItem(item).variant;
 }
 
 /** 화면에 보이는 도구 붙은 이름(바벨 스쿼트·덤벨 컬). 알 수 없는 운동 id는 기본 이름이나 id 그대로 */

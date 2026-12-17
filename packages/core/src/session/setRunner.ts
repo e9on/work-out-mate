@@ -10,7 +10,7 @@ import {
   type Tracker,
   type TrackerState,
 } from '../exercises/runner';
-import type { ArmRepTiming, EndReason, RepTiming, SetResult, Target } from './model';
+import { cloneSetResult, type ArmRepTiming, type EndReason, type RepTiming, type SetResult, type Target } from './model';
 import { isAlternatingTracker, type Variant } from '../exercises/variant';
 
 export type SetConfig = {
@@ -18,19 +18,19 @@ export type SetConfig = {
   target: Target;
   /** 운동 방식. 없으면 기본 방식(반복 세기 정의는 exerciseDefFor로 고른다) */
   variant?: Variant;
-  /** 보정이 끝난 뒤 start까지(ms). 기본 3000. 시작 방식이 'calibrate'인 운동에만 쓴다 */
+  /** 보정이 끝난 뒤 start까지(ms). 시작 방식이 'calibrate'인 운동에만 쓴다 */
   countdownMs?: number;
-  /** start 뒤 이 시간(ms) 동안 첫 반복이 없으면 준비 자세 대기로 돌아간다. 기본 20000 */
+  /** start 뒤 이 시간(ms) 동안 첫 반복이 없으면 준비 자세 대기로 돌아간다. */
   noStartMs?: number;
-  /** 그만하기 직전 이 시간(ms) 안에 확정된 반복은 되돌린다. 기본 1500 */
+  /** 그만하기 직전 이 시간(ms) 안에 확정된 반복은 되돌린다. */
   undoBeforeStopMs?: number;
   /** 마지막 반복 뒤 이 시간(ms) 동안 반복이 없으면 세트를 끝낸다. 기본은 운동 정의의 idleEndMs */
   idleEndMs?: number;
-  /** 같은 진단 hint를 다시 내기까지의 최소 간격(ms). 기본 10000. calibratedByDefault는 세트당 한 번만 */
+  /** 같은 진단 hint를 다시 내기까지의 최소 간격(ms). calibratedByDefault는 세트당 한 번만 */
   hintRepeatMs?: number;
-  /** 같은 진단이 이 시간(ms) 이어져야 hint를 낸다. 기본 1500 */
+  /** 같은 진단이 이 시간(ms) 이어져야 hint를 낸다. */
   hintAfterMs?: number;
-  /** waitingReady에 들어간 뒤 이 시간(ms) 동안은 notReady hint를 내지 않는다. 기본 3000 */
+  /** waitingReady에 들어간 뒤 이 시간(ms) 동안은 notReady hint를 내지 않는다. */
   notReadyGraceMs?: number;
 };
 
@@ -50,6 +50,21 @@ export type SetEvent =
 const START_POSE_MS = 300;
 /** backToReady 뒤 준비 자세가 이만큼 연속으로 흐트러져야 흐트러짐으로 본다(visibility 한 프레임 깜빡임 무시) */
 const BREAK_MS = 400;
+/** 쉬는 시간 알림 규칙: 정수 초(올림) 중 10의 배수와 5·4·3·2·1만 restTick으로 낸다 */
+export function shouldTickRest(sec: number): boolean {
+  return sec % 10 === 0 || sec <= 5;
+}
+
+/** SetConfig 시간 옵션의 기본값(ms). idleEndMs는 운동 정의의 값을 쓴다 */
+const DEFAULT_SET_TIMING = {
+  countdownMs: 3000,
+  noStartMs: 20000,
+  undoBeforeStopMs: 1500,
+  hintRepeatMs: 10000,
+  hintAfterMs: 1500,
+  notReadyGraceMs: 3000,
+} as const;
+
 const COUNTDOWN_NS = [3, 2, 1] as const;
 
 /**
@@ -123,13 +138,13 @@ export class SetRunner {
   constructor(cfg: SetConfig) {
     this.def = exerciseDefFor(cfg.exercise, cfg.variant);
     this.cfg = cfg;
-    this.countdownMs = Math.max(0, cfg.countdownMs ?? 3000);
-    this.noStartMs = cfg.noStartMs ?? 20000;
-    this.undoMs = cfg.undoBeforeStopMs ?? 1500;
+    this.countdownMs = Math.max(0, cfg.countdownMs ?? DEFAULT_SET_TIMING.countdownMs);
+    this.noStartMs = cfg.noStartMs ?? DEFAULT_SET_TIMING.noStartMs;
+    this.undoMs = cfg.undoBeforeStopMs ?? DEFAULT_SET_TIMING.undoBeforeStopMs;
     this.idleEndMs = cfg.idleEndMs ?? this.def.idleEndMs;
-    this.hintRepeatMs = cfg.hintRepeatMs ?? 10000;
-    this.hintAfterMs = cfg.hintAfterMs ?? 1500;
-    this.notReadyGraceMs = cfg.notReadyGraceMs ?? 3000;
+    this.hintRepeatMs = cfg.hintRepeatMs ?? DEFAULT_SET_TIMING.hintRepeatMs;
+    this.hintAfterMs = cfg.hintAfterMs ?? DEFAULT_SET_TIMING.hintAfterMs;
+    this.notReadyGraceMs = cfg.notReadyGraceMs ?? DEFAULT_SET_TIMING.notReadyGraceMs;
     this.tr = createTracker(cfg.exercise, cfg.variant);
     this.alternating = isAlternatingTracker(cfg.exercise, cfg.variant);
   }
@@ -144,7 +159,7 @@ export class SetRunner {
 
   /** 세트 결과의 복사본(끝나기 전이나 시작 전 그만하기면 null) */
   get result(): SetResult | null {
-    return this.res ? copyResult(this.res) : null;
+    return this.res ? cloneSetResult(this.res) : null;
   }
 
   get paused(): boolean {
@@ -457,7 +472,7 @@ export class SetRunner {
       ...(this.alternating ? { armReps: this.armReps.map((x) => ({ ...x })) } : {}),
     };
     this.ph = 'finished';
-    out.push({ type: 'finished', reason, result: copyResult(this.res) });
+    out.push({ type: 'finished', reason, result: cloneSetResult(this.res) });
   }
 
   /**
@@ -502,14 +517,4 @@ function repTiming(r: RepEvent, index: number): RepTiming {
 
 function armTiming(r: RepEvent, side: ArmRepTiming['side'], index: number): ArmRepTiming {
   return { ...repTiming(r, index), side };
-}
-
-function copyResult(r: SetResult): SetResult {
-  return {
-    ...r,
-    target: { ...r.target },
-    negativeDescentMs: [...r.negativeDescentMs],
-    ...(r.reps ? { reps: r.reps.map((x) => ({ ...x })) } : {}),
-    ...(r.armReps ? { armReps: r.armReps.map((x) => ({ ...x })) } : {}),
-  };
 }

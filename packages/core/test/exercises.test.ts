@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISES, createTracker, replay } from '../src/exercises/runner';
 import { isExerciseId } from '../src/exercises/definitions';
 import { equipmentsOf, isUnilateral } from '../src/exercises/equipment';
+import { resolveItem } from '../src/exercises/resolveItem';
+import { resolveVariant } from '../src/exercises/variant';
 import type { ExerciseId } from '../src/exercises/definitions';
 import { LM } from '../src/types';
 import type { TrackerState } from '../src/exercises/runner';
@@ -767,5 +769,25 @@ describe('새 운동 ② 세기', () => {
     if (r.kind !== 'hold') throw new Error('hold');
     expect(r.heldMs).toBeGreaterThan(2000);
     expect(r.heldMs).toBeLessThan(3300);
+  });
+});
+
+describe('resolveItem', () => {
+  it('도구 없는 스쿼트는 무게로 도구를 정한다', () => {
+    expect(resolveItem({ exercise: 'squat', weightKg: 60 })).toEqual({
+      equipment: 'barbell',
+      variant: resolveVariant('squat', undefined, 'barbell'),
+      unilateral: false,
+    });
+  });
+  it('런지 덤벨은 한쪽 운동 여부가 isUnilateral과 같다', () => {
+    const r = resolveItem({ exercise: 'lunge', equipment: 'dumbbell' });
+    expect(r.equipment).toBe('dumbbell');
+    expect(r.unilateral).toBe(isUnilateral('lunge', 'dumbbell', r.variant));
+  });
+  it('바벨 컬에 번갈아가 저장돼 있으면 기본 방식으로 돌아온다', () => {
+    const r = resolveItem({ exercise: 'dumbbellCurl', equipment: 'barbell', variant: 'alternating' });
+    expect(r.variant).toBe(resolveVariant('dumbbellCurl', undefined, 'barbell'));
+    expect(r.variant).not.toBe('alternating');
   });
 });

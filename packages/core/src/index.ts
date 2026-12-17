@@ -8,6 +8,7 @@ export type { SetEvent } from './session/setRunner';
 export type { Target, EndReason, SetResult, RepTiming, RoutineExercise, Routine, SetLog, WorkoutSession } from './session/model';
 export { normalizeWeightKg } from './session/model';
 export { equipmentsOf, resolveEquipment, isUnilateral, exerciseLabel, weightFieldLabel, safetyNote } from './exercises/equipment';
+export { resolveItem } from './exercises/resolveItem';
 export { variantsOf, resolveVariant } from './exercises/variant';
 export type { Variant } from './exercises/variant';
 export { RoutineRunner } from './session/routineRunner';

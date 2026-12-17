@@ -112,3 +112,14 @@ export type WorkoutSession = {
   completed: boolean;
   sets: SetLog[];
 };
+
+/** 세트 결과(또는 그 위에 칸을 더한 기록)의 깊은 복사. 안쪽 목록·객체를 따로 복사해 밖에서 고쳐도 원본이 안 바뀐다 */
+export function cloneSetResult<T extends SetResult>(r: T): T {
+  return {
+    ...r,
+    target: { ...r.target },
+    negativeDescentMs: [...r.negativeDescentMs],
+    ...(r.reps ? { reps: r.reps.map((x) => ({ ...x })) } : {}),
+    ...(r.armReps ? { armReps: r.armReps.map((x) => ({ ...x })) } : {}),
+  };
+}
