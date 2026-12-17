@@ -21,7 +21,6 @@ const ENTRIES: readonly ExerciseEntry[] = CATALOG;
  * 항목 값은 데이터셋 검토 결과(review-*.json)의 분포에서 뽑고, 분포가 없는 운동·항목은 설정 문턱 근처에서 합성한다.
  */
 
-/** 만드는 결론(결론 순서와 같다). stillHit는 2026-12-16 T2에서 넣었다(v4 학습부터 쓴다. 같은 시드의 입력이 모두 바뀌었다). */
 export { KINDS } from '../types';
 const WEIGHT_KINDS = new Set<ConclusionKind>(['weightUpWorse', 'weightUpOk', 'weightDownBetter']);
 
@@ -270,7 +269,7 @@ function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: S
 
 /** 이 운동에서 나올 수 있는 결론(촬영 각도 중 하나라도 가능하면). */
 export function feasibleKinds(spec: ExerciseSpec, ctx: SynthCtx = legacyCtx(spec)): ConclusionKind[] {
-  return [...KINDS].filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k, ctx)));
+  return KINDS.filter((k) => spec.views.some((v) => viewAllows(spec, v.view, k, ctx)));
 }
 
 // ---- 항목 값 ----

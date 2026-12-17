@@ -36,7 +36,10 @@ export type ExerciseSummary = {
   unjudged: { count: number; total: number } | null;
 };
 
-/** 결론 종류 목록(한 곳). 순서는 학습 입력 만들기(planSlots·pickEvalCases)가 그대로 쓴다. */
+/**
+ * 결론 종류 목록(한 곳). 순서는 학습 입력 만들기(planSlots·pickEvalCases)가 그대로 쓴다.
+ * stillHit는 2026-12-16 T2에서 넣었다(v4 학습부터 쓴다. 같은 시드의 입력이 모두 바뀌었다).
+ */
 export const KINDS = [
   'camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter',
   'judgeWorse', 'guideWorse', 'stillHit', 'fatigue', 'allBetter', 'keepGoing',

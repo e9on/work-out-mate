@@ -191,7 +191,7 @@ export class SetRunner {
       return out;
     }
     const s = this.tr.push(f);
-    if (this.hints.hint(f.t, s.diagnosis, this.ph === 'waitingReady')) out.push({ type: 'hint', diagnosis: s.diagnosis });
+    if (this.hints.hint(f.t, s.diagnosis, this.ph === 'waitingReady')) out.push({ type: 'hint', diagnosis: s.diagnosis as Exclude<Diagnosis, 'ok'> });
     if (ph === 'waitingReady') this.checkReady(f, s, out);
     else this.onActiveFrame(f.t, s, out);
     return out;

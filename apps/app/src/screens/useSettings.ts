@@ -15,7 +15,7 @@ export type UseSettings = {
 };
 
 /**
- * 설정 접근 한 곳. autoRead(기본 true)면 처음 그려질 때 한 번 읽는다.
+ * 화면의 설정 접근. autoRead(기본 true)면 처음 그려질 때 한 번 읽는다.
  * 읽는 시점을 화면이 직접 정해야 하면 autoRead: false로 두고 reload를 원하는 때에 부른다.
  */
 export function useSettings(store: MediaStore | undefined, opts: { autoRead?: boolean } = {}): UseSettings {

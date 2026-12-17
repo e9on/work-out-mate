@@ -625,7 +625,7 @@ describe('SetRunner: 수정 1회차', () => {
       expect(raw).toBe(2970);
       expect(r.heldMs).toBe(2970);
       expect(heldNow(r)).toBe(2970);
-      // 매달림이 풀린 프레임(grace 안): HoldTimer 값이 그대로여서 증가분이 없다
+      // 매달림이 풀린 프레임(grace 안): HoldTimer 값이 프레임 시각을 따라 늘어난다
       feed(r, c.frames(hold(170, 3 * DT), 'elbow'), out);
       // 매달림이 풀린 프레임이어도 HoldTimer 값은 프레임 시각을 따라 늘어(13003) 그 증가분만큼 일시정지 시간이 빠진다.
       expect(heldNow(r)).toBe(13003);

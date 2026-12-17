@@ -34,7 +34,7 @@ export class HintThrottle {
   }
 
   /** 이 진단으로 hint를 내야 하면 true(낸 시각을 기록한다). waitingReady: 지금 단계가 waitingReady인가 */
-  hint(t: number, d: Diagnosis, waitingReady: boolean): d is Exclude<Diagnosis, 'ok'> {
+  hint(t: number, d: Diagnosis, waitingReady: boolean): boolean {
     if (d === 'ok') {
       this.diagSince = null;
       return false;

@@ -52,8 +52,6 @@ type SpeakerDeps = {
 
 export type Speaker = {
   factsOf(session: WorkoutSession, exerciseIndex: number): Promise<CoachInput>;
-  save(b: Block, facts: CoachFacts, text: string, source: CoachNote['source'], reasons: string[]): Promise<void>;
-  speak(b: Block, facts: CoachFacts): Promise<void | 'retry' | 'loadRetry'>;
   processOne(b: Block): Promise<void | 'retry' | 'loadRetry'>;
 };
 
@@ -260,5 +258,5 @@ export function createSpeaker(state: QueueState, slot: ModelSlot, deps: SpeakerD
     return speak(b, facts);
   };
 
-  return { factsOf, save, speak, processOne };
+  return { factsOf, processOne };
 }
