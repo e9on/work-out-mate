@@ -1,7 +1,7 @@
 import type { CheckResult } from '../form/engine';
 import { specFor, type CheckSpec, type Op, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
-import { EXERCISES, type ExerciseId } from '../exercises/definitions';
+import { isExerciseId, type ExerciseId } from '../exercises/definitions';
 import { resolveEquipment, safetyNote } from '../exercises/equipment';
 import { resolveVariant } from '../exercises/variant';
 import { evidenceFor, type EvidenceOpts } from './evidence';
@@ -329,7 +329,6 @@ function wordsOf(ex: string, c: SummaryCheck): ItemWords {
 const BAR_EXERCISES = new Set<string>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
 /** 폰을 허리 높이가 아니라 낮게 두는 운동(앱 자리 잡기 화면 Placement.tsx의 LOW_CAMERA와 같다). */
 const LOW_CAMERA: Record<string, string> = { calfRaise: '낮은 곳에', nordicCurl: '낮고 먼 곳에' };
-const isKnownExercise = (ex: string): ex is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, ex);
 
 /**
  * 촬영 권고(A6). 운동 설정의 기본 촬영 각도(판정 항목이 있는 각도 중 기본 각도 먼저)를 따른다. 앱 자리 잡기 화면과 같은 위치를 말한다.
@@ -337,7 +336,7 @@ const isKnownExercise = (ex: string): ex is ExerciseId => Object.prototype.hasOw
  */
 function cameraAdvice(s: ExerciseSummary): string {
   let view: View = 'side';
-  if (isKnownExercise(s.exercise)) {
+  if (isExerciseId(s.exercise)) {
     registerBuiltinSpecs(); // 멱등
     const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
     const spec = specFor(s.exercise, eq, s.variant);
@@ -362,7 +361,7 @@ function cameraAdvice(s: ExerciseSummary): string {
  * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
  */
 function noFailureAdvice(s: ExerciseSummary): boolean {
-  if (!isKnownExercise(s.exercise)) return false;
+  if (!isExerciseId(s.exercise)) return false;
   if (s.exercise === 'nordicCurl') return true;
   const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
   return safetyNote(s.exercise, eq)?.includes('실패 지점') ?? false;

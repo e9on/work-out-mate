@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISES, UNILATERAL_EXERCISES, createTracker, replay } from '../src/exercises/runner';
+import { EXERCISES, createTracker, replay } from '../src/exercises/runner';
+import { isExerciseId } from '../src/exercises/definitions';
+import { equipmentsOf, isUnilateral } from '../src/exercises/equipment';
+import type { ExerciseId } from '../src/exercises/definitions';
 import { LM } from '../src/types';
 import type { TrackerState } from '../src/exercises/runner';
 import { buildPose, buildSidePlank, series } from './helpers/poseBuilder';
@@ -531,8 +534,20 @@ describe('운동 11종 추가', () => {
       expect(EXERCISES[id].kind).toBe(id === 'plank' ? 'hold' : 'reps');
     }
   });
-  it('UNILATERAL_EXERCISES는 런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬·사이드 플랭크', () => {
-    expect([...UNILATERAL_EXERCISES].sort()).toEqual(['bulgarianSplitSquat', 'dumbbellCurl', 'hammerCurl', 'lunge', 'oneArmRow', 'preacherCurl', 'sidePlank']);
+  it('한쪽 운동(런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬·사이드 플랭크)은 어떤 도구에서 isUnilateral이 참이다', () => {
+    const list: ExerciseId[] = ['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank'];
+    for (const ex of list) expect(equipmentsOf(ex).some((eq) => isUnilateral(ex, eq))).toBe(true);
+    const others = (Object.keys(EXERCISES) as ExerciseId[]).filter((ex) => !list.includes(ex));
+    for (const ex of others) expect(equipmentsOf(ex).some((eq) => isUnilateral(ex, eq))).toBe(false);
+  });
+  describe('isExerciseId', () => {
+    it('운동 id만 참이다', () => {
+      expect(isExerciseId('squat')).toBe(true);
+      expect(isExerciseId('x')).toBe(false);
+      expect(isExerciseId('toString')).toBe(false);
+      expect(isExerciseId('constructor')).toBe(false);
+      expect(isExerciseId('')).toBe(false);
+    });
   });
   const three = (rest: number, bottom: number) => [...ready(rest), ...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)];
   it.each([

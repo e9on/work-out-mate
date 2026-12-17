@@ -1,17 +1,16 @@
-import { EXERCISES, exerciseLabel, isUnilateral, resolveEquipment, resolveVariant, type Equipment, type ExerciseId, type Target, type Variant } from '@wom/core';
+import { exerciseLabel, isExerciseId, isUnilateral, resolveEquipment, resolveVariant, type Equipment, type ExerciseId, type Target, type Variant } from '@wom/core';
 import { EXERCISE_NAMES } from './validate';
 
 /** 루틴 운동·세트 기록처럼 운동 id와 (선택) 도구·무게를 가진 것 */
 export type ExerciseItem = { exercise: ExerciseId; equipment?: Equipment; weightKg?: number; variant?: Variant };
 
-const isKnown = (id: string): id is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, id);
 
 /**
  * 도구를 해석한다. 도구 칸 없는 옛 기록은 resolveEquipment(스쿼트는 무게로 바벨·맨몸).
  * 알 수 없는 운동 id(옛 데이터·테스트용 설정)는 undefined(예외를 내지 않는다).
  */
 export function equipmentOf(item: ExerciseItem): Equipment | undefined {
-  if (!isKnown(item.exercise)) return undefined;
+  if (!isExerciseId(item.exercise)) return undefined;
   return resolveEquipment(item.exercise, item.equipment, item.weightKg);
 }
 
@@ -20,7 +19,7 @@ export function equipmentOf(item: ExerciseItem): Equipment | undefined {
  * 알 수 없는 운동 id는 undefined(예외를 내지 않는다).
  */
 export function variantOf(item: ExerciseItem): Variant | undefined {
-  if (!isKnown(item.exercise)) return undefined;
+  if (!isExerciseId(item.exercise)) return undefined;
   // 도구를 넘겨 바벨인데 번갈아가 저장된 기록은 기본 방식으로 읽는다
   return resolveVariant(item.exercise, item.variant, equipmentOf(item));
 }

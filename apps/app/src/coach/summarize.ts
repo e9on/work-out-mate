@@ -1,5 +1,5 @@
 import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, Variant, WorkoutSession } from '@wom/core';
-import { EXERCISES, coachExerciseLabel, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, resolveVariant, specFor, toSummaryCheck } from '@wom/core';
+import { coachExerciseLabel, isExerciseId, normalizeWeightKg, registerBuiltinSpecs, resolveEquipment, resolveVariant, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -43,7 +43,6 @@ function mergeChecks(parts: SummaryCheck[]): SummaryCheck {
   return { ...first, hit: hits * 2 > withValue.length ? 1 : 0, judged: withValue.length, value: median(withValue.map((p) => p.value!)) };
 }
 
-const isKnown = (ex: string): ex is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, ex);
 
 /** 블록(exerciseIndex)의 세트들(setIndex 순서) */
 function blockSets(session: WorkoutSession, exerciseIndex: number): SetLog[] {
@@ -65,7 +64,7 @@ function weightOf(sets: SetLog[]): number | null {
  * 알 수 없는 운동 id(옛 데이터·테스트 설정)는 undefined.
  */
 function equipmentOfSets(exercise: string, sets: SetLog[], weightKg: number | null): Equipment | undefined {
-  if (!isKnown(exercise)) return undefined;
+  if (!isExerciseId(exercise)) return undefined;
   return resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightKg ?? undefined);
 }
 
@@ -74,7 +73,7 @@ function equipmentOfSets(exercise: string, sets: SetLog[], weightKg: number | nu
  * 알 수 없는 운동 id는 undefined.
  */
 function variantOfSets(exercise: string, sets: SetLog[]): Variant | undefined {
-  if (!isKnown(exercise)) return undefined;
+  if (!isExerciseId(exercise)) return undefined;
   const eq = resolveEquipment(exercise, sets.find((s) => s.equipment !== undefined)?.equipment, weightOf(sets) ?? undefined);
   return resolveVariant(exercise, sets.find((s) => s.variant !== undefined)?.variant, eq);
 }

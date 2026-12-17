@@ -1,4 +1,4 @@
-import { EXERCISES } from '../exercises/definitions';
+import { isExerciseId } from '../exercises/definitions';
 import { coachUsesLlm, resolveEquipment } from '../exercises/equipment';
 import type { ExerciseSummary } from './types';
 
@@ -13,7 +13,7 @@ export type CoachRoute = 'llm' | 'template';
  * - LLM 답도 checkAnswer에 걸리면 앱이 템플릿으로 바꾼다. 앱 연결(LLM 코치 화면)은 계획 3 앱 연결에서 한다.
  */
 export function coachRoute(today: ExerciseSummary): CoachRoute {
-  if (!Object.prototype.hasOwnProperty.call(EXERCISES, today.exercise)) return 'template';
+  if (!isExerciseId(today.exercise)) return 'template';
   const eq = today.equipment ?? resolveEquipment(today.exercise, undefined, today.weightKg ?? undefined);
   return coachUsesLlm(today.exercise, eq, today.variant) ? 'llm' : 'template';
 }

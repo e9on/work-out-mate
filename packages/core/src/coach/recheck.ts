@@ -1,4 +1,4 @@
-import { EXERCISES, type ExerciseId } from '../exercises/definitions';
+import { isExerciseId, type ExerciseId } from '../exercises/definitions';
 import { isUnilateral } from '../exercises/equipment';
 import { specFor } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
@@ -12,8 +12,6 @@ export type RecheckReason = 'system' | 'user' | 'label' | 'evidence' | 'item' | 
 
 /** 항목이 아닌 요약 칸 이름. '판정 못 한 반복'은 옛 줄, '판정 못 한 세트'는 버티기 운동의 지금 문구다. */
 const NON_ITEM_KEYS = new Set(['날짜', '무게', '세트', '판정 못 한 반복', '판정 못 한 세트']);
-
-const isExercise = (id: string): id is ExerciseId => Object.hasOwn(EXERCISES, id);
 
 /** 항목 이름(코치 입력 이름 coachName, T2). 대상을 주면 그 대상 설정만, 아니면 그 운동의 모든 도구·방식·촬영 방향. */
 function itemLabels(exercise: ExerciseId, target: CoachTarget | null): Set<string> {
@@ -49,7 +47,7 @@ export function recheckRow(row: InputRow, systemText: string, sftSystem: string)
   if (sftSystem !== systemText) out.push('system');
   if (coachUserMessage(row.facts) !== row.user) out.push('user');
   const ex = row.exercise;
-  if (!isExercise(ex)) {
+  if (!isExerciseId(ex)) {
     // 지금 없는 운동: 이름·근거·항목을 맞춰 볼 기준이 없으니 모두 걸린다.
     return [...out, 'label', 'evidence', 'item'];
   }
@@ -73,7 +71,7 @@ export function recheckRow(row: InputRow, systemText: string, sftSystem: string)
  * 그 밖의 운동은 trained 대상 하나이고, 둘 이상이면 facts.운동 이름이 맞는 것(그래도 못 고르면 null).
  */
 export function recheckTarget(row: InputRow): CoachTarget | null {
-  if (!isExercise(row.exercise)) return null;
+  if (!isExerciseId(row.exercise)) return null;
   const all = coachTargets('trained').filter((t) => t.exercise === row.exercise);
   if (row.exercise === 'squat') {
     const eq = '무게' in row.facts.오늘 ? 'barbell' : 'bodyweight';

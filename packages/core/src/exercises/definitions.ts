@@ -498,6 +498,11 @@ export const EXERCISES = {
   },
 } satisfies Record<ExerciseId, ExerciseDef>;
 
+/** 문자열이 운동 id인가. 객체 기본 속성 이름(toString 등)은 거짓이다. */
+export function isExerciseId(x: string): x is ExerciseId {
+  return Object.prototype.hasOwnProperty.call(EXERCISES, x);
+}
+
 /** 방식별 정의 덮어쓰기. 없는 운동·방식은 EXERCISES 그대로 */
 const VARIANT_DEFS: Partial<Record<ExerciseId, Partial<Record<Variant, { ready?: AdaptiveRepExerciseDef['ready'] }>>>> = {
   // 인클라인 푸시업은 손을 높은 곳에 짚어 몸통이 기울므로(lyingReady의 35°를 넘을 수 있음) 서 있지만 않으면,

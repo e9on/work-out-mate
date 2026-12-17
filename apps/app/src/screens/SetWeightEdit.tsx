@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EXERCISES, equipmentsOf, normalizeWeightKg, weightFieldLabel, type SetLog } from '@wom/core';
+import { equipmentsOf, isExerciseId, normalizeWeightKg, weightFieldLabel, type SetLog } from '@wom/core';
 import { isValidWeightKg, WEIGHT_ERROR } from '../domain/validate';
 import { setTitle } from '../domain/format';
 import { setEquipment } from '../form/setEquipment';
@@ -14,7 +14,7 @@ export const isHoldSet = (l: SetLog) => l.target.kind === 'seconds';
  */
 export const hasWeightField = (l: SetLog): boolean => {
   if (isHoldSet(l)) return false;
-  if (l.equipment === undefined || !Object.prototype.hasOwnProperty.call(EXERCISES, l.exercise)) return true;
+  if (l.equipment === undefined || !isExerciseId(l.exercise)) return true;
   return !(setEquipment(l) === 'bodyweight' && equipmentsOf(l.exercise).length > 1);
 };
 

@@ -2,7 +2,7 @@ import { BackHandlerOn } from '../platform/backButton';
 import { Sheet } from './Sheet';
 import { FormGuide } from './FormGuide';
 import { useRef, useState } from 'react';
-import { EXERCISES, equipmentsOf, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
+import { EXERCISES, equipmentsOf, isExerciseId, resolveEquipment, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 
@@ -37,11 +37,10 @@ const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '�
 /** 버티기 운동(매달리기·플랭크): 목표는 초, 무게 칸 없음 */
 const isHold = (id: ExerciseId) => EXERCISES[id]?.kind === 'hold';
 const defaultValue = (id: ExerciseId) => (isHold(id) ? '30' : '10');
-const isKnown = (id: string): id is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, id);
 /** 운동의 도구 목록(첫째가 기본). 알 수 없는 운동 id는 맨몸 하나로 본다 */
-const toolsOf = (id: ExerciseId): readonly Equipment[] => (isKnown(id) ? equipmentsOf(id) : ['bodyweight']);
+const toolsOf = (id: ExerciseId): readonly Equipment[] => (isExerciseId(id) ? equipmentsOf(id) : ['bodyweight']);
 /** 운동의 방식 목록(첫째가 기본). 알 수 없는 운동 id는 기본 하나로 본다 */
-const variantsFor = (id: ExerciseId, eq?: Equipment): readonly Variant[] => (isKnown(id) ? variantsOf(id, eq) : ['standard']);
+const variantsFor = (id: ExerciseId, eq?: Equipment): readonly Variant[] => (isExerciseId(id) ? variantsOf(id, eq) : ['standard']);
 /** 도구를 고를 수 있고 맨몸을 골랐다 = 무게가 없다 */
 const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment === 'bodyweight' && toolsOf(r.exercise).length > 1;
 /**
@@ -51,7 +50,7 @@ const choseBodyweight = (r: Pick<Row, 'exercise' | 'equipment'>) => r.equipment 
  */
 const showsWeight = (r: Row) => !isHold(r.exercise) && (!choseBodyweight(r) || r.legacyWeight === true);
 /** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)' */
-const weightLabel = (r: Row) => (isKnown(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
+const weightLabel = (r: Row) => (isExerciseId(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
 const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, variant: variantsFor(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
 
 /** 빈칸은 NaN이 되어 검증에서 걸린다. */
@@ -60,12 +59,12 @@ const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
 function toRows(r?: Routine): Row[] {
   return (r?.exercises ?? []).map((e) => {
     // 도구 칸 없는 옛 루틴은 해석한 도구를 보인다(스쿼트는 무게 있으면 바벨, 없으면 맨몸)
-    const equipment: Equipment = isKnown(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight';
+    const equipment: Equipment = isExerciseId(e.exercise) ? resolveEquipment(e.exercise, e.equipment, e.weightKg) : 'bodyweight';
     const legacyWeight = e.equipment === undefined && e.weightKg !== undefined && choseBodyweight({ exercise: e.exercise, equipment });
     return {
       exercise: e.exercise,
       equipment,
-      variant: isKnown(e.exercise) ? resolveVariant(e.exercise, e.variant, equipment) : 'standard',
+      variant: isExerciseId(e.exercise) ? resolveVariant(e.exercise, e.variant, equipment) : 'standard',
       ...(legacyWeight ? { legacyWeight } : {}),
       sets: String(e.sets),
       value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
@@ -186,9 +185,9 @@ export function RoutineEdit({ storage, routine, nextOrder, onDone, now = Date.no
         const w = !showsWeight(r) || r.weight.trim() === '' ? undefined : Number(r.weight);
         if (w !== undefined && w !== 0) ex.weightKg = w;
         // 도구는 기본 도구여도 늘 저장한다(무게를 고쳐도 도구 해석이 바뀌지 않게). 알 수 없는 운동 id는 두지 않는다.
-        if (isKnown(r.exercise)) ex.equipment = r.equipment;
+        if (isExerciseId(r.exercise)) ex.equipment = r.equipment;
         // 방식은 기본이 아닐 때만 저장한다(없으면 기본 방식으로 읽는다). 무게는 지우지 않는다.
-        if (isKnown(r.exercise) && r.variant !== variantsOf(r.exercise, r.equipment)[0]) ex.variant = r.variant;
+        if (isExerciseId(r.exercise) && r.variant !== variantsOf(r.exercise, r.equipment)[0]) ex.variant = r.variant;
         return ex;
       }),
     };

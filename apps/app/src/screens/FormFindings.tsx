@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EXERCISES, registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type SetLog, type Variant, type WorkoutSession } from '@wom/core';
+import { isExerciseId, registerBuiltinSpecs, specFor, type Equipment, type ExerciseId, type SetLog, type Variant, type WorkoutSession } from '@wom/core';
 import type { AnalysisQueue } from '../form/analysisQueue';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
@@ -333,7 +333,7 @@ export function FormFindings({ store, queue, sessionId, session, onPlay, reloadK
 
 /** 판정 줄의 운동 이름(도구 붙은 이름). 알 수 없는 운동 id면 undefined(설정 이름이나 id로 대신한다) */
 function exerciseNameOf(exercise: string, log: SetLog | undefined): string | undefined {
-  if (!Object.prototype.hasOwnProperty.call(EXERCISES, exercise)) return undefined;
+  if (!isExerciseId(exercise)) return undefined;
   return exerciseName({ exercise: exercise as ExerciseId, equipment: logEquipment(log, exercise), variant: logVariant(log, exercise) });
 }
 
