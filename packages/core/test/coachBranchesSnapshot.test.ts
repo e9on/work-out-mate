@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../src/coach/buildFacts';
-import { coachTargets, makeInputRows } from '../src/coach/synth';
+import { makeEvalSetD } from '../src/coach/evalSetD';
+import { coachTargets, makeInputRows, makeStillHitRows, parseReview, type ExerciseDist } from '../src/coach/synth';
 import { renderTemplate } from '../src/coach/template';
 import type { ConclusionKind, ExerciseSummary, SummaryCheck } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';
@@ -175,6 +176,24 @@ describe('결론 갈래 고정', () => {
   });
 });
 
+/** 손으로 정한 합성 분포: 스펙의 판정·안내 항목마다 기준값 근처의 고정 분위수. 난수·시각 없음(refactorSnapshot.test.ts와 같은 방식). */
+function fixedDists(): Record<string, ExerciseDist[]> {
+  const out: Record<string, ExerciseDist[]> = {};
+  for (const s of listSpecs()) {
+    const checks = s.checks
+      .filter((c) => c.tier !== 'info')
+      .map((c, i) => {
+        const raw = 'threshold' in c ? c.threshold : 'thresholdMs' in c ? c.thresholdMs : null;
+        const base = typeof raw === 'number' && raw !== 0 ? raw : 100;
+        const q = [base * 0.7, base, base * 1.4].sort((a, b) => a - b);
+        return { id: c.id, label: c.label, judgedRate: 0.9, hitRate: [0, 0.2, 0.5][i % 3], values: { p10: q[0], p50: q[1], p90: q[2] } };
+      });
+    const d = parseReview({ exercise: s.id, nClips: 10, nUsed: 8 + (Object.keys(out).length % 5), nReps: 40, checks });
+    if (d) out[s.id] = [d];
+  }
+  return out;
+}
+
 describe('큰 생성 해시 고정', () => {
   const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
@@ -192,6 +211,24 @@ describe('큰 생성 해시 고정', () => {
       eval99: { count: evalRows.length, sha256: sha(evalRows) },
       targetsN12: { count: byTarget.length, sha256: sha(byTarget) },
     };
-    await expect(toJson(out)).toMatchFileSnapshot(dir('coach-rows-hash'));
+    // 분포(dists)가 있을 때만 타는 길(pickWeighted·hitRate·values)을 잡는 해시. 위 세 칸(dists: {})은 그대로 둔다.
+    const dists = fixedDists();
+    expect(Object.keys(dists).length).toBeGreaterThan(5);
+    const dTrain = makeInputRows({ specs, dists, seed: 7, split: 'train', perExercise: 40 });
+    const dEval = makeInputRows({ specs, dists, seed: 99, split: 'eval', perExercise: 40 });
+    const dTargets = makeInputRows({ dists, seed: 7, split: 'train', targets: targets.map((target) => ({ target, n: 12 })) });
+    const stillHit = makeStillHitRows({ dists, seed: 11, n: 60 });
+    const evalD = makeEvalSetD({ dists, seed: 13 });
+    for (const r of [dTrain, dEval, dTargets, stillHit, evalD]) expect(r.length).toBeGreaterThan(0);
+    expect(dTrain.some((r) => r.source === 'dataset')).toBe(true);
+    const out2 = {
+      ...out,
+      distsTrain7: { count: dTrain.length, sha256: sha(dTrain) },
+      distsEval99: { count: dEval.length, sha256: sha(dEval) },
+      distsTargetsN12: { count: dTargets.length, sha256: sha(dTargets) },
+      stillHitRows: { count: stillHit.length, sha256: sha(stillHit) },
+      evalSetD: { count: evalD.length, sha256: sha(evalD) },
+    };
+    await expect(toJson(out2)).toMatchFileSnapshot(dir('coach-rows-hash'));
   });
 });
