@@ -5,7 +5,7 @@ export type MapView = 'side' | 'front' | 'feet';
 /** 위에서 볼 때의 몸 모양: 서거나 앉은 몸(머리·어깨만 보임), 누운 몸(길게), 철봉에 매달린 몸 */
 export type MapPosture = 'upright' | 'lying' | 'hang';
 
-const LYING: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['dumbbellBench', 'dumbbellFly', 'hipThrust', 'gluteBridge', 'pushup', 'plank', 'sidePlank', 'invertedRow']);
+export const LYING: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['dumbbellBench', 'dumbbellFly', 'hipThrust', 'gluteBridge', 'pushup', 'plank', 'sidePlank', 'invertedRow']);
 
 export function postureOf(id: ExerciseId, bar: boolean): MapPosture {
   if (bar) return 'hang';

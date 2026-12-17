@@ -10,7 +10,7 @@ import { exerciseFromName } from './vocab';
  * T2(C5): "실패 가까이까지 하면 가벼운 무게로도…"는 채움에 쓰지 않는다(맨몸·버티기·안전 안내 운동·피로 결론과 어긋난다).
  * 그 문장은 evidenceFor가 모두 좋아짐 결론의 근거에 넣을 때만 나온다.
  */
-const EXTRA_EVIDENCE: Partial<Record<ExerciseId, string[]>> = {
+export const EXTRA_EVIDENCE: Partial<Record<ExerciseId, string[]>> = {
   squat: [EVIDENCE.squat_parallel],
   pushup: [EVIDENCE.pushup_line],
 };

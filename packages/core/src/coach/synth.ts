@@ -181,7 +181,7 @@ const INFO_RANGE: Record<string, [number, number]> = {
 };
 
 /** 세트 첫 반복 수 범위와 최소 반복 수. 없으면 [6, 15, 5](한쪽 운동은 한쪽 [6, 12, 5]). */
-const REPS: Partial<Record<ExerciseId, [number, number, number]>> = {
+export const REPS: Partial<Record<ExerciseId, [number, number, number]>> = {
   pullup: [3, 10, 3],
   negative: [3, 6, 2],
 };

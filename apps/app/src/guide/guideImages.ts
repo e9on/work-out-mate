@@ -9,7 +9,7 @@ export type GuideFrame = { src: string; label: string };
 export type GuideImages = { frames: GuideFrame[]; muscles: { front: string; back: string } | null };
 
 /** 기본 도구 말고 따로 사진이 있는 도구 */
-const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> = {
+export const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> = {
   squat: ['barbell', 'dumbbell'],
   dumbbellBench: ['barbell'],
   lunge: ['dumbbell', 'barbell'],
@@ -21,7 +21,7 @@ const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> = {
 };
 
 /** 근육 지도가 없는 운동(근육 근거 없음) */
-const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['deadHang', 'hangingKneeRaise']);
+export const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['deadHang', 'hangingKneeRaise']);
 
 const file = (name: string) => `/guide/${name}.webp`;
 

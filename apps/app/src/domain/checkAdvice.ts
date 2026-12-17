@@ -48,7 +48,7 @@ export const CHECK_ADVICE: Record<string, Record<string, string>> = {
  * 기본이 아닌 도구로 할 때 바뀌는 조언(운동 id → 도구 → 항목 id). 없는 항목은 CHECK_ADVICE를 쓴다.
  * 바벨 벤치는 덤벨 벤치와 같은 운동 id라 "덤벨을 …" 문장을 바로 덮는다.
  */
-const EQUIPMENT_ADVICE: Record<string, Partial<Record<Equipment, Record<string, string>>>> = {
+export const EQUIPMENT_ADVICE: Record<string, Partial<Record<Equipment, Record<string, string>>>> = {
   dumbbellBench: {
     barbell: {
       depth: '팔꿈치가 직각보다 더 굽을 때까지 바를 내리시길 바랍니다.',

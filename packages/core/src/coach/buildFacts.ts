@@ -325,9 +325,9 @@ function wordsOf(ex: string, c: SummaryCheck): ItemWords {
 }
 
 /** 철봉 운동(촬영 안내가 "철봉과 손이 보이게"다). */
-const BAR_EXERCISES = new Set<string>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
+export const BAR_EXERCISES = new Set<string>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
 /** 폰을 허리 높이가 아니라 낮게 두는 운동(앱 자리 잡기 화면 Placement.tsx의 LOW_CAMERA와 같다). */
-const LOW_CAMERA: Record<string, string> = { calfRaise: '낮은 곳에', nordicCurl: '낮고 먼 곳에' };
+export const LOW_CAMERA: Record<string, string> = { calfRaise: '낮은 곳에', nordicCurl: '낮고 먼 곳에' };
 
 /**
  * 촬영 권고(A6). 운동 설정의 기본 촬영 각도(판정 항목이 있는 각도 중 기본 각도 먼저)를 따른다. 앱 자리 잡기 화면과 같은 위치를 말한다.

@@ -1,0 +1,2445 @@
+{
+ "BENCH_MAP": [
+  "dumbbellBench",
+  "dumbbellFly",
+  "hipThrust"
+ ],
+ "CHECK_ADVICE": {
+  "deadHang": {
+   "bentElbow": "팔꿈치를 펴고 매달리시길 바랍니다.",
+   "sway": "배에 힘을 주어 몸이 흔들리지 않게 하시길 바랍니다."
+  },
+  "dumbbellBench": {
+   "bounce": "내린 자리에서 반동 없이 밀어 올리시길 바랍니다.",
+   "depth": "팔꿈치가 직각보다 더 굽을 때까지 덤벨을 내리시길 바랍니다.",
+   "descent": "1초 이상 걸려 덤벨을 천천히 내리시길 바랍니다.",
+   "fatigue": "반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.",
+   "lockout": "밀어 올릴 때 팔을 끝까지 펴시길 바랍니다.",
+   "symmetry": "양팔 높이를 맞춰 같은 속도로 움직이시길 바랍니다."
+  },
+  "negative": {
+   "descent": "내려오는 데 4~5초가 걸리도록 천천히 버티시길 바랍니다.",
+   "endDrop": "마지막 구간에서도 힘을 풀지 말고 끝까지 천천히 내려오시길 바랍니다.",
+   "endExtension": "팔이 끝까지 펴질 때까지 내려오시길 바랍니다.",
+   "startHeight": "턱이 봉 위에 있는 높이에서 시작하시길 바랍니다."
+  },
+  "pullup": {
+   "fatigue": "반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.",
+   "hangExtension": "내려올 때 팔을 끝까지 펴고 다음 반복을 시작하시길 바랍니다.",
+   "lowering": "떨어지듯 내려오지 말고 버티며 천천히 내려오시길 바랍니다.",
+   "symmetry": "양팔로 고르게 당겨 몸이 한쪽으로 기울지 않게 하시길 바랍니다.",
+   "topElbow": "꼭대기에서 팔꿈치를 더 굽혀 몸을 봉 가까이 당기시길 바랍니다.",
+   "topReach": "턱이 봉 위로 올라갈 때까지 당기시길 바랍니다."
+  },
+  "pushup": {
+   "bodyLine": "엉덩이가 처지거나 솟지 않게 머리부터 발끝까지 일직선을 유지하시길 바랍니다.",
+   "chestFloor": "가슴을 바닥 가까이까지 내리시길 바랍니다.",
+   "depth": "팔꿈치가 직각보다 더 굽을 때까지 가슴을 내리시길 바랍니다.",
+   "descent": "1초 이상 걸려 천천히 내려가시길 바랍니다.",
+   "fatigue": "반복이 뒤로 갈수록 느려졌습니다. 세트 끝에서도 자세가 무너지지 않게 횟수를 조절하시길 바랍니다.",
+   "lockout": "올라올 때 팔을 끝까지 펴시길 바랍니다."
+  }
+ },
+ "EQUIPMENT_ADVICE": {
+  "dumbbellBench": {
+   "barbell": {
+    "depth": "팔꿈치가 직각보다 더 굽을 때까지 바를 내리시길 바랍니다.",
+    "descent": "1초 이상 걸려 바를 천천히 내리시길 바랍니다."
+   }
+  }
+ },
+ "EXERCISE_NAMES": {
+  "bulgarianSplitSquat": "불가리안 스플릿 스쿼트",
+  "calfRaise": "카프 레이즈",
+  "deadHang": "매달리기",
+  "deadlift": "바벨 데드리프트",
+  "dumbbellBench": "벤치프레스",
+  "dumbbellCurl": "컬",
+  "dumbbellFly": "덤벨 플라이",
+  "gluteBridge": "글루트 브리지",
+  "hammerCurl": "해머 컬",
+  "hangingKneeRaise": "행잉 니 레이즈",
+  "hipThrust": "힙 쓰러스트",
+  "inclineDumbbellPress": "인클라인 덤벨 프레스",
+  "invertedRow": "인버티드 로우",
+  "latPulldown": "랫풀다운",
+  "lateralRaise": "사이드 레터럴 레이즈",
+  "lunge": "런지",
+  "negative": "네거티브",
+  "nordicCurl": "노르딕 햄스트링 컬",
+  "oneArmRow": "원암 덤벨 로우",
+  "overheadPress": "바벨 오버헤드 프레스",
+  "overheadTricepsExtension": "덤벨 오버헤드 트라이셉스 익스텐션",
+  "plank": "플랭크",
+  "preacherCurl": "프리처 컬",
+  "pullup": "턱걸이",
+  "pushup": "푸시업",
+  "romanianDeadlift": "루마니안 데드리프트",
+  "ropePushdown": "로프 트라이셉스 푸시다운",
+  "shoulderPress": "덤벨 숄더 프레스",
+  "sidePlank": "사이드 플랭크",
+  "squat": "스쿼트",
+  "tbarRow": "티바로우"
+ },
+ "EXTRA_CHECKS": {
+  "bulgarianSplitSquat": "균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다.",
+  "calfRaise": "계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.",
+  "hipThrust": "벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다.",
+  "invertedRow": "식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다.",
+  "overheadPress": "랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다.",
+  "shoulderPress": "등받이 있는 벤치에 앉아서 하시길 바랍니다.",
+  "sidePlank": "어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다."
+ },
+ "EXTRA_EQUIPMENT": {
+  "bulgarianSplitSquat": [
+   "dumbbell",
+   "barbell"
+  ],
+  "calfRaise": [
+   "dumbbell"
+  ],
+  "dumbbellBench": [
+   "barbell"
+  ],
+  "dumbbellCurl": [
+   "barbell"
+  ],
+  "hipThrust": [
+   "dumbbell"
+  ],
+  "lunge": [
+   "dumbbell",
+   "barbell"
+  ],
+  "romanianDeadlift": [
+   "dumbbell"
+  ],
+  "squat": [
+   "barbell",
+   "dumbbell"
+  ]
+ },
+ "HOLD_FIGURES": [
+  "plank",
+  "sidePlank",
+  "deadHang"
+ ],
+ "LOW_CAMERA": {
+  "calfRaise": "낮게",
+  "nordicCurl": "낮고 멀리"
+ },
+ "LYING": [
+  "dumbbellBench",
+  "dumbbellFly",
+  "hipThrust",
+  "gluteBridge",
+  "pushup",
+  "plank",
+  "sidePlank",
+  "invertedRow"
+ ],
+ "NO_MUSCLE_MAP": [
+  "deadHang",
+  "hangingKneeRaise"
+ ],
+ "perExercise": {
+  "bulgarianSplitSquat": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 다리가 카메라를 향하게 서시길 바랍니다",
+      "균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 다리가 카메라를 향하게 서시길 바랍니다",
+      "균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 다리가 카메라를 향하게 서시길 바랍니다",
+      "균형을 잃기 쉬우니 가벼운 무게부터 시작하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/bulgarianSplitSquat-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/bulgarianSplitSquat-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/bulgarianSplitSquat-bodyweight-muscles-back.webp",
+      "front": "/guide/bulgarianSplitSquat-bodyweight-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/bulgarianSplitSquat-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/bulgarianSplitSquat-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/bulgarianSplitSquat-bodyweight-muscles-back.webp",
+      "front": "/guide/bulgarianSplitSquat-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/bulgarianSplitSquat-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/bulgarianSplitSquat-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/bulgarianSplitSquat-bodyweight-muscles-back.webp",
+      "front": "/guide/bulgarianSplitSquat-bodyweight-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/bulgarianSplitSquat-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/bulgarianSplitSquat-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/bulgarianSplitSquat-bodyweight-muscles-back.webp",
+      "front": "/guide/bulgarianSplitSquat-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "다리가",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 다리가 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 다리가 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "calfRaise": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 낮게 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다."
+     ],
+     "shootViews": []
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 낮게 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다."
+     ],
+     "shootViews": []
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/calfRaise-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/calfRaise-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/calfRaise-bodyweight-muscles-back.webp",
+      "front": "/guide/calfRaise-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/calfRaise-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/calfRaise-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/calfRaise-bodyweight-muscles-back.webp",
+      "front": "/guide/calfRaise-bodyweight-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/calfRaise-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/calfRaise-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/calfRaise-bodyweight-muscles-back.webp",
+      "front": "/guide/calfRaise-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "deadHang": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "버티는 자세",
+       "src": "/guide/deadHang-bodyweight-hold.webp"
+      }
+     ],
+     "muscles": null
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "버티는 자세",
+       "src": "/guide/deadHang-bodyweight-hold.webp"
+      }
+     ],
+     "muscles": null
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": true,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "hang",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "deadlift": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/deadlift-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/deadlift-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/deadlift-barbell-muscles-back.webp",
+      "front": "/guide/deadlift-barbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/deadlift-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/deadlift-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/deadlift-barbell-muscles-back.webp",
+      "front": "/guide/deadlift-barbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "dumbbellBench": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side",
+      "feet"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellBench-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellBench-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellBench-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellBench-dumbbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellBench-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellBench-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellBench-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellBench-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellBench-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellBench-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellBench-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellBench-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "dumbbellCurl": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/alternating": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "정면에서 양팔이 다 보이게 서서 한 팔씩 번갈아 들어 올리시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 팔이 카메라를 향하게 서시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellCurl-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellCurl-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellCurl-dumbbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellCurl-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellCurl-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellCurl-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellCurl-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellCurl-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellCurl-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "dumbbellFly": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "발 쪽에서 벤치 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "feet",
+      "head"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellFly-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellFly-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellFly-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellFly-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/dumbbellFly-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/dumbbellFly-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/dumbbellFly-dumbbell-muscles-back.webp",
+      "front": "/guide/dumbbellFly-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "gluteBridge": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/gluteBridge-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/gluteBridge-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/gluteBridge-bodyweight-muscles-back.webp",
+      "front": "/guide/gluteBridge-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/gluteBridge-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/gluteBridge-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/gluteBridge-bodyweight-muscles-back.webp",
+      "front": "/guide/gluteBridge-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "hammerCurl": {
+   "checks": {
+    "dumbbell/alternating": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "정면에서 양팔이 다 보이게 서서 한 팔씩 번갈아 들어 올리시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 팔이 카메라를 향하게 서시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hammerCurl-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hammerCurl-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/hammerCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/hammerCurl-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hammerCurl-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hammerCurl-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/hammerCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/hammerCurl-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "hangingKneeRaise": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다",
+      "옆에서 철봉부터 발끝까지 보이게 두시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hangingKneeRaise-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hangingKneeRaise-bodyweight-end.webp"
+      }
+     ],
+     "muscles": null
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hangingKneeRaise-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hangingKneeRaise-bodyweight-end.webp"
+      }
+     ],
+     "muscles": null
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": true,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "hang",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "hipThrust": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "벤치나 원판이 엉덩이를 가리지 않게 하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hipThrust-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hipThrust-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/hipThrust-barbell-muscles-back.webp",
+      "front": "/guide/hipThrust-barbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hipThrust-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hipThrust-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/hipThrust-barbell-muscles-back.webp",
+      "front": "/guide/hipThrust-barbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/hipThrust-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/hipThrust-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/hipThrust-barbell-muscles-back.webp",
+      "front": "/guide/hipThrust-barbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "inclineDumbbellPress": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/inclineDumbbellPress-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/inclineDumbbellPress-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/inclineDumbbellPress-dumbbell-muscles-back.webp",
+      "front": "/guide/inclineDumbbellPress-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/inclineDumbbellPress-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/inclineDumbbellPress-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/inclineDumbbellPress-dumbbell-muscles-back.webp",
+      "front": "/guide/inclineDumbbellPress-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "invertedRow": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "식탁 상판이나 바가 손목과 머리를 가리지 않게 하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/invertedRow-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/invertedRow-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/invertedRow-bodyweight-muscles-back.webp",
+      "front": "/guide/invertedRow-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/invertedRow-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/invertedRow-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/invertedRow-bodyweight-muscles-back.webp",
+      "front": "/guide/invertedRow-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "latPulldown": {
+   "checks": {
+    "cable/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/latPulldown-cable-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/latPulldown-cable-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/latPulldown-cable-muscles-back.webp",
+      "front": "/guide/latPulldown-cable-muscles-front.webp"
+     }
+    },
+    "cable": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/latPulldown-cable-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/latPulldown-cable-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/latPulldown-cable-muscles-back.webp",
+      "front": "/guide/latPulldown-cable-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "lateralRaise": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/lateralRaise-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/lateralRaise-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/lateralRaise-dumbbell-muscles-back.webp",
+      "front": "/guide/lateralRaise-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/lateralRaise-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/lateralRaise-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/lateralRaise-dumbbell-muscles-back.webp",
+      "front": "/guide/lateralRaise-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "lunge": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 다리가 카메라를 향하게 서시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 다리가 카메라를 향하게 서시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 다리가 카메라를 향하게 서시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/lunge-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/lunge-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/lunge-bodyweight-muscles-back.webp",
+      "front": "/guide/lunge-bodyweight-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/lunge-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/lunge-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/lunge-bodyweight-muscles-back.webp",
+      "front": "/guide/lunge-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/lunge-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/lunge-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/lunge-bodyweight-muscles-back.webp",
+      "front": "/guide/lunge-bodyweight-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/lunge-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/lunge-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/lunge-bodyweight-muscles-back.webp",
+      "front": "/guide/lunge-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "다리가",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 다리가 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 다리가 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "negative": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/negative-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/negative-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/negative-bodyweight-muscles-back.webp",
+      "front": "/guide/negative-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/negative-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/negative-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/negative-bodyweight-muscles-back.webp",
+      "front": "/guide/negative-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": true,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "hang",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "nordicCurl": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 낮고 멀리 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/nordicCurl-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/nordicCurl-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/nordicCurl-bodyweight-muscles-back.webp",
+      "front": "/guide/nordicCurl-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/nordicCurl-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/nordicCurl-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/nordicCurl-bodyweight-muscles-back.webp",
+      "front": "/guide/nordicCurl-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "oneArmRow": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/oneArmRow-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/oneArmRow-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/oneArmRow-dumbbell-muscles-back.webp",
+      "front": "/guide/oneArmRow-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/oneArmRow-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/oneArmRow-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/oneArmRow-dumbbell-muscles-back.webp",
+      "front": "/guide/oneArmRow-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "overheadPress": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "랙 안에서 안전 바 높이를 맞추고 하시길 바랍니다."
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/overheadPress-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/overheadPress-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/overheadPress-barbell-muscles-back.webp",
+      "front": "/guide/overheadPress-barbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/overheadPress-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/overheadPress-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/overheadPress-barbell-muscles-back.webp",
+      "front": "/guide/overheadPress-barbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "overheadTricepsExtension": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/overheadTricepsExtension-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/overheadTricepsExtension-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/overheadTricepsExtension-dumbbell-muscles-back.webp",
+      "front": "/guide/overheadTricepsExtension-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/overheadTricepsExtension-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/overheadTricepsExtension-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/overheadTricepsExtension-dumbbell-muscles-back.webp",
+      "front": "/guide/overheadTricepsExtension-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "plank": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "버티는 자세",
+       "src": "/guide/plank-bodyweight-hold.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/plank-bodyweight-muscles-back.webp",
+      "front": "/guide/plank-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "버티는 자세",
+       "src": "/guide/plank-bodyweight-hold.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/plank-bodyweight-muscles-back.webp",
+      "front": "/guide/plank-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "preacherCurl": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/preacherCurl-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/preacherCurl-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/preacherCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/preacherCurl-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/preacherCurl-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/preacherCurl-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/preacherCurl-dumbbell-muscles-back.webp",
+      "front": "/guide/preacherCurl-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다",
+    "right": "오른쪽 팔로 하고, 받침대 반대쪽인 일하는 팔 쪽 옆에서 찍으시길 바랍니다"
+   }
+  },
+  "pullup": {
+   "checks": {
+    "bodyweight/chinup": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    },
+    "bodyweight/overhand": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "front"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/pullup-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/pullup-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/pullup-bodyweight-muscles-back.webp",
+      "front": "/guide/pullup-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/pullup-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/pullup-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/pullup-bodyweight-muscles-back.webp",
+      "front": "/guide/pullup-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": true,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "hang",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "pushup": {
+   "checks": {
+    "bodyweight/incline": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/pushup-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/pushup-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/pushup-bodyweight-muscles-back.webp",
+      "front": "/guide/pushup-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/pushup-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/pushup-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/pushup-bodyweight-muscles-back.webp",
+      "front": "/guide/pushup-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "romanianDeadlift": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/romanianDeadlift-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/romanianDeadlift-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/romanianDeadlift-barbell-muscles-back.webp",
+      "front": "/guide/romanianDeadlift-barbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/romanianDeadlift-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/romanianDeadlift-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/romanianDeadlift-barbell-muscles-back.webp",
+      "front": "/guide/romanianDeadlift-barbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/romanianDeadlift-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/romanianDeadlift-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/romanianDeadlift-barbell-muscles-back.webp",
+      "front": "/guide/romanianDeadlift-barbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "ropePushdown": {
+   "checks": {
+    "cable/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/ropePushdown-cable-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/ropePushdown-cable-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/ropePushdown-cable-muscles-back.webp",
+      "front": "/guide/ropePushdown-cable-muscles-front.webp"
+     }
+    },
+    "cable": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/ropePushdown-cable-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/ropePushdown-cable-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/ropePushdown-cable-muscles-back.webp",
+      "front": "/guide/ropePushdown-cable-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "shoulderPress": {
+   "checks": {
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "등받이 있는 벤치에 앉아서 하시길 바랍니다."
+     ],
+     "shootViews": [
+      "front"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/shoulderPress-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/shoulderPress-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/shoulderPress-dumbbell-muscles-back.webp",
+      "front": "/guide/shoulderPress-dumbbell-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/shoulderPress-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/shoulderPress-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/shoulderPress-dumbbell-muscles-back.webp",
+      "front": "/guide/shoulderPress-dumbbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "sidePlank": {
+   "checks": {
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "정면에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다",
+      "어려우면 무릎을 굽혀 바닥에 대고 하시길 바랍니다."
+     ],
+     "shootViews": [
+      "front"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "버티는 자세",
+       "src": "/guide/sidePlank-bodyweight-hold.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/sidePlank-bodyweight-muscles-back.webp",
+      "front": "/guide/sidePlank-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "버티는 자세",
+       "src": "/guide/sidePlank-bodyweight-hold.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/sidePlank-bodyweight-muscles-back.webp",
+      "front": "/guide/sidePlank-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "lying",
+    "bar": "hang",
+    "notBar": "lying"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다",
+    "right": "오른쪽 팔꿈치로 받치고 가슴이 카메라를 향하게 하시길 바랍니다"
+   }
+  },
+  "squat": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "bodyweight/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    },
+    "dumbbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/squat-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/squat-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/squat-bodyweight-muscles-back.webp",
+      "front": "/guide/squat-bodyweight-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/squat-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/squat-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/squat-bodyweight-muscles-back.webp",
+      "front": "/guide/squat-bodyweight-muscles-front.webp"
+     }
+    },
+    "bodyweight": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/squat-bodyweight-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/squat-bodyweight-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/squat-bodyweight-muscles-back.webp",
+      "front": "/guide/squat-bodyweight-muscles-front.webp"
+     }
+    },
+    "dumbbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/squat-dumbbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/squat-dumbbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/squat-bodyweight-muscles-back.webp",
+      "front": "/guide/squat-bodyweight-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  },
+  "tbarRow": {
+   "checks": {
+    "barbell/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/tbarRow-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/tbarRow-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/tbarRow-barbell-muscles-back.webp",
+      "front": "/guide/tbarRow-barbell-muscles-front.webp"
+     }
+    },
+    "barbell": {
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/tbarRow-barbell-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/tbarRow-barbell-end.webp"
+      }
+     ],
+     "muscles": {
+      "back": "/guide/tbarRow-barbell-muscles-back.webp",
+      "front": "/guide/tbarRow-barbell-muscles-front.webp"
+     }
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔이 카메라를 향하게 서시길 바랍니다",
+    "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
+   }
+  }
+ },
+ "EXERCISE_IDS": [
+  "squat",
+  "pushup",
+  "dumbbellBench",
+  "pullup",
+  "negative",
+  "deadHang",
+  "plank",
+  "lunge",
+  "dumbbellFly",
+  "lateralRaise",
+  "dumbbellCurl",
+  "hammerCurl",
+  "ropePushdown",
+  "latPulldown",
+  "tbarRow",
+  "romanianDeadlift",
+  "deadlift",
+  "shoulderPress",
+  "overheadPress",
+  "overheadTricepsExtension",
+  "oneArmRow",
+  "bulgarianSplitSquat",
+  "hipThrust",
+  "invertedRow",
+  "inclineDumbbellPress",
+  "preacherCurl",
+  "hangingKneeRaise",
+  "sidePlank",
+  "calfRaise",
+  "nordicCurl",
+  "gluteBridge"
+ ]
+}
