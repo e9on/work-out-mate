@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Settings } from '../src/screens/Settings';
+import { resolveSettings } from '../src/form/settings';
 import type { MediaStore } from '../src/ports/mediaStore';
 import { createIdbMediaStore } from '../src/storage/idbMediaStore';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
@@ -31,5 +32,27 @@ describe.each(makers)('옛 설정 왕복 (%s)', (_n, make) => {
     expect(Object.keys(saved).sort()).toEqual(['consent', 'guideSeen', 'videoEnabled']);
     expect(saved.consent).toMatchObject({ agreed: false });
     expect(saved.guideSeen).toBe(0);
+  });
+});
+
+describe('resolveSettings', () => {
+  it('없는 칸에 기본값을 채워 보여 준다', () => {
+    expect(resolveSettings({ videoEnabled: false, consent: null, guideSeen: 0 })).toEqual({
+      videoEnabled: false,
+      guideSeen: 0,
+      consentAgreed: false,
+      firstRunPrompted: false,
+      placementHidden: [],
+      poseOverlay: true,
+    });
+  });
+  it('있는 칸은 그대로 보여 준다', () => {
+    const r = resolveSettings({ videoEnabled: true, consent: { agreed: true, version: 'v', at: 1 }, guideSeen: 2, firstRunPrompted: true, placementHidden: ['squat'], poseOverlay: false });
+    expect(r).toMatchObject({ consentAgreed: true, firstRunPrompted: true, placementHidden: ['squat'], poseOverlay: false, guideSeen: 2 });
+  });
+  it('입력 객체를 바꾸지 않는다', () => {
+    const raw = { videoEnabled: false, consent: null, guideSeen: 0 };
+    resolveSettings(raw);
+    expect(Object.keys(raw).sort()).toEqual(['consent', 'guideSeen', 'videoEnabled']);
   });
 });

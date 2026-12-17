@@ -5,7 +5,8 @@ import type { MediaStore } from '../ports/mediaStore';
 import { itemEquipment, exerciseName, isUnilateralItem, itemVariant } from '../domain/format';
 import { ALTERNATING_FACING, leftFacing, shootFrom, shootViews } from '../domain/phrases';
 import { PlacementMap, postureOf, type MapView } from './PlacementMap';
-import { updateSettings } from '../form/updateSettings';
+import { resolveSettings } from '../form/settings';
+import { useSettings } from './useSettings';
 import { FormGuide } from './FormGuide';
 
 export type PlacementProps = { view: EngineView; routine: Routine; /** 있으면 스쿼트 측면 촬영 안내를 설정(영상 저장·본 횟수)에 맞춰 보이고, 운동별 "다시 보지 않기"를 쓴다 */ mediaStore?: MediaStore };
@@ -98,6 +99,7 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
 
   // 운동별 "다시 보지 않기". 설정을 읽을 때까지(mediaStore가 있을 때) 그리지 않아 숨긴 운동의 안내가 깜빡이지 않게 한다.
   const [hidden, setHidden] = useState<ExerciseId[] | null>(mediaStore ? null : []);
+  const { reload, update } = useSettings(mediaStore, { autoRead: false });
   const [neverFor, setNeverFor] = useState<number | null>(null);
   /** 열린 "올바른 자세 보기"(운동 순서). 운동이 바뀌면 저절로 닫힌다 */
   const [guideOpen, setGuideOpen] = useState<number | null>(null);
@@ -107,14 +109,11 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
       return;
     }
     let alive = true;
-    mediaStore.getSettings().then(
-      (s) => alive && setHidden(s.placementHidden ?? []),
-      () => alive && setHidden([]),
-    );
+    reload().then((s) => alive && setHidden(s ? resolveSettings(s).placementHidden : []));
     return () => {
       alive = false;
     };
-  }, [mediaStore]);
+  }, [mediaStore, reload]);
 
   // 안전 안내가 있는 운동은 "다시 보지 않기"로 숨겨도 안전 안내만 담은 카드를 보인다
   const safety = safetyOf(ex);
@@ -143,14 +142,14 @@ export function Placement({ view, routine, mediaStore }: PlacementProps) {
   const dismissGuide = () => {
     setGuideFor(null);
     if (!mediaStore) return;
-    updateSettings(mediaStore, (s) => ({ ...s, guideSeen: GUIDE_MAX_SEEN })).catch(() => undefined);
+    update((s) => ({ ...s, guideSeen: GUIDE_MAX_SEEN })).catch(() => undefined);
   };
 
   /** 이 운동을 숨김에 넣고 저장한다. 최신 설정을 다시 읽어 합치며, 저장이 실패해도 안내는 이미 닫혀 있다. */
   const persistHidden = (id: ExerciseId) => {
     if (!mediaStore) return;
     setHidden((h) => (h && !h.includes(id) ? [...h, id] : h));
-    updateSettings(mediaStore, (s) => {
+    update((s) => {
       const prev = s.placementHidden ?? [];
       return { ...s, placementHidden: prev.includes(id) ? prev : [...prev, id] };
     }).catch((e) => console.warn('카메라 배치 안내 숨김을 저장하지 못했습니다', e));

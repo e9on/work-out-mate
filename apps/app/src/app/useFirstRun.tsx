@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { MediaStore } from '../ports/mediaStore';
 import type { AppSettings } from '../form/types';
 import { CONSENT_VERSION, ConsentPrompt } from '../screens/ConsentPrompt';
-import { updateSettings } from '../form/updateSettings';
+import { resolveSettings } from '../form/settings';
+import { useSettings } from '../screens/useSettings';
 
 /**
  * 처음 켤 때 영상 저장 안내: 동의 여부를 정한 적도, 안내를 본 적도 없으면 홈에서 한 번 보여 준다.
@@ -12,26 +13,29 @@ import { updateSettings } from '../form/updateSettings';
  */
 export function useFirstRun(mediaStore: MediaStore, atHome: boolean): ReactNode {
   const [firstRun, setFirstRun] = useState(false);
+  // 홈에 올 때마다 다시 읽으므로 처음 자동으로 읽지 않는다
+  const { reload, update } = useSettings(mediaStore, { autoRead: false });
   useEffect(() => {
     if (!atHome) {
       setFirstRun(false);
       return;
     }
     let alive = true;
-    mediaStore.getSettings().then(
-      (s) => {
-        if (alive) setFirstRun(s.consent === null && !s.firstRunPrompted);
-      },
-      (e) => console.warn('설정을 읽지 못해 첫 실행 안내를 건너뜀', e),
-    );
+    reload().then((s) => {
+      if (!s) console.warn('설정을 읽지 못해 첫 실행 안내를 건너뜀');
+      else if (alive) {
+        const r = resolveSettings(s);
+        setFirstRun(s.consent === null && !r.firstRunPrompted);
+      }
+    });
     return () => {
       alive = false;
     };
-  }, [atHome, mediaStore]);
+  }, [atHome, reload]);
   // 닫을 때 최신 설정을 다시 읽어 병합한다. 그 사이 동의 여부가 정해졌으면 그 값을 덮어쓰지 않는다.
   const finishFirstRun = (pick: (s: AppSettings) => AppSettings) => {
     setFirstRun(false);
-    updateSettings(mediaStore, (latest) => (latest.consent === null ? pick(latest) : { ...latest, firstRunPrompted: true })).catch((e) => console.warn('첫 실행 안내 결과 저장 실패', e));
+    update((latest) => (latest.consent === null ? pick(latest) : { ...latest, firstRunPrompted: true })).catch((e) => console.warn('첫 실행 안내 결과 저장 실패', e));
   };
   return (
     firstRun && (

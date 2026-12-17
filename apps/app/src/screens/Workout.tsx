@@ -7,7 +7,8 @@ import type { PoseSource } from '../ports/pose';
 import type { MediaStore } from '../ports/mediaStore';
 import { exerciseName, isUnilateralItem } from '../domain/format';
 import { phraseFor } from '../domain/phrases';
-import { updateSettings } from '../form/updateSettings';
+import { resolveSettings } from '../form/settings';
+import { useSettings } from './useSettings';
 
 export type WorkoutProps = {
   view: EngineView;
@@ -29,26 +30,24 @@ export type WorkoutProps = {
 function usePoseOverlaySetting(store: MediaStore | undefined): [boolean, () => void] {
   const [on, setOn] = useState(true);
   const touched = useRef(false);
+  const { reload, update } = useSettings(store, { autoRead: false });
   useEffect(() => {
     if (!store) return;
     let alive = true;
-    store.getSettings().then(
-      (s) => {
-        // 읽는 사이에 사용자가 이미 눌렀으면 그 선택을 덮지 않는다
-        if (alive && !touched.current) setOn(s.poseOverlay !== false);
-      },
-      () => undefined,
-    );
+    reload().then((s) => {
+      // 읽는 사이에 사용자가 이미 눌렀으면 그 선택을 덮지 않는다. 읽기에 실패하면 켜진 채로 둔다
+      if (s && alive && !touched.current) setOn(resolveSettings(s).poseOverlay);
+    });
     return () => {
       alive = false;
     };
-  }, [store]);
+  }, [store, reload]);
   const toggle = () => {
     touched.current = true;
     const next = !on;
     setOn(next);
     if (!store) return;
-    updateSettings(store, (s) => ({ ...s, poseOverlay: next })).catch((e) => console.warn('관절선 설정 저장 실패', e));
+    update((s) => ({ ...s, poseOverlay: next })).catch((e) => console.warn('관절선 설정 저장 실패', e));
   };
   return [on, toggle];
 }
