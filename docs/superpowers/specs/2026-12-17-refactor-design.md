@@ -120,6 +120,17 @@
 
 **고정 사진 시험(2단계)**: 지금의 모든 표(`EXERCISES`, `EQUIPMENTS`, `DEFAULT_LABELS`, `LABEL_OVERRIDES`, `FORM_GUIDES`, `EXERCISE_MUSCLES`, `EVIDENCE*`, `ITEM_ACTIONS`, `COACH_NAMES`, `EXERCISE_VOCAB`, `EXERCISE_NAME_KEYS`의 순서, 앱의 촬영 표들, 운동 선택 목록 순서)를 JSON으로 찍어 둔다. 옮긴 뒤 같은 JSON이 나와야 한다. 함수가 든 칸(신호 계산 등)은 이름만 찍고, 1단계의 판정·세기 고정 사진 시험이 동작을 확인한다.
 
+### 2단계 뒤 남은 것(3단계 첫 작업으로)
+
+2단계 최종 검토(2026-12-17)에서 나온 것이다. 동작에는 영향이 없다.
+
+- 운동 파일의 항목 id 키(`coach.itemActions`, `coach.itemNames`, `advice.byCheck`, `coach.evidence.byCheck`)에 오타가 있어도 잡는 시험이 없다.
+- 근거 없는 판정 항목 23개를 시험에 목록으로 적어 둔다. 그러면 새 항목이 근거 없이 들어오는 것을 잡는다.
+- 피로 조언 문장 하나가 운동 파일 세 곳(pushup, dumbbellBench, pullup)에 복사되어 있다.
+- `docs/새 운동 추가.md` 3절 표에서 두 줄을 실제 동작에 맞게 고친다. 근거 키 줄과 조언 칸 오타 줄이다.
+- 쓸모없는 코드를 지운다. `synth.ts`의 `?? []`, `signals.ts` 안쪽 도우미의 `export`, 시험의 같은 모듈 import 두 줄이다.
+- `synth.ts`의 `pad2`와 `evalSetD.ts`의 `padStart`를 하나로 합친다. 1단계 때 3단계로 미뤘던 일이다.
+
 ## 7. 3단계: 긴 함수와 화면 나누기
 
 위험이 큰 순서로 뒤에 둔다. 항목마다 커밋을 나누고, 하나가 막히면 그 항목만 빼고 다음으로 간다.
