@@ -29,9 +29,6 @@ const USAGE_METER_MAX = 1024 * 1024 * 1024;
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
 export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExists }: SettingsProps) {
-  const { raw, error: loadError, update } = useSettings(mediaStore);
-  // 읽기에 실패하면 기본 설정으로 화면을 그리고 오류 문구를 보인다
-  const settings: AppSettings | null = raw ?? (loadError !== null ? DEFAULT_SETTINGS : null);
   const [usage, setUsage] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [dialog, setDialog] = useState<'consent' | 'deleteAll' | null>(null);
@@ -61,9 +58,10 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
     }
   }, [mediaStore]);
 
-  useEffect(() => {
-    if (loadError !== null) setError(retryText('불러오지 못했습니다.'));
-  }, [loadError]);
+  const { raw, error: loadError, update } = useSettings(mediaStore);
+  // 읽기에 실패하면 기본 설정으로 화면을 그리고 오류 문구를 같은 렌더에 보인다
+  const settings: AppSettings | null = raw ?? (loadError !== null ? DEFAULT_SETTINGS : null);
+  const shownError = error || (loadError !== null && raw === null ? retryText('불러오지 못했습니다.') : '');
 
   useEffect(() => {
     alive.current = true;
@@ -137,9 +135,9 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
   return (
     <main className="screen settings">
       <h1 className="settings-title">설정</h1>
-      {error && (
+      {shownError && (
         <p role="alert" className="error-text">
-          {error}
+          {shownError}
         </p>
       )}
       {settings && (

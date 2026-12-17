@@ -56,3 +56,12 @@ describe('resolveSettings', () => {
     expect(Object.keys(raw).sort()).toEqual(['consent', 'guideSeen', 'videoEnabled']);
   });
 });
+
+describe('Settings 읽기 실패', () => {
+  it('기본 설정 목록이 그려질 때 오류 문구가 같은 화면에 이미 있다', async () => {
+    const store = { ...createMemoryMediaStore(), getSettings: () => Promise.reject(new Error('읽기 실패')) } as MediaStore;
+    render(createElement(Settings, { mediaStore: store }));
+    await screen.findByRole('switch', { name: '영상 저장' });
+    expect(screen.getByRole('alert').textContent).toContain('불러오지 못했습니다.');
+  });
+});

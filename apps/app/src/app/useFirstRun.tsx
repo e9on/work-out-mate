@@ -14,7 +14,7 @@ import { useSettings } from '../screens/useSettings';
 export function useFirstRun(mediaStore: MediaStore, atHome: boolean): ReactNode {
   const [firstRun, setFirstRun] = useState(false);
   // 홈에 올 때마다 다시 읽으므로 처음 자동으로 읽지 않는다
-  const { reload, update } = useSettings(mediaStore, { autoRead: false });
+  const { reload, update, error: loadError } = useSettings(mediaStore, { autoRead: false });
   useEffect(() => {
     if (!atHome) {
       setFirstRun(false);
@@ -22,8 +22,7 @@ export function useFirstRun(mediaStore: MediaStore, atHome: boolean): ReactNode 
     }
     let alive = true;
     reload().then((s) => {
-      if (!s) console.warn('설정을 읽지 못해 첫 실행 안내를 건너뜀');
-      else if (alive) {
+      if (s && alive) {
         const r = resolveSettings(s);
         setFirstRun(s.consent === null && !r.firstRunPrompted);
       }
@@ -32,6 +31,9 @@ export function useFirstRun(mediaStore: MediaStore, atHome: boolean): ReactNode 
       alive = false;
     };
   }, [atHome, reload]);
+  useEffect(() => {
+    if (loadError !== null) console.warn('설정을 읽지 못해 첫 실행 안내를 건너뜀', loadError);
+  }, [loadError]);
   // 닫을 때 최신 설정을 다시 읽어 병합한다. 그 사이 동의 여부가 정해졌으면 그 값을 덮어쓰지 않는다.
   const finishFirstRun = (pick: (s: AppSettings) => AppSettings) => {
     setFirstRun(false);
