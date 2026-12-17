@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, setKey, type AppSettings } from '../form/types';
 import { CONSENT_NOTES, CONSENT_TEXT, CONSENT_VERSION, ConsentPrompt } from './ConsentPrompt';
 import { ConfirmDialog } from './ConfirmDialog';
 import { updateSettings } from '../form/updateSettings';
+import { versionLabel } from '../appVersion';
 
 export type SettingsProps = {
   mediaStore: MediaStore;
@@ -221,6 +222,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
           onCancel={() => setDialog(null)}
         />
       )}
+      <p className="label settings-version">{versionLabel()}</p>
       {devSlot}
     </main>
   );

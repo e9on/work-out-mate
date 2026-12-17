@@ -7,5 +7,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "test", "csp.ts", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "test", "csp.ts", "buildInfo.ts", "vite.config.ts", "vitest.config.ts"]
 }
