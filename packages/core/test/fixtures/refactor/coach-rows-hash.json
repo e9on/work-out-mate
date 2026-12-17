@@ -1,0 +1,14 @@
+{
+ "train7": {
+  "count": 680,
+  "sha256": "75e233be7df21f2dd3e2c7ae0b47d2f0d8e2044d431fb0f74bb9dd548f72a0b8"
+ },
+ "eval99": {
+  "count": 680,
+  "sha256": "bd03ee76ca8e53709f73ed6229889cc67ad4120983907880c52ab7aef52532d0"
+ },
+ "targetsN12": {
+  "count": 552,
+  "sha256": "39fdc31da75ddb2beee18a9be1eedc1a7da138a12970125dfb53c11438acd44d"
+ }
+}

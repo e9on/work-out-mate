@@ -1,0 +1,4064 @@
+[
+ {
+  "name": "camera",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 20,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "판정 못 한 반복": "30회 중 20회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "이번에는 20회를 판정하지 못했습니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다",
+   "근거": [
+    "몸 전체가 화면에 보여야 자세를 판정할 수 있습니다"
+   ],
+   "kind": "camera",
+   "mustTerms": [
+    "화면"
+   ],
+   "forbidden": [
+    "좋아졌",
+    "나빠졌"
+   ]
+  },
+  "template": "이번에는 20회를 판정하지 못했습니다. 몸 전체가 화면에 보여야 자세를 판정할 수 있습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다."
+ },
+ {
+  "name": "camera-hold",
+  "today": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 2,
+    "total": 2
+   }
+  },
+  "last": null,
+  "facts": {
+   "운동": "플랭크",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음",
+    "판정 못 한 세트": "2세트 중 2세트"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "이번에는 2세트를 판정하지 못했습니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다",
+   "근거": [
+    "몸 전체가 화면에 보여야 자세를 판정할 수 있습니다"
+   ],
+   "kind": "camera",
+   "mustTerms": [
+    "화면"
+   ],
+   "forbidden": [
+    "좋아졌",
+    "나빠졌"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘 플랭크 기록은 2세트 버틴 시간 합 35초입니다. 이번에는 2세트를 판정하지 못했습니다. 몸 전체가 화면에 보여야 자세를 판정할 수 있습니다. 다음 운동은 몸 전체가 화면에 들어오도록 폰을 몸 바로 옆 허리 높이에 두시길 바랍니다."
+ },
+ {
+  "name": "first-fix",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": null,
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 9회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "첫 기록입니다. 덜 앉음 반복이 오늘 30회 중 9회 나왔습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "first",
+   "mustTerms": [
+    "첫"
+   ],
+   "forbidden": [
+    "좋아졌",
+    "나빠졌",
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 바벨 스쿼트 3세트 10·10·10회를 했습니다. 덜 앉음 반복이 오늘 30회 중 9회 나왔습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "first-anyHit-noFix",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": null,
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "첫 기록입니다. 다음 운동에서도 같은 방식으로 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "first",
+   "mustTerms": [
+    "첫"
+   ],
+   "forbidden": [
+    "좋아졌",
+    "나빠졌",
+    "같은 자세",
+    "지금 자세를",
+    "자세를 지키"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 바벨 스쿼트 3세트 10·10·10회를 했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동에서도 같은 방식으로 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "first-posture",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": null,
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "첫 기록입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "first",
+   "mustTerms": [
+    "첫"
+   ],
+   "forbidden": [
+    "좋아졌",
+    "나빠졌"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 바벨 스쿼트 3세트 10·10·10회를 했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동에서도 같은 자세로 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "first-noPosture",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": null,
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "첫 기록입니다. 다음 운동에서도 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "first",
+   "mustTerms": [
+    "첫"
+   ],
+   "forbidden": [
+    "좋아졌",
+    "나빠졌"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 바벨 스쿼트 3세트 10·10·10회를 했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동에서도 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "weightUpWorse-judge",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 9회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "무게를 60kg에서 62.5kg으로 올린 뒤 뒤꿈치 들림 반복이 0회에서 9회로 늘었습니다"
+   ],
+   "결론": "아직 무게를 올릴 때가 아닙니다. 다음 운동은 60kg으로 먼저 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다",
+   "근거": [
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "weightUpWorse",
+   "mustTerms": [
+    "60kg"
+   ],
+   "forbidden": [
+    "62.5kg을 유지",
+    "무게를 더 올려 보",
+    "무게를 더 올리시"
+   ]
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올린 뒤 뒤꿈치 들림 반복이 0회에서 9회로 늘었습니다. 아직 무게를 올릴 때가 아닙니다. 뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다. 다음 운동은 60kg으로 먼저 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "weightUpWorse-guideOnly",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회",
+    "무릎 모임": "30회 중 9회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "무릎 모임": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "무게를 60kg에서 62.5kg으로 올린 뒤 무릎 모임 반복이 0회에서 9회로 늘었습니다"
+   ],
+   "결론": "다음 운동도 62.5kg으로 하되 무릎 모임을 줄이는 데 집중하시길 바랍니다",
+   "근거": [],
+   "kind": "weightUpWorse",
+   "mustTerms": [
+    "62.5kg"
+   ],
+   "forbidden": [
+    "무게를 더 올려 보",
+    "무게를 더 올리시",
+    "같은 자세",
+    "잘 적응"
+   ]
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올린 뒤 무릎 모임 반복이 0회에서 9회로 늘었습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 62.5kg으로 하되 무릎 모임을 줄이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "weightUpWorse-hold",
+  "today": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/10",
+   "weightKg": 10,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 20,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "last": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/03",
+   "weightKg": 5,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "facts": {
+   "운동": "플랭크",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "10kg",
+    "세트": "2세트 버틴 시간 합 20초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "5kg",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "무게를 5kg에서 10kg으로 올린 뒤 버틴 시간 합이 35초에서 20초로 줄었습니다"
+   ],
+   "결론": "아직 무게를 올릴 때가 아닙니다. 다음 운동은 5kg으로 먼저 지난번처럼 버틴 시간 합 35초를 채우는 데 집중하시길 바랍니다",
+   "근거": [
+    "버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다"
+   ],
+   "kind": "weightUpWorse",
+   "mustTerms": [
+    "5kg"
+   ],
+   "forbidden": [
+    "10kg을 유지",
+    "무게를 더 올려 보",
+    "무게를 더 올리시"
+   ]
+  },
+  "template": "무게를 5kg에서 10kg으로 올린 뒤 버틴 시간 합이 35초에서 20초로 줄었습니다. 아직 무게를 올릴 때가 아닙니다. 버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다. 다음 운동은 5kg으로 먼저 지난번처럼 버틴 시간 합 35초를 채우는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "weightUp-stillHit",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 9회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 9회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "무게를 60kg에서 62.5kg으로 올렸습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "무게를 올린 뒤에도 나빠진 항목은 없습니다. 덜 앉음 반복이 오늘 30회 중 9회 나왔습니다. 다음 운동은 62.5kg으로 더 깊이 앉는 데 집중하시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "stillHit",
+   "mustTerms": [
+    "깊이",
+    "앉",
+    "62.5kg"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올려 보",
+    "무게를 더 올리시"
+   ]
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올렸습니다. 무게를 올린 뒤에도 나빠진 항목은 없습니다. 덜 앉음 반복이 오늘 30회 중 9회 나왔습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 62.5kg으로 더 깊이 앉는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "weightUpOk-repsShort",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    6,
+    6,
+    6
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 6·6·6회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "무게를 60kg에서 62.5kg으로 올렸습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "무게를 올린 뒤에도 자세 항목은 나빠지지 않았습니다. 다음 운동은 62.5kg으로 횟수를 지난번만큼 채워 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다",
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "weightUpOk",
+   "mustTerms": [
+    "62.5kg"
+   ],
+   "forbidden": [
+    "잘 적응",
+    "무게를 더 올려 보",
+    "무게를 더 올리시"
+   ]
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올렸습니다. 무게를 올린 뒤에도 자세 항목은 나빠지지 않았습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 62.5kg으로 횟수를 지난번만큼 채워 보시길 바랍니다."
+ },
+ {
+  "name": "weightUpOk-anyHit",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "무게를 60kg에서 62.5kg으로 올렸습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "무게를 올린 뒤에도 나빠진 항목은 없습니다. 다음 운동도 62.5kg으로 지금처럼 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다",
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "weightUpOk",
+   "mustTerms": [
+    "62.5kg"
+   ],
+   "forbidden": [
+    "잘 적응",
+    "무게를 더 올려 보",
+    "무게를 더 올리시",
+    "같은 자세",
+    "지금 자세를",
+    "자세를 지키"
+   ]
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올렸습니다. 무게를 올린 뒤에도 나빠진 항목은 없습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다. 다음 운동도 62.5kg으로 지금처럼 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "weightUpOk-adapt",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "무게를 60kg에서 62.5kg으로 올렸습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "새 무게에 잘 적응하고 있습니다. 다음 운동도 62.5kg으로 같은 자세를 지키시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다",
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "weightUpOk",
+   "mustTerms": [
+    "62.5kg"
+   ],
+   "forbidden": []
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올렸습니다. 새 무게에 잘 적응하고 있습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다. 다음 운동도 62.5kg으로 같은 자세를 지키시길 바랍니다."
+ },
+ {
+  "name": "weightUp-fallThrough-noItems",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "무게를 60kg에서 62.5kg으로 올렸습니다. 다음 운동도 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "무게를 60kg에서 62.5kg으로 올렸습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "weightUp-fallThrough-guideWorse",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 62.5,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "62.5kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "무릎 모임": "30회 중 9회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "무릎 모임": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "무릎 모임 반복이 0회에서 9회로 늘었습니다"
+   ],
+   "결론": "무게를 60kg에서 62.5kg으로 올렸습니다. 다음 운동은 무릎 모임을 줄이는 데 집중하시길 바랍니다",
+   "근거": [],
+   "kind": "guideWorse",
+   "mustTerms": [
+    "무릎 모임",
+    "무릎",
+    "모이",
+    "모임",
+    "모인"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "무릎 모임 반복이 0회에서 9회로 늘었습니다. 무게를 60kg에서 62.5kg으로 올렸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동은 무릎 모임을 줄이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "weightDown-fromWorse",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 1,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 1회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "무릎 모임": "30회 중 12회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 12회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "무릎 모임": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 앉음 반복이 12회에서 1회로 줄었습니다"
+   ],
+   "나빠진 점": [
+    "무릎 모임 반복이 0회에서 12회로 늘었습니다"
+   ],
+   "결론": "무게를 60kg에서 55kg으로 내렸습니다. 다음 운동은 55kg으로 무릎 모임을 줄이는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다",
+   "근거": [],
+   "kind": "weightDownBetter",
+   "mustTerms": [
+    "55kg",
+    "다시 올"
+   ],
+   "forbidden": [
+    "무게를 더 내리",
+    "같은 자세",
+    "자세를 지키고 있",
+    "잘 적응"
+   ]
+  },
+  "template": "덜 앉음 반복이 12회에서 1회로 줄었습니다. 무릎 모임 반복이 0회에서 12회로 늘었습니다. 무게를 60kg에서 55kg으로 내렸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동은 55kg으로 무릎 모임을 줄이는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다."
+ },
+ {
+  "name": "weightDown-fix",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 7,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 20,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 7회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 20회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 앉음 반복이 20회에서 7회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "무게를 60kg에서 55kg으로 내렸습니다. 덜 앉음 반복이 줄었지만 오늘도 30회 중 7회 나왔습니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "weightDownBetter",
+   "mustTerms": [
+    "55kg",
+    "다시 올"
+   ],
+   "forbidden": [
+    "무게를 더 내리",
+    "같은 자세",
+    "자세를 지키고 있",
+    "잘 적응"
+   ]
+  },
+  "template": "덜 앉음 반복이 20회에서 7회로 줄었습니다. 무게를 60kg에서 55kg으로 내렸습니다. 덜 앉음 반복이 줄었지만 오늘도 30회 중 7회 나왔습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 55kg으로 더 깊이 앉는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다."
+ },
+ {
+  "name": "weightDown-anyHit",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 1,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 1회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 12회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 앉음 반복이 12회에서 1회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목은 없습니다. 이 무게로 두 번 더 기록한 뒤 무게를 다시 올려 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "weightDownBetter",
+   "mustTerms": [
+    "55kg",
+    "다시 올"
+   ],
+   "forbidden": [
+    "무게를 더 내리",
+    "잘 적응",
+    "같은 자세",
+    "지금 자세를",
+    "자세를 지키"
+   ]
+  },
+  "template": "덜 앉음 반복이 12회에서 1회로 줄었습니다. 무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목은 없습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 이 무게로 두 번 더 기록한 뒤 무게를 다시 올려 보시길 바랍니다."
+ },
+ {
+  "name": "weightDown-clean",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 12회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 앉음 반복이 12회에서 0회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목 없이 자세를 지키고 있습니다. 같은 자세를 두 번 더 지킨 뒤 무게를 다시 올려 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "weightDownBetter",
+   "mustTerms": [
+    "55kg",
+    "다시 올"
+   ],
+   "forbidden": [
+    "무게를 더 내리"
+   ]
+  },
+  "template": "덜 앉음 반복이 12회에서 0회로 줄었습니다. 무게를 60kg에서 55kg으로 내린 뒤 나빠진 항목 없이 자세를 지키고 있습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 같은 자세를 두 번 더 지킨 뒤 무게를 다시 올려 보시길 바랍니다."
+ },
+ {
+  "name": "judgeWorse",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 12회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "뒤꿈치 들림 반복이 0회에서 12회로 늘었습니다"
+   ],
+   "결론": "다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다",
+   "근거": [
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "judgeWorse",
+   "mustTerms": [
+    "뒤꿈치"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "뒤꿈치 들림 반복이 0회에서 12회로 늘었습니다. 뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "judgeWorse-weightDown",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 12회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "뒤꿈치 들림 반복이 0회에서 12회로 늘었습니다"
+   ],
+   "결론": "무게를 60kg에서 55kg으로 내렸습니다. 다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다",
+   "근거": [
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "judgeWorse",
+   "mustTerms": [
+    "뒤꿈치"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "뒤꿈치 들림 반복이 0회에서 12회로 늘었습니다. 무게를 60kg에서 55kg으로 내렸습니다. 뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다. 다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "guideWorse-hold",
+  "today": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 20,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "last": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "facts": {
+   "운동": "플랭크",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 버틴 시간 합 20초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "버틴 시간 합이 35초에서 20초로 줄었습니다"
+   ],
+   "결론": "다음 운동은 지난번처럼 버틴 시간 합 35초를 채워 보시길 바랍니다",
+   "근거": [
+    "버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다"
+   ],
+   "kind": "guideWorse",
+   "mustTerms": [
+    "버틴 시간",
+    "버틴",
+    "버티",
+    "버텨"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "버틴 시간 합이 35초에서 20초로 줄었습니다. 버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동은 지난번처럼 버틴 시간 합 35초를 채워 보시길 바랍니다."
+ },
+ {
+  "name": "guideWorse-other",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "knee",
+     "label": "무릎 모임",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "무릎 모임": "30회 중 12회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회",
+    "무릎 모임": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "무릎 모임 반복이 0회에서 12회로 늘었습니다"
+   ],
+   "결론": "다음 운동은 무릎 모임을 줄이는 데 집중하시길 바랍니다",
+   "근거": [],
+   "kind": "guideWorse",
+   "mustTerms": [
+    "무릎 모임",
+    "무릎",
+    "모이",
+    "모임",
+    "모인"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "무릎 모임 반복이 0회에서 12회로 늘었습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동은 무릎 모임을 줄이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "stillHit",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 9,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 9회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 9회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "덜 앉음 반복이 오늘 30회 중 9회 나왔습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "stillHit",
+   "mustTerms": [
+    "깊이",
+    "앉"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "덜 앉음 반복이 오늘 30회 중 9회 나왔습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "fatigue-multiSet",
+  "today": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 1,
+     "judged": 10,
+     "value": 0.7,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "last": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "facts": {
+   "운동": "푸시업",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 10·10회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회",
+    "반복 속도 저하": "0.7배"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 10·10회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 다음 운동은 세트 사이에 충분히 쉬고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다",
+   "근거": [
+    "반복 속도 저하는 세트 마지막 반복이 처음 반복보다 올라오는 데 몇 배 걸렸는지를 잰 값입니다"
+   ],
+   "kind": "fatigue",
+   "mustTerms": [
+    "피로"
+   ],
+   "forbidden": [
+    "멈추"
+   ]
+  },
+  "template": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 반복 속도 저하는 세트 마지막 반복이 처음 반복보다 올라오는 데 몇 배 걸렸는지를 잰 값입니다. 다음 운동은 세트 사이에 충분히 쉬고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다."
+ },
+ {
+  "name": "fatigue-oneSet",
+  "today": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    20
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 1,
+     "judged": 10,
+     "value": 0.7,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "last": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "facts": {
+   "운동": "푸시업",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "1세트 20회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회",
+    "반복 속도 저하": "0.7배"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 10·10회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 다음 운동은 충분히 쉰 뒤 시작하고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다",
+   "근거": [
+    "반복 속도 저하는 세트 마지막 반복이 처음 반복보다 올라오는 데 몇 배 걸렸는지를 잰 값입니다"
+   ],
+   "kind": "fatigue",
+   "mustTerms": [
+    "피로"
+   ],
+   "forbidden": [
+    "멈추"
+   ]
+  },
+  "template": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 반복 속도 저하는 세트 마지막 반복이 처음 반복보다 올라오는 데 몇 배 걸렸는지를 잰 값입니다. 다음 운동은 충분히 쉰 뒤 시작하고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다."
+ },
+ {
+  "name": "allBetter-hold",
+  "today": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 45,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "last": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "facts": {
+   "운동": "플랭크",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 버틴 시간 합 45초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "좋아진 점": [
+    "버틴 시간 합이 35초에서 45초로 늘었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 같은 자세로 조금 더 오래 버텨 보시길 바랍니다",
+   "근거": [
+    "버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다"
+   ],
+   "kind": "allBetter",
+   "mustTerms": [
+    "좋아"
+   ],
+   "forbidden": []
+  },
+  "template": "버틴 시간 합이 35초에서 45초로 늘었습니다. 나빠진 항목 없이 좋아졌습니다. 버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동은 같은 자세로 조금 더 오래 버텨 보시길 바랍니다."
+ },
+ {
+  "name": "allBetter-repsShort",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    6,
+    6,
+    6
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 6·6·6회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 12회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 앉음 반복이 12회에서 0회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 횟수를 지난번만큼 채워 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "allBetter",
+   "mustTerms": [
+    "좋아"
+   ],
+   "forbidden": []
+  },
+  "template": "덜 앉음 반복이 12회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동은 횟수를 지난번만큼 채워 보시길 바랍니다."
+ },
+ {
+  "name": "allBetter-bodyweight",
+  "today": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "last": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 10,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "facts": {
+   "운동": "푸시업",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 10·10회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 10·10회",
+    "덜 내려감": "20회 중 10회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 내려감 반복이 10회에서 0회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 횟수를 늘리거나 실패 가까이까지 반복해 보시길 바랍니다",
+   "근거": [
+    "효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다"
+   ],
+   "kind": "allBetter",
+   "mustTerms": [
+    "좋아"
+   ],
+   "forbidden": []
+  },
+  "template": "덜 내려감 반복이 10회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다. 다음 운동은 횟수를 늘리거나 실패 가까이까지 반복해 보시길 바랍니다."
+ },
+ {
+  "name": "allBetter-bodyweight-noFail",
+  "today": {
+   "exercise": "nordicCurl",
+   "label": "노르딕 컬",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    5,
+    5
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 10,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 10
+   }
+  },
+  "last": {
+   "exercise": "nordicCurl",
+   "label": "노르딕 컬",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    5,
+    5
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 5,
+     "judged": 10,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 10
+   }
+  },
+  "facts": {
+   "운동": "노르딕 컬",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 5·5회",
+    "덜 내려감": "10회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 5·5회",
+    "덜 내려감": "10회 중 5회"
+   },
+   "좋아진 점": [
+    "덜 내려감 반복이 5회에서 0회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 횟수를 조금 늘려 보시길 바랍니다",
+   "근거": [],
+   "kind": "allBetter",
+   "mustTerms": [
+    "좋아"
+   ],
+   "forbidden": []
+  },
+  "template": "덜 내려감 반복이 5회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 다음 운동은 횟수를 조금 늘려 보시길 바랍니다."
+ },
+ {
+  "name": "allBetter-weight",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 12회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "덜 앉음 반복이 12회에서 0회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다",
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "allBetter",
+   "mustTerms": [
+    "좋아"
+   ],
+   "forbidden": []
+  },
+  "template": "덜 앉음 반복이 12회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-noComparable",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "지난번과 비슷하게 운동했습니다. 오늘은 지난번과 견줄 자세 기록이 없습니다. 다음 운동도 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "지난번과 비슷하게 운동했습니다. 오늘은 지난번과 견줄 자세 기록이 없습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-hold-keep",
+  "today": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "last": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "facts": {
+   "운동": "플랭크",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "지난번과 비슷하게 운동했습니다. 다음 운동도 같은 자세로 같은 시간을 버텨 보시길 바랍니다",
+   "근거": [
+    "팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "버텨"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "지난번과 비슷하게 운동했습니다. 팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 같은 자세로 같은 시간을 버텨 보시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-hold-notKeep",
+  "today": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 2,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": null
+  },
+  "last": {
+   "exercise": "plank",
+   "label": "플랭크",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    1,
+    1
+   ],
+   "heldSec": 35,
+   "checks": [],
+   "unjudged": null
+  },
+  "facts": {
+   "운동": "플랭크",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 버틴 시간 합 35초",
+    "엉덩이 처짐": "2세트 모두 나오지 않음"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 버틴 시간 합 35초"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "지난번과 비슷하게 운동했습니다. 오늘은 지난번과 견줄 자세 기록이 없습니다. 다음 운동도 같은 시간을 버텨 보시길 바랍니다",
+   "근거": [
+    "팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "버텨"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "지난번과 비슷하게 운동했습니다. 오늘은 지난번과 견줄 자세 기록이 없습니다. 팔꿈치와 손이 어깨 바로 아래에 오는 자세가 기준입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 같은 시간을 버텨 보시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-keep",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "지난번과 비슷하게 운동했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "지난번과 비슷하게 운동했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-anyHit",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "지난번과 비슷하게 운동했습니다. 다음 운동도 같은 방식으로 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중",
+    "같은 자세",
+    "지금 자세를",
+    "자세를 지키"
+   ]
+  },
+  "template": "지난번과 비슷하게 운동했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 같은 방식으로 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-notKeep",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "지난번과 비슷하게 운동했습니다. 다음 운동도 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "지난번과 비슷하게 운동했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-weightDown-keep",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "무게를 60kg에서 55kg으로 내렸습니다. 다음 운동도 55kg으로 지금 자세를 그대로 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "무게를 60kg에서 55kg으로 내렸습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 55kg으로 지금 자세를 그대로 이어 가시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-weightDown-anyHit",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 55,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 3,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "55kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 3회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "무게를 60kg에서 55kg으로 내렸습니다. 다음 운동도 55kg으로 지금처럼 기록을 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중",
+    "같은 자세",
+    "지금 자세를",
+    "자세를 지키"
+   ]
+  },
+  "template": "무게를 60kg에서 55kg으로 내렸습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 55kg으로 지금처럼 기록을 이어 가시길 바랍니다."
+ },
+ {
+  "name": "keepGoing-repsDiffer",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    5,
+    5,
+    5
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 5·5·5회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "오늘은 3세트 5·5·5회를 했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "keepGoing",
+   "mustTerms": [
+    "이어 가"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "줄이는 데 집중"
+   ]
+  },
+  "template": "오늘은 3세트 5·5·5회를 했습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다."
+ }
+]
