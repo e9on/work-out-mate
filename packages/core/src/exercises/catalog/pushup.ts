@@ -9,6 +9,32 @@ export const PUSHUP = defineExercise({
   equipment: ['bodyweight'],
   coachV2: true,
   variants: [{ id: 'standard' }, { id: 'incline', label: '인클라인 푸시업' }],
+  guide: {
+    setup: [
+      { text: '손은 어깨너비로 짚고 가운뎃손가락이 앞을 향하게 두시길 바랍니다.', checks: [], refs: ['intziegianni2026', 'kowalski2021'] },
+      { text: '배에 힘을 주어 머리부터 발뒤꿈치까지 일직선을 만든 채 시작하시길 바랍니다.', checks: ['bodyLine'], refs: ['intziegianni2026', 'kowalski2021'] },
+      { text: '일반 푸시업이 너무 힘들면 무릎을 대거나 손을 높은 곳에 짚어 부담을 줄여도 근육은 자랐습니다.', checks: ['knees'], refs: ['kikuchi2017'], only: { variant: ['standard'] } },
+      { text: '손을 짚는 곳이 높을수록 쉬워지므로 자기 힘에 맞는 높이를 고르시길 바랍니다.', checks: [], refs: ['kowalski2021', 'kikuchi2017'], only: { variant: ['incline'] } },
+    ],
+    movement: [
+      { text: '가슴이 바닥 바로 위에 올 때까지 내려가시길 바랍니다.', checks: ['depth', 'chestFloor'], refs: ['intziegianni2026', 'kowalski2021'], only: { variant: ['standard'] } },
+      { text: '가슴이 손을 짚은 곳 가까이 올 때까지 내려가시길 바랍니다.', checks: ['depth'], refs: ['kowalski2021', 'intziegianni2026'], only: { variant: ['incline'] } },
+      { text: '내려갈 때는 2~3초쯤 걸려 천천히 내려가시길 바랍니다.', checks: ['descent'], refs: ['intziegianni2026', 'kang2014', 'wilk2021'] },
+      { text: '올라올 때는 팔꿈치가 끝까지 펴질 때까지 미시길 바랍니다.', checks: ['lockout'], refs: ['intziegianni2026', 'kim2016'] },
+      { text: '한 세트는 더 하기 어려울 만큼 가까이 가서 끝내시길 바랍니다.', checks: ['fatigue'], refs: ['kikuchi2017', 'refalo2022'] },
+    ],
+    mistakes: [
+      { text: '손을 어깨너비보다 훨씬 넓게 짚으면 가슴과 팔 뒤쪽 근육이 덜 쓰이므로 너무 넓게 짚지 않으시길 바랍니다.', checks: [], refs: ['kim2016'] },
+      { text: '엉덩이를 들어 몸을 꺾으면 가슴 아래쪽과 배 근육이 덜 쓰이므로 몸을 꺾지 않으시길 바랍니다.', checks: ['bodyLine'], refs: ['kang2014'] },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '가슴', refs: ['kikuchi2017', 'kang2014', 'kowalski2021'] },
+      { name: '팔 뒤쪽', refs: ['kikuchi2017', 'kowalski2021'] },
+    ],
+    synergist: [{ name: '날개뼈 옆 근육', refs: ['kang2014', 'kowalski2021'] }],
+  },
   spec: PUSHUP_SPEC,
   tracker: {
     id: 'pushup', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

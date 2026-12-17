@@ -9,6 +9,33 @@ export const DEADLIFT = defineExercise({
   label: '바벨 데드리프트',
   equipment: ['barbell'],
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '발은 엉덩이 너비로 자연스럽게 벌리시길 바랍니다.', checks: [], refs: ['shoji2025', 'hanen2025'] },
+      { text: '바는 발 중앙 위, 정강이 가까이에 두고 시작하시길 바랍니다.', checks: ['barDistance'], refs: ['edington2018'] },
+      { text: '손은 무릎 바깥쪽에서 바를 잡는 것이 기준입니다.', checks: [], refs: ['hanen2025'] },
+      { text: '시작할 때 엉덩이는 어깨보다 낮게 두는 것이 기준입니다.', checks: [], refs: ['hanen2025'] },
+    ],
+    movement: [
+      { text: '엉덩이와 무릎을 함께 펴면서 바를 들어 올리시길 바랍니다.', checks: ['hipsFirst'], refs: ['hanen2025'] },
+      { text: '바가 다리를 따라 올라오게 하시길 바랍니다.', checks: [], refs: ['shoji2025'] },
+      { text: '들어 올리는 처음과 중간에는 허리의 자연스러운 곡선을 지키시길 바랍니다.', checks: [], refs: ['shoji2025'] },
+      { text: '맨 위에서는 엉덩이와 무릎을 끝까지 펴고 똑바로 서시길 바랍니다.', checks: ['lockout'], refs: ['plotkin2023', 'gundersen2025'] },
+    ],
+    mistakes: [
+      { text: '엉덩이 근육 운동이 목적이라면 최대에 가까운 무게까지 무리하게 올리지 않으시길 바랍니다.', checks: [], refs: ['gundersen2025', 'shoji2025'] },
+      { text: '무게를 갑자기 크게 올리지 않으시길 바랍니다.', checks: [], refs: ['cherni2026'] },
+      { text: '반복이 크게 느려질 만큼 지쳤다면 무리하게 이어 가지 않으시길 바랍니다.', checks: ['fatigue'], refs: ['cherni2026'] },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '엉덩이', refs: ['gundersen2025', 'martinfuentes2020'] },
+      { name: '허벅지 뒤', refs: ['gundersen2025', 'martinfuentes2020'] },
+      { name: '허리 근육', refs: ['martinfuentes2020'] },
+    ],
+    synergist: [{ name: '허벅지 앞', refs: ['martinfuentes2020'] }],
+  },
   spec: DEADLIFT_SPEC,
   tracker: {
     id: 'deadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

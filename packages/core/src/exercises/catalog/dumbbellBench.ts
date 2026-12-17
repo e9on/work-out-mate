@@ -10,6 +10,30 @@ export const DUMBBELL_BENCH = defineExercise({
   equipment: ['dumbbell', 'barbell'],
   safety: { note: '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.', onlyEquipment: 'barbell' },
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '머리와 어깨, 엉덩이를 벤치에 붙이고 두 발은 바닥에 평평하게 두시길 바랍니다.', checks: [], refs: ['bartolomei2024', 'solstad2020', 'chaves2020'] },
+      { text: '날개뼈를 뒤로 모으고 등을 살짝 아치 지은 채 시작하시길 바랍니다.', checks: [], refs: ['noteboom2024'] },
+    ],
+    movement: [
+      { text: '덤벨이나 바가 가슴 높이에 올 때까지 내리시길 바랍니다.', checks: ['depth'], refs: ['chaves2020', 'bartolomei2024', 'androulakiskorakakis2023'] },
+      { text: '내릴 때는 2초쯤 걸려 천천히 내리시길 바랍니다.', checks: ['descent'], refs: ['bartolomei2024', 'chaves2020', 'androulakiskorakakis2023'] },
+      { text: '맨 위에서는 팔꿈치를 끝까지 펴 무게가 어깨 바로 위에 오게 하시길 바랍니다.', checks: ['lockout'], refs: ['luczak2013', 'chaves2020'] },
+      { text: '한 세트는 더 하기 어려울 만큼 가까이 가서 끝내시길 바랍니다.', checks: ['fatigue'], refs: ['refalo2022', 'chaves2020'], only: { equipment: ['dumbbell'] } },
+    ],
+    mistakes: [
+      { text: '가슴 높이에서 덤벨을 튕겨 올리지 않으시길 바랍니다.', checks: ['bounce'], refs: ['solstad2020', 'androulakiskorakakis2023'], only: { equipment: ['dumbbell'] } },
+      { text: '바를 어깨너비의 1.5배보다 넓게 잡으면 어깨 관절에 걸리는 힘이 커지므로 너무 넓게 잡지 않으시길 바랍니다.', checks: [], refs: ['noteboom2024'], only: { equipment: ['barbell'] } },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '가슴', refs: ['saeterbakken2021', 'kikuchi2017'] },
+      { name: '어깨 앞쪽', refs: ['saeterbakken2021'] },
+      { name: '팔 뒤쪽', refs: ['saeterbakken2021', 'kikuchi2017'] },
+    ],
+    synergist: [{ name: '어깨 옆쪽', refs: ['saeterbakken2021'] }],
+  },
   spec: DUMBBELL_BENCH_SPEC,
   tracker: {
     id: 'dumbbellBench', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

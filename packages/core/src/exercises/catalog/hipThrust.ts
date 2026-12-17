@@ -11,6 +11,25 @@ export const HIP_THRUST = defineExercise({
   labelByEquipment: { dumbbell: '덤벨 힙 쓰러스트' },
   equipment: ['barbell', 'dumbbell'],
   singleDumbbell: true,
+  guide: {
+    setup: [
+      { text: '발은 어깨너비의 1~1.5배로 벌리는 것이 기준입니다.', checks: [], refs: ['plotkin2023'] },
+      { text: '엉덩이를 다 올렸을 때 정강이가 바닥과 수직이 되는 곳에 발을 두시길 바랍니다.', checks: ['shinAngle'], refs: ['plotkin2023'] },
+    ],
+    movement: [
+      { text: '맨 위에서 허벅지가 바닥과 평행이 될 때까지 엉덩이를 올리시길 바랍니다.', checks: ['lockout'], refs: ['plotkin2023'] },
+      { text: '약 1초에 올리고 약 2초에 걸쳐 내리는 것이 기준입니다.', checks: [], refs: ['plotkin2023'] },
+      { text: '내릴 때는 엉덩이와 원판이 바닥에 잠깐 닿을 만큼 내리는 것이 기준입니다.', checks: [], refs: ['plotkin2023'], only: { equipment: ['barbell'] } },
+      { text: '세트는 바른 자세로 한 번 더 올릴 수 없을 때까지 하는 것이 연구의 기준입니다.', checks: ['fatigue'], refs: ['plotkin2023'] },
+    ],
+    mistakes: [
+      { text: '몸통과 골반을 크게 움직여 엉덩이를 밀어 올리지 않으시길 바랍니다.', checks: [], refs: ['plotkin2023'] },
+    ],
+  },
+  muscles: {
+    primary: [{ name: '엉덩이', refs: ['plotkin2023'] }],
+    synergist: [{ name: '엉덩이 옆', refs: ['plotkin2023'] }],
+  },
   spec: HIP_THRUST_SPEC,
   tracker: {
     id: 'hipThrust', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

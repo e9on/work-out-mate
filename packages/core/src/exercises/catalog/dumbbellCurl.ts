@@ -12,6 +12,29 @@ export const DUMBBELL_CURL = defineExercise({
   unilateralWith: ['dumbbell'],
   coachV2: true,
   variants: [{ id: 'standard' }, { id: 'alternating', label: '얼터네이트 덤벨 컬' }],
+  guide: {
+    setup: [
+      { text: '발을 어깨너비나 엉덩이 너비로 벌리고 무릎을 살짝 굽혀 서는 것이 기준입니다.', checks: [], refs: ['augustin2025'] },
+      { text: '팔을 몸통 옆에 내리고 손바닥이 앞을 향하게 덤벨을 쥐시길 바랍니다.', checks: [], refs: ['augustin2025'], only: { equipment: ['dumbbell'], variant: ['standard'] } },
+      { text: '바벨은 손바닥이 앞을 향하게 쥐고 그 손 방향을 끝까지 유지하는 것이 기준입니다.', checks: [], refs: ['marcolin2018'], only: { equipment: ['barbell'] } },
+      { text: '번갈아 할 때는 엄지가 앞을 향한 채 시작해 팔꿈치가 직각 근처를 지날 때 손바닥이 위를 향하게 돌리는 방식이 연구에서 쓰였습니다.', checks: [], refs: ['marcolin2018'], only: { equipment: ['dumbbell'], variant: ['alternating'] } },
+    ],
+    movement: [
+      { text: '팔꿈치가 펴진 쪽 구간까지 내려야 팔꿈치 쪽 위팔 근육이 더 컸으므로 아래에서 팔꿈치를 거의 끝까지 펴시길 바랍니다.', checks: ['bottomExtension'], refs: ['sato2021', 'pedrosa2023', 'augustin2025'] },
+      { text: '위에서는 팔꿈치를 끝까지 굽히는 것이 기준입니다.', checks: ['topFlexion'], refs: ['augustin2025'] },
+      { text: '위팔은 몸통 옆에 둔 채 팔꿈치만 움직이는 것이 기준입니다.', checks: ['upperArmDrift'], refs: ['coratella2023', 'augustin2025'], only: { variant: ['standard'] } },
+      { text: '내릴 때는 약 2초에 걸쳐 천천히 내리는 것이 기준입니다.', checks: ['descent'], refs: ['augustin2025', 'coratella2023', 'wolf2025'] },
+    ],
+    mistakes: [
+      { text: '반동을 쓰면 힘이 팔 대신 다른 부위로 나뉘어 실릴 수 있으므로 몸통을 뒤로 젖히거나 무릎을 펴며 들어 올리지 않으시길 바랍니다.', checks: ['torsoSwing'], refs: ['augustin2025', 'coratella2023', 'marcolin2018'] },
+      { text: '어깨를 으쓱하거나 목을 젖히는 것은 바른 자세 기준에서 벗어나므로 하지 않으시길 바랍니다.', checks: [], refs: ['augustin2025', 'coratella2023'] },
+      { text: '팔꿈치를 굽힌 쪽 절반만 반복하면 펴진 쪽 구간을 반복할 때보다 근육이 덜 컸으므로 위쪽에서만 짧게 반복하지 않으시길 바랍니다.', checks: ['bottomExtension'], refs: ['sato2021', 'pedrosa2023'] },
+    ],
+  },
+  muscles: {
+    primary: [{ name: '팔 앞쪽', refs: ['parpa2025', 'augustin2025'] }],
+    synergist: [{ name: '아래팔', refs: ['uysal2026', 'coratella2023'] }],
+  },
   spec: DUMBBELL_CURL_SPEC,
   tracker: {
     id: 'dumbbellCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

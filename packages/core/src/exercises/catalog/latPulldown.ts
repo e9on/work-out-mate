@@ -9,6 +9,30 @@ export const LAT_PULLDOWN = defineExercise({
   label: '랫풀다운',
   equipment: ['cable'],
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '허벅지를 패드 밑에 고정해 엉덩이가 의자에서 뜨지 않게 하시길 바랍니다.', checks: [], refs: ['padovan2024'] },
+      { text: '손 간격과 잡는 방향은 손목과 어깨가 편한 것으로 고르시길 바랍니다.', checks: [], refs: ['buonsenso2025', 'difonza2026'] },
+    ],
+    movement: [
+      { text: '바를 머리 앞으로 지나 가슴 가운데까지 당기시길 바랍니다.', checks: ['behindNeck'], refs: ['padovan2024', 'difonza2026'] },
+      { text: '올라갈 때는 팔꿈치가 다 펴질 때까지 바를 끝까지 올리시길 바랍니다.', checks: ['topExtension'], refs: ['padovan2024', 'wolf2025'] },
+      { text: '몸통은 살짝만 뒤로 기울이고, 당기는 동안 그 기울기가 커지지 않게 하는 것이 기준입니다.', checks: ['torsoSwing'], refs: ['padovan2024'] },
+      { text: '당기기와 놓기는 각각 약 2초에 걸쳐 하는 것이 기준입니다.', checks: [], refs: ['padovan2024', 'buonsenso2025'] },
+    ],
+    mistakes: [
+      { text: '바를 목 뒤로 당기면 들 수 있는 무게가 줄고 당길 때 등 넓은 근육이 덜 쓰였습니다.', checks: ['behindNeck'], refs: ['padovan2024'] },
+      { text: '어깨가 충분히 돌아가지 않는데 목 뒤로 당기면 목을 앞으로 숙이게 되므로 피하시길 바랍니다.', checks: ['behindNeck'], refs: ['padovan2024', 'difonza2026'] },
+      { text: '몸통을 크게 뒤로 젖혀 당기면 등 넓은 근육은 더 쓰이지 않고 어깨 뒤쪽 근육이 더 쓰였습니다.', checks: [], refs: ['buonsenso2025'] },
+    ],
+  },
+  muscles: {
+    primary: [{ name: '등 넓은 근육', refs: ['buonsenso2025', 'lehman2004'] }],
+    synergist: [
+      { name: '등 가운데', refs: ['lehman2004'] },
+      { name: '팔 앞쪽', refs: ['lehman2004', 'gentil2015'] },
+    ],
+  },
   spec: LAT_PULLDOWN_SPEC,
   tracker: {
     id: 'latPulldown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,

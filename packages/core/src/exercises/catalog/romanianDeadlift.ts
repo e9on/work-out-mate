@@ -10,6 +10,30 @@ export const ROMANIAN_DEADLIFT = defineExercise({
   labelByEquipment: { dumbbell: '덤벨 루마니안 데드리프트' },
   equipment: ['barbell', 'dumbbell'],
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '발은 엉덩이 너비로 벌리고 무릎을 살짝 굽힌 채 서시길 바랍니다.', checks: [], refs: ['coratella2022', 'lee2018'] },
+      { text: '바는 어깨너비로 잡는 것이 기준입니다.', checks: [], refs: ['coratella2022'], only: { equipment: ['barbell'] } },
+      { text: '어깨를 뒤로, 아래로 당긴 채 시작하시길 바랍니다.', checks: [], refs: ['coratella2022'] },
+    ],
+    movement: [
+      { text: '허리를 곧게 편 채 엉덩이를 뒤로 접으며 상체를 숙이시길 바랍니다.', checks: [], refs: ['coratella2022'] },
+      { text: '바가 무릎 아래로 내려갈 때까지 내리시길 바랍니다.', checks: ['depth'], refs: ['crawford2023', 'coratella2022'] },
+      { text: '바(덤벨)를 다리에 붙여 오르내리시길 바랍니다.', checks: ['barDistance'], refs: ['shoji2025'] },
+      { text: '내리는 데 약 4~6초를 들이는 것이 연구의 기준입니다.', checks: ['descent'], refs: ['crawford2025', 'crawford2023'] },
+    ],
+    mistakes: [
+      { text: '무릎을 많이 굽혀 내려가면 일반 데드리프트에 가까워져 허벅지 앞 근육이 더 쓰입니다.', checks: ['kneeBend'], refs: ['lee2018'] },
+      { text: '맨 위에서 엉덩이와 무릎을 다 펴지 않은 채 다음 반복을 시작하지 않으시길 바랍니다.', checks: ['lockout'], refs: ['coratella2022', 'crawford2023'] },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '허벅지 뒤', refs: ['crawford2025', 'martinfuentes2020', 'coratella2022'] },
+      { name: '엉덩이', refs: ['coratella2022'] },
+    ],
+    synergist: [{ name: '허리 근육', refs: ['coratella2022'] }],
+  },
   spec: ROMANIAN_DEADLIFT_SPEC,
   tracker: {
     id: 'romanianDeadlift', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

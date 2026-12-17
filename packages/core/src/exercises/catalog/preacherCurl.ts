@@ -10,6 +10,25 @@ export const PREACHER_CURL = defineExercise({
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   singleDumbbell: true,
+  guide: {
+    setup: [
+      { text: '팔 뒤쪽을 받침대에 대고 손바닥이 위를 향하게 덤벨을 쥐시길 바랍니다.', checks: [], refs: ['sato2021', 'zabaletakorta2023'] },
+    ],
+    movement: [
+      { text: '팔꿈치가 펴진 쪽 구간을 반복한 훈련에서 팔꿈치 쪽 위팔 근육이 더 컸으므로 팔꿈치가 거의 다 펴질 때까지 내리시길 바랍니다.', checks: ['bottomExtension'], refs: ['pedrosa2023', 'sato2021'] },
+      { text: '위로는 아래팔이 바닥과 수직이 될 때까지 올리는 것이 기준입니다.', checks: [], refs: ['pedrosa2023'] },
+      { text: '올리기와 내리기를 각각 약 2초로 하는 것이 기준입니다.', checks: [], refs: ['sato2021'] },
+    ],
+    mistakes: [
+      { text: '위쪽 절반만 짧게 반복하면 아래쪽 구간을 반복할 때보다 근육이 덜 컸으므로 그렇게 하지 않으시길 바랍니다.', checks: ['bottomExtension'], refs: ['pedrosa2023', 'sato2021'] },
+      { text: '몸을 뒤로 젖히는 등 다른 동작의 도움을 받은 반복은 바르게 든 것으로 치지 않으므로 그렇게 하지 않으시길 바랍니다.', checks: [], refs: ['pedrosa2023'] },
+    ],
+  },
+  muscles: {
+    primary: [{ name: '팔 앞쪽', refs: ['pedrosa2023', 'zabaletakorta2023', 'sato2021'] }],
+    synergist: [{ name: '팔 앞쪽 깊은 근육', refs: ['attarieh2025'] }],
+  },
+  unilateralGuideSentence: '받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다.',
   spec: PREACHER_CURL_SPEC,
   tracker: {
     id: 'preacherCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

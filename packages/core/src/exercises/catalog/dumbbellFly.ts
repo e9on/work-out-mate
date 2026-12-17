@@ -9,6 +9,28 @@ export const DUMBBELL_FLY = defineExercise({
   label: '덤벨 플라이',
   equipment: ['dumbbell'],
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '머리와 어깨, 엉덩이를 벤치에 대고 누워 덤벨을 가슴 위로 곧게 든 채 시작하시길 바랍니다.', checks: [], refs: ['solstad2020', 'bergquist2018'] },
+      { text: '팔꿈치는 살짝만 굽힌 채로 시작하시길 바랍니다.', checks: [], refs: ['bergquist2018', 'solstad2020'] },
+    ],
+    movement: [
+      { text: '팔꿈치 각도를 처음 그대로 둔 채 팔을 양옆으로 둥글게 벌려 내리시길 바랍니다.', checks: ['elbowKeep'], refs: ['solstad2020', 'bergquist2018'] },
+      { text: '위팔이 바닥과 나란해질 때까지 내리시길 바랍니다.', checks: ['depth'], refs: ['bergquist2018', 'androulakiskorakakis2023'] },
+      { text: '가장 아래 구간에서 가슴 근육이 가장 많이 쓰이므로 그 구간을 튕기지 말고 천천히 지나시길 바랍니다.', checks: ['bounce'], refs: ['solstad2020', 'bergquist2018'] },
+    ],
+    mistakes: [
+      { text: '팔꿈치를 점점 굽혀 벤치프레스처럼 밀어 올리지 않으시길 바랍니다.', checks: ['elbowKeep'], refs: ['solstad2020'] },
+      { text: '맨 위에서는 가슴에 걸리는 힘이 크게 줄어드므로 그곳에서 오래 쉬지 않으시길 바랍니다.', checks: [], refs: ['solstad2020'] },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '가슴', refs: ['solstad2020', 'bergquist2018'] },
+      { name: '어깨 앞쪽', refs: ['solstad2020', 'campos2020'] },
+    ],
+    synergist: [{ name: '팔 앞쪽', refs: ['solstad2020'] }],
+  },
   spec: DUMBBELL_FLY_SPEC,
   tracker: {
     id: 'dumbbellFly', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

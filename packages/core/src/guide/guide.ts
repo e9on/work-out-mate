@@ -1,4 +1,5 @@
 import type { ExerciseId } from '../exercises/definitions';
+import { CATALOG } from '../exercises/catalog';
 import { exerciseLabel, isUnilateral, resolveEquipment } from '../exercises/equipment';
 import { resolveVariant, type Variant } from '../exercises/variant';
 import { specFor, type Equipment, type Tier, type View } from '../form/spec';
@@ -38,13 +39,9 @@ const VIEW_SENTENCES: Record<View, string> = {
 };
 
 /** 한쪽씩 하는 운동의 방향 안내(앱 음성 안내 phrases.ts의 sideFacing과 같은 내용) */
-const UNILATERAL_SENTENCES: Partial<Record<ExerciseId, string>> = {
-  sidePlank: '받치는 팔꿈치 쪽에서 가슴이 카메라를 향하게 하시길 바랍니다.',
-  oneArmRow: '당기는 팔이 카메라를 향하게 서시길 바랍니다.',
-  preacherCurl: '받침대 반대쪽, 일하는 팔 쪽 옆에서 찍으시길 바랍니다.',
-  lunge: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
-  bulgarianSplitSquat: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
-};
+const UNILATERAL_SENTENCES: Partial<Record<ExerciseId, string>> = Object.fromEntries(
+  CATALOG.flatMap((e) => ('unilateralGuideSentence' in e ? [[e.id, e.unilateralGuideSentence]] : [])),
+);
 const UNILATERAL_DEFAULT = '한쪽씩 하며, 하는 쪽 팔이 카메라를 향하게 서시길 바랍니다.';
 
 /** 화면에 보일 문장 하나. 근거 논문 id는 넣지 않는다 */

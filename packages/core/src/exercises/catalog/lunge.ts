@@ -11,6 +11,35 @@ export const LUNGE = defineExercise({
   equipment: ['bodyweight', 'dumbbell', 'barbell'],
   unilateralWith: ['bodyweight', 'dumbbell', 'barbell'],
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '두 발은 한 줄에 두지 말고 골반 너비만큼 옆으로 벌려 서시길 바랍니다. 발을 한 줄에 가깝게 두면 좌우로 더 흔들렸습니다.', checks: [], refs: ['marchetti2018'] },
+      { text: '상체는 곧게 세우거나 조금만 앞으로 기울인 채 시작하는 것이 기준입니다.', checks: ['torsoLean'], refs: ['song2023', 'escamilla2022'] },
+      { text: '덤벨은 양손에 하나씩 드는 것이 기준입니다.', checks: [], refs: ['escamilla2025'], only: { equipment: ['dumbbell'] } },
+    ],
+    movement: [
+      { text: '앞으로 다리 길이 정도 크게 내딛어, 가장 낮은 자세에서 앞 정강이가 거의 수직이 되게 하시길 바랍니다.', checks: ['shortStep'], refs: ['escamilla2025', 'song2023'] },
+      { text: '앞 허벅지가 바닥과 평행해지고 뒷무릎이 바닥에 닿을 듯할 때까지 내려가시길 바랍니다.', checks: ['depth', 'backKnee'], refs: ['escamilla2025', 'song2023'] },
+      { text: '앞으로 내딛었다가 앞다리로 밀어 제자리로 돌아오면, 발을 고정한 채 할 때보다 올라올 때 엉덩이 근육이 더 많이 쓰였습니다.', checks: [], refs: ['escamilla2025'] },
+      { text: '내려가는 데 약 2초를 들여 천천히 내려가는 것이 기준입니다.', checks: [], refs: ['song2023'] },
+    ],
+    mistakes: [
+      { text: '보폭을 너무 짧게 하지 않으시길 바랍니다. 보폭이 짧으면 엉덩이와 허벅지 뒤 근육이 덜 쓰입니다.', checks: ['shortStep'], refs: ['escamilla2025', 'song2023'] },
+      { text: '얕게만 굽혔다 펴지 않으시길 바랍니다. 스쿼트에서는 깊이 앉을수록 엉덩이 근육이 더 컸습니다.', checks: ['depth'], refs: ['krauseneto2025'] },
+      { text: '무릎 앞쪽이 아프다면 무리해서 깊이 내려가지 않으시길 바랍니다. 무릎을 많이 굽힐수록 무릎뼈 관절을 누르는 힘이 커졌습니다.', checks: [], refs: ['escamilla2022'] },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '허벅지 앞', refs: ['escamilla2025'] },
+      { name: '엉덩이', refs: ['escamilla2025', 'marchetti2018'] },
+    ],
+    synergist: [
+      { name: '허벅지 안쪽', refs: ['escamilla2025'] },
+      { name: '엉덩이 옆', refs: ['escamilla2025'] },
+    ],
+  },
+  unilateralGuideSentence: '한쪽씩 하며, 하는 쪽 다리가 카메라를 향하게 서시길 바랍니다.',
   spec: LUNGE_SPEC,
   tracker: {
     id: 'lunge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

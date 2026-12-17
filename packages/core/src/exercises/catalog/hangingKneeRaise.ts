@@ -9,6 +9,21 @@ export const HANGING_KNEE_RAISE = defineExercise({
   label: '행잉 니 레이즈',
   equipment: ['bodyweight'],
   safety: { note: '허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.' },
+  guide: {
+    setup: [
+      { text: '팔을 끝까지 편 채 철봉에 매달린 자세에서 시작하는 것이 기준입니다.', checks: [], refs: ['lockie2022'] },
+    ],
+    movement: [
+      { text: '한 번 올린 뒤에는 몸과 팔을 다 편 매달림 자세로 돌아왔다가 다음 반복을 하는 것이 기준입니다.', checks: [], refs: ['lockie2022'] },
+    ],
+    mistakes: [
+      { text: '내려올 때 몸이 시작 자세보다 뒤로 흔들려 넘어가지 않게 하시길 바랍니다.', checks: ['swing'], refs: ['lockie2022'] },
+      { text: '다리를 철봉에 걸쳐 쉬지 않으시길 바랍니다.', checks: [], refs: ['lockie2022'] },
+    ],
+  },
+  muscles: { primary: [], synergist: [] },
+  muscleGap:
+    '매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다. 후보 논문(배 운동 근전도, 2006)은 원문에 접근할 권한이 없어 읽지 못했다.',
   spec: HANGING_KNEE_RAISE_SPEC,
   tracker: {
     id: 'hangingKneeRaise', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,

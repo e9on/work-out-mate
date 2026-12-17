@@ -4,6 +4,7 @@ import type { AdaptiveConfig } from '../../counter/adaptiveRepCounter';
 import type { HoldConfig } from '../../counter/holdTimer';
 import type { Variant } from '../variant';
 import type { Equipment, ExerciseSpec } from '../../form/spec';
+import type { ExerciseGuide, ExerciseMuscles } from '../../guide/types';
 
 // 이 파일의 타입은 ExerciseId를 쓰지 않는다. ExerciseId가 카탈로그(CATALOG)에서 만들어지기 때문이다(순환 타입).
 
@@ -74,6 +75,14 @@ export interface ExerciseEntry {
   readonly coachV2?: true;
   /** 방식 목록. 첫째가 기본 방식. label은 기본이 아닌 방식의 이름 */
   readonly variants?: readonly { readonly id: Variant; readonly label?: string }[];
+  /** "올바른 자세 보기" 문장(FORM_GUIDES[id]) */
+  readonly guide: ExerciseGuide;
+  /** 주로 쓰는 근육·함께 쓰는 근육(EXERCISE_MUSCLES[id]) */
+  readonly muscles: ExerciseMuscles;
+  /** 근육을 적지 못한 까닭(MUSCLE_GAPS[id], 개발자용) */
+  readonly muscleGap?: string;
+  /** 한쪽씩 하는 운동의 방향 안내 문장(없으면 기본 문장) */
+  readonly unilateralGuideSentence?: string;
   /** 판정 스펙(form/specs/<파일>의 *_SPEC) */
   readonly spec: ExerciseSpec;
 }

@@ -8,6 +8,25 @@ export const GLUTE_BRIDGE = defineExercise({
   id: 'gluteBridge',
   label: '글루트 브리지',
   equipment: ['bodyweight'],
+  guide: {
+    setup: [
+      { text: '누워서 무릎을 세우고 발과 무릎을 엉덩이 너비로 벌리시길 바랍니다.', checks: [], refs: ['escamilla2024'] },
+      { text: '팔은 몸 옆에 두고 손바닥을 바닥에 대시길 바랍니다.', checks: [], refs: ['escamilla2024'] },
+      { text: '발바닥 전체를 바닥에 붙이면 엉덩이 근육은 똑같이 쓰이면서 허벅지 뒤 근육이 더 쓰였습니다.', checks: [], refs: ['escamilla2024'] },
+    ],
+    movement: [
+      { text: '발과 손으로 바닥을 밀면서 엉덩이를 들어 올리시길 바랍니다.', checks: [], refs: ['escamilla2024'] },
+      { text: '맨 위에서 어깨·엉덩이·무릎이 거의 일직선이 될 때까지 올리시길 바랍니다.', checks: ['lockout'], refs: ['escamilla2024'] },
+    ],
+    mistakes: [],
+  },
+  muscles: {
+    primary: [
+      { name: '엉덩이', refs: ['escamilla2024'] },
+      { name: '허벅지 뒤', refs: ['escamilla2024'] },
+    ],
+    synergist: [{ name: '허리 근육', refs: ['escamilla2024'] }],
+  },
   spec: GLUTE_BRIDGE_SPEC,
   tracker: {
     id: 'gluteBridge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

@@ -9,6 +9,25 @@ export const ROPE_PUSHDOWN = defineExercise({
   label: '로프 트라이셉스 푸시다운',
   equipment: ['cable'],
   coachV2: true,
+  guide: {
+    setup: [
+      { text: '몸통을 곧게 세우고 위팔을 몸통 옆에 붙인 채 시작하는 것이 기준입니다.', checks: ['upperArmForward'], refs: ['augustin2025'] },
+    ],
+    movement: [
+      { text: '위팔은 움직이지 말고 팔꿈치를 펴는 움직임만 일어나게 하시길 바랍니다.', checks: ['upperArmForward'], refs: ['augustin2025'] },
+      { text: '되돌아 올라올 때는 팔꿈치를 충분히 굽혀 삼두가 늘어나는 위치까지 오시길 바랍니다.', checks: ['stretch'], refs: ['wolf2025', 'pedrosa2026'] },
+      { text: '삼두가 가장 늘어난 위치에서 약 1초 멈추는 것이 기준입니다.', checks: [], refs: ['wolf2025'] },
+      { text: '되돌아 올라오는 구간은 약 2초에 걸쳐 천천히 하는 것이 기준입니다.', checks: [], refs: ['augustin2025', 'wolf2025'] },
+    ],
+    mistakes: [
+      { text: '몸을 앞으로 숙이거나 무릎을 굽혀 체중으로 누르면 힘이 삼두 대신 다른 부위로 나뉘어 실릴 수 있으므로 그렇게 하지 않으시길 바랍니다.', checks: ['torsoSwing'], refs: ['augustin2025'] },
+      { text: '팔꿈치를 양옆으로 벌리며 누르는 것은 반동을 섞는 방식에 해당하므로 하지 않으시길 바랍니다.', checks: [], refs: ['augustin2025'] },
+    ],
+  },
+  muscles: {
+    primary: [{ name: '팔 뒤쪽', refs: ['augustin2025', 'maeo2023'] }],
+    synergist: [],
+  },
   spec: ROPE_PUSHDOWN_SPEC,
   tracker: {
     id: 'ropePushdown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,

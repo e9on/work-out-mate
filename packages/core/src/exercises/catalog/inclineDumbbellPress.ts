@@ -8,6 +8,31 @@ export const INCLINE_DUMBBELL_PRESS = defineExercise({
   id: 'inclineDumbbellPress',
   label: '인클라인 덤벨 프레스',
   equipment: ['dumbbell'],
+  guide: {
+    setup: [
+      { text: '벤치 등받이를 약 45도로 세우시길 바랍니다.', checks: [], refs: ['chaves2020', 'luczak2013'] },
+      { text: '두 발은 바닥에 평평하게 두시길 바랍니다.', checks: [], refs: ['chaves2020'] },
+    ],
+    movement: [
+      { text: '덤벨이 가슴 높이에 올 때까지 내리시길 바랍니다.', checks: ['depth'], refs: ['chaves2020', 'androulakiskorakakis2023'] },
+      { text: '내릴 때는 2초쯤 걸려 천천히 내리시길 바랍니다.', checks: ['descent'], refs: ['chaves2020'] },
+      { text: '맨 위에서는 팔꿈치를 끝까지 펴 덤벨을 어깨 바로 위에 두시길 바랍니다.', checks: ['lockout'], refs: ['luczak2013', 'chaves2020'] },
+      { text: '한 세트는 더 하기 어려울 만큼 가까이 가서 끝내시길 바랍니다.', checks: ['fatigue'], refs: ['refalo2022', 'chaves2020'] },
+    ],
+    mistakes: [
+      { text: '등받이를 거의 세워 앉으면 가슴보다 어깨 앞쪽 근육이 더 쓰이므로 너무 높이 세우지 않으시길 바랍니다.', checks: [], refs: ['luczak2013'] },
+    ],
+  },
+  muscles: {
+    primary: [
+      { name: '가슴 위쪽', refs: ['luczak2013', 'chaves2020'] },
+      { name: '어깨 앞쪽', refs: ['luczak2013'] },
+    ],
+    synergist: [
+      { name: '가슴 아래쪽', refs: ['luczak2013'] },
+      { name: '승모근 윗부분', refs: ['luczak2013'] },
+    ],
+  },
   spec: INCLINE_DUMBBELL_PRESS_SPEC,
   tracker: {
     id: 'inclineDumbbellPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
