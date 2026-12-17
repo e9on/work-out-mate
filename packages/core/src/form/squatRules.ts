@@ -1,13 +1,13 @@
 import type { RepTiming } from '../session/model';
+import { angle2d, FOOT_MIN_SCORE, MEDIAN_WINDOW_MS, MIN_SCORE } from './geometry';
 import { HALPE, type Kp2, type KpFrame } from './halpe';
+import { median } from './stats';
 
 export type FindingKind = 'depth' | 'kneeIn' | 'kneeInRelative' | 'heel';
 
 /**
  * 정확도 기준(설계 8.1)을 못 넘는 항목은 false로 꺼서 내보내지 않는다.
  * depth: 깊이는 반복별 지적에서 세트 조언(notes의 shallow)으로 옮겼다. kind는 옛 분석 표시용으로만 남긴다.
- */
-/**
  * kneeIn·kneeInRelative: 2026-12-03 스쿼트 촬영을 측면으로 고정하면서 껐다(사용자 결정). 측면에서는 두 무릎이 겹쳐
  * 무릎/발목 간격비가 정상 반복에서도 기준 아래로 나온다(Mendeley 25명 측면 정상 중앙값 0.88 < kneeInAbs 0.9, 헛경보 0.55).
  * 판정 코드는 남겨 둔다(정면 촬영을 다시 지원하면 켤 수 있게).
@@ -27,15 +27,15 @@ export const SQUAT_RULES = {
   heelRise: 0.25,
   /** 세트 평균 내린 시간이 이보다 짧으면 빠른 내림(2026-12-16 사용자 결정: 화면 문구 "2초 이상"에 맞춰 1초에서 2초로) */
   fastDescentMs: 2000,
-  medianWindowMs: 150,
+  medianWindowMs: MEDIAN_WINDOW_MS,
   standingKneeDeg: 160,
   descentStartDropDeg: 15,
   segmentOutlierRatio: 0.3,
   segmentNeighborMs: 200,
   oneLegStraightDeg: 150,
   oneLegBentDeg: 120,
-  minScore: 0.3,
-  footMinScore: 0.15,
+  minScore: MIN_SCORE,
+  footMinScore: FOOT_MIN_SCORE,
   /**
    * 상체-정강이 각도 유형 경계(도). Straub & Powers 2024(IJSPT 19(4), A Biomechanical Review of the Squat Exercise)가
    * Barrack et al. 2021을 근거로 +10° 초과 엉덩이 위주, -10° 미만 무릎 위주, 그 사이 균형으로 나눈다. 오류 기준이 아니다.
@@ -67,26 +67,12 @@ export type SetNote =
   | { kind: 'squatBias'; bias: 'hip' | 'neutral' | 'knee'; medianDeg: number; n: number };
 export type SquatJudgement = { findings: FormFinding[]; notes: SetNote[]; uncertain: number[] };
 
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
 const dist = (a: Kp2, b: Kp2) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** 엉덩이–무릎–발목 각도(도). 퇴화(길이 0)면 null */
 function angleDeg(hip: Kp2, knee: Kp2, ankle: Kp2): number | null {
-  const ax = hip.x - knee.x;
-  const ay = hip.y - knee.y;
-  const bx = ankle.x - knee.x;
-  const by = ankle.y - knee.y;
-  const la = Math.hypot(ax, ay);
-  const lb = Math.hypot(bx, by);
-  if (la === 0 || lb === 0) return null;
-  const c = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
-  return (Math.acos(c) * 180) / Math.PI;
+  const d = angle2d(hip, knee, ankle);
+  return Number.isNaN(d) ? null : d;
 }
 
 type Leg = { hip: number; knee: number; ankle: number; toe: number; heel: number };

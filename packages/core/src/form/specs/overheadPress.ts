@@ -1,6 +1,7 @@
 import { nearSide } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { angleTrace, torsoAngle, traceRange, windowMedianAt } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
@@ -34,7 +35,7 @@ export const OVERHEAD_PRESS_SPEC: ExerciseSpec = {
       aggregate: 'perRep',
     },
     { id: 'torsoLean', label: '몸통 기울기(도)', tier: 'info', source: 'provisional', kind: 'custom', op: null, threshold: null, aggregate: 'setMedian' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const side = nearSide(frames, ELBOW);

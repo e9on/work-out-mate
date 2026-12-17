@@ -52,7 +52,7 @@ describe('공통 판정 엔진', () => {
     const frames = mkFrames(reps, (i, t) => elbowAt(t, i < 3 ? 160 : 120));
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[0]!.values.elbow).toBeCloseTo(160);
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.hitIndexes).toEqual([3, 4]);
     expect(r.judged).toBe(5);
     expect(r.total).toBe(5);
@@ -78,7 +78,7 @@ describe('공통 판정 엔진', () => {
     );
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[2]!.values.chest).toBeCloseTo(0.8);
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.hitIndexes).toEqual([2]);
   });
 
@@ -89,7 +89,7 @@ describe('공통 판정 엔진', () => {
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[1]!.skipped.elbow).toBe('noPerson');
     expect(items[1]!.values.elbow).toBeNull();
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.judged).toBe(2);
     expect(r.hitIndexes).toEqual([0, 2]);
   });
@@ -117,7 +117,7 @@ describe('공통 판정 엔진', () => {
     const frames = mkFrames(reps, (_i, t) => kpFrame(t, 0, { knee: { x: 0, y: -50 }, ankle: { x: 0, y: 0, score: 0 } }));
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[0]!.skipped.c).toBe('noReference');
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.hit).toBe(false);
     expect(r.skipped).toBe('noReference');
     expect(r.judged).toBe(0);
@@ -141,7 +141,7 @@ describe('공통 판정 엔진', () => {
     const items = computeRepItems(spec, 'side', frames, reps);
     // 첫 변화 프레임이 startT+50 이므로 값은 d-50
     expect(items.map((i) => i.values.tempo)).toEqual([750, 850, 650]);
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.value).toBeCloseTo(750);
     expect(r.hit).toBe(true);
     expect(r.hitIndexes).toEqual([]);
@@ -158,7 +158,7 @@ describe('공통 판정 엔진', () => {
     const frames = mkFrames(reps, (_i, t) => elbowAt(t, 120));
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[0]!.values.up).toBe(500);
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.value).toBe(500);
     expect(r.hit).toBe(false); // info는 항상 false
   });
@@ -178,7 +178,7 @@ describe('공통 판정 엔진', () => {
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[0]!.values.tempo).toBeNull();
     expect(items[0]!.skipped.tempo).toBe('lowScore');
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.hitIndexes).toEqual([]);
     expect(r.judged).toBe(0);
   });
@@ -196,7 +196,7 @@ describe('공통 판정 엔진', () => {
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[0]!.values.tempo).toBeNull();
     expect(items[0]!.skipped.tempo).toBe('lowScore');
-    const r = judgeSet(spec, 'side', items, frames, reps).checks[0]!;
+    const r = judgeSet(spec, 'side', items, reps).checks[0]!;
     expect(r.hitIndexes).toEqual([]);
     expect(r.judged).toBe(0);
   });
@@ -236,7 +236,7 @@ describe('공통 판정 엔진', () => {
     it('3회 세트는 notEnoughReps, hit false', () => {
       const spec = mkSpec([c]);
       const reps = mkReps(3);
-      const r = judgeSet(spec, 'side', computeRepItems(spec, 'side', [], reps), [], reps).checks[0]!;
+      const r = judgeSet(spec, 'side', computeRepItems(spec, 'side', [], reps), reps).checks[0]!;
       expect(r.skipped).toBe('notEnoughReps');
       expect(r.hit).toBe(false);
       expect(r.value).toBeNull();
@@ -245,7 +245,7 @@ describe('공통 판정 엔진', () => {
       const spec = mkSpec([c]);
       const ups = [500, 500, 600, 800, 800, 800];
       const reps: RepTiming[] = ups.map((u, i) => ({ index: i, startT: i * 2000, bottomT: i * 2000 + 500, endT: i * 2000 + 500 + u }));
-      const r = judgeSet(spec, 'side', computeRepItems(spec, 'side', [], reps), [], reps).checks[0]!;
+      const r = judgeSet(spec, 'side', computeRepItems(spec, 'side', [], reps), reps).checks[0]!;
       expect(r.value).toBeCloseTo(1.6);
       expect(r.hit).toBe(true);
       expect(r.hitIndexes).toEqual([]);
@@ -264,7 +264,7 @@ describe('공통 판정 엔진', () => {
     const frames = mkFrames(reps, (_i, t) => elbowAt(t, 120));
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(Object.keys(items[0]!.values)).toEqual(['elbow']);
-    expect(judgeSet(spec, 'side', items, frames, reps).checks.map((c) => c.id)).toEqual(['elbow']);
+    expect(judgeSet(spec, 'side', items, reps).checks.map((c) => c.id)).toEqual(['elbow']);
   });
 
   it('custom: computeCustom 값을 쓰고 null이면 lowScore(사람 없음 검사 없음), setMedian은 info', () => {
@@ -282,7 +282,7 @@ describe('공통 판정 엔진', () => {
     const items = computeRepItems(spec, 'side', frames, reps);
     expect(items[2]!.skipped.cu).toBe('lowScore');
     expect(items[1]!.skipped.cu).toBeNull();
-    const res = judgeSet(spec, 'side', items, frames, reps).checks;
+    const res = judgeSet(spec, 'side', items, reps).checks;
     expect(res[0]!.hitIndexes).toEqual([1]);
     expect(res[0]!.judged).toBe(2);
     expect(res[1]!.value).toBe(3);

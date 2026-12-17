@@ -8,6 +8,7 @@ import { Workout } from '../src/screens/Workout';
 import { Rest } from '../src/screens/Rest';
 import { SetTable } from '../src/screens/SetTable';
 import { FakePose } from './fakeWorkout';
+import { makeSetLog } from './fixtures';
 
 afterEach(cleanup);
 
@@ -20,10 +21,8 @@ const view = (p: Partial<EngineView> = {}): EngineView => ({
   set: { setPhase: 'active', tracker: {} as never, count: 3, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
   rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
 });
-const log = (setIndex: number, side?: 'left' | 'right'): SetLog => ({
-  exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 10 }, count: 10, heldMs: 0, negativeDescentMs: [], startT: 0, endT: 1,
-  endReason: 'target', exerciseIndex: 0, setIndex, restTakenMs: null, ...(side ? { side } : {}),
-});
+const log = (setIndex: number, side?: 'left' | 'right'): SetLog =>
+  makeSetLog({ exercise: 'dumbbellCurl', endT: 1, setIndex, ...(side ? { side } : {}) });
 
 describe('한쪽 운동 세트 이름', () => {
   it('setName: 한쪽 운동은 루틴 세트 번호와 쪽, 다른 운동은 세트 번호만', () => {

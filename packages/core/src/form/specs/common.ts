@@ -1,32 +1,10 @@
 import type { RepTiming } from '../../session/model';
 import type { Kp2, KpFrame } from '../halpe';
-import { estimateReference, FOOT_MIN_SCORE, jointIndex, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
+import { angle2d, estimateReference, FOOT_MIN_SCORE, jointIndex, MEDIAN_WINDOW_MS, MIN_SCORE, nearSide, segmentLength, signedDistance, type Side } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
-
-/** 반복 값 창(±ms). 엔진의 WINDOW_MS와 같다. */
-const WINDOW_MS = 150;
+import { median, nearestRankPercentile } from '../stats';
 
 type Trace = { t: number; deg: number }[];
-
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
-/** b를 꼭짓점으로 하는 2D 각도(도, 0~180). 길이 0이면 NaN */
-function angle2d(a: Kp2, b: Kp2, c: Kp2): number {
-  const ux = a.x - b.x;
-  const uy = a.y - b.y;
-  const vx = c.x - b.x;
-  const vy = c.y - b.y;
-  const nu = Math.hypot(ux, uy);
-  const nv = Math.hypot(vx, vy);
-  if (nu === 0 || nv === 0) return NaN;
-  const cos = (ux * vx + uy * vy) / (nu * nv);
-  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
-}
 
 /** 세 점 점수가 모두 MIN_SCORE 이상이면 그 각도, 아니면 null */
 function frameAngle(kps: Kp2[], joints: [Joint, Joint, Joint], side: Side): number | null {
@@ -89,7 +67,7 @@ export function bothSidesAngleAt(
   frames: KpFrame[],
   joints: [Joint, Joint, Joint],
   t: number,
-  windowMs: number = WINDOW_MS,
+  windowMs: number = MEDIAN_WINDOW_MS,
 ): { left: number | null; right: number | null } {
   const vals: [number[], number[]] = [[], []];
   for (const f of frames) {
@@ -137,7 +115,7 @@ export function dwellNearExtremeMs(trace: Trace, rep: RepTiming, marginDeg: numb
 export function bodyLineDeviation(frames: KpFrame[], side: Side, t: number): number | null {
   const vals: number[] = [];
   for (const f of frames) {
-    if (!f.kps || Math.abs(f.t - t) > WINDOW_MS) continue;
+    if (!f.kps || Math.abs(f.t - t) > MEDIAN_WINDOW_MS) continue;
     const s = f.kps[jointIndex('shoulder', side)];
     const h = f.kps[jointIndex('hip', side)];
     const a = f.kps[jointIndex('ankle', side)];
@@ -203,7 +181,7 @@ export function windowMedianAt(
   frames: KpFrame[],
   t: number,
   valueOf: (kps: Kp2[]) => number | null,
-  windowMs: number = WINDOW_MS,
+  windowMs: number = MEDIAN_WINDOW_MS,
 ): number | null {
   const vals: number[] = [];
   for (const f of frames) {
@@ -219,7 +197,7 @@ export function bothSidesValueAt(
   frames: KpFrame[],
   t: number,
   valueOf: (kps: Kp2[], side: Side) => number | null,
-  windowMs: number = WINDOW_MS,
+  windowMs: number = MEDIAN_WINDOW_MS,
 ): { left: number | null; right: number | null } {
   return {
     left: windowMedianAt(frames, t, (k) => valueOf(k, 0), windowMs),
@@ -333,7 +311,7 @@ export function angleAt(
   joints: [Joint, Joint, Joint],
   side: Side,
   t: number,
-  windowMs: number = WINDOW_MS,
+  windowMs: number = MEDIAN_WINDOW_MS,
 ): number | null {
   return windowMedianAt(frames, t, (k) => frameAngle(k, joints, side), windowMs);
 }
@@ -425,7 +403,7 @@ export function wristFootDistance(kps: Kp2[], side: Side, scale: number): number
  * 뒤로 기운 경우는 0이다. 발 점이 안 보이면 방향을 알 수 없어 기운 크기(절댓값)를 쓴다. 점수가 낮으면 null.
  * 런지·불가리안 스플릿 스쿼트가 같이 쓴다.
  */
-export function shinTilt(kps: Kp2[], side: Side): number | null {
+function shinTilt(kps: Kp2[], side: Side): number | null {
   const k = kps[jointIndex('knee', side)];
   const a = kps[jointIndex('ankle', side)];
   if (!k || !a || k.score < MIN_SCORE || a.score < MIN_SCORE) return null;
@@ -504,8 +482,6 @@ export function straightDeviationP90(
 ): number | null {
   const dev = angleTrace(frames, joints, side)
     .filter((p) => p.t >= startT && p.t <= endT)
-    .map((p) => Math.abs(180 - p.deg))
-    .sort((a, b) => a - b);
-  if (dev.length === 0) return null;
-  return dev[Math.ceil(dev.length * 0.9) - 1]!;
+    .map((p) => Math.abs(180 - p.deg));
+  return nearestRankPercentile(dev, 0.9);
 }

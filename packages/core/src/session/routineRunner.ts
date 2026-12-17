@@ -1,9 +1,8 @@
 import type { PoseFrame } from '../types';
 import type { ExerciseId, TrackerState } from '../exercises/runner';
-import { isUnilateral, resolveEquipment } from '../exercises/equipment';
-import { resolveVariant } from '../exercises/variant';
-import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
-import type { Routine, SetLog, SetResult, SetSide, Target, WorkoutSession } from './model';
+import { resolveItem } from '../exercises/resolveItem';
+import { SetRunner, shouldTickRest, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
+import { cloneSetResult, type Routine, type SetLog, type SetResult, type SetSide, type Target, type WorkoutSession } from './model';
 
 /** 쉬는 시간(또는 쪽 전환) 뒤에 할 세트. side는 한쪽 운동일 때만 있다 */
 export type NextSet = { exerciseIndex: number; setIndex: number; side?: SetSide; exercise: ExerciseId; target: Target };
@@ -101,7 +100,7 @@ const NEXT_UP_MS = 20000;
  *   마지막 세트면 set(finished) → routineEnd.
  * - restEnd가 나온 호출 안에서 다음 SetRunner를 만들고, 운동이 바뀌면 exerciseStart를 낸다.
  *   그 호출의 프레임은 새 세트에 넣지 않는다(새 세트의 준비 자세 판정은 다음 push부터).
- * - 한쪽 운동(UNILATERAL_EXERCISES)은 루틴 세트 n(1부터)을 하위 세트 2개로 펼친다: setIndex 2n−2(left) →
+ * - 한쪽 운동(isUnilateral이 참인 운동·도구·방식)은 루틴 세트 n(1부터)을 하위 세트 2개로 펼친다: setIndex 2n−2(left) →
  *   switchSide 대기 → 2n−1(right) → (restSec) 쉬는 시간. 쉬는 시간은 오른쪽 뒤에만 있다. 왼쪽이 반복 0으로
  *   끝나도(기록 없음) 오른쪽으로 넘어간다. 다른 운동은 전과 같다.
  * - 쉬는 시간 중 current는 방금 끝난 세트를 가리킨다. 그래서 쉬는 시간 중 skipExercise는
@@ -349,7 +348,7 @@ export class RoutineRunner {
       startedAt: this.toEpoch(this.opts.startT),
       endedAt: this.toEpoch(t),
       completed,
-      sets: this.logs.map(copyLog),
+      sets: this.logs.map(cloneSetResult),
     };
   }
 
@@ -361,7 +360,7 @@ export class RoutineRunner {
 
   private makeRunner(p: Pos): SetRunner {
     const ex = this.routine.exercises[p.exerciseIndex]!;
-    return new SetRunner({ ...this.opts.set, exercise: ex.exercise, target: ex.target, variant: resolveVariant(ex.exercise, ex.variant, resolveEquipment(ex.exercise, ex.equipment, ex.weightKg)) });
+    return new SetRunner({ ...this.opts.set, exercise: ex.exercise, target: ex.target, variant: resolveItem(ex).variant });
   }
 
   private exerciseStart(i: number): RoutineEvent {
@@ -376,9 +375,7 @@ export class RoutineRunner {
 
   /** i번 운동이 한쪽 운동인지(하위 세트로 펼친다) */
   private unilateral(i: number): boolean {
-    const ex = this.routine.exercises[i]!;
-    const eq = resolveEquipment(ex.exercise, ex.equipment, ex.weightKg);
-    return isUnilateral(ex.exercise, eq, resolveVariant(ex.exercise, ex.variant, eq));
+    return resolveItem(this.routine.exercises[i]!).unilateral;
   }
 
   /** i번 운동의 실제 진행 세트 수(한쪽 운동은 루틴 세트 × 2개의 하위 세트) */
@@ -441,18 +438,24 @@ export class RoutineRunner {
       // 저장 레코드는 toEpoch 시계 하나로 맞춘다. restTakenMs는 입력 시계 차이값(시계와 상관없음).
       startT: this.toEpoch(r.startT),
       endT: this.toEpoch(r.endT),
-      ...(r.reps
-        ? { reps: r.reps.map((x) => ({ ...x, startT: this.toEpoch(x.startT), bottomT: this.toEpoch(x.bottomT), endT: this.toEpoch(x.endT) })) }
-        : {}),
-      ...(r.armReps
-        ? { armReps: r.armReps.map((x) => ({ ...x, startT: this.toEpoch(x.startT), bottomT: this.toEpoch(x.bottomT), endT: this.toEpoch(x.endT) })) }
-        : {}),
+      ...(r.reps ? { reps: this.mapTimings(r.reps) } : {}),
+      ...(r.armReps ? { armReps: this.mapTimings(r.armReps) } : {}),
       ...(side ? { side } : {}),
       exerciseIndex: this.pos.exerciseIndex,
       setIndex: this.pos.setIndex,
       restTakenMs: this.prevEndT === null ? null : r.startT - this.prevEndT,
     });
     this.prevEndT = r.endT;
+  }
+
+  /** 반복 시각(startT·bottomT·endT)을 toEpoch 시계로 바꾼 복사본 */
+  private mapTimings<T extends { startT: number; bottomT: number; endT: number }>(list: readonly T[]): T[] {
+    return list.map((x) => ({ ...x, startT: this.toEpoch(x.startT), bottomT: this.toEpoch(x.bottomT), endT: this.toEpoch(x.endT) }));
+  }
+
+  /** 쉬는 시간 상태를 만든다. 쪽 전환 대기는 nextUp을 이미 보낸 것으로 둔다(restTick·nextUp을 내지 않는다) */
+  private makeRest(t: number, ms: number, next: Pos, switchSide: boolean): Rest {
+    return { t0: t, ms, startSec: Math.ceil(ms / 1000), pausedMs: 0, lastTick: null, nextUpSent: switchSide, next, switchSide };
   }
 
   /**
@@ -477,7 +480,7 @@ export class RoutineRunner {
     }
     const ms = restSec * 1000;
     this.ph = 'rest';
-    this.rest = { t0: t, ms, startSec: Math.ceil(ms / 1000), pausedMs: 0, lastTick: null, nextUpSent: false, next, switchSide: false };
+    this.rest = this.makeRest(t, ms, next, false);
     out.push({ type: 'restStart', seconds: restSec, next: this.nextSet(next) });
     if (ms <= NEXT_UP_MS) this.nextUp(out);
   }
@@ -493,7 +496,7 @@ export class RoutineRunner {
     }
     const ms = sec * 1000;
     this.ph = 'rest';
-    this.rest = { t0: t, ms, startSec: Math.ceil(ms / 1000), pausedMs: 0, lastTick: null, nextUpSent: true, next, switchSide: true };
+    this.rest = this.makeRest(t, ms, next, true);
   }
 
   private advanceRest(t: number, out: RoutineEvent[]): void {
@@ -511,7 +514,7 @@ export class RoutineRunner {
     if (r.switchSide) return;
     // 정수 초(올림)마다 최대 한 번, 10의 배수와 5·4·3·2·1만. 건너뛴 값은 몰아서 내지 않는다.
     const sec = Math.ceil(remaining / 1000);
-    if (sec < r.startSec && sec !== r.lastTick && (sec % 10 === 0 || sec <= 5)) {
+    if (sec < r.startSec && sec !== r.lastTick && shouldTickRest(sec)) {
       r.lastTick = sec;
       out.push({ type: 'restTick', remaining: sec });
     }
@@ -553,16 +556,6 @@ export class RoutineRunner {
   }
 }
 
-function copyLog(s: SetLog): SetLog {
-  return {
-    ...s,
-    target: { ...s.target },
-    negativeDescentMs: [...s.negativeDescentMs],
-    ...(s.reps ? { reps: s.reps.map((x) => ({ ...x })) } : {}),
-    ...(s.armReps ? { armReps: s.armReps.map((x) => ({ ...x })) } : {}),
-  };
-}
-
 function copySession(s: WorkoutSession): WorkoutSession {
-  return { ...s, sets: s.sets.map(copyLog) };
+  return { ...s, sets: s.sets.map(cloneSetResult) };
 }

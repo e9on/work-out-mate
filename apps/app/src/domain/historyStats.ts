@@ -26,14 +26,6 @@ export function streakDays(sessions: WorkoutSession[], now: number): number {
   return count;
 }
 
-/** "오후 7:12". toLocale 계열은 환경마다 달라서 쓰지 않는다. */
-export function clockText(ms: number): string {
-  const d = new Date(ms);
-  const h = d.getHours();
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h < 12 ? '오전' : '오후'} ${h12}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 /** 걸린 시간: 분 반올림, 최소 1분. 1시간 이상이면 "1시간 5분". */
 export function durationText(startedAt: number, endedAt: number): string {
   const min = Math.max(1, Math.round((endedAt - startedAt) / 60000));

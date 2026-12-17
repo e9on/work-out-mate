@@ -48,7 +48,7 @@ function simulate(counter: Counter, keys: [number, number][]): { frames: KpFrame
 function hitsOf(spec: ExerciseSpec, view: View, frames: KpFrame[], reps: RepTiming[]) {
   const refined = refineRepTimings(spec, frames, reps);
   const items = computeRepItems(spec, view, frames, refined);
-  const j = judgeSet(spec, view, items, frames, refined);
+  const j = judgeSet(spec, view, items, refined);
   return { refined, items, hits: Object.fromEntries(j.checks.map((c) => [c.id, c.hitIndexes])) as Record<string, number[]> };
 }
 
@@ -121,7 +121,7 @@ describe('실제 카운터가 낸 RepTiming을 다듬으면 정상 자세가 걸
     const reps = segmentReps(frames, PULLUP_SPEC, 'front');
     expect(reps).toHaveLength(3);
     const items = computeRepItems(PULLUP_SPEC, 'front', frames, reps);
-    const j = judgeSet(PULLUP_SPEC, 'front', items, frames, reps);
+    const j = judgeSet(PULLUP_SPEC, 'front', items, reps);
     expect(j.checks.find((c) => c.id === 'hangExtension')!.hitIndexes).toHaveLength(3);
   });
 

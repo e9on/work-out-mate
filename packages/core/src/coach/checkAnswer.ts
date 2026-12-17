@@ -1,6 +1,7 @@
 import { fabricationReasons, type FabricationReason } from './fabrication';
 import { rstrip, splitSentences } from './sentences';
 import { coachUserMessage } from './prompt';
+import { COACH_TEXT_MAX_LEN, COACH_TEXT_MIN_LEN } from './shared';
 import type { CoachFacts } from './types';
 import { exerciseFromName, otherExerciseWords } from './vocab';
 
@@ -16,7 +17,7 @@ import { exerciseFromName, otherExerciseWords } from './vocab';
  */
 export type CheckResult = { ok: boolean; text: string; reasons: string[] }; // text = 끝 토큰·<think> 지운 답
 
-export type CheckReason =
+type CheckReason =
   | 'madeUpNumber' // 입력에 없는 숫자
   | 'forbidden' // 금지어
   | 'missingMust' // mustTerms 하나도 없음
@@ -41,8 +42,6 @@ const MARKDOWN = /^\s*([-*#]|\p{Nd}+\.)\s/mu;
 /** 통과하는 문장 끝말. 2026-12-16 사용자 결정: 앱 문장은 모두 '다.'로 끝낸다('~하십시오' 대신 '~하시길 바랍니다'). */
 const DANAKKA = ['니다'];
 const DANAKKA_MIN = 0.95;
-const LEN_MIN = 120;
-const LEN_MAX = 600;
 
 export function cleanAnswer(raw: string): string {
   return raw.replace(THINK, '').replaceAll('<think>', '').replaceAll('</think>', '').replace(END_TOKEN, '').trim();
@@ -71,7 +70,7 @@ function inputJson(f: CoachFacts): string {
  * numeric family는 sign이 숫자 방향(+1: A<B, -1: A>B)과도 맞아야 한다.
  * '내려가는 시간'의 '내려'가 걸리지 않도록 내리다 계열은 '내렸·내린'만 쓴다.
  */
-export type Verb = { family: string; sign: 1 | -1; numeric: boolean };
+type Verb = { family: string; sign: 1 | -1; numeric: boolean };
 const VERB_GROUPS: { stems: string[]; verb: Verb }[] = [
   { stems: ['늘었', '늘어', '늘린', '늘렸', '늘리', '증가'], verb: { family: 'count', sign: 1, numeric: true } },
   { stems: ['줄었', '줄어', '줄인', '줄였', '줄이', '감소'], verb: { family: 'count', sign: -1, numeric: true } },
@@ -98,7 +97,7 @@ const PAIR = new RegExp(String.raw`${N}${UNIT}(?:에서\s*${N}${UNIT}(?:으로|�
 type Pair = { a: number; b: number; key: string; verb: Verb | null };
 
 /** 문장 안의 "A에서 B로"와 그 뒤 같은 문장의 첫 방향 동사. */
-export function directionPairs(sentence: string): Pair[] {
+function directionPairs(sentence: string): Pair[] {
   const out: Pair[] = [];
   for (const m of sentence.matchAll(PAIR)) {
     const a = Number(m[1]);
@@ -185,7 +184,7 @@ const GENERIC_NOUNS = ['반복', '시간', '횟수', '들림'];
 const CLAUSE_SPLIT = /,|지만|반면|고\s|며\s/;
 
 /** 문장 속 평가어의 극성 목록(+1 긍정, -1 부정). worsening = 나빠진 점 항목의 방향 동사(조건절 판별용). */
-export function judgementPolarities(s: string, worsening: Verb[] = []): (1 | -1)[] {
+function judgementPolarities(s: string, worsening: Verb[] = []): (1 | -1)[] {
   const out: (1 | -1)[] = [];
   for (const [words, sign] of [
     [POSITIVE_WORDS, 1],
@@ -319,7 +318,7 @@ export function checkAnswer(f: CoachFacts, raw: string): CheckResult {
   if ((text.match(LATIN) ?? []).some((w) => !inpLower.includes(w.toLowerCase()))) reasons.push('latin');
 
   const len = [...text].length;
-  if (len < LEN_MIN || len > LEN_MAX) reasons.push('length');
+  if (len < COACH_TEXT_MIN_LEN || len > COACH_TEXT_MAX_LEN) reasons.push('length');
 
   if (MARKDOWN.test(text)) reasons.push('markdown');
 

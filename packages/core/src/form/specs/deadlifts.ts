@@ -3,6 +3,7 @@ import type { KpFrame } from '../halpe';
 import type { ExerciseSpec, Joint } from '../spec';
 import type { RepTiming } from '../../session/model';
 import { angleAt, windowMedianAt, wristBelowKnee, wristFootDistance } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const HIP: [Joint, Joint, Joint] = ['shoulder', 'hip', 'knee'];
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
@@ -79,7 +80,7 @@ export const DEADLIFT_SPEC: ExerciseSpec = {
     { id: 'hipsFirst', label: '엉덩이 먼저 솟음', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 2, aggregate: 'perRep' },
     { id: 'barDistance', label: '바가 몸에서 멂', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.4, aggregate: 'perRep' },
     { id: 'lockout', label: '위에서 덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: HIP, at: 'bottom', op: 'lt', threshold: 165 },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const side = nearSide(frames, HIP);

@@ -5,7 +5,7 @@ export type HoldConfig = {
   graceMs: number;
 };
 
-export type HoldState = 'idle' | 'holding' | 'ended';
+type HoldState = 'idle' | 'holding' | 'ended';
 
 /**
  * 매달리기 시간 측정기. 프레임마다 update(t, holding)을 한 번 부르면 그 자리에서 판단한다.

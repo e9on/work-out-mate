@@ -18,7 +18,7 @@ function expectSameAsLegacy(frames: KpFrame[], reps: RepTiming[]) {
   const metrics = computeSquatRepMetrics(frames, reps);
   const legacy = judgeSquat(metrics, []);
   const items = computeRepItems(SQUAT_SPEC, 'side', frames, reps);
-  const j = judgeSet(SQUAT_SPEC, 'side', items, frames, reps);
+  const j = judgeSet(SQUAT_SPEC, 'side', items, reps);
   const by = (id: string) => j.checks.find((c) => c.id === id)!;
   const shallow = legacy.notes.find((n) => n.kind === 'shallow');
   const bias = legacy.notes.find((n) => n.kind === 'squatBias');

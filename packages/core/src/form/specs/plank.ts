@@ -1,27 +1,20 @@
 import { jointIndex, MIN_SCORE, nearSide, type Side } from '../geometry';
 import type { KpFrame } from '../halpe';
 import type { ExerciseSpec, Joint } from '../spec';
+import { median, nearestRankPercentile } from '../stats';
 import { angleTrace } from './common';
 
 const BODY: [Joint, Joint, Joint] = ['shoulder', 'hip', 'ankle'];
 /** 처음 이 시간 동안의 중앙값을 기준 자세로 삼는다(ms) */
 const BASELINE_MS = 1000;
 
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
 /** 엉덩이 각도가 처음 1초 중앙값에서 벗어난 정도의 90번째 백분위(도). 기준을 못 잡으면 null */
 function hipShift(frames: KpFrame[], side: Side, startT: number, endT: number): number | null {
   const seg = angleTrace(frames, BODY, side).filter((p) => p.t >= startT && p.t <= endT);
   const base = median(seg.filter((p) => p.t <= startT + BASELINE_MS).map((p) => p.deg));
   if (base === null) return null;
-  const dev = seg.map((p) => Math.abs(p.deg - base)).sort((a, b) => a - b);
   // 가장 가까운 순위(nearest-rank) 방식 90번째 백분위
-  return dev[Math.ceil(dev.length * 0.9) - 1]!;
+  return nearestRankPercentile(seg.map((p) => Math.abs(p.deg - base)), 0.9);
 }
 
 /** 위팔(어깨→팔꿈치)이 화면 수직과 이루는 각도(도, 0~90)의 구간 중앙값. 쓸 프레임이 없으면 null */

@@ -2,6 +2,7 @@ import type { RepTiming } from '../session/model';
 import type { KpFrame } from './halpe';
 import { refineRepTimings } from './refine';
 import type { ExerciseSpec, View } from './spec';
+import { median } from './stats';
 import { holdPseudoRep, signalTrace } from './specs/common';
 
 /** 다듬기 창(±ms)과 반복 인정 기준 */
@@ -16,12 +17,6 @@ const MAX_GAP_MS = 500;
 
 type Pt = { t: number; deg: number };
 
-function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
 /** 시각 ±SMOOTH_MS 창의 중앙값으로 다듬는다(창을 밀며 O(n)). */
 function smooth(trace: Pt[]): Pt[] {
   const out: Pt[] = [];
@@ -30,7 +25,7 @@ function smooth(trace: Pt[]): Pt[] {
   for (const p of trace) {
     while (trace[lo]!.t < p.t - SMOOTH_MS) lo++;
     while (hi < trace.length && trace[hi]!.t <= p.t + SMOOTH_MS) hi++;
-    out.push({ t: p.t, deg: median(trace.slice(lo, hi).map((q) => q.deg)) });
+    out.push({ t: p.t, deg: median(trace.slice(lo, hi).map((q) => q.deg)) ?? NaN });
   }
   return out;
 }

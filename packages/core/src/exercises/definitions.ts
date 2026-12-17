@@ -17,11 +17,6 @@ export type ExerciseId =
   | 'invertedRow' | 'inclineDumbbellPress' | 'preacherCurl'
   | 'hangingKneeRaise' | 'sidePlank' | 'calfRaise' | 'nordicCurl' | 'gluteBridge';
 
-/** 어느 도구로든 한쪽씩 할 수 있는 운동(왼쪽 세트 뒤 오른쪽 세트). 도구별 판단은 isUnilateral. 엔진의 가까운 쪽이 곧 일하는 쪽이다. */
-export const UNILATERAL_EXERCISES: ReadonlySet<ExerciseId> = new Set<ExerciseId>([
-  'lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank',
-]);
-
 /** 시작 방식: 'calibrate' 준비 자세 보정 / 'pose' 시작 자세를 잡으면 시작 / 'visible' 몸이 보이면 바로 시작 */
 export type StartMode = 'calibrate' | 'pose' | 'visible';
 
@@ -132,6 +127,8 @@ const DEAD_HANG_MIN_ELBOW = 150;
 const SIDE_PLANK_MAX_SAG_DEG = 30;
 /** 준비 자세 확인: 몸통이 수평(푸시업·벤치) 또는 수직(스쿼트)에서 이 각도 이내 */
 const READY_TORSO_TOL_DEG = 35;
+/** 티바로우 준비 자세: 몸통이 수평에서 이 각도 이상 일어나 있어야 한다(엎드려 눕지 않음) */
+const BENT_READY_MIN_DEG = 20;
 
 type Triple = readonly [number, number, number];
 const L_ARM: Triple = [LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST];
@@ -275,7 +272,7 @@ function deadHangHolding(f: PoseFrame): boolean | null {
 /** 몸이 숙여 있어도 됨(티바로우): 몸통이 수평에서 20° 넘게 일어나 있음(엎드려 눕지 않음) */
 function bentReady(f: PoseFrame): boolean | null {
   const a = torsoTiltFromHorizontal(f);
-  return a === null ? null : a >= 20;
+  return a === null ? null : a >= BENT_READY_MIN_DEG;
 }
 
 /** 서 있지 않으면 준비 자세로 보는 상한(몸통이 수평에서 이 각도 이하). 임시, 촬영으로 확인할 값 */
@@ -497,6 +494,11 @@ export const EXERCISES = {
     signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: lyingReady, adaptive: ADAPTIVE_CFG.gluteBridge,
   },
 } satisfies Record<ExerciseId, ExerciseDef>;
+
+/** 문자열이 운동 id인가. 객체 기본 속성 이름(toString 등)은 거짓이다. */
+export function isExerciseId(x: string): x is ExerciseId {
+  return Object.prototype.hasOwnProperty.call(EXERCISES, x);
+}
 
 /** 방식별 정의 덮어쓰기. 없는 운동·방식은 EXERCISES 그대로 */
 const VARIANT_DEFS: Partial<Record<ExerciseId, Partial<Record<Variant, { ready?: AdaptiveRepExerciseDef['ready'] }>>>> = {

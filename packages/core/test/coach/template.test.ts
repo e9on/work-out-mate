@@ -169,4 +169,22 @@ describe('renderTemplate — 기타', () => {
     const t = renderTemplate(buildCoachFacts(summary(EXS[3]!), null));
     expect(t).toContain('오늘 플랭크 기록은 2세트 버틴 시간 합 42초입니다.');
   });
+  describe('카메라 결론 경계(kind와 결론 글이 어긋날 때)', () => {
+    const base: CoachFacts = {
+      운동: '바벨 스쿼트', 오늘: { 세트: '2세트 10·10회' }, 지난번: { 세트: '2세트 10·10회' }, '좋아진 점': [], '나빠진 점': [],
+      결론: '지난번보다 판정하지 못했습니다.', 근거: [], kind: 'keepGoing', mustTerms: [], forbidden: [],
+    };
+    test('kind가 first인데 결론에 판정하지 못했다가 든 사실', () => {
+      expect(renderTemplate({ ...base, kind: 'first', 지난번: null })).toMatchInlineSnapshot(`"첫 기록입니다. 오늘은 바벨 스쿼트 2세트 10·10회를 했습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 지난번보다 판정하지 못했습니다."`);
+    });
+    test('kind가 camera인 사실', () => {
+      expect(renderTemplate({ ...base, kind: 'camera', 결론: '촬영 위치를 옮겨 보시길 바랍니다.' })).toMatchInlineSnapshot(`"평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 촬영 위치를 옮겨 보시길 바랍니다."`);
+    });
+    test('kind가 keepGoing인데 결론에 판정하지 못했다가 든 사실', () => {
+      expect(renderTemplate({ ...base, kind: 'keepGoing' })).toMatchInlineSnapshot(`"평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 지난번보다 판정하지 못했습니다."`);
+    });
+    test('둘 다 아닌 사실', () => {
+      expect(renderTemplate({ ...base, kind: 'keepGoing', 결론: '지금 방식대로 이어 가시길 바랍니다.' })).toMatchInlineSnapshot(`"평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 지금 방식대로 이어 가시길 바랍니다."`);
+    });
+  });
 });

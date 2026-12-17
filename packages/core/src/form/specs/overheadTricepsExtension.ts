@@ -2,6 +2,7 @@ import type { KpFrame } from '../halpe';
 import { nearSide, type Side } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { traceRange, upperArmElevation } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 
@@ -32,7 +33,7 @@ export const OVERHEAD_TRICEPS_EXTENSION_SPEC: ExerciseSpec = {
     // 연구는 팔꿈치 90°까지 굽힘 + 폰 흔들림 여유 10
     { id: 'stretch', label: '덜 굽힘', tier: 'guide', source: 'paper', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 100 },
     { id: 'upperArmDrift', label: '위팔 움직임', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 25, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const arm = upperArmElevationSideTrace(frames, nearSide(frames, ELBOW));

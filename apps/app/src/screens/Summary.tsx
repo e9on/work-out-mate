@@ -3,10 +3,8 @@ import type { AnalysisQueue } from '../form/analysisQueue';
 import type { SetKey } from '../form/types';
 import type { MediaStore } from '../ports/mediaStore';
 import type { CoachQueue } from '../coach/coachQueue';
-import { CoachNotes } from './CoachNotes';
-import { FormFindings } from './FormFindings';
+import { SessionReport } from './SessionReport';
 import { SetTable } from './SetTable';
-import { SessionStats } from './SessionStats';
 
 export type SummaryProps = {
   session: WorkoutSession;
@@ -28,10 +26,9 @@ export function Summary({ session, onHome, mediaStore, analysisQueue, coachQueue
         <h1 className="label summary-head">{session.completed ? '루틴 완료' : '운동을 마쳤습니다'}</h1>
         <p className="summary-title">{session.routineName}</p>
       </div>
-      <SessionStats session={session} />
-      {mediaStore && coachQueue && <CoachNotes store={mediaStore} queue={coachQueue} session={session} />}
-      {mediaStore && <FormFindings store={mediaStore} queue={analysisQueue} sessionId={session.id} session={session} onPlay={onPlay} reloadKey={reloadKey} />}
-      {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p className="label">기록된 세트가 없습니다</p>}
+      <SessionReport session={session} mediaStore={mediaStore} analysisQueue={analysisQueue} coachQueue={coachQueue} onPlay={onPlay} reloadKey={reloadKey}>
+        {session.sets.length > 0 ? <SetTable sets={session.sets} /> : <p className="label">기록된 세트가 없습니다</p>}
+      </SessionReport>
       <div className="summary-footer">
         <button type="button" className="btn btn-primary" onClick={onHome}>
           홈으로

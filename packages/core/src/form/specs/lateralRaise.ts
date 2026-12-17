@@ -1,5 +1,6 @@
 import type { ExerciseSpec, Joint } from '../spec';
 import { armSpreadDiffAt, shrugRatio } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 /** 팔 벌림(엉덩이–어깨–팔꿈치) */
 const SPREAD: [Joint, Joint, Joint] = ['hip', 'shoulder', 'elbow'];
@@ -22,7 +23,7 @@ export const LATERAL_RAISE_SPEC: ExerciseSpec = {
     { id: 'elbowBent', label: '팔꿈치 굽힘', tier: 'guide', source: 'paper', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'lt', threshold: 150 },
     { id: 'shrug', label: '어깨 으쓱', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.15, aggregate: 'perRep' },
     { id: 'symmetry', label: '좌우 차이', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     return {

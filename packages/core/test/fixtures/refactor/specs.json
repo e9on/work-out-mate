@@ -1,0 +1,6248 @@
+{
+ "list": [
+  {
+   "id": "squat",
+   "label": "스쿼트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "heel",
+      "descent",
+      "trunkTibia"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 83,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gte",
+     "threshold": 0.25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 2000,
+     "aggregate": "setMean"
+    },
+    {
+     "id": "trunkTibia",
+     "label": "스쿼트 유형",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "pushup",
+   "label": "푸시업",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "chestFloor",
+      "lockout",
+      "bodyLine",
+      "descent",
+      "knees",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "chestFloor",
+     "label": "가슴과 바닥 거리",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "contact",
+     "point": "shoulder",
+     "ref": "floorProne",
+     "scale": "upperArm",
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 1
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 12,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "knees",
+     "label": "무릎 대고 함",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "incline": {
+     "checks": [
+      "depth",
+      "lockout",
+      "bodyLine",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "depth": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "dumbbellBench",
+   "label": "덤벨 벤치프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "bounce",
+      "descent",
+      "lockout",
+      "fatigue"
+     ]
+    },
+    {
+     "view": "feet",
+     "checks": [
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "byEquipment": {
+    "barbell": {
+     "checks": [
+      "depth",
+      "descent",
+      "lockout"
+     ]
+    }
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "bounce",
+     "label": "바닥 튕김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 120,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "pullup",
+   "label": "턱걸이",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "hangExtension",
+      "topReach",
+      "topElbow",
+      "lowering",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hangExtension",
+     "label": "바닥에서 덜 폄",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 158
+    },
+    {
+     "id": "topReach",
+     "label": "꼭대기 덜 당김",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "contact",
+     "point": "nose",
+     "ref": "bar",
+     "scale": "forearm",
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 0
+    },
+    {
+     "id": "topElbow",
+     "label": "꼭대기 팔꿈치",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 45
+    },
+    {
+     "id": "lowering",
+     "label": "툭 떨어짐",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "negative",
+   "label": "네거티브",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "descent",
+      "endExtension",
+      "startHeight",
+      "endDrop"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 4300,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "endExtension",
+     "label": "끝까지 안 내려옴",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 158
+    },
+    {
+     "id": "startHeight",
+     "label": "시작 높이 부족",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "contact",
+     "point": "nose",
+     "ref": "bar",
+     "scale": "forearm",
+     "at": "top",
+     "op": "lt",
+     "threshold": 0
+    },
+    {
+     "id": "endDrop",
+     "label": "마지막에 툭",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0.5,
+     "aggregate": "perRep"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "deadHang",
+   "label": "매달리기",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "kind": "hold",
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "bentElbow",
+      "sway",
+      "holdTime"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bentElbow",
+     "label": "팔 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.2,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "sway",
+     "label": "몸 흔들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "holdTime",
+     "label": "매달린 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "plank",
+   "label": "플랭크",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "kind": "hold",
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "hipShift",
+      "elbowUnder",
+      "holdTime"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐·들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 10,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "elbowUnder",
+     "label": "팔꿈치 위치",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "holdTime",
+     "label": "버틴 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "lunge",
+   "label": "런지",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 110
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "dumbbellFly",
+   "label": "덤벨 플라이",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "feet",
+     "checks": [
+      "depth",
+      "elbowKeep",
+      "bounce",
+      "symmetry"
+     ]
+    },
+    {
+     "view": "head",
+     "checks": [
+      "depth",
+      "elbowKeep",
+      "bounce",
+      "symmetry"
+     ]
+    }
+   ],
+   "defaultView": "feet",
+   "signal": {
+    "joints": [
+     "oppShoulder",
+     "shoulder",
+     "elbow"
+    ],
+    "restSide": "high",
+    "trace": "[fn]"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "elbowKeep",
+     "label": "팔꿈치 각 변화",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "bounce",
+     "label": "바닥 튕김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 120,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "lateralRaise",
+   "label": "사이드 레터럴 레이즈",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "height",
+      "elbowBent",
+      "shrug",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "hip",
+     "shoulder",
+     "elbow"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "height",
+     "label": "덜 올림",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "shoulder",
+      "elbow"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 80
+    },
+    {
+     "id": "elbowBent",
+     "label": "팔꿈치 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "shrug",
+     "label": "어깨 으쓱",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "dumbbellCurl",
+   "label": "덤벨 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "upperArmDrift",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "hammerCurl",
+   "label": "해머 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "upperArmDrift",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "ropePushdown",
+   "label": "로프 트라이셉스 푸시다운",
+   "equipment": "cable",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "stretch",
+      "upperArmForward",
+      "torsoSwing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "stretch",
+     "label": "덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "upperArmForward",
+     "label": "위팔 앞으로 나옴",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 30,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "latPulldown",
+   "label": "랫풀다운",
+   "equipment": "cable",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "topExtension",
+      "behindNeck",
+      "torsoSwing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "topExtension",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "behindNeck",
+     "label": "목 뒤로 당김",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "tbarRow",
+   "label": "티바로우",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "pullHeight",
+      "torsoChange",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "pullHeight",
+     "label": "덜 당김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoChange",
+     "label": "몸통 각 변화",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 30,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "romanianDeadlift",
+   "label": "바벨 루마니안 데드리프트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "kneeBend",
+      "depth",
+      "barDistance",
+      "descent",
+      "lockout"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "high"
+   },
+   "byEquipment": {
+    "dumbbell": {
+     "labels": {
+      "barDistance": "덤벨이 몸에서 멂"
+     }
+    }
+   },
+   "checks": [
+    {
+     "id": "kneeBend",
+     "label": "무릎 많이 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 145
+    },
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "barDistance",
+     "label": "바가 몸에서 멂",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.4,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 2500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 165
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "deadlift",
+   "label": "바벨 데드리프트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "hipsFirst",
+      "barDistance",
+      "lockout",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "hipsFirst",
+     "label": "엉덩이 먼저 솟음",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 2,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "barDistance",
+     "label": "바가 몸에서 멂",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.4,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 165
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "shoulderPress",
+   "label": "덤벨 숄더 프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "depth",
+      "lockout",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "overheadPress",
+   "label": "바벨 오버헤드 프레스",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "kneeDip",
+      "descent",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "kneeDip",
+     "label": "무릎 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "overheadTricepsExtension",
+   "label": "오버헤드 트라이셉스 익스텐션",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "stretch",
+      "upperArmDrift",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "stretch",
+     "label": "덜 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "oneArmRow",
+   "label": "원암 덤벨 로우",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "pullHeight",
+      "torsoChange",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "pullHeight",
+     "label": "덜 당김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "torsoChange",
+     "label": "몸통 들림·돌아감",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "bulgarianSplitSquat",
+   "label": "불가리안 스플릿 스쿼트",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 120
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "hipThrust",
+   "label": "힙 쓰러스트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "shinAngle",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 165
+    },
+    {
+     "id": "shinAngle",
+     "label": "정강이 기울기",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "invertedRow",
+   "label": "인버티드 로우",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "pullHeight",
+      "bodyLine",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "pullHeight",
+     "label": "덜 당김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "bodyLine",
+     "label": "엉덩이 처짐·들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "inclineDumbbellPress",
+   "label": "인클라인 덤벨 프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "descent",
+      "lockout",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ]
+  },
+  {
+   "id": "preacherCurl",
+   "label": "프리처 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ]
+  },
+  {
+   "id": "hangingKneeRaise",
+   "label": "행잉 니 레이즈",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "raiseHeight",
+      "swing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "raiseHeight",
+     "label": "덜 올림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "swing",
+     "label": "몸 흔들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "sidePlank",
+   "label": "사이드 플랭크",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "kind": "hold",
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "hipLine",
+      "holdTime"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hipLine",
+     "label": "엉덩이 처짐·들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "holdTime",
+     "label": "버틴 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "calfRaise",
+   "label": "카프 레이즈",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": []
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "knee",
+     "ankle",
+     "bigToe"
+    ],
+    "restSide": "low"
+   },
+   "checks": []
+  },
+  {
+   "id": "nordicCurl",
+   "label": "노르딕 햄스트링 컬",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "hipBreak",
+      "lowerTime"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low",
+    "trace": "[fn]"
+   },
+   "checks": [
+    {
+     "id": "hipBreak",
+     "label": "엉덩이 꺾임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lowerTime",
+     "label": "내려간 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  {
+   "id": "gluteBridge",
+   "label": "글루트 브리지",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "엉덩이 덜 올림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ]
+  }
+ ],
+ "byCombo": {
+  "squat/barbell/standard": {
+   "id": "squat",
+   "label": "스쿼트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "heel",
+      "descent",
+      "trunkTibia"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 83,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gte",
+     "threshold": 0.25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 2000,
+     "aggregate": "setMean"
+    },
+    {
+     "id": "trunkTibia",
+     "label": "스쿼트 유형",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "squat/dumbbell/standard": {
+   "id": "squat",
+   "label": "스쿼트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "heel",
+      "descent",
+      "trunkTibia"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 83,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gte",
+     "threshold": 0.25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 2000,
+     "aggregate": "setMean"
+    },
+    {
+     "id": "trunkTibia",
+     "label": "스쿼트 유형",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "squat/bodyweight/standard": {
+   "id": "squat",
+   "label": "스쿼트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "heel",
+      "descent",
+      "trunkTibia"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 83,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "source": "calibrated",
+     "kind": "custom",
+     "op": "gte",
+     "threshold": 0.25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 2000,
+     "aggregate": "setMean"
+    },
+    {
+     "id": "trunkTibia",
+     "label": "스쿼트 유형",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "pushup/bodyweight/standard": {
+   "id": "pushup",
+   "label": "푸시업",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "chestFloor",
+      "lockout",
+      "bodyLine",
+      "descent",
+      "knees",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "chestFloor",
+     "label": "가슴과 바닥 거리",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "contact",
+     "point": "shoulder",
+     "ref": "floorProne",
+     "scale": "upperArm",
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 1
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 12,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "knees",
+     "label": "무릎 대고 함",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "incline": {
+     "checks": [
+      "depth",
+      "lockout",
+      "bodyLine",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "depth": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "pushup/bodyweight/incline": {
+   "id": "pushup",
+   "label": "푸시업",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "lockout",
+      "bodyLine",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 12,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "incline": {
+     "checks": [
+      "depth",
+      "lockout",
+      "bodyLine",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "depth": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "dumbbellBench/dumbbell/standard": {
+   "id": "dumbbellBench",
+   "label": "덤벨 벤치프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "bounce",
+      "descent",
+      "lockout",
+      "fatigue"
+     ]
+    },
+    {
+     "view": "feet",
+     "checks": [
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "byEquipment": {
+    "barbell": {
+     "checks": [
+      "depth",
+      "descent",
+      "lockout"
+     ]
+    }
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "bounce",
+     "label": "바닥 튕김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 120,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "dumbbellBench/barbell/standard": {
+   "id": "dumbbellBench",
+   "label": "덤벨 벤치프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "descent",
+      "lockout"
+     ]
+    },
+    {
+     "view": "feet",
+     "checks": []
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "byEquipment": {
+    "barbell": {
+     "checks": [
+      "depth",
+      "descent",
+      "lockout"
+     ]
+    }
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 160
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "pullup/bodyweight/overhand": {
+   "id": "pullup",
+   "label": "턱걸이",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "hangExtension",
+      "topReach",
+      "topElbow",
+      "lowering",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hangExtension",
+     "label": "바닥에서 덜 폄",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 158
+    },
+    {
+     "id": "topReach",
+     "label": "꼭대기 덜 당김",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "contact",
+     "point": "nose",
+     "ref": "bar",
+     "scale": "forearm",
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 0
+    },
+    {
+     "id": "topElbow",
+     "label": "꼭대기 팔꿈치",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 45
+    },
+    {
+     "id": "lowering",
+     "label": "툭 떨어짐",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "pullup/bodyweight/chinup": {
+   "id": "pullup",
+   "label": "턱걸이",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "hangExtension",
+      "topReach",
+      "topElbow",
+      "lowering",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hangExtension",
+     "label": "바닥에서 덜 폄",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 158
+    },
+    {
+     "id": "topReach",
+     "label": "꼭대기 덜 당김",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "contact",
+     "point": "nose",
+     "ref": "bar",
+     "scale": "forearm",
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 0
+    },
+    {
+     "id": "topElbow",
+     "label": "꼭대기 팔꿈치",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 45
+    },
+    {
+     "id": "lowering",
+     "label": "툭 떨어짐",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "negative/bodyweight/standard": {
+   "id": "negative",
+   "label": "네거티브",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "descent",
+      "endExtension",
+      "startHeight",
+      "endDrop"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 4300,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "endExtension",
+     "label": "끝까지 안 내려옴",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 158
+    },
+    {
+     "id": "startHeight",
+     "label": "시작 높이 부족",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "contact",
+     "point": "nose",
+     "ref": "bar",
+     "scale": "forearm",
+     "at": "top",
+     "op": "lt",
+     "threshold": 0
+    },
+    {
+     "id": "endDrop",
+     "label": "마지막에 툭",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0.5,
+     "aggregate": "perRep"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "deadHang/bodyweight/standard": {
+   "id": "deadHang",
+   "label": "매달리기",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "kind": "hold",
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "bentElbow",
+      "sway",
+      "holdTime"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bentElbow",
+     "label": "팔 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.2,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "sway",
+     "label": "몸 흔들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "holdTime",
+     "label": "매달린 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "plank/bodyweight/standard": {
+   "id": "plank",
+   "label": "플랭크",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "kind": "hold",
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "hipShift",
+      "elbowUnder",
+      "holdTime"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hipShift",
+     "label": "엉덩이 처짐·들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 10,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "elbowUnder",
+     "label": "팔꿈치 위치",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "holdTime",
+     "label": "버틴 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "lunge/bodyweight/standard": {
+   "id": "lunge",
+   "label": "런지",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 110
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "lunge/dumbbell/standard": {
+   "id": "lunge",
+   "label": "런지",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 110
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "lunge/barbell/standard": {
+   "id": "lunge",
+   "label": "런지",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 110
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "dumbbellFly/dumbbell/standard": {
+   "id": "dumbbellFly",
+   "label": "덤벨 플라이",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "feet",
+     "checks": [
+      "depth",
+      "elbowKeep",
+      "bounce",
+      "symmetry"
+     ]
+    },
+    {
+     "view": "head",
+     "checks": [
+      "depth",
+      "elbowKeep",
+      "bounce",
+      "symmetry"
+     ]
+    }
+   ],
+   "defaultView": "feet",
+   "signal": {
+    "joints": [
+     "oppShoulder",
+     "shoulder",
+     "elbow"
+    ],
+    "restSide": "high",
+    "trace": "[fn]"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "elbowKeep",
+     "label": "팔꿈치 각 변화",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "bounce",
+     "label": "바닥 튕김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 120,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "lateralRaise/dumbbell/standard": {
+   "id": "lateralRaise",
+   "label": "사이드 레터럴 레이즈",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "height",
+      "elbowBent",
+      "shrug",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "hip",
+     "shoulder",
+     "elbow"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "height",
+     "label": "덜 올림",
+     "tier": "judge",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "shoulder",
+      "elbow"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 80
+    },
+    {
+     "id": "elbowBent",
+     "label": "팔꿈치 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "shrug",
+     "label": "어깨 으쓱",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "dumbbellCurl/dumbbell/standard": {
+   "id": "dumbbellCurl",
+   "label": "덤벨 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "upperArmDrift",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "dumbbellCurl/dumbbell/alternating": {
+   "id": "dumbbellCurl",
+   "label": "덤벨 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "dumbbellCurl/barbell/standard": {
+   "id": "dumbbellCurl",
+   "label": "덤벨 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "upperArmDrift",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "hammerCurl/dumbbell/standard": {
+   "id": "hammerCurl",
+   "label": "해머 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "upperArmDrift",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "judge",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "hammerCurl/dumbbell/alternating": {
+   "id": "hammerCurl",
+   "label": "해머 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 155
+    },
+    {
+     "id": "topFlexion",
+     "label": "위에서 덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 70
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 700,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "byVariant": {
+    "alternating": {
+     "views": [
+      {
+       "view": "front",
+       "checks": [
+        "bottomExtension",
+        "topFlexion",
+        "torsoSwing",
+        "descent",
+        "fatigue"
+       ]
+      }
+     ],
+     "defaultView": "front",
+     "checks": [
+      "bottomExtension",
+      "topFlexion",
+      "torsoSwing",
+      "descent",
+      "fatigue"
+     ],
+     "tiers": {
+      "bottomExtension": "guide"
+     }
+    }
+   },
+   "computeCustom": "[fn]"
+  },
+  "romanianDeadlift/barbell/standard": {
+   "id": "romanianDeadlift",
+   "label": "바벨 루마니안 데드리프트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "kneeBend",
+      "depth",
+      "barDistance",
+      "descent",
+      "lockout"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "high"
+   },
+   "byEquipment": {
+    "dumbbell": {
+     "labels": {
+      "barDistance": "덤벨이 몸에서 멂"
+     }
+    }
+   },
+   "checks": [
+    {
+     "id": "kneeBend",
+     "label": "무릎 많이 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 145
+    },
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "barDistance",
+     "label": "바가 몸에서 멂",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.4,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 2500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 165
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "romanianDeadlift/dumbbell/standard": {
+   "id": "romanianDeadlift",
+   "label": "바벨 루마니안 데드리프트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "kneeBend",
+      "depth",
+      "barDistance",
+      "descent",
+      "lockout"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "high"
+   },
+   "byEquipment": {
+    "dumbbell": {
+     "labels": {
+      "barDistance": "덤벨이 몸에서 멂"
+     }
+    }
+   },
+   "checks": [
+    {
+     "id": "kneeBend",
+     "label": "무릎 많이 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 145
+    },
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "barDistance",
+     "label": "덤벨이 몸에서 멂",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.4,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 2500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 165
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "deadlift/barbell/standard": {
+   "id": "deadlift",
+   "label": "바벨 데드리프트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "hipsFirst",
+      "barDistance",
+      "lockout",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "hipsFirst",
+     "label": "엉덩이 먼저 솟음",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 2,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "barDistance",
+     "label": "바가 몸에서 멂",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.4,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 165
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "ropePushdown/cable/standard": {
+   "id": "ropePushdown",
+   "label": "로프 트라이셉스 푸시다운",
+   "equipment": "cable",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "stretch",
+      "upperArmForward",
+      "torsoSwing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "stretch",
+     "label": "덜 굽힘",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "upperArmForward",
+     "label": "위팔 앞으로 나옴",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 30,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "latPulldown/cable/standard": {
+   "id": "latPulldown",
+   "label": "랫풀다운",
+   "equipment": "cable",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "topExtension",
+      "behindNeck",
+      "torsoSwing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "topExtension",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "behindNeck",
+     "label": "목 뒤로 당김",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "tbarRow/barbell/standard": {
+   "id": "tbarRow",
+   "label": "티바로우",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "pullHeight",
+      "torsoChange",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "pullHeight",
+     "label": "덜 당김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "lt",
+     "threshold": 0,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoChange",
+     "label": "몸통 각 변화",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 30,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "shoulderPress/dumbbell/standard": {
+   "id": "shoulderPress",
+   "label": "덤벨 숄더 프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "depth",
+      "lockout",
+      "symmetry",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "symmetry",
+     "label": "좌우 차이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "overheadPress/barbell/standard": {
+   "id": "overheadPress",
+   "label": "바벨 오버헤드 프레스",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "kneeDip",
+      "descent",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "kneeDip",
+     "label": "무릎 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "ascent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "overheadTricepsExtension/dumbbell/standard": {
+   "id": "overheadTricepsExtension",
+   "label": "오버헤드 트라이셉스 익스텐션",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "stretch",
+      "upperArmDrift",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "stretch",
+     "label": "덜 굽힘",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "upperArmDrift",
+     "label": "위팔 움직임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "oneArmRow/dumbbell/standard": {
+   "id": "oneArmRow",
+   "label": "원암 덤벨 로우",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "pullHeight",
+      "torsoChange",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "pullHeight",
+     "label": "덜 당김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "torsoChange",
+     "label": "몸통 들림·돌아감",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "bulgarianSplitSquat/bodyweight/standard": {
+   "id": "bulgarianSplitSquat",
+   "label": "불가리안 스플릿 스쿼트",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 120
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "bulgarianSplitSquat/dumbbell/standard": {
+   "id": "bulgarianSplitSquat",
+   "label": "불가리안 스플릿 스쿼트",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 120
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "bulgarianSplitSquat/barbell/standard": {
+   "id": "bulgarianSplitSquat",
+   "label": "불가리안 스플릿 스쿼트",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "shortStep",
+      "backKnee",
+      "torsoLean",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "hip",
+     "knee",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "hip",
+      "knee",
+      "ankle"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 120
+    },
+    {
+     "id": "shortStep",
+     "label": "보폭 짧음",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "backKnee",
+     "label": "뒷무릎 높이",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 0.6,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "torsoLean",
+     "label": "몸통 기울기(도)",
+     "tier": "info",
+     "source": "paper",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "hipThrust/barbell/standard": {
+   "id": "hipThrust",
+   "label": "힙 쓰러스트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "shinAngle",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 165
+    },
+    {
+     "id": "shinAngle",
+     "label": "정강이 기울기",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "hipThrust/dumbbell/standard": {
+   "id": "hipThrust",
+   "label": "힙 쓰러스트",
+   "equipment": "barbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "shinAngle",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 165
+    },
+    {
+     "id": "shinAngle",
+     "label": "정강이 기울기",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "invertedRow/bodyweight/standard": {
+   "id": "invertedRow",
+   "label": "인버티드 로우",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "pullHeight",
+      "bodyLine",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "pullHeight",
+     "label": "덜 당김",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "bodyLine",
+     "label": "엉덩이 처짐·들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "inclineDumbbellPress/dumbbell/standard": {
+   "id": "inclineDumbbellPress",
+   "label": "인클라인 덤벨 프레스",
+   "equipment": "dumbbell",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "depth",
+      "descent",
+      "lockout",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "descent",
+     "label": "빠른 내림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "tempo",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "phase": "descent",
+     "startDropDeg": 15,
+     "op": "lt",
+     "thresholdMs": 500,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lockout",
+     "label": "덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ]
+  },
+  "preacherCurl/dumbbell/standard": {
+   "id": "preacherCurl",
+   "label": "프리처 컬",
+   "equipment": "dumbbell",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "bottomExtension",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "bottomExtension",
+     "label": "아래에서 덜 폄",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ]
+  },
+  "hangingKneeRaise/bodyweight/standard": {
+   "id": "hangingKneeRaise",
+   "label": "행잉 니 레이즈",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "raiseHeight",
+      "swing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "raiseHeight",
+     "label": "덜 올림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "gt",
+     "threshold": 100
+    },
+    {
+     "id": "swing",
+     "label": "몸 흔들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 20,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "sidePlank/bodyweight/standard": {
+   "id": "sidePlank",
+   "label": "사이드 플랭크",
+   "equipment": "bodyweight",
+   "unilateral": true,
+   "kind": "hold",
+   "views": [
+    {
+     "view": "front",
+     "checks": [
+      "hipLine",
+      "holdTime"
+     ]
+    }
+   ],
+   "defaultView": "front",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "ankle"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "hipLine",
+     "label": "엉덩이 처짐·들림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "holdTime",
+     "label": "버틴 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "calfRaise/bodyweight/standard": {
+   "id": "calfRaise",
+   "label": "카프 레이즈",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": []
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "knee",
+     "ankle",
+     "bigToe"
+    ],
+    "restSide": "low"
+   },
+   "checks": []
+  },
+  "calfRaise/dumbbell/standard": {
+   "id": "calfRaise",
+   "label": "카프 레이즈",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": []
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "knee",
+     "ankle",
+     "bigToe"
+    ],
+    "restSide": "low"
+   },
+   "checks": []
+  },
+  "nordicCurl/bodyweight/standard": {
+   "id": "nordicCurl",
+   "label": "노르딕 햄스트링 컬",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "hipBreak",
+      "lowerTime"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low",
+    "trace": "[fn]"
+   },
+   "checks": [
+    {
+     "id": "hipBreak",
+     "label": "엉덩이 꺾임",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 25,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "lowerTime",
+     "label": "내려간 시간(초)",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "custom",
+     "op": null,
+     "threshold": null,
+     "aggregate": "setMedian"
+    }
+   ],
+   "computeCustom": "[fn]"
+  },
+  "gluteBridge/bodyweight/standard": {
+   "id": "gluteBridge",
+   "label": "글루트 브리지",
+   "equipment": "bodyweight",
+   "unilateral": false,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "lockout",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "hip",
+     "knee"
+    ],
+    "restSide": "low"
+   },
+   "checks": [
+    {
+     "id": "lockout",
+     "label": "엉덩이 덜 올림",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "hip",
+      "knee"
+     ],
+     "at": "bottom",
+     "op": "lt",
+     "threshold": 160
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ]
+  }
+ }
+}

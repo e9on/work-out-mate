@@ -1,5 +1,6 @@
 import type { ExerciseId } from '../exercises/definitions';
 import { EVIDENCE } from './evidence';
+import { COACH_TEXT_MAX_LEN, COACH_TEXT_MIN_LEN } from './shared';
 import type { CoachFacts } from './types';
 import { exerciseFromName } from './vocab';
 
@@ -18,9 +19,6 @@ const FILLER_FIRST = '다음 기록부터는 지난번 기록과 비교해 알�
 const FILLER = '다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다';
 /** 근거가 적은 운동(아직 운동별 근거 표가 없는 운동 등)에서 120자를 채우는 마지막 문장. */
 const FILLER_MORE = '기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다';
-
-const MIN_LEN = 120;
-const MAX_LEN = 600;
 
 function period(s: string): string {
   const t = s.trim();
@@ -71,6 +69,7 @@ export function renderTemplate(f: CoachFacts): string {
   const parts = conclusionSentences(conclusion);
   const facts = parts.slice(0, -1).map(sentence);
   const concl = parts.length > 0 ? [sentence(parts[parts.length - 1]!)] : [];
+  // fabrication.ts의 isCameraConclusion과 다르다: 그쪽은 kind가 있으면 kind만 보지만, 여기는 kind가 camera가 아니어도 결론에 '판정하지 못했습니다'가 있으면 카메라 결론으로 본다(문장 틀 시험이 고정한 동작).
   const camera = f.kind === 'camera' || f.결론.includes('판정하지 못했습니다');
 
   const given = f.근거.map(sentence);
@@ -85,8 +84,8 @@ export function renderTemplate(f: CoachFacts): string {
   const build = (n: number) => [...head, ...good, ...bad, ...facts, ...evidence.slice(0, n), ...concl].join(' ');
   // 근거는 먼저 한 문장만 쓰고, 120자 미만이면 더 붙인다.
   let n = Math.min(1, evidence.length);
-  while (build(n).length < MIN_LEN && n < evidence.length) n++;
+  while (build(n).length < COACH_TEXT_MIN_LEN && n < evidence.length) n++;
   // 600자를 넘으면 근거부터 줄인다.
-  while (build(n).length > MAX_LEN && n > 0) n--;
+  while (build(n).length > COACH_TEXT_MAX_LEN && n > 0) n--;
   return build(n);
 }

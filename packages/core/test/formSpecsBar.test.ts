@@ -50,7 +50,7 @@ function build(reps: Rep[], side: 0 | 1 = 0, wristScore = 0.9) {
 
 function judge(spec: ExerciseSpec, frames: KpFrame[], reps: RepTiming[]) {
   const items = computeRepItems(spec, 'front', frames, reps);
-  return judgeSet(spec, 'front', items, frames, reps);
+  return judgeSet(spec, 'front', items, reps);
 }
 const by = (j: ReturnType<typeof judge>, id: string) => j.checks.find((c) => c.id === id)!;
 

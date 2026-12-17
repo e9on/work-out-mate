@@ -124,7 +124,7 @@ describe('방식별 판정 설정', () => {
       return { index: r + 1, startT, bottomT: ser[30 + r * 60 + 30]!.t, endT: ser[30 + r * 60 + 59]!.t };
     });
     const items = computeRepItems(spec, 'side', frames, reps);
-    const j = judgeSet(spec, 'side', items, frames, reps);
+    const j = judgeSet(spec, 'side', items, reps);
     expect(items[0]!.values.depth).toBeCloseTo(85, 0);
     expect(items[0]!.values.bodyLine).toBeCloseTo(0, 0);
     const hit = j.checks.filter((c) => c.hitIndexes.length > 0).map((c) => c.id);

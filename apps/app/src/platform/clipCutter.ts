@@ -1,4 +1,4 @@
-import type { ClipCutter } from '../form/retention';
+import type { ClipCutter } from '../ports/clipCutter';
 
 const WAIT_TIMEOUT_MS = 5000;
 

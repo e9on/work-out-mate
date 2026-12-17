@@ -2,6 +2,7 @@ import type { Equipment, SetLog, Variant } from '@wom/core';
 import type { RepLabel, SetAnalysis, SetKey } from '../form/types';
 import { adviceFor } from '../domain/checkAdvice';
 import { NO_FINDINGS, findingLine } from '../domain/formPhrases';
+import { FindingRow, NoteLine } from './FindingRow';
 import { skippedLine, type JudgementView } from '../domain/judgementView';
 
 export type JudgementFindingsProps = {
@@ -39,45 +40,30 @@ export function JudgementFindings({ analysis: a, view: v, exercise, equipment, v
       {v.judge.map((r) => {
         const verdict = labels.get(`${a.key}#${r.index}`)?.verdicts.find((x) => x.kind === r.id);
         return (
-          <div className="form-finding" key={`${r.index}-${r.id}`}>
-            <span className="form-finding-main form-judge-main">
-              <span className="form-icon form-icon-warn" aria-hidden="true">⚠</span>
-              <span className="form-finding-text">
-                <span className="form-finding-line">{v.hold ? `세트 전체  ${r.label}` : findingLine(r.index, offsetOf(r.index), r.label)}</span>
-                {advice(r.id)}
-              </span>
-            </span>
-            {onPlay && (
-              <button type="button" className="btn btn-ghost btn-sm form-play" aria-label={`${r.index}번째 다시 보기`} onClick={() => onPlay(a.key, r.index)}>
-                ▶
-              </button>
-            )}
-            <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === true} onClick={() => onVote(r.index, r.id, true)}>
-              맞음
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm form-vote" aria-pressed={verdict?.agree === false} onClick={() => onVote(r.index, r.id, false)}>
-              틀림
-            </button>
-          </div>
+          <FindingRow
+            key={`${r.index}-${r.id}`}
+            judge
+            index={r.index}
+            onPlay={onPlay && (() => onPlay(a.key, r.index))}
+            agree={verdict?.agree}
+            onVote={(agree) => onVote(r.index, r.id, agree)}
+          >
+            <span className="form-finding-line">{v.hold ? `세트 전체  ${r.label}` : findingLine(r.index, offsetOf(r.index), r.label)}</span>
+            {advice(r.id)}
+          </FindingRow>
         );
       })}
       {v.guide.map((g) => (
-        <p className="form-note form-guide" key={g.id}>
-          <span className="form-icon form-icon-info" aria-hidden="true">ⓘ</span>
-          <span className="form-guide-text">
-            <span>{v.hold || g.setLevel ? g.label : `${g.label}: ${g.judged}회 중 ${g.hits}회`}</span>
-            {advice(g.id)}
-          </span>
-        </p>
+        <NoteLine guide key={g.id}>
+          <span>{v.hold || g.setLevel ? g.label : `${g.label}: ${g.judged}회 중 ${g.hits}회`}</span>
+          {advice(g.id)}
+        </NoteLine>
       ))}
       {v.info.map((i) => (
-        <p className="form-note form-guide" key={i.id}>
-          <span className="form-icon form-icon-info" aria-hidden="true">ⓘ</span>
-          <span className="form-guide-text">
-            <span>{i.label}</span>
-            {advice(i.id)}
-          </span>
-        </p>
+        <NoteLine guide key={i.id}>
+          <span>{i.label}</span>
+          {advice(i.id)}
+        </NoteLine>
       ))}
       {v.skipped.map((s) => (
         <p className="form-reason" key={s.reason}>

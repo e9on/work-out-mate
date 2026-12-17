@@ -1,21 +1,15 @@
 import { useEffect, useState } from 'react';
 import { weeklyVolumeKg, type WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { clockText, durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../domain/historyStats';
+import { clockText } from '../domain/dateText';
+import { durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../domain/historyStats';
+import { retryText } from '../domain/messages';
 
 export type HistoryProps = {
   storage: Storage;
   onOpen: (sessionId: string) => void;
   now?: () => number;
 };
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** 로컬 시각 기준 "YYYY. M. D. HH:mm". toLocale 계열은 환경마다 달라서 쓰지 않는다. */
-export function formatDateTime(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps) {
   const [sessions, setSessions] = useState<WorkoutSession[] | null>(null);
@@ -28,7 +22,7 @@ export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps
         if (alive) setSessions([...list].sort((a, b) => b.endedAt - a.endedAt));
       },
       () => {
-        if (alive) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
+        if (alive) setError(retryText('불러오지 못했습니다.'));
       },
     );
     return () => {

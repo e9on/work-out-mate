@@ -10,6 +10,7 @@ import type { LlmEngine, LlmTimings } from '../src/platform/llm';
 import type { Storage } from '../src/ports/storage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { makeSession, makeSetLog } from './fixtures';
 
 /** M3: checkAnswer가 예외를 던지는 경우를 만들려고 켜고 끄는 스위치 */
 const checkThrows = vi.hoisted(() => ({ on: false }));
@@ -26,34 +27,13 @@ vi.mock('@wom/core', async (importOriginal) => {
 
 const TIMINGS: LlmTimings = { promptTokens: 0, promptMs: 0, genTokens: 0, genMs: 0, device: 'npu' };
 
-const setLog = (exerciseIndex: number, setIndex: number, o: Partial<SetLog> = {}): SetLog => ({
-  exercise: 'squat',
-  target: { kind: 'reps', reps: 10 },
-  count: 10,
-  weightKg: 60,
-  heldMs: 0,
-  negativeDescentMs: [],
-  startT: 0,
-  endT: 0,
-  endReason: 'target',
-  exerciseIndex,
-  setIndex,
-  restTakenMs: null,
-  ...o,
-});
+const setLog = (exerciseIndex: number, setIndex: number, o: Partial<SetLog> = {}): SetLog =>
+  makeSetLog({ weightKg: 60, exerciseIndex, setIndex, ...o });
 
 const at = (d: number) => new Date(2026, 11, d, 10, 0).getTime();
 
-const session = (id: string, startedAt: number, sets: SetLog[], o: Partial<WorkoutSession> = {}): WorkoutSession => ({
-  id,
-  routineId: 'r1',
-  routineName: '루틴',
-  startedAt,
-  endedAt: startedAt + 1000,
-  completed: true,
-  sets,
-  ...o,
-});
+const session = (id: string, startedAt: number, sets: SetLog[], o: Partial<WorkoutSession> = {}): WorkoutSession =>
+  makeSession({ id, startedAt, endedAt: startedAt + 1000, sets, ...o });
 
 /** 블록 둘: 바벨 스쿼트(0)와 푸시업(1) */
 const twoBlocks = (id = 's1', startedAt = at(10)) =>

@@ -8,23 +8,10 @@ import { SessionDetail } from '../src/screens/SessionDetail';
 import type { CoachNote } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { makeSession, makeSetLog } from './fixtures';
 
-const setLog = (exerciseIndex: number, setIndex: number, o: Partial<SetLog> = {}): SetLog => ({
-  exercise: 'squat',
-  target: { kind: 'reps', reps: 10 },
-  count: 10,
-  weightKg: 60,
-  heldMs: 0,
-  negativeDescentMs: [],
-  startT: 0,
-  endT: 0,
-  endReason: 'target',
-  exerciseIndex,
-  setIndex,
-  restTakenMs: null,
-  ...o,
-});
-const session = (sets: SetLog[]): WorkoutSession => ({ id: 's1', routineId: 'r1', routineName: '루틴', startedAt: 1, endedAt: 1000, completed: true, sets });
+const setLog = (exerciseIndex: number, setIndex: number, o: Partial<SetLog> = {}): SetLog => makeSetLog({ weightKg: 60, exerciseIndex, setIndex, ...o });
+const session = (sets: SetLog[]): WorkoutSession => makeSession({ sets });
 const two = () => session([setLog(0, 0), setLog(1, 0, { exercise: 'pushup', weightKg: undefined, count: 12 })]);
 const one = () => session([setLog(0, 0)]);
 const note = (exerciseIndex: number, text: string): CoachNote => ({

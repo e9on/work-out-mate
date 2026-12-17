@@ -2,6 +2,7 @@ import { equipmentsOf, inV2CoachScope, isUnilateral } from '../exercises/equipme
 import type { ExerciseId } from '../exercises/definitions';
 import { buildCoachFacts, coachFixId, meaningfulHit } from './buildFacts';
 import { coachUserMessage } from './prompt';
+import { isGraded } from './shared';
 import {
   coachTargets, factsKey, mulberry32, synthPair, targetKey, targetSetup,
   type CoachTarget, type ExerciseDist, type InputRow, type Rng, type SummaryPair,
@@ -16,7 +17,7 @@ import type { CoachFacts, ConclusionKind, ExerciseSummary } from './types';
  */
 
 /** 조건 하나. targets로 고를 수 있는 대상을 거르고, make로 쌍을 만들고, ok로 조건을 확인한다. */
-export type DCond = {
+type DCond = {
   cond: string;
   group: string;
   /** 사람이 읽는 조건 설명 */
@@ -32,7 +33,7 @@ type Gen = { rng: Rng; dists: Record<string, ExerciseDist[]> };
 
 const specOf = (t: CoachTarget) => targetSetup(t).spec;
 const isHold = (t: CoachTarget) => specOf(t).kind === 'hold';
-const gradedOf = (t: CoachTarget) => specOf(t).checks.filter((c) => c.tier !== 'info');
+const gradedOf = (t: CoachTarget) => specOf(t).checks.filter(isGraded);
 const hasGraded = (t: CoachTarget) => gradedOf(t).length > 0;
 const hasJudge = (t: CoachTarget) => gradedOf(t).some((c) => c.tier === 'judge');
 const hasGuide = (t: CoachTarget) => gradedOf(t).some((c) => c.tier === 'guide');
@@ -57,7 +58,7 @@ const fixOf = (p: SummaryPair) => {
 };
 const hasWeightLead = (f: CoachFacts, verb: '올렸습니다' | '내렸습니다') => f.결론.startsWith('무게를') && f.결론.split('. ')[0]!.endsWith(verb);
 /** 1세트 3~6회(버티기 아님) */
-export const isShortRecord = (s: ExerciseSummary) => s.heldSec === null && s.repsPerSet.length === 1 && s.repsPerSet[0]! <= 6;
+const isShortRecord = (s: ExerciseSummary) => s.heldSec === null && s.repsPerSet.length === 1 && s.repsPerSet[0]! <= 6;
 
 /** 판정·안내 항목의 걸림을 모두 지운다(오늘만). */
 const clearHits = (s: ExerciseSummary): ExerciseSummary => ({ ...s, checks: s.checks.map((c) => (c.tier === 'info' ? c : { ...c, hit: 0 })) });

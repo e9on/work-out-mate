@@ -1,9 +1,11 @@
 import type { RepTiming } from '../session/model';
 import type { Kp2, KpFrame } from './halpe';
 import {
+  angle2d,
   estimateReference,
   FOOT_MIN_SCORE,
   jointIndex,
+  MEDIAN_WINDOW_MS,
   MIN_SCORE,
   nearSide,
   segmentLength,
@@ -11,6 +13,7 @@ import {
   type Side,
 } from './geometry';
 import type { CheckSpec, ExerciseSpec, Joint, Op, Tier, View } from './spec';
+import { mean, median } from './stats';
 
 export type SkipReason = 'noPerson' | 'lowScore' | 'noReference' | 'noScale' | 'notEnoughReps';
 
@@ -35,21 +38,7 @@ export type CheckResult = {
 
 export type SetJudgement = { exercise: string; view: View; checks: CheckResult[] };
 
-/** 바닥·꼭대기 값을 잡는 시간 창(±ms) */
-const WINDOW_MS = 150;
-
 type Computed = { value: number | null; skipped: SkipReason | null };
-
-function median(xs: number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
-function mean(xs: number[]): number | null {
-  return xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length;
-}
 
 function compare(value: number, op: Op, threshold: number): boolean {
   switch (op) {
@@ -62,19 +51,6 @@ function compare(value: number, op: Op, threshold: number): boolean {
     case 'gte':
       return value >= threshold;
   }
-}
-
-/** b를 꼭짓점으로 하는 2D 각도(도, 0~180) */
-function angle2d(a: Kp2, b: Kp2, c: Kp2): number {
-  const ux = a.x - b.x;
-  const uy = a.y - b.y;
-  const vx = c.x - b.x;
-  const vy = c.y - b.y;
-  const nu = Math.hypot(ux, uy);
-  const nv = Math.hypot(vx, vy);
-  if (nu === 0 || nv === 0) return NaN;
-  const cos = (ux * vx + uy * vy) / (nu * nv);
-  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
 function pointOk(kps: Kp2[], joints: Joint[], side: Side): boolean {
@@ -101,7 +77,7 @@ function windowValue(
   let anyPerson = false;
   const vals: number[] = [];
   for (const f of frames) {
-    if (Math.abs(f.t - t) > WINDOW_MS || !f.kps) continue;
+    if (Math.abs(f.t - t) > MEDIAN_WINDOW_MS || !f.kps) continue;
     anyPerson = true;
     if (!pointOk(f.kps, joints, side)) continue;
     const v = valueOf(f.kps);
@@ -182,7 +158,7 @@ function tempoValue(
   const usable = (f: KpFrame) => !!f.kps && pointOk(f.kps, c.joints, side);
   if (c.phase === 'ascent') {
     // 시작 기준(바닥) 근처에서 관절이 보였을 때만 인정한다
-    const seen = inRep.some((f) => Math.abs(f.t - r.bottomT) <= WINDOW_MS && usable(f));
+    const seen = inRep.some((f) => Math.abs(f.t - r.bottomT) <= MEDIAN_WINDOW_MS && usable(f));
     return seen ? { value: r.endT - r.bottomT, skipped: null } : { value: null, skipped: 'lowScore' };
   }
   // 내림: 시작 값은 startT + 창 안의 첫 유효 프레임, 변화 탐색은 bottomT 직전(f.t < bottomT)까지만
@@ -193,7 +169,7 @@ function tempoValue(
     const a = valueOf(f.kps!);
     if (!Number.isFinite(a)) continue;
     if (start === null) {
-      if (f.t > r.startT + WINDOW_MS) break;
+      if (f.t > r.startT + MEDIAN_WINDOW_MS) break;
       start = a;
     } else if (Math.abs(a - start) >= c.startDropDeg) return { value: r.bottomT - f.t, skipped: null };
   }
@@ -214,10 +190,8 @@ export function judgeSet(
   spec: ExerciseSpec,
   view: View,
   items: RepItem[],
-  frames: KpFrame[],
   reps: RepTiming[],
 ): SetJudgement {
-  void frames;
   const checks: CheckResult[] = [];
   for (const c of viewChecks(spec, view)) {
     const base = { id: c.id, tier: c.tier, hitIndexes: [] as number[], total: items.length };

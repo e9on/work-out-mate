@@ -1,5 +1,6 @@
 import type { ExerciseSpec, Joint } from '../spec';
 import { bothSidesAngleAt } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 
@@ -46,7 +47,7 @@ export const PULLUP_SPEC: ExerciseSpec = {
       aggregate: 'perRep',
     },
     { id: 'symmetry', label: '좌우 차이', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     return {

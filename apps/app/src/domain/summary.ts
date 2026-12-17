@@ -1,4 +1,5 @@
 import type { WorkoutSession } from '@wom/core';
+import { pad2 } from './dateText';
 
 export type SummaryStats = { durationMs: number; totalReps: number; setCount: number };
 
@@ -14,6 +15,6 @@ export function elapsedClock(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
-  const ss = String(total % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  const ss = pad2(total % 60);
+  return h > 0 ? `${h}:${pad2(m)}:${ss}` : `${m}:${ss}`;
 }

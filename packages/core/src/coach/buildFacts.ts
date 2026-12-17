@@ -1,11 +1,12 @@
 import type { CheckResult } from '../form/engine';
-import { specFor, type CheckSpec, type Op, type View } from '../form/spec';
+import { specFor, type CheckSpec, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
-import { EXERCISES, type ExerciseId } from '../exercises/definitions';
+import { isExerciseId, type ExerciseId } from '../exercises/definitions';
 import { resolveEquipment, safetyNote } from '../exercises/equipment';
 import { resolveVariant } from '../exercises/variant';
 import { evidenceFor, type EvidenceOpts } from './evidence';
 import { coachName, itemWords, type ItemWords } from './items';
+import { passes, isGraded, type Change } from './shared';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
 
 // 문턱값 — 앱 기준(숫자 근거 없음)
@@ -28,7 +29,6 @@ const MIN_HIT_DIFF = 2; // A11: 걸린 횟수가 2회 이상 달라야 좋아짐
 const REPS_DIFF = 0.2; // A9: 총 반복 수가 지난번과 20% 넘게 다르면 "지난번과 비슷하게"를 쓰지 않는다
 const REPS_SHORT = 0.7; // A10: 총 반복 수가 지난번의 70%보다 적으면 "잘 적응"·"무게를 더하"를 쓰지 않는다
 
-type Change = 'better' | 'worse' | 'same';
 type Ratio = { count: number; total: number };
 
 const fmtKg = (kg: number) => (Number.isInteger(kg) ? String(kg) : kg.toFixed(1));
@@ -249,7 +249,6 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
   return { weight, items };
 }
 
-const graded = (c: SummaryCheck) => c.tier !== 'info';
 const maxBy = <T>(xs: T[], f: (x: T) => number): T | undefined => xs.reduce<T | undefined>((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
 
 /**
@@ -260,7 +259,7 @@ const maxBy = <T>(xs: T[], f: (x: T) => number): T | undefined => xs.reduce<T | 
  * 문턱 아래로 걸린 항목은 결론을 바꾸지 않는다(기록 칸에는 그대로 남는다).
  */
 function stillHits(c: SummaryCheck, hold: boolean): boolean {
-  if (!graded(c) || c.judged <= 0 || c.hit <= 0) return false;
+  if (!isGraded(c) || c.judged <= 0 || c.hit <= 0) return false;
   if (c.kind === 'set') return true;
   if (hold) return true;
   const minHits = c.judged <= FEW_JUDGED ? 1 : STILL_MIN_HITS;
@@ -329,7 +328,6 @@ function wordsOf(ex: string, c: SummaryCheck): ItemWords {
 const BAR_EXERCISES = new Set<string>(['pullup', 'negative', 'deadHang', 'hangingKneeRaise']);
 /** 폰을 허리 높이가 아니라 낮게 두는 운동(앱 자리 잡기 화면 Placement.tsx의 LOW_CAMERA와 같다). */
 const LOW_CAMERA: Record<string, string> = { calfRaise: '낮은 곳에', nordicCurl: '낮고 먼 곳에' };
-const isKnownExercise = (ex: string): ex is ExerciseId => Object.prototype.hasOwnProperty.call(EXERCISES, ex);
 
 /**
  * 촬영 권고(A6). 운동 설정의 기본 촬영 각도(판정 항목이 있는 각도 중 기본 각도 먼저)를 따른다. 앱 자리 잡기 화면과 같은 위치를 말한다.
@@ -337,7 +335,7 @@ const isKnownExercise = (ex: string): ex is ExerciseId => Object.prototype.hasOw
  */
 function cameraAdvice(s: ExerciseSummary): string {
   let view: View = 'side';
-  if (isKnownExercise(s.exercise)) {
+  if (isExerciseId(s.exercise)) {
     registerBuiltinSpecs(); // 멱등
     const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
     const spec = specFor(s.exercise, eq, s.variant);
@@ -362,7 +360,7 @@ function cameraAdvice(s: ExerciseSummary): string {
  * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
  */
 function noFailureAdvice(s: ExerciseSummary): boolean {
-  if (!isKnownExercise(s.exercise)) return false;
+  if (!isExerciseId(s.exercise)) return false;
   if (s.exercise === 'nordicCurl') return true;
   const eq = s.equipment ?? resolveEquipment(s.exercise, undefined, s.weightKg ?? undefined);
   return safetyNote(s.exercise, eq)?.includes('실패 지점') ?? false;
@@ -410,9 +408,9 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
   const act = (c: SummaryCheck) => wordsOf(ex, c).action;
   const fixTerms = (c: SummaryCheck) => wordsOf(ex, c).terms;
   /** 오늘 판정한 자세 항목이 있는가(없으면 "같은 자세"라는 말을 쓰지 않는다, A2·A13). */
-  const posture = today.checks.some((x) => graded(x) && x.judged > 0);
+  const posture = today.checks.some((x) => isGraded(x) && x.judged > 0);
   /** 오늘 걸린 판정·안내 항목이 하나라도 있는가(문턱 아래 포함). 있으면 자세 칭찬 대신 중립 권유를 쓴다(수정 1회차 Important 2b). */
-  const anyHit = today.checks.some((x) => graded(x) && x.judged > 0 && x.hit > 0);
+  const anyHit = today.checks.some((x) => isGraded(x) && x.judged > 0 && x.hit > 0);
   const praiseBan = anyHit ? POSTURE_PRAISE : [];
 
   // 1 camera
@@ -600,19 +598,6 @@ export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary 
 }
 
 // ---- 판정 결과 → 요약 항목 ----
-
-function passes(value: number, op: Op, threshold: number): boolean {
-  switch (op) {
-    case 'lt':
-      return value < threshold;
-    case 'lte':
-      return value <= threshold;
-    case 'gt':
-      return value > threshold;
-    case 'gte':
-      return value >= threshold;
-  }
-}
 
 /**
  * custom 항목의 값 단위. label 끝 괄호('(도)'·'(초)')가 있으면 그것을 쓰고, 없으면 이 표를 쓴다.

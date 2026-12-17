@@ -3,6 +3,9 @@ import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
+import { pad2 } from '../domain/dateText';
+import { retryText } from '../domain/messages';
+import type { ExportFile } from '../ports/exportFile';
 import { setKey, type RepLabel } from './types';
 
 export type CameraAngle = '45deg' | 'side';
@@ -43,14 +46,9 @@ export type ExportRow = {
   label: Omit<RepLabel, 'key' | 'sessionId' | 'setKey'> | null;
 };
 
-export interface ExportFile {
-  /** 저장하고, 저장 위치를 한국어로 설명해 돌려준다 */
-  save(name: string, text: string): Promise<string>;
-}
-
 const PAD_MS = 500;
 const NOTHING = '내보낼 기록이 없습니다';
-const FAILED = '내보내지 못했습니다. 다시 시도해 주시길 바랍니다.';
+const FAILED = retryText('내보내지 못했습니다.');
 
 export async function buildExportRows(deps: { storage: Storage; store: MediaStore; appVersion: string }): Promise<ExportRow[]> {
   registerBuiltinSpecs(); // 멱등
@@ -81,7 +79,7 @@ export async function buildExportRows(deps: { storage: Storage; store: MediaStor
           // 분석 대기열과 같게 스쿼트가 아니면 다듬은 시각으로 판정한다. 행의 rep 필드는 원래 카운터 값을 둔다
           const judgedReps = isSquat ? setReps : refineRepTimings(spec, analysis.frames, setReps);
           items = computeRepItems(spec, view, analysis.frames, judgedReps);
-          judgement ??= judgeSet(spec, view, items, analysis.frames, judgedReps);
+          judgement ??= judgeSet(spec, view, items, judgedReps);
         } catch (e) {
           console.warn('옛 분석 항목 계산 실패', e);
           items = null;
@@ -131,10 +129,8 @@ export function toJsonl(rows: ExportRow[]): string {
   return rows.map((r) => `${JSON.stringify(r)}\n`).join('');
 }
 
-const p2 = (n: number) => String(n).padStart(2, '0');
-
 export function exportFileName(d: Date): string {
-  return `wom-train-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jsonl`;
+  return `wom-train-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.jsonl`;
 }
 
 /** 내보내기 한 번. 화면에 보여 줄 한국어 결과 문구를 돌려준다(예외를 던지지 않는다). */

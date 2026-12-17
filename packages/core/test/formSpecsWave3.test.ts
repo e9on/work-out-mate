@@ -14,7 +14,7 @@ type Pts = Partial<Record<Joint, JointPt>>;
 
 function judge(spec: ExerciseSpec, frames: KpFrame[]) {
   const items = computeRepItems(spec, 'side', frames, [REP]);
-  return { items, j: judgeSet(spec, 'side', items, frames, [REP]) };
+  return { items, j: judgeSet(spec, 'side', items, [REP]) };
 }
 const by = (j: ReturnType<typeof judge>['j'], id: string) => j.checks.find((c) => c.id === id)!;
 
@@ -226,7 +226,7 @@ describe('ROMANIAN_DEADLIFT_SPEC', () => {
       );
       const rep: RepTiming = { index: 0, startT: 0, bottomT: D, endT: D + 1000 };
       const items = computeRepItems(ROMANIAN_DEADLIFT_SPEC, 'side', f, [rep]);
-      return { items, j: judgeSet(ROMANIAN_DEADLIFT_SPEC, 'side', items, f, [rep]) };
+      return { items, j: judgeSet(ROMANIAN_DEADLIFT_SPEC, 'side', items, [rep]) };
     };
     const fast = at(2200);
     expect(fast.items[0]!.values.descent).toBeGreaterThan(2100);

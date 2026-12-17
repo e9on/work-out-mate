@@ -1,4 +1,5 @@
 import type { WorkoutSession } from '@wom/core';
+import type { ClipCutter } from '../ports/clipCutter';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
 import { setKey, type RepLabel, type SetAnalysis, type SetKey, type SetVideo } from './types';
@@ -7,11 +8,6 @@ import { setKey, type RepLabel, type SetAnalysis, type SetKey, type SetVideo } f
 export const KEEP_FULL_SESSIONS = 3;
 /** 클립은 반복 앞뒤로 이만큼(ms) 더 남긴다 */
 export const CLIP_PAD_MS = 1000;
-
-export interface ClipCutter {
-  /** video 안의 [fromMs, toMs] 구간을 잘라 돌려준다. 이 기기에서 못 자르면 null */
-  cut(video: SetVideo, fromMs: number, toMs: number): Promise<{ blob: Blob; mimeType: string } | null>;
-}
 
 export type ClipPlan = { setKey: SetKey; index: number; fromMs: number; toMs: number };
 export type RetentionPlan = { keepFull: SetKey[]; toClip: ClipPlan[]; deleteFull: SetKey[] };

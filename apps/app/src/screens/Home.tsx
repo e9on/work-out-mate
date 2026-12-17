@@ -3,10 +3,9 @@ import { completedCount, recommendNext } from '@wom/core';
 import type { Routine, WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { exerciseName } from '../domain/format';
+import { dateText } from '../domain/dateText';
+import { retryText } from '../domain/messages';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-/** 기기 시간대 기준 "12월 3일 수요일" */
-const dateText = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일`;
 
 export type HomeProps = {
   storage: Storage;
@@ -33,7 +32,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       const [routines, sessions] = await Promise.all([storage.listRoutines(), storage.listSessions()]);
       if (alive.current) setData(sorted({ routines, sessions }));
     } catch {
-      if (alive.current) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
+      if (alive.current) setError(retryText('불러오지 못했습니다.'));
     }
   }, [storage]);
 
@@ -65,7 +64,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       }
       setError('');
     } catch {
-      setError('순서를 바꾸지 못했습니다. 다시 시도해 주시길 바랍니다.');
+      setError(retryText('순서를 바꾸지 못했습니다.'));
     }
     await load();
     movingRef.current = false;

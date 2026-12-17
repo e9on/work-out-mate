@@ -1,6 +1,7 @@
 import { nearSide } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { angleAt } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 /** 엉덩이 각. 무릎을 굽힌 쉬운 단계에서는 발목이 일직선 위에 있지 않아 발목 대신 무릎을 쓴다 */
@@ -22,7 +23,7 @@ export const INVERTED_ROW_SPEC: ExerciseSpec = {
     // 원암 로우 pullHeight와 같은 값: 가슴이 손 높이(팔꿈치 약 90°) + 10
     { id: 'pullHeight', label: '덜 당김', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 100 },
     { id: 'bodyLine', label: '엉덩이 처짐·들림', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const side = nearSide(frames, ['shoulder', 'elbow', 'wrist', 'hip', 'knee']);

@@ -2,6 +2,7 @@ import type { Kp2 } from '../halpe';
 import { jointIndex, MIN_SCORE, nearSide, type Side } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { windowMedianAt } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const HIP: [Joint, Joint, Joint] = ['shoulder', 'hip', 'knee'];
 
@@ -32,7 +33,7 @@ export const HIP_THRUST_SPEC: ExerciseSpec = {
     // 데드리프트 lockout과 같은 값
     { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: HIP, at: 'bottom', op: 'lt', threshold: 165 },
     { id: 'shinAngle', label: '정강이 기울기', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 20, aggregate: 'perRep' },
-    { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+    FATIGUE_CHECK,
   ],
   computeCustom(frames, reps) {
     const side = nearSide(frames, HIP);

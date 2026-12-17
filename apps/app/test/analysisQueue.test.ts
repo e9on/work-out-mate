@@ -5,13 +5,15 @@ import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
-import { createAnalysisQueue, sessionAnalysisMissing, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
+import { createAnalysisQueue, sessionAnalysisMissing, type AnalysisQueue } from '../src/form/analysisQueue';
+import type { VideoFrameReader } from '../src/ports/videoFrameReader';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
 import type { FormPoseModel } from '../src/ports/formPose';
 import type { MediaStore } from '../src/ports/mediaStore';
 import type { Storage } from '../src/ports/storage';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { makeSession, makeSetLog } from './fixtures';
 
 /** 앞으로도 등록될 일 없는 가짜 운동 id(설정이 없는 운동의 대리) */
 const NOT_AN_EXERCISE = 'notAnExercise' as never;
@@ -93,24 +95,20 @@ function video(sessionId: string, exerciseIndex: number, setIndex: number, boxes
 }
 
 function log(exerciseIndex: number, setIndex: number, withReps = true, bottomSignal?: number): SetLog {
-  return {
-    exercise: 'squat',
+  return makeSetLog({
     target: { kind: 'reps', reps: 1 },
     count: 1,
-    heldMs: 0,
-    negativeDescentMs: [],
     startT: STARTED,
     endT: STARTED + DURATION,
     endReason: 'button',
     ...(withReps ? { reps: [{ index: 1, startT: STARTED + 200, bottomT: STARTED + 1000, endT: STARTED + 1800, ...(bottomSignal !== undefined ? { bottomSignal } : {}) }] } : {}),
     exerciseIndex,
     setIndex,
-    restTakenMs: null,
-  };
+  });
 }
 
 function session(id: string, sets: SetLog[]): WorkoutSession {
-  return { id, routineId: 'r1', routineName: '루틴', startedAt: STARTED, endedAt: STARTED + 5000, completed: true, sets };
+  return makeSession({ id, startedAt: STARTED, endedAt: STARTED + 5000, sets });
 }
 
 async function setup(opts: { reader?: ReturnType<typeof fakeReader>; model?: ReturnType<typeof fakeModel>; storage?: Storage; store?: MediaStore; findingsEnabled?: Record<FindingKind, boolean> } = {}) {

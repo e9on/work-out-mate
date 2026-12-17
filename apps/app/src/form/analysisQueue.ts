@@ -1,21 +1,11 @@
 import { analyzeAlternatingSet, computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
+import type { VideoFrameReader } from '../ports/videoFrameReader';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
-import type { Box, SetAnalysis, SetKey, SetVideo } from './types';
-
-/** 숨은 영상에서 원하는 시각의 프레임 이미지를 뽑는다. */
-export interface VideoFrameReader {
-  open(blob: Blob): Promise<{
-    durationMs: number;
-    width: number;
-    height: number;
-    frameAt(ms: number): Promise<CanvasImageSource>;
-    close(): void;
-  }>;
-}
+import { sessionIdOfKey, setKey, type Box, type SetAnalysis, type SetKey, type SetVideo } from './types';
 
 export type AnalysisQueue = {
   enqueue(key: SetKey): void;
@@ -94,8 +84,6 @@ const usableBox = (b: Box): boolean => {
   const h = b[3] - b[1];
   return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0;
 };
-
-const sessionIdOf = (key: SetKey): string => key.split('/')[0] ?? key;
 
 /**
  * 그 세션에 분석이 아직 없는(null) 영상이 하나라도 있나. 실패한 분석은 시도 횟수와 상관없이 세지 않는다
@@ -206,7 +194,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     const before = (l: { exerciseIndex: number; setIndex: number }) => l.exerciseIndex < cur.exerciseIndex || (l.exerciseIndex === cur.exerciseIndex && l.setIndex < cur.setIndex);
     const take = async (s: WorkoutSession, same: boolean) => {
       const squatKeys = new Set(
-        s.sets.filter((l) => l.exercise === 'squat' && (!same || before(l))).map((l) => `${s.id}/${l.exerciseIndex}/${l.setIndex}`),
+        s.sets.filter((l) => l.exercise === 'squat' && (!same || before(l))).map((l) => setKey(s.id, l.exerciseIndex, l.setIndex)),
       );
       for (const a of await store.listAnalyses(s.id)) {
         if (a.key !== key && a.status === 'done' && squatKeys.has(a.key)) out.push(...a.metrics);
@@ -258,7 +246,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     if (disposed) return 'done';
     const video = await store.getVideo(key);
     if (!video) {
-      await finish(failed(key, sessionIdOf(key), 'noVideo'));
+      await finish(failed(key, sessionIdOfKey(key), 'noVideo'));
       return 'done';
     }
     const session = await storage.getSession(video.sessionId);
@@ -302,7 +290,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
           if (log.armReps && log.armReps.length > 0) return { ...analyzeAlternatingSet(spec, view, frames, log.armReps, reps), view };
           const judgedReps = isSquat ? reps : refineRepTimings(spec, frames, reps);
           const items = computeRepItems(spec, view, frames, judgedReps);
-          return { items, judgement: judgeSet(spec, view, items, frames, judgedReps), view };
+          return { items, judgement: judgeSet(spec, view, items, judgedReps), view };
         };
         if (isSquat) {
           try {
@@ -380,7 +368,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     known.add(key);
     pending.push(key);
     // 영상이 막 저장됐음을 알려 화면이 "영상 없음" 대신 "분석 중"을 보이게 한다
-    notify(sessionIdOf(key));
+    notify(sessionIdOfKey(key));
     void pump();
   };
 

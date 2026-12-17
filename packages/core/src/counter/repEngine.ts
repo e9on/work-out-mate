@@ -12,11 +12,11 @@ export type RepEvent = {
   valleyT: number;
 };
 
-export type RestSide = 'high' | 'low';
+type RestSide = 'high' | 'low';
 
-export type RepEnginePhase = 'calibrating' | 'rest' | 'out' | 'turned' | 'paused';
+type RepEnginePhase = 'calibrating' | 'rest' | 'out' | 'turned' | 'paused';
 
-export type RepEngineConfig = {
+type RepEngineConfig = {
   /** 시작 자세에서 신호가 큰 쪽('high')인지 작은 쪽('low')인지 */
   restSide: RestSide;
   /** 반복 전체(startT→endT) 최소 시간(ms) */

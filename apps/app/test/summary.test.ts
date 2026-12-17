@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { SetLog, WorkoutSession } from '@wom/core';
 import { elapsedClock, summaryStats } from '../src/domain/summary';
+import { makeSession, makeSetLog } from './fixtures';
 
-const log = (p: Partial<SetLog>): SetLog => ({
-  exercise: 'squat', target: { kind: 'reps', reps: 10 }, count: 8, heldMs: 0, negativeDescentMs: [],
-  startT: 0, endT: 1, endReason: 'target', exerciseIndex: 0, setIndex: 0, restTakenMs: null, ...p,
-});
-const session = (sets: SetLog[], startedAt = 1000, endedAt = 1000 + 125_000): WorkoutSession => ({
-  id: 's', routineId: 'r', routineName: '루틴', startedAt, endedAt, completed: true, sets,
-});
+const log = (p: Partial<SetLog>): SetLog => makeSetLog({ count: 8, endT: 1, ...p });
+const session = (sets: SetLog[], startedAt = 1000, endedAt = 1000 + 125_000): WorkoutSession =>
+  makeSession({ id: 's', routineId: 'r', startedAt, endedAt, sets });
 
 describe('summaryStats', () => {
   it('횟수 세트 count만 더한다(매달리기 heldMs는 빼고)', () => {

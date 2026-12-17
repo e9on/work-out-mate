@@ -2,6 +2,7 @@ import { computeRepItems, judgeSet, type RepItem } from './engine';
 import type { KpFrame } from './halpe';
 import { segmentReps } from './segment';
 import type { ExerciseSpec, View } from './spec';
+import { percentile } from './stats';
 
 export type ReviewClip = {
   source: string;
@@ -38,15 +39,6 @@ export type ReviewReport = {
   checks: ReviewCheck[];
 };
 
-function percentile(xs: number[], q: number): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const pos = (s.length - 1) * q;
-  const lo = Math.floor(pos);
-  const hi = Math.ceil(pos);
-  return s[lo]! + (s[hi]! - s[lo]!) * (pos - lo);
-}
-
 type Acc = { judged: number; total: number; clipsJudged: number; clipsHit: number; values: number[]; good: [number, number]; bad: [number, number] };
 
 /** 영상 여러 개를 반복 나누기 → 판정해 항목별로 모은다. 순수 계산이라 파일을 읽지 않는다. */
@@ -76,7 +68,7 @@ export function reviewClips(spec: ExerciseSpec, clips: ReviewClip[]): ReviewRepo
     nUsed++;
     nReps += reps.length;
     const items: RepItem[] = computeRepItems(spec, clip.view, clip.frames, reps);
-    const judgement = judgeSet(spec, clip.view, items, clip.frames, reps);
+    const judgement = judgeSet(spec, clip.view, items, reps);
     if (clip.label) anyLabel = true;
 
     const viewIds = spec.views.find((v) => v.view === clip.view)!.checks;

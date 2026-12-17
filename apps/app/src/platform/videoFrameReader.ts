@@ -1,4 +1,4 @@
-import type { VideoFrameReader } from '../form/analysisQueue';
+import type { VideoFrameReader } from '../ports/videoFrameReader';
 
 /** 이벤트 하나를 기다리는 최대 ms */
 const WAIT_TIMEOUT_MS = 5000;

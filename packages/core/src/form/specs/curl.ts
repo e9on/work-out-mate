@@ -1,6 +1,7 @@
 import { nearSide } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
 import { torsoAngleTrace, traceRange, upperArmTorsoTrace } from './common';
+import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 
@@ -23,7 +24,7 @@ function makeCurlSpec(id: string, label: string): ExerciseSpec {
       // 엔진 의미상 ascent는 bottom → top(쉬는 자세 복귀)이므로 컬에서는 내리는 구간이다
       // 데이터셋 검토(Ruling 5): 500ms는 나쁜 자세를 하나도 못 잡아(좋음/나쁨 0/20%) 700ms로 올림(4/44%)(임시)
       { id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'tempo', joints: ELBOW, phase: 'ascent', startDropDeg: 15, op: 'lt', thresholdMs: 700, aggregate: 'perRep' },
-      { id: 'fatigue', label: '반복 속도 저하', tier: 'info', source: 'provisional', kind: 'fatigue', minReps: 5, op: 'gte', threshold: 1.4 },
+      FATIGUE_CHECK,
     ],
     // 번갈아: 정면에서는 위팔 움직임을 믿을 수 없어 빼고, 덜 폄은 안내로 낮춘다(기준값은 확인된 적 없음)
     byVariant: {

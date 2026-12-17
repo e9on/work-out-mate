@@ -21,7 +21,7 @@ import {
 } from './coachModel';
 import { findLastSummary, summarizeExercise } from './summarize';
 
-export type CoachQueueDeps = {
+type CoachQueueDeps = {
   storage: Storage;
   store: MediaStore;
   analysis: AnalysisQueue;

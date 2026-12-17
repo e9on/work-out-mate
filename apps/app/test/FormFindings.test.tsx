@@ -5,36 +5,26 @@ import type { AnalysisQueue } from '../src/form/analysisQueue';
 import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { FormFindings } from '../src/screens/FormFindings';
+import { makeSession, makeSetLog } from './fixtures';
 
 afterEach(cleanup);
 
 const SID = 's1';
 const STARTED = 100_000;
 
-const log = (setIndex: number, reps: SetLog['reps']): SetLog => ({
-  exercise: 'squat',
-  target: { kind: 'reps', reps: 5 },
-  count: 5,
-  heldMs: 0,
-  negativeDescentMs: [],
-  startT: STARTED,
-  endT: STARTED + 60_000,
-  endReason: 'button',
-  exerciseIndex: 0,
-  setIndex,
-  restTakenMs: null,
-  reps,
-});
+const log = (setIndex: number, reps: SetLog['reps']): SetLog =>
+  makeSetLog({
+    target: { kind: 'reps', reps: 5 },
+    count: 5,
+    startT: STARTED,
+    endT: STARTED + 60_000,
+    endReason: 'button',
+    setIndex,
+    reps,
+  });
 
-const session = (sets: SetLog[]): WorkoutSession => ({
-  id: SID,
-  routineId: 'r',
-  routineName: '루틴',
-  startedAt: STARTED,
-  endedAt: STARTED + 90_000,
-  completed: true,
-  sets,
-});
+const session = (sets: SetLog[]): WorkoutSession =>
+  makeSession({ id: SID, routineId: 'r', startedAt: STARTED, endedAt: STARTED + 90_000, sets });
 
 const video = (setIndex: number): SetVideo => ({
   key: setKey(SID, 0, setIndex),
