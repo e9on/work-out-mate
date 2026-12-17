@@ -5,7 +5,8 @@ import { SQUAT_ENABLED, registerSpec, type ExerciseSpec, type FindingKind } from
 import { __resetSpecsForTest } from '../../../packages/core/src/form/spec';
 import { elbowFrame } from '../../../packages/core/test/helpers/elbowFrames';
 import { buildHalpe } from '../../../packages/core/test/helpers/halpeBuilder';
-import { createAnalysisQueue, sessionAnalysisMissing, type AnalysisQueue, type VideoFrameReader } from '../src/form/analysisQueue';
+import { createAnalysisQueue, sessionAnalysisMissing, type AnalysisQueue } from '../src/form/analysisQueue';
+import type { VideoFrameReader } from '../src/ports/videoFrameReader';
 import { setKey, type Box, type SetVideo } from '../src/form/types';
 import type { FormPoseModel } from '../src/ports/formPose';
 import type { MediaStore } from '../src/ports/mediaStore';

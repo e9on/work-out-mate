@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
-import type { ExportFile } from '../form/exportData';
+import type { ExportFile } from '../ports/exportFile';
 
 /** Android: 문서(Documents) 폴더 먼저, 실패하면 앱 전용(Data) 폴더. 저장 위치를 한국어로 돌려준다. */
 async function saveNative(name: string, text: string): Promise<string> {

@@ -13,6 +13,7 @@ import { FormFindings } from './FormFindings';
 import { SetTable } from './SetTable';
 import { SessionStats } from './SessionStats';
 import { hasWeightField, SetWeightEdit } from './SetWeightEdit';
+import { retryText } from '../domain/messages';
 
 export type SessionDetailProps = {
   storage: Storage;
@@ -51,7 +52,7 @@ export function SessionDetail({ storage, sessionId, onBack, mediaStore, analysis
       await deleteVideosOf(mediaStore, [...keys]);
       setNotice('이 기록의 영상을 지웠습니다');
     } catch {
-      setNotice('영상을 지우지 못했습니다. 다시 시도해 주시길 바랍니다.');
+      setNotice(retryText('영상을 지우지 못했습니다.'));
     }
   };
 

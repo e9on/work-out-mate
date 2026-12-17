@@ -1,21 +1,11 @@
 import { analyzeAlternatingSet, computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
+import type { VideoFrameReader } from '../ports/videoFrameReader';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
 import { sessionIdOfKey, setKey, type Box, type SetAnalysis, type SetKey, type SetVideo } from './types';
-
-/** 숨은 영상에서 원하는 시각의 프레임 이미지를 뽑는다. */
-export interface VideoFrameReader {
-  open(blob: Blob): Promise<{
-    durationMs: number;
-    width: number;
-    height: number;
-    frameAt(ms: number): Promise<CanvasImageSource>;
-    close(): void;
-  }>;
-}
 
 export type AnalysisQueue = {
   enqueue(key: SetKey): void;

@@ -4,6 +4,7 @@ import type { Routine, WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { exerciseName } from '../domain/format';
 import { dateText } from '../domain/dateText';
+import { retryText } from '../domain/messages';
 
 
 export type HomeProps = {
@@ -31,7 +32,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       const [routines, sessions] = await Promise.all([storage.listRoutines(), storage.listSessions()]);
       if (alive.current) setData(sorted({ routines, sessions }));
     } catch {
-      if (alive.current) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
+      if (alive.current) setError(retryText('불러오지 못했습니다.'));
     }
   }, [storage]);
 
@@ -63,7 +64,7 @@ export function Home({ storage, onStart, onEdit, initial }: HomeProps) {
       }
       setError('');
     } catch {
-      setError('순서를 바꾸지 못했습니다. 다시 시도해 주시길 바랍니다.');
+      setError(retryText('순서를 바꾸지 못했습니다.'));
     }
     await load();
     movingRef.current = false;

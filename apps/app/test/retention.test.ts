@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SetLog, WorkoutSession } from '@wom/core';
-import { applyRetention, planRetention, type ClipCutter } from '../src/form/retention';
+import { applyRetention, planRetention } from '../src/form/retention';
+import type { ClipCutter } from '../src/ports/clipCutter';
 import { setKey, type RepLabel, type SetAnalysis, type SetVideo } from '../src/form/types';
 import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { createMemoryStorage } from '../src/storage/memoryStorage';

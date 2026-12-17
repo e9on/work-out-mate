@@ -4,6 +4,8 @@ import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
 import { pad2 } from '../domain/dateText';
+import { retryText } from '../domain/messages';
+import type { ExportFile } from '../ports/exportFile';
 import { setKey, type RepLabel } from './types';
 
 export type CameraAngle = '45deg' | 'side';
@@ -44,14 +46,9 @@ export type ExportRow = {
   label: Omit<RepLabel, 'key' | 'sessionId' | 'setKey'> | null;
 };
 
-export interface ExportFile {
-  /** 저장하고, 저장 위치를 한국어로 설명해 돌려준다 */
-  save(name: string, text: string): Promise<string>;
-}
-
 const PAD_MS = 500;
 const NOTHING = '내보낼 기록이 없습니다';
-const FAILED = '내보내지 못했습니다. 다시 시도해 주시길 바랍니다.';
+const FAILED = retryText('내보내지 못했습니다.');
 
 export async function buildExportRows(deps: { storage: Storage; store: MediaStore; appVersion: string }): Promise<ExportRow[]> {
   registerBuiltinSpecs(); // 멱등

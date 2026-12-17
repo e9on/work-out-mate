@@ -3,6 +3,7 @@ import { weeklyVolumeKg, type WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { clockText } from '../domain/dateText';
 import { durationText, kgText, monthCount, monthRange, monthTitle, streakDays, weekRange, yearlyVolumes } from '../domain/historyStats';
+import { retryText } from '../domain/messages';
 
 export type HistoryProps = {
   storage: Storage;
@@ -21,7 +22,7 @@ export function History({ storage, onOpen, now: clock = Date.now }: HistoryProps
         if (alive) setSessions([...list].sort((a, b) => b.endedAt - a.endedAt));
       },
       () => {
-        if (alive) setError('불러오지 못했습니다. 다시 시도해 주시길 바랍니다.');
+        if (alive) setError(retryText('불러오지 못했습니다.'));
       },
     );
     return () => {

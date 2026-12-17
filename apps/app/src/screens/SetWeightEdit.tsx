@@ -4,6 +4,7 @@ import { isValidWeightKg, WEIGHT_ERROR } from '../domain/validate';
 import { setTitle } from '../domain/format';
 import { setEquipment } from '../form/setEquipment';
 import { showsWeightField } from '../domain/weightField';
+import { retryText } from '../domain/messages';
 
 /** 무게를 들 수 없는 세트(매달리기) */
 export const isHoldSet = (l: SetLog) => l.target.kind === 'seconds';
@@ -56,7 +57,7 @@ export function SetWeightEdit({ sets, onSave, onCancel }: SetWeightEditProps) {
     try {
       await onSave(next);
     } catch {
-      setError('저장하지 못했습니다. 다시 시도해 주시길 바랍니다.');
+      setError(retryText('저장하지 못했습니다.'));
       setBusy(false);
     }
   };
