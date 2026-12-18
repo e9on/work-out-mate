@@ -3,11 +3,11 @@
 //   --sft     학습 줄 파일 둘(train, val 순서)
 //   --inputs  입력 줄 파일들(coach-inputs가 만든 train_inputs.jsonl). 학습 줄의 사용자 메시지로 짝을 찾는다.
 //   --out     keep_train.jsonl, keep_val.jsonl(남긴 줄 그대로), redo.json({ counts, reasons, unmatched })을 쓴다.
-// 판단은 src/coach/recheck.ts의 순수 함수에 있다.
+// 판단은 src/coach/train/recheck.ts의 순수 함수에 있다.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COACH_SYSTEM } from '../src/coach/prompt';
-import { recheckLines } from '../src/coach/recheck';
+import { recheckLines } from '../src/coach/train/recheck';
 
 /** `--name` 뒤 `--`로 시작하지 않는 인자들. */
 function listArg(name: string): string[] {

@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { answerKey } from './answerKey';
-import { checkBatch, expandAnswerArgs } from '../src/coach/checkBatch';
+import { checkBatch, expandAnswerArgs } from '../src/coach/train/checkBatch';
 
 const argv = process.argv.slice(2);
 function values(name: string): string[] {

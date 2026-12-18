@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Routine } from '@wom/core';
 import { RoutineEdit } from '../src/screens/RoutineEdit';
@@ -9,7 +9,7 @@ function setup(opts: { routine?: Routine; storage?: Storage } = {}) {
   const storage = opts.storage ?? createMemoryStorage();
   const onDone = vi.fn();
   render(
-    <RoutineEdit storage={storage} routine={opts.routine} nextOrder={3} onDone={onDone} now={() => 5000} makeId={() => 'new-id'} />,
+    <RoutineEdit storage={storage} routine={opts.routine} onDone={onDone} now={() => 5000} makeId={() => 'new-id'} />,
   );
   return { storage, onDone };
 }
@@ -29,7 +29,11 @@ const existing: Routine = {
 
 describe('RoutineEdit', () => {
   it('이름·운동·세트·목표·쉬는 시간을 입력해 저장하면 storage에 들어간다', async () => {
-    const { storage, onDone } = setup();
+    // 기존 루틴의 가장 큰 order가 2이므로 새 루틴의 order는 3이다
+    const seeded = createMemoryStorage();
+    await seeded.saveRoutine({ id: 'old', name: '옛', order: 2, createdAt: 1, updatedAt: 1, exercises: [] });
+    const { storage, onDone } = setup({ storage: seeded });
+    await act(async () => {}); // 열 때 읽는 order가 반영될 때까지
     type('루틴 이름', ' 아침 루틴 ');
     addExercise('squat');
     type('1번 세트', '4');
@@ -38,6 +42,7 @@ describe('RoutineEdit', () => {
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(await storage.listRoutines()).toEqual([
+      { id: 'old', name: '옛', order: 2, createdAt: 1, updatedAt: 1, exercises: [] },
       {
         id: 'new-id', name: '아침 루틴', order: 3, createdAt: 5000, updatedAt: 5000,
         exercises: [{ exercise: 'squat', sets: 4, target: { kind: 'reps', reps: 12 }, restSec: 45, equipment: 'barbell' }],
@@ -178,7 +183,7 @@ describe('RoutineEdit', () => {
   it('저장 버튼을 두 번 눌러도 루틴은 1개만 생긴다', async () => {
     const storage = createMemoryStorage();
     let n = 0;
-    render(<RoutineEdit storage={storage} nextOrder={0} onDone={() => {}} now={() => 1} makeId={() => `id-${++n}`} />);
+    render(<RoutineEdit storage={storage} onDone={() => {}} now={() => 1} makeId={() => `id-${++n}`} />);
     type('루틴 이름', '아침');
     addExercise('squat');
     const save = screen.getByRole('button', { name: '저장' });

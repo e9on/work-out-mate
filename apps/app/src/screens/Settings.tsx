@@ -6,7 +6,8 @@ import { DEFAULT_SETTINGS, setKey, type AppSettings } from '../form/types';
 import { CONSENT_NOTES, CONSENT_TEXT, CONSENT_VERSION, ConsentPrompt } from './ConsentPrompt';
 import { ConfirmDialog } from './ConfirmDialog';
 import { deleteVideosOf } from '../form/deleteVideos';
-import { updateSettings } from '../form/updateSettings';
+import { resolveSettings } from '../form/settings';
+import { useSettings } from './useSettings';
 import { versionLabel } from '../appVersion';
 import { retryText } from '../domain/messages';
 
@@ -28,9 +29,8 @@ const USAGE_METER_MAX = 1024 * 1024 * 1024;
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
 export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExists }: SettingsProps) {
-  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'consent' | 'deleteAll' | null>(null);
   const [busy, setBusy] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
@@ -58,19 +58,13 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
     }
   }, [mediaStore]);
 
+  const { raw, error: loadError, update } = useSettings(mediaStore);
+  // 읽기에 실패하면 기본 설정으로 화면을 그리고 오류 문구를 같은 렌더에 보인다
+  const settings: AppSettings | null = raw ?? (loadError !== null ? DEFAULT_SETTINGS : null);
+  const shownError = error ?? (loadError !== null && raw === null ? retryText('불러오지 못했습니다.') : '');
+
   useEffect(() => {
     alive.current = true;
-    mediaStore.getSettings().then(
-      (s) => {
-        if (alive.current) setSettings(s);
-      },
-      () => {
-        if (alive.current) {
-          setSettings(DEFAULT_SETTINGS);
-          setError(retryText('불러오지 못했습니다.'));
-        }
-      },
-    );
     void refreshUsage();
     return () => {
       alive.current = false;
@@ -80,11 +74,8 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
   /** 바꾼 값만 최신 설정에 합쳐 저장한다(다른 곳에서 바뀐 값을 덮어쓰지 않음) */
   const save = async (patch: Partial<AppSettings>) => {
     try {
-      const next = await updateSettings(mediaStore, (s) => ({ ...s, ...patch }));
-      if (alive.current) {
-        setSettings(next);
-        setError('');
-      }
+      await update((s) => ({ ...s, ...patch }));
+      if (alive.current) setError('');
     } catch {
       if (alive.current) setError(retryText('저장하지 못했습니다.'));
     }
@@ -138,14 +129,15 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
     if (alive.current) setBusy(false);
   };
 
-  const agreed = settings?.consent?.agreed ?? false;
+  const resolved = settings && resolveSettings(settings);
+  const agreed = resolved?.consentAgreed ?? false;
 
   return (
     <main className="screen settings">
       <h1 className="settings-title">설정</h1>
-      {error && (
+      {shownError && (
         <p role="alert" className="error-text">
-          {error}
+          {shownError}
         </p>
       )}
       {settings && (
@@ -173,7 +165,7 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
             <input type="checkbox" role="switch" className="switch" aria-labelledby="sw-consent" aria-describedby={`sw-consent-text ${CONSENT_NOTES.map((_, i) => `sw-consent-note-${i}`).join(' ')}`} checked={agreed} onChange={(e) => toggleConsent(e.target.checked)} />
           </label>
           {settings.consent !== null && !agreed && <p className="label settings-note">이미 내보낸 파일은 지울 수 없습니다.</p>}
-          {(settings.placementHidden?.length ?? 0) > 0 && (
+          {(resolved?.placementHidden.length ?? 0) > 0 && (
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void save({ placementHidden: [] })}>
               카메라 배치 안내 다시 보기
             </button>

@@ -1,0 +1,34 @@
+{
+ "train7": {
+  "count": 680,
+  "sha256": "75e233be7df21f2dd3e2c7ae0b47d2f0d8e2044d431fb0f74bb9dd548f72a0b8"
+ },
+ "eval99": {
+  "count": 680,
+  "sha256": "bd03ee76ca8e53709f73ed6229889cc67ad4120983907880c52ab7aef52532d0"
+ },
+ "targetsN12": {
+  "count": 552,
+  "sha256": "39fdc31da75ddb2beee18a9be1eedc1a7da138a12970125dfb53c11438acd44d"
+ },
+ "distsTrain7": {
+  "count": 680,
+  "sha256": "99f543dce762c72c7ee96ccbe2e9ae21f7874baeae4bc927f692380bc7a9165f"
+ },
+ "distsEval99": {
+  "count": 679,
+  "sha256": "9643f5b4babaa99d25865b956695d68b23d364ae15794297651365587ac34161"
+ },
+ "distsTargetsN12": {
+  "count": 543,
+  "sha256": "52c2772335cd8a868c1aac8e5a17207f7150421de14613dbeab999c7ab86a658"
+ },
+ "stillHitRows": {
+  "count": 40,
+  "sha256": "7fff79702c72427630f2080a41954cd621efef552736af25aa95760a972f4b27"
+ },
+ "evalSetD": {
+  "count": 40,
+  "sha256": "61682f4848cc72b15abea423c9df65a215353b2de3f11062a711a89e59309d16"
+ }
+}

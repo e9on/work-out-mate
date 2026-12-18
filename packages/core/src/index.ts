@@ -41,7 +41,7 @@ export { coachRoute } from './coach/route';
 export type { CoachRoute } from './coach/route';
 export { buildCoachFacts, toSummaryCheck } from './coach/buildFacts';
 export { COACH_SYSTEM, coachUserMessage, coachPrompt } from './coach/prompt';
-export { factsKey } from './coach/synth';
+export { factsKey } from './coach/factsKey';
 export { renderTemplate } from './coach/template';
 export { checkAnswer } from './coach/checkAnswer';
 export { formGuideFor } from './guide/guide';

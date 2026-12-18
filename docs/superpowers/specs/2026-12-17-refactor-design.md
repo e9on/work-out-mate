@@ -120,6 +120,17 @@
 
 **고정 사진 시험(2단계)**: 지금의 모든 표(`EXERCISES`, `EQUIPMENTS`, `DEFAULT_LABELS`, `LABEL_OVERRIDES`, `FORM_GUIDES`, `EXERCISE_MUSCLES`, `EVIDENCE*`, `ITEM_ACTIONS`, `COACH_NAMES`, `EXERCISE_VOCAB`, `EXERCISE_NAME_KEYS`의 순서, 앱의 촬영 표들, 운동 선택 목록 순서)를 JSON으로 찍어 둔다. 옮긴 뒤 같은 JSON이 나와야 한다. 함수가 든 칸(신호 계산 등)은 이름만 찍고, 1단계의 판정·세기 고정 사진 시험이 동작을 확인한다.
 
+### 2단계 뒤 남은 것(3단계 첫 작업으로)
+
+2단계 최종 검토(2026-12-17)에서 나온 것이다. 동작에는 영향이 없다.
+
+- 운동 파일의 항목 id 키(`coach.itemActions`, `coach.itemNames`, `advice.byCheck`, `coach.evidence.byCheck`)에 오타가 있어도 잡는 시험이 없다.
+- 근거 없는 판정 항목 23개를 시험에 목록으로 적어 둔다. 그러면 새 항목이 근거 없이 들어오는 것을 잡는다.
+- 피로 조언 문장 하나가 운동 파일 세 곳(pushup, dumbbellBench, pullup)에 복사되어 있다.
+- `docs/새 운동 추가.md` 3절 표에서 두 줄을 실제 동작에 맞게 고친다. 근거 키 줄과 조언 칸 오타 줄이다.
+- 쓸모없는 코드를 지운다. `synth.ts`의 `?? []`, `signals.ts` 안쪽 도우미의 `export`, 시험의 같은 모듈 import 두 줄이다.
+- `synth.ts`의 `pad2`와 `evalSetD.ts`의 `padStart`를 하나로 합친다. 1단계 때 3단계로 미뤘던 일이다.
+
 ## 7. 3단계: 긴 함수와 화면 나누기
 
 위험이 큰 순서로 뒤에 둔다. 항목마다 커밋을 나누고, 하나가 막히면 그 항목만 빼고 다음으로 간다.
@@ -131,6 +142,27 @@
 5. **긴 화면 나누기**(앱 18·19·20·21): RepPlayer, FormFindings, RoutineEdit에서 순수 계산을 먼저 빼고, 그다음 훅으로. 라벨 저장 로직 두 벌(앱 20)은 되돌리기 방식이 서로 달라 합치지 않고 각자 훅으로만 뺀다.
 6. **설정 접근 한 곳으로**(앱 22): `useSettings` 하나로 읽기·저장·기본값을 모은다. 저장 위치와 형식은 그대로.
 7. **앱 코치 대기열 나누기**(코치 10): `createCoachQueue`(550줄)를 모델 불러오기·내리기, 대기열, 말 만들기 셋으로. 타이머가 얽혀 위험이 가장 커서 맨 끝에 둔다. 먼저 시간 맞물림 시험을 더하고 나눈다.
+
+### 3단계 뒤 남은 것
+
+3단계 최종 검토(2026-12-18)에서 나온 것이다. 동작에는 영향이 없다.
+
+- 코치 학습 입력의 `stillHit` 해시 줄에 출처가 `dataset`이라는 단언이 없다. 해시가 덮고 있어 지금은 문제가 없다.
+- `equipmentsOf`의 타입이 모르는 id에서 `undefined`를 숨긴다. `synth.ts`에서 `?? []`를 뺀 뒤라 카탈로그 밖의 운동 파일이 들어오면 던진다. 지금은 그런 경우가 없다.
+- `trainBoundary` 시험의 정규식이 작은따옴표만 본다. 큰따옴표 import와 `require(...)`는 놓친다.
+- 계획 표를 만드는 `PlanGen`의 함수가 인자를 고쳐서 돌려주는데 타입에는 드러나지 않는다.
+- 새 루틴 편집 화면에서 "루틴이 없으면 order 0"을 직접 확인하는 시험이 없다. 옛날에도 없었다.
+- `findingSummary.ts`가 175줄이고 요약, 세트 키, 보기 이동이 섞여 있다. 나눌 수 있다.
+- `RepPlayer`와 `FormFindings`의 실패 시험이 `setTimeout`과 가짜 IDB의 순서에 기대고, 저장소 쪽 값은 확인하지 않는다. 판별력을 더 높일 수 있다.
+- `useSettings`가 읽지 않는 화면에서도 `setRaw`로 렌더를 한 번 더 한다. 성능만 영향을 받는다.
+- `noteKey`와 `retryReasonOf`가 순환 import를 피하려고 `speaker.ts`에 있다. 따로 파일로 옮길 수 있다.
+- `Placement`의 `guideSeen`, `coachQueue`, `setCapture`는 아직 설정을 직접 읽고 쓴다. `useSettings`는 설정 화면의 접근만 모았다.
+- 설정 훅 `useSettings`는 `screens/`에, 그것을 쓰는 `useFirstRun`은 `app/`에 있다. 같은 종류의 훅이 두 폴더에 나뉘어 있어 `form/` 아래로 모을 수 있다.
+- id 번호 앞을 0으로 채우는 `padStart`가 `evalSetD.ts`(두 자리)와 `synth.ts`(네 자리 두 곳)에 남아 있다. 날짜용은 합쳤고, 이것은 뜻이 달라 그대로 두었다.
+
+고치지 않은 옛 동작(버그 후보)이다. 리팩터링은 동작을 바꾸지 않아야 해서 그대로 두었고, 시험으로 현재 동작을 고정해 두었다. `SetRunner.stop()`은 일시정지 중이면 끝 시각을 `max(t, lastT)`로 잡고 `pausedAt`을 지우지 않는다. 이는 주석의 설명과 다르다. 매달림이 풀린 grace 안의 프레임에서도 `raw` 값이 늘어난다. `RepPlayer`에서 먼저 누른 저장이 늦게 실패하면 그 뒤에 성공한 저장까지 화면에서 되돌려져 저장소와 어긋난다. 코치 대기열의 `dispose`는 생성 시간 한도(60초) 타이머를 지우지 않는다.
+
+의도한 차이는 한 가지다. 새 루틴의 `order`를 읽다가 실패하면 이제 0이 된다. 전에는 앞서 읽은 값을 썼다.
 
 ## 8. 범위 밖(이번에 안 함)
 

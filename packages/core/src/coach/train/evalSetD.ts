@@ -1,13 +1,14 @@
-import { equipmentsOf, inV2CoachScope, isUnilateral } from '../exercises/equipment';
-import type { ExerciseId } from '../exercises/definitions';
-import { buildCoachFacts, coachFixId, meaningfulHit } from './buildFacts';
-import { coachUserMessage } from './prompt';
-import { isGraded } from './shared';
+import { equipmentsOf, inV2CoachScope, isUnilateral } from '../../exercises/equipment';
+import type { ExerciseId } from '../../exercises/definitions';
+import { buildCoachFacts, coachFixId, meaningfulHit } from '../buildFacts';
+import { coachUserMessage } from '../prompt';
+import { isGraded } from '../shared';
 import {
   coachTargets, factsKey, mulberry32, synthPair, targetKey, targetSetup,
   type CoachTarget, type ExerciseDist, type InputRow, type Rng, type SummaryPair,
 } from './synth';
-import type { CoachFacts, ConclusionKind, ExerciseSummary } from './types';
+import { pad2 } from './pad2';
+import type { CoachFacts, ConclusionKind, ExerciseSummary } from '../types';
 
 /**
  * 평가 세트 D(40개, coach-v4 T4). 옛 세트 A·B·C에 없던 약한 경우를 모은다(.superpowers/sdd/coach-v4/fable-eval-audit.md 5절 제안).
@@ -89,7 +90,7 @@ export function daysBefore(date: string, n: number): string {
     m = m === 1 ? 12 : m - 1;
     d += 28;
   }
-  return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`;
+  return `${pad2(m)}/${pad2(d)}`;
 }
 /** 다른 대상의 요약을 지난번으로 쓴다(날짜는 오늘보다 3일 앞, T4 수정 1회차 Minor 7: 같은 날이 되지 않게). */
 function lastFrom(t: CoachTarget, today: ExerciseSummary, g: Gen): ExerciseSummary | null {

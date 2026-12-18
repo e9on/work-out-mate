@@ -169,6 +169,33 @@ describe('FormFindings', () => {
     await waitFor(async () => expect((await store.listLabels(SID))[0]!.verdicts).toHaveLength(2));
   });
 
+  it('두 지적을 연달아 눌러 앞 저장만 실패하면 그 지적의 판정만 되돌아간다', async () => {
+    const store = await setup({
+      analyses: [analysis(0, { findings: [{ index: 4, kind: 'depth', value: 1 }, { index: 4, kind: 'heel', value: 1 }] })],
+    });
+    const real = store.putLabel.bind(store);
+    let calls = 0;
+    const put = vi.spyOn(store, 'putLabel').mockImplementation(async (l) => {
+      calls += 1;
+      if (calls === 1) {
+        await new Promise((r) => setTimeout(r, 30));
+        throw new Error('idb');
+      }
+      return real(l);
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<FormFindings store={store} sessionId={SID} session={session([log(0, reps)])} />);
+    const agree = await screen.findAllByRole('button', { name: '맞음' });
+    fireEvent.click(agree[0]!);
+    fireEvent.click(agree[1]!);
+    expect(await screen.findByText('저장하지 못했습니다')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledTimes(2);
+    const after = screen.getAllByRole('button', { name: '맞음' });
+    expect(after[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(after[1]).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(async () => expect((await store.listLabels(SID))[0]!.verdicts.map((v) => v.kind)).toEqual(['depth', 'heel']));
+  });
+
   it('세트 제목에 운동 이름·횟수·목표 달성, 줄 앞에 아이콘', async () => {
     const store = await setup({
       videos: [0, 1],

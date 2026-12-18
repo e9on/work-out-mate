@@ -3,7 +3,7 @@ import { BAR_EXERCISES, LOW_CAMERA } from '../src/coach/buildFacts';
 import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_BY_VARIANT, EVIDENCE_BY_VARIANT_SOURCES, EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, EVIDENCE_SOURCES } from '../src/coach/evidence';
 import { COACH_NAMES, ITEM_ACTIONS } from '../src/coach/items';
 import { COACH_EXERCISE_NAMES } from '../src/coach/names';
-import { REPS, WEIGHT_RANGES, coachTargets } from '../src/coach/synth';
+import { REPS, WEIGHT_RANGES, coachTargets } from '../src/coach/train/synth';
 import { EXTRA_EVIDENCE } from '../src/coach/template';
 import { EXERCISE_NAME_KEYS, EXERCISE_VOCAB } from '../src/coach/vocab';
 import { EXERCISES, exerciseDefFor, type ExerciseId } from '../src/exercises/definitions';

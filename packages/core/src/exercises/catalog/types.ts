@@ -50,7 +50,7 @@ export type ExerciseDef = RepExerciseDef | HoldExerciseDef;
 /** 방식별 반복 세기 정의 덮어쓰기(exerciseDefFor가 tracker 위에 얹는다) */
 export type VariantTracker = { ready?: AdaptiveRepExerciseDef['ready'] };
 
-/** 무게 범위(kg). optional = 무게를 드는 확률(없으면 늘 듦). coach/synth.ts WEIGHT_RANGES 값 */
+/** 무게 범위(kg). optional = 무게를 드는 확률(없으면 늘 듦). coach/train/synth.ts WEIGHT_RANGES 값 */
 export type WeightRange = { min: number; max: number; step: number; optional?: number };
 
 /** 근거 한 문장과 그 출처(출처는 코치 말에 쓰지 않는다) */

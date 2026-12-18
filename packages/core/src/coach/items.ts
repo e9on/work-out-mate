@@ -36,6 +36,7 @@ const COMMON_ITEM_ACTIONS: Record<string, ItemWords> = {
 };
 
 /** 키는 '<운동 id>.<항목 id>'(운동 파일의 coach.itemActions)와 항목 id(위 공통 키) 두 가지다. */
+// 맨 위 운동 키 순서는 순서 A다. 순회하는 곳은 없다.
 export const ITEM_ACTIONS: Record<string, ItemWords> = {
   ...COMMON_ITEM_ACTIONS,
   ...Object.fromEntries(ENTRIES.flatMap((e) => Object.entries(e.coach.itemActions ?? {}).map(([id, w]) => [`${e.id}.${id}`, { action: w.action, terms: [...w.terms] }]))),
@@ -64,6 +65,7 @@ const LABEL_COACH_NAMES: Record<string, string> = {
  * 코치 입력에서만 쓰는 항목 이름(운동 설정·자세 분석 화면의 이름은 그대로). 잘못을 가리키지 않아 거꾸로 읽히는 이름을 바꾼다
  * (Fable 규칙 검토 B1·B2·B4·B6, 평가 세트 검사 1-5의 7). 수정 1회차: 조사가 붙은 절("뒷무릎이 높음")은 "{이름} 반복이"로 읽기 어려워 명사구로 바꿨다. 키는 `${운동 id}.${항목 id}`를 먼저, 없으면 설정 이름(label)을 쓴다.
  */
+// 맨 위 운동 키 순서는 순서 A다. 순회하는 곳은 없다.
 export const COACH_NAMES: Record<string, string> = {
   ...Object.fromEntries(ENTRIES.flatMap((e) => Object.entries(e.coach.itemNames ?? {}).map(([id, name]) => [`${e.id}.${id}`, name]))),
   ...LABEL_COACH_NAMES,

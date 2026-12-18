@@ -3,7 +3,7 @@ import { checkAnswer } from '../../src/coach/checkAnswer';
 import { coachExerciseLabel } from '../../src/coach/names';
 import {
   KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeStillHitRows, overwriteEvalSetError, makeInputs, pickEvalCasesC, stillHitLead, targetKey, weightRange, type CoachTarget,
-} from '../../src/coach/synth';
+} from '../../src/coach/train/synth';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

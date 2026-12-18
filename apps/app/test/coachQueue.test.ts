@@ -817,11 +817,123 @@ describe('createCoachQueue 최종 검토 수정(I2·M1·M2·M3)', () => {
   });
 });
 
+describe('createCoachQueue 나누기 전 고정(Task 11)', () => {
+  it('dispose_during_generation: 생성 중에 dispose하면 바로 내리고 잠금을 풀며, 늦게 끝난 답은 저장하지 않는다', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let openGate!: () => void;
+    const gate = new Promise<void>((r) => (openGate = r));
+    const t = await setup({
+      gen: async () => {
+        await gate;
+        return { text: '?', timings: TIMINGS };
+      },
+    });
+    await t.addSession(oneBlock());
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.engine.generateRaw).toHaveBeenCalledTimes(1));
+    expect(t.analysis.holds()).toBe(1);
+    t.queue.dispose();
+    // dispose의 내리기는 동기로 엔진을 부르고(dispose 뒤라 기다리지 않는다) 잠금을 바로 푼다
+    expect(t.engine.unload).toHaveBeenCalledTimes(1);
+    expect(t.analysis.holds()).toBe(0);
+    openGate();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.unload).toHaveBeenCalledTimes(1);
+    expect(t.log).toEqual(['releaseModel', 'load', 'generateRaw', 'unload']);
+    expect(t.analysis.holds()).toBe(0);
+  });
+
+  it('enqueue_while_pumping: 만드는 중에 다른 세션 블록이 들어오면 pump를 겹쳐 돌리지 않고, 모델을 내리지 않은 채 이어서 만든다', async () => {
+    let openGate!: () => void;
+    const gate = new Promise<void>((r) => (openGate = r));
+    const answers = new Map<string, string>();
+    let first = true;
+    const t = await setup({
+      gen: async (p) => {
+        if (first) {
+          first = false;
+          await gate;
+        }
+        return { text: answers.get(p) ?? '?', timings: TIMINGS };
+      },
+    });
+    await t.storage.saveSession(oneBlock('s1', at(10)));
+    await t.storage.saveSession(oneBlock('s2', at(11)));
+    for (const id of ['s1', 's2']) {
+      const f = await factsFor(t.storage, id, 0);
+      answers.set(promptOf(f), renderTemplate(f));
+    }
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.engine.generateRaw).toHaveBeenCalledTimes(1));
+    await t.queue.ensure('s2');
+    expect(seen).toEqual(['s1', 's2']);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
+    openGate();
+    await vi.waitFor(async () => expect(await t.notes('s2')).toHaveLength(1));
+    await vi.waitFor(() => expect(t.log.at(-1)).toBe('unload'));
+    expect(t.log).toEqual(['releaseModel', 'load', 'generateRaw', 'save:0', 'generateRaw', 'save:0', 'unload']);
+    expect((await t.notes('s1'))[0]!.source).toBe('llm');
+    expect((await t.notes('s2'))[0]!.source).toBe('llm');
+    expect(seen).toEqual(['s1', 's2', 's1', 's2']);
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    expect(t.engine.unload).toHaveBeenCalledTimes(1);
+    expect(t.analysis.holds()).toBe(0);
+  });
+
+  it('retry_twice_in_a_row: releaseModel 뒤 분석이 일을 받아 retry가 연달아 두 번 나와도, 잠금을 매번 풀고 세 번째에 만든다', async () => {
+    const t = await setup();
+    await t.addSession(oneBlock());
+    const busyAfterRelease = async () => {
+      t.log.push('releaseModel');
+      t.analysis.setIdle(false);
+    };
+    t.analysis.releaseModel.mockImplementationOnce(busyAfterRelease).mockImplementationOnce(busyAfterRelease);
+    const seen: string[] = [];
+    t.queue.onProgress((id) => seen.push(id));
+    await t.queue.ensure('s1');
+    await vi.waitFor(() => expect(t.analysis.releaseModel).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(t.analysis.holds()).toBe(0));
+    expect(t.engine.load).not.toHaveBeenCalled();
+    t.analysis.setIdle(true);
+    await vi.waitFor(() => {
+      t.analysis.emit('s1');
+      expect(t.analysis.releaseModel).toHaveBeenCalledTimes(2);
+    });
+    await vi.waitFor(() => expect(t.analysis.holds()).toBe(0));
+    expect(t.engine.load).not.toHaveBeenCalled();
+    t.analysis.setIdle(true);
+    await vi.waitFor(async () => {
+      t.analysis.emit('s1');
+      expect(await t.notes()).toHaveLength(1);
+    });
+    await vi.waitFor(() => expect(t.log.at(-1)).toBe('unload'));
+    expect((await t.notes())[0]!.source).toBe('llm');
+    expect(t.log).toEqual(['releaseModel', 'releaseModel', 'releaseModel', 'load', 'generateRaw', 'save:0', 'unload']);
+    expect(seen).toEqual(['s1', 's1']);
+    expect(t.analysis.holds()).toBe(0);
+  });
+});
+
 describe('createCoachQueue 시간 상한(가짜 시계)', () => {
   /** 가짜 시계에서 약속 사슬이 끝까지 돌게 한다 */
   const flush = async () => {
     for (let i = 0; i < 30; i++) await vi.advanceTimersByTimeAsync(0);
   };
+  /** 시험이 끝날 때 남아도 되는 타이머 수(기본 0). 지금 동작상 남는 시험만 바꾼다 */
+  let leftTimers = 0;
+  afterEach(async () => {
+    const expected = leftTimers;
+    leftTimers = 0;
+    if (!vi.isFakeTimers()) return;
+    for (const q of queues) q.dispose();
+    queues = [];
+    await flush();
+    expect(vi.getTimerCount()).toBe(expected);
+  });
   /** ms만큼 시계를 돌리고 약속 사슬을 비운다 */
   const advance = async (ms: number) => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -1095,6 +1207,133 @@ describe('createCoachQueue 시간 상한(가짜 시계)', () => {
     await flush();
     expect(t.analysis.holds()).toBe(0);
     expect(vi.getTimerCount()).toBeLessThanOrEqual(before);
+    // 지금 동작: dispose는 생성 시간 한도(60초) 타이머를 지우지 않는다. 멈춘 생성이 끝나지 않으면 그 타이머 하나가 남는다
+    // dispose가 생성 시간 한도 타이머를 지우지 않음 — 버그 후보, 코드 정리 3단계 장부에 기록, 고치지 않음
+    leftTimers = 1;
+  });
+
+  it('stalled_unload_then_stalled_load: 멈춘 내리기가 끝난 뒤 다시 부른 불러오기도 멈추면, 멈춘 약속을 새로 지켜보며 기회를 다 쓰고 템플릿을 저장한다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup({ clock: () => Date.now() });
+    await t.addSession(oneBlock('s1', at(10)));
+    let finishUnload!: () => void;
+    t.engine.unload.mockImplementationOnce(() => {
+      t.log.push('unload');
+      return new Promise<void>((r) => (finishUnload = r));
+    });
+    await t.queue.ensure('s1');
+    await flush();
+    expect((await t.notes('s1'))[0]).toMatchObject({ source: 'llm' });
+    await advance(30_000); // 30초: 내리기 시간 초과
+    expect(t.analysis.holds()).toBe(0);
+    slowLoad(t, null); // 이제부터 불러오기는 영영 끝나지 않는다
+    await t.addSession(oneBlock('s2', at(11)));
+    await t.queue.ensure('s2'); // 멈춘 내리기 때문에 기회 하나를 쓴다(재시도 90초)
+    await flush();
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    await advance(10_000);
+    finishUnload(); // 40초에 내리기가 끝난다
+    await flush();
+    await advance(49_000); // 89초
+    expect(t.engine.load).toHaveBeenCalledTimes(1);
+    await advance(1_000); // 90초: 다시 불러온다(멈춘다)
+    expect(t.engine.load).toHaveBeenCalledTimes(2);
+    expect(t.analysis.holds()).toBe(1);
+    await advance(30_000); // 120초: 불러오기 시간 초과(재시도 240초)
+    expect(t.analysis.holds()).toBe(0);
+    await advance(120_000); // 240초: 앞 불러오기가 안 끝나 load 없이 기회만 쓴다(재시도 480초)
+    expect(t.engine.load).toHaveBeenCalledTimes(2);
+    await advance(239_000); // 479초
+    expect(await t.notes('s2')).toHaveLength(0);
+    await advance(1_000); // 480초: 기회를 다 써서 템플릿
+    expect((await t.notes('s2'))[0]).toMatchObject({ source: 'template', reasons: ['loadTimeout'] });
+    expect(t.engine.load).toHaveBeenCalledTimes(2);
+    expect(t.engine.unload).toHaveBeenCalledTimes(1);
+    expect(t.engine.generateRaw).toHaveBeenCalledTimes(1);
+    expect(t.analysis.holds()).toBe(0);
+  });
+
+  it('dispose_while_waiting_missing_analysis: 분석 없는 영상을 기다리며 자는 중에 dispose하면 타이머가 남지 않고 만들지 않는다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup({ recheckMs: 1000, clock: () => Date.now() });
+    await t.addSession(oneBlock());
+    await t.store.putVideo(video('s1', 0, 0)); // 분석이 영영 생기지 않는다
+    await t.queue.ensure('s1');
+    await advance(5_000);
+    expect(vi.getTimerCount()).toBe(1); // 재확인 nap 하나
+    t.queue.dispose();
+    await flush();
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(200_000); // 기다림 한도(3분)를 넘겨도 만들지 않는다
+    expect(await t.notes()).toHaveLength(0);
+    expect(t.engine.fileExists).not.toHaveBeenCalled();
+    expect(t.engine.load).not.toHaveBeenCalled();
+  });
+
+  it('hidden_during_load_retry_wait: 불러오기 재시도를 기다리는 중에 화면이 숨으면, 재시도 때가 지나도 숨은 동안은 불러오지 않고 다시 보이면 불러온다', async () => {
+    let vis: DocumentVisibilityState = 'visible';
+    const desc = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis });
+    try {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const t = await setup({ clock: () => Date.now() });
+      await t.addSession(oneBlock());
+      let finishLoad!: () => void;
+      t.engine.load.mockImplementationOnce(() => {
+        t.log.push('load');
+        return new Promise<void>((r) => (finishLoad = r));
+      });
+      await t.queue.ensure('s1');
+      await advance(30_000); // 30초: 시간 초과(재시도 90초)
+      expect(t.analysis.holds()).toBe(0);
+      await advance(10_000);
+      finishLoad(); // 40초에 늦게 성공해 바로 내린다
+      await flush();
+      expect(t.engine.unload).toHaveBeenCalledTimes(1);
+      await advance(10_000); // 50초: 화면이 숨는다
+      vis = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      await advance(40_000); // 90초: 재시도 때
+      expect(t.engine.load).toHaveBeenCalledTimes(1);
+      await advance(110_000); // 200초: 숨은 동안은 그대로
+      expect(t.engine.load).toHaveBeenCalledTimes(1);
+      expect(t.analysis.releaseModel).toHaveBeenCalledTimes(1);
+      vis = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      expect(t.engine.load).toHaveBeenCalledTimes(2);
+      expect((await t.notes())[0]).toMatchObject({ source: 'llm', reasons: [] });
+      expect(t.log).toEqual(['releaseModel', 'load', 'unload', 'releaseModel', 'load', 'generateRaw', 'save:0', 'unload']);
+      expect(t.analysis.holds()).toBe(0);
+    } finally {
+      delete (document as unknown as Record<string, unknown>).visibilityState;
+      if (desc) Object.defineProperty(Document.prototype, 'visibilityState', desc);
+    }
+  });
+
+  it('sleep_waiters_cleaned: 타이머로 끝난 nap은 대기자에서 빠져, 여러 번 잔 뒤 깨워도 지금 자는 하나만 깨운다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = await setup({ recheckMs: 1000, clock: () => Date.now() });
+    await t.addSession(oneBlock());
+    t.analysis.setIdle(false);
+    await t.queue.ensure('s1');
+    await advance(100_000); // 재확인 nap이 100번쯤 타이머로 끝난다
+    expect(vi.getTimerCount()).toBe(1);
+    const ct = vi.spyOn(globalThis, 'clearTimeout');
+    try {
+      t.analysis.emit('other'); // wake: 대기자마다 done이 clearTimeout을 한 번 부른다
+      expect(ct).toHaveBeenCalledTimes(1);
+    } finally {
+      ct.mockRestore();
+    }
+    await flush();
+    expect(vi.getTimerCount()).toBe(1); // 다시 nap 하나
+    expect(t.engine.load).not.toHaveBeenCalled();
   });
 });
 

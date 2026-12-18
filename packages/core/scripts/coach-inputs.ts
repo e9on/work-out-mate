@@ -29,13 +29,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoachFacts } from '../src/coach/types';
-import { makeEvalSetD, type DRow } from '../src/coach/evalSetD';
+import { makeEvalSetD, type DRow } from '../src/coach/train/evalSetD';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import {
   KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeStillHitRows, stillHitLead, overwriteEvalSetError, makeInputs, parseReview, pickEvalCases, pickEvalCasesB, pickEvalCasesC, targetKey, toEvalCase,
   type ExerciseDist, type InputRow,
-} from '../src/coach/synth';
+} from '../src/coach/train/synth';
 
 function arg(name: string, def?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);

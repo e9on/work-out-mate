@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { COACH_SYSTEM, coachUserMessage } from '../../src/coach/prompt';
-import { recheckLines, recheckRow, recheckTarget } from '../../src/coach/recheck';
+import { recheckLines, recheckRow, recheckTarget } from '../../src/coach/train/recheck';
 import { FATIGUE_FACT, evidenceSentences } from '../../src/coach/evidence';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
-import { makeInputs, type InputRow } from '../../src/coach/synth';
+import { makeInputs, type InputRow } from '../../src/coach/train/synth';
 
 registerBuiltinSpecs();
 const specOf = (id: string) => listSpecs().filter((s) => s.id === id);

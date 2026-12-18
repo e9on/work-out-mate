@@ -12,6 +12,9 @@ import {
 } from '../exercises/runner';
 import { cloneSetResult, type ArmRepTiming, type EndReason, type RepTiming, type SetResult, type Target } from './model';
 import { isAlternatingTracker, type Variant } from '../exercises/variant';
+import { BreakGate } from './breakGate';
+import { HintThrottle } from './hintThrottle';
+import { HoldPauseCompensator } from './holdPause';
 
 export type SetConfig = {
   exercise: ExerciseId;
@@ -48,8 +51,6 @@ export type SetEvent =
 
 /** 시작 자세가 이만큼 이어지면 시작(pullup). deadHang은 HoldTimer의 시작 판정을 그대로 쓴다 */
 const START_POSE_MS = 300;
-/** backToReady 뒤 준비 자세가 이만큼 연속으로 흐트러져야 흐트러짐으로 본다(visibility 한 프레임 깜빡임 무시) */
-const BREAK_MS = 400;
 /** SetConfig 시간 옵션의 기본값(ms). idleEndMs는 운동 정의의 값을 쓴다 */
 const DEFAULT_SET_TIMING = {
   countdownMs: 3000,
@@ -74,9 +75,6 @@ export class SetRunner {
   private readonly noStartMs: number;
   private readonly undoMs: number;
   private readonly idleEndMs: number;
-  private readonly hintRepeatMs: number;
-  private readonly hintAfterMs: number;
-  private readonly notReadyGraceMs: number;
 
   private tr: Tracker;
   private ph: SetPhase = 'waitingReady';
@@ -86,19 +84,8 @@ export class SetRunner {
   /** 마지막으로 push된 프레임 시각. 일시정지만큼 뒤로 민다 */
   private lastFrameT = -Infinity;
   private pausedAt: number | null = null;
-  /** 진단별 마지막 hint 시각 */
-  private readonly hintAt = new Map<Diagnosis, number>();
-  /** 지금 이어지고 있는 ok가 아닌 진단과 그 진단이 시작된 시각(hint 지속 시간 판정) */
-  private diagSince: { d: Diagnosis; t: number } | null = null;
-  /** waitingReady에 들어간 시각(notReady 유예 기준). 세트 처음은 첫 push·tick 시각 */
-  private readyEnteredAt: number | null = null;
-  /**
-   * backToReady 뒤 준비 자세가 한 번 흐트러지기를 기다리는 중(10.1(c)). 이 동안은 프레임을 트래커에 넣지 않고
-   * 시작 판정도 hint도 하지 않는다. 흐트러짐이 BREAK_MS 이어지면 내리고, 그 프레임부터 보통처럼 처리한다.
-   */
-  private needBreak = false;
-  /** 지금 이어지는 흐트러짐의 첫 프레임 시각 */
-  private breakSince: number | null = null;
+  private readonly hints: HintThrottle;
+  private readonly breakGate = new BreakGate();
 
   /** pullup 시작 자세가 처음 true였던 시각 */
   private poseSince: number | null = null;
@@ -120,15 +107,8 @@ export class SetRunner {
   private prevArmRepCount = 0;
   private holdSecs = 0;
   private goalSent = false;
-  /**
-   * 매달리기: HoldTimer는 일시정지를 모르므로, resume 뒤 holding 프레임이 와서 lastTrueT가 일시정지 구간을
-   * 건너 밀리면 그만큼 heldMs가 부풀어 오른다. 그 경우에만 일시정지 시간을 뺀다.
-   * pendingPauseMs: 아직 heldMs에 반영됐는지 모르는 일시정지 시간, rawAtResume: 그때의 HoldTimer 값
-   */
-  private pendingPauseMs = 0;
-  private rawAtResume = 0;
-  /** 실제로 HoldTimer 값에 들어가 있어 빼야 하는 일시정지 시간 합 */
-  private pausedHoldMs = 0;
+  /** 매달리기 heldMs에서 일시정지 시간을 빼는 보정 */
+  private readonly holdPause = new HoldPauseCompensator();
 
   constructor(cfg: SetConfig) {
     this.def = exerciseDefFor(cfg.exercise, cfg.variant);
@@ -137,9 +117,11 @@ export class SetRunner {
     this.noStartMs = cfg.noStartMs ?? DEFAULT_SET_TIMING.noStartMs;
     this.undoMs = cfg.undoBeforeStopMs ?? DEFAULT_SET_TIMING.undoBeforeStopMs;
     this.idleEndMs = cfg.idleEndMs ?? this.def.idleEndMs;
-    this.hintRepeatMs = cfg.hintRepeatMs ?? DEFAULT_SET_TIMING.hintRepeatMs;
-    this.hintAfterMs = cfg.hintAfterMs ?? DEFAULT_SET_TIMING.hintAfterMs;
-    this.notReadyGraceMs = cfg.notReadyGraceMs ?? DEFAULT_SET_TIMING.notReadyGraceMs;
+    this.hints = new HintThrottle(
+      cfg.hintRepeatMs ?? DEFAULT_SET_TIMING.hintRepeatMs,
+      cfg.hintAfterMs ?? DEFAULT_SET_TIMING.hintAfterMs,
+      cfg.notReadyGraceMs ?? DEFAULT_SET_TIMING.notReadyGraceMs,
+    );
     this.tr = createTracker(cfg.exercise, cfg.variant);
     this.alternating = isAlternatingTracker(cfg.exercise, cfg.variant);
   }
@@ -179,17 +161,17 @@ export class SetRunner {
     if (this.ph === 'finished') return this.res!.heldMs;
     if (this.ph !== 'active') return 0;
     const s = this.tr.state();
-    return s.kind === 'hold' ? this.netHeldMs(s.heldMs) : 0;
+    return s.kind === 'hold' ? this.holdPause.net(s.heldMs) : 0;
   }
 
   /** backToReady 뒤 준비 자세가 한 번 흐트러지기를 기다리는 중(앱이 "잠깐 쉬었다가 다시 자세를" 안내에 쓴다) */
   get waitingForBreak(): boolean {
-    return this.ph === 'waitingReady' && this.needBreak;
+    return this.ph === 'waitingReady' && this.breakGate.waiting;
   }
 
   push(f: PoseFrame): SetEvent[] {
     if (this.ph === 'finished' || this.pausedAt !== null || f.t < this.lastT) return [];
-    this.readyEnteredAt ??= f.t;
+    this.hints.enterReadyIfUnset(f.t);
     const out: SetEvent[] = [];
     // 먼저 시간을 흘려 카운트다운·idle·noStart를 처리하고, 그다음 이 프레임을 지금 단계에 맞게 넣는다.
     this.advance(f.t, out);
@@ -198,17 +180,10 @@ export class SetRunner {
     this.lastT = f.t;
     this.lastFrameT = f.t;
 
-    if (ph === 'waitingReady' && this.needBreak) {
+    if (ph === 'waitingReady' && this.breakGate.waiting) {
       // 기다리는 동안은 트래커에 넣지 않고 시작 판정도 hint도 하지 않는다(안내는 앱이 waitingForBreak로 한다).
-      this.diagSince = null;
-      if (!this.isBreak(f)) {
-        this.breakSince = null; // 흐트러지지 않은 프레임이 하나라도 오면 처음부터 다시 잰다
-        return out;
-      }
-      this.breakSince ??= f.t;
-      if (f.t - this.breakSince < BREAK_MS) return out;
-      this.needBreak = false;
-      this.breakSince = null;
+      this.hints.clearDiag();
+      if (this.breakGate.onFrame(this.isBreak(f), f.t) === 'wait') return out;
     }
     if (ph === 'countdown') {
       // 카운트다운 중에도 트래커는 계속 돌린다(자세가 깨져도 진행, 반복은 start 기준점으로 걸러짐).
@@ -216,7 +191,7 @@ export class SetRunner {
       return out;
     }
     const s = this.tr.push(f);
-    this.hint(f.t, s.diagnosis, out);
+    if (this.hints.hint(f.t, s.diagnosis, this.ph === 'waitingReady')) out.push({ type: 'hint', diagnosis: s.diagnosis as Exclude<Diagnosis, 'ok'> });
     if (ph === 'waitingReady') this.checkReady(f, s, out);
     else this.onActiveFrame(f.t, s, out);
     return out;
@@ -224,7 +199,7 @@ export class SetRunner {
 
   tick(t: number): SetEvent[] {
     if (this.ph === 'finished' || this.pausedAt !== null || t <= this.lastT) return [];
-    this.readyEnteredAt ??= t;
+    this.hints.enterReadyIfUnset(t);
     const out: SetEvent[] = [];
     this.advance(t, out);
     this.lastT = Math.max(this.lastT, t);
@@ -251,12 +226,11 @@ export class SetRunner {
     this.idleFrom = Math.max(this.idleFrom + d, t);
     this.lastFrameT += d;
     // 일시정지 전의 진단은 이어 보지 않는다(hint 지속 시간을 처음부터 잰다).
-    this.diagSince = null;
+    this.hints.clearDiag();
     if (this.ph === 'waitingReady') {
-      this.readyEnteredAt = t;
+      this.hints.enterReady(t);
       // 사용자가 직접 "다시 시작"을 눌렀다: 흐트러짐을 기다리지 않고 바로 준비 자세 판정을 받는다.
-      this.needBreak = false;
-      this.breakSince = null;
+      this.breakGate.release();
       // 보정·시작 자세 판정을 처음부터 다시 한다. 일시정지 시간 때문에 보정이 타임아웃되어 기본값으로
       // 잡히거나, HoldTimer가 일시정지 전 시각부터 매달린 것으로 보는 일을 막는다.
       this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
@@ -264,10 +238,7 @@ export class SetRunner {
       // active 중에는 트래커를 그대로 둔다(세던 반복·버틴 시간을 이어 간다). 그래서 반복 도중 일시정지했다가
       // resume 뒤 이어서 움직이면 그 반복이 확정될 수 있다.
       const s = this.tr.state();
-      if (s.kind === 'hold') {
-        if (this.pendingPauseMs === 0) this.rawAtResume = s.heldMs;
-        this.pendingPauseMs += d;
-      }
+      if (s.kind === 'hold') this.holdPause.onResume(s.heldMs, d);
     }
     // 일시정지 전의 시작 자세는 이어 보지 않는다.
     this.poseSince = null;
@@ -380,10 +351,8 @@ export class SetRunner {
     this.armReps = [];
     this.holdSecs = 0;
     this.goalSent = false;
-    this.pendingPauseMs = 0;
-    this.rawAtResume = 0;
-    this.pausedHoldMs = 0;
-    this.diagSince = null;
+    this.holdPause.reset();
+    this.hints.clearDiag();
     out.push({ type: 'start' });
   }
 
@@ -411,12 +380,8 @@ export class SetRunner {
       }
       return;
     }
-    if (this.pendingPauseMs > 0 && s.heldMs > this.rawAtResume) {
-      // resume 뒤 holding 프레임으로 HoldTimer 값이 일시정지 구간을 건너 늘었다(증가분 >= 일시정지 시간).
-      this.pausedHoldMs += this.pendingPauseMs;
-      this.pendingPauseMs = 0;
-    }
-    const held = this.netHeldMs(s.heldMs);
+    this.holdPause.onFrame(s.heldMs);
+    const held = this.holdPause.net(s.heldMs);
     const secs = Math.floor(held / 1000);
     while (this.holdSecs < secs) {
       this.holdSecs += 1;
@@ -427,30 +392,6 @@ export class SetRunner {
       }
     }
     if (s.state === 'ended') this.finish(t, 'released', out);
-  }
-
-  private netHeldMs(raw: number): number {
-    return Math.max(0, raw - this.pausedHoldMs);
-  }
-
-  private hint(t: number, d: Diagnosis, out: SetEvent[]): void {
-    if (d === 'ok') {
-      this.diagSince = null;
-      return;
-    }
-    // 같은 진단이 hintAfterMs 이어져야 낸다(한 프레임짜리 깜빡임으로 음성이 끊기지 않게). 진단이 바뀌면 다시 잰다.
-    if (this.diagSince?.d !== d) this.diagSince = { d, t };
-    let since = this.diagSince.t;
-    // waitingReady에 막 들어온 사람(쉬는 시간이 끝나 아직 서 있는 등)에게는 notReady를 바로 말하지 않는다.
-    if (d === 'notReady' && this.ph === 'waitingReady' && this.readyEnteredAt !== null) {
-      since = Math.max(since, this.readyEnteredAt + this.notReadyGraceMs);
-    }
-    if (t - since < this.hintAfterMs) return;
-    const last = this.hintAt.get(d);
-    // 기본값 보정 안내는 세트당 한 번(운동 중 반복되면 방해). 나머지는 hintRepeatMs 간격으로 다시 낸다.
-    if (last !== undefined && (d === 'calibratedByDefault' || t - last < this.hintRepeatMs)) return;
-    this.hintAt.set(d, t);
-    out.push({ type: 'hint', diagnosis: d });
   }
 
   private finish(t: number, reason: EndReason, out: SetEvent[]): void {
@@ -481,10 +422,9 @@ export class SetRunner {
     this.reps = [];
     this.armReps = [];
     this.prevRep = null;
-    this.readyEnteredAt = t;
-    this.diagSince = null;
-    this.needBreak = true;
-    this.breakSince = null;
+    this.hints.enterReady(t);
+    this.hints.clearDiag();
+    this.breakGate.arm();
   }
 
   /**

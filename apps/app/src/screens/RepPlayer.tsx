@@ -3,8 +3,8 @@ import { VerdictButtons } from './FindingRow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HALPE, registerBuiltinSpecs, specFor, type Equipment, type KpFrame, type SetJudgement, type Variant, type WorkoutSession } from '@wom/core';
 import { parseSetKey, type RepLabel, type SetAnalysis, type SetKey } from '../form/types';
-import { FINDING_NAMES } from '../domain/formPhrases';
-import { withVerdict } from '../domain/repLabel';
+import { flagsOf, type KindChip } from '../domain/repFlags';
+import { useRepLabels } from './useRepLabels';
 import { setEquipment, setVariant } from '../form/setEquipment';
 import type { MediaStore } from '../ports/mediaStore';
 import type { Storage } from '../ports/storage';
@@ -19,8 +19,6 @@ export type RepPlayerProps = {
 };
 
 type Source = { blob: Blob; startedAt: number };
-
-type KindChip = { kind: string; label: string };
 
 /** 스쿼트 직접 오류 칩. 다른 운동은 그 운동의 판정·안내 항목 이름 + 기타 */
 const MANUAL_KINDS: KindChip[] = [
@@ -172,20 +170,11 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   const setLog = session?.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setIndex === setIndex);
   const reps = [...(setLog?.reps ?? [])].sort((a, b) => a.index - b.index);
   const exercise = setLog?.exercise ?? judgement?.exercise;
-  const judged = exercise !== undefined && exercise !== 'squat' && judgement !== null;
   // 세트 기록의 도구·방식(옛 기록은 기본 도구·기본 방식으로 해석). 기록이 없으면 도구·방식으로 거르지 않는다
   const equipment = setEquipment(setLog, exercise);
   const variant = setVariant(setLog, exercise);
   // 이 반복의 AI 지적(종류별 한 번). 스쿼트는 옛 지적, 다른 운동은 걸린 판정(judge) 항목
-  const aiKinds: KindChip[] = judged
-    ? (() => {
-        registerBuiltinSpecs(); // 멱등
-        const spec = specFor(judgement.exercise, judgement.exercise === exercise ? equipment : undefined, judgement.exercise === exercise ? variant : undefined);
-        return judgement.checks
-          .filter((c) => c.tier === 'judge' && c.hit && c.hitIndexes.includes(cur))
-          .map((c) => ({ kind: c.id, label: spec?.checks.find((x) => x.id === c.id)?.label ?? c.id }));
-      })()
-    : [...new Set(findings.filter((f) => f.index === cur).map((f) => f.kind))].map((k) => ({ kind: k, label: FINDING_NAMES[k] }));
+  const aiKinds = flagsOf(judgement, findings, cur, exercise, equipment, variant);
   const manualKinds = manualKindsFor(exercise, equipment, variant);
   const pos = reps.findIndex((r) => r.index === cur);
   const rep = pos >= 0 ? reps[pos] : undefined;
@@ -249,58 +238,7 @@ export function RepPlayer({ store, storage, sessionId, setKey: key, index, onBac
   const labelKey = `${key}#${cur}`;
   const label = labels.get(labelKey);
 
-  /** 라벨을 화면에 먼저 반영하고 저장한다. 저장이 실패하면 이전 라벨로 되돌린다 */
-  const commit = (next: RepLabel, old: RepLabel | undefined) => {
-    const apply = (l: RepLabel | undefined) => {
-      const m = new Map(labelsRef.current);
-      if (l) m.set(labelKey, l);
-      else m.delete(labelKey);
-      labelsRef.current = m;
-      setLabels(m);
-    };
-    setSaveError(false);
-    apply(next);
-    store.putLabel(next).catch((e) => {
-      console.warn('라벨 저장 실패', e);
-      apply(old);
-      setSaveError(true);
-    });
-  };
-
-  const save = (change: Partial<Pick<RepLabel, 'manual' | 'normal' | 'note'>>) => {
-    const old = labelsRef.current.get(labelKey);
-    commit(
-      {
-        key: labelKey,
-        sessionId,
-        setKey: key,
-        index: cur,
-        verdicts: old?.verdicts ?? [],
-        manual: old?.manual ?? [],
-        normal: old?.normal ?? false,
-        note: old?.note ?? '',
-        updatedAt: Date.now(),
-        ...change,
-      },
-      old,
-    );
-  };
-
-  /** AI 판정에 맞음/틀림. 분석 화면(FormFindings)과 같은 verdicts 규칙으로 저장한다 */
-  const vote = (kind: string, agree: boolean) => {
-    const old = labelsRef.current.get(labelKey);
-    commit(withVerdict(old, { sessionId, setKey: key, index: cur }, kind, agree), old);
-  };
-
-  const toggleKind = (kind: string) => {
-    const has = label?.manual.includes(kind) ?? false;
-    const manual = has ? (label?.manual ?? []).filter((k) => k !== kind) : [...(label?.manual ?? []), kind];
-    save({ manual, normal: false });
-  };
-  const markNormal = () => {
-    if (label?.normal) save({ normal: false });
-    else save({ normal: true, manual: [] });
-  };
+  const { save, vote, toggleKind, markNormal } = useRepLabels({ store, sessionId, setKey: key, cur, labelKey, label, labelsRef, setLabels, setSaveError });
 
   const go = (d: number) => {
     const t = reps[pos + d];

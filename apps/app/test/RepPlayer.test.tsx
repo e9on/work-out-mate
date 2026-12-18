@@ -147,6 +147,54 @@ describe('RepPlayer', () => {
     expect(screen.getByRole('button', { name: '이 반복은 정상' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('저장이 끝나기 전에 두 판정을 연달아 눌러도 둘 다 저장 인자에 담긴다', async () => {
+    const { store, storage } = await setup({ findings: [{ index: 2, kind: 'heel', value: 1 }, { index: 2, kind: 'kneeIn', value: 1 }] });
+    const real = store.putLabel.bind(store);
+    const put = vi.spyOn(store, 'putLabel').mockImplementation(async (l) => {
+      await new Promise((r) => setTimeout(r, 30));
+      return real(l);
+    });
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
+    const heel = await screen.findByRole('group', { name: 'AI 판정: 뒤꿈치 들림' });
+    const knee = screen.getByRole('group', { name: 'AI 판정: 무릎 모임' });
+    fireEvent.click(within(heel).getByRole('button', { name: '맞음' }));
+    fireEvent.click(within(knee).getByRole('button', { name: '틀림' }));
+    expect(within(heel).getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(knee).getByRole('button', { name: '틀림' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(put.mock.calls[0]![0].verdicts).toEqual([{ kind: 'heel', agree: true }]);
+    expect(put.mock.calls[1]![0].verdicts).toEqual([
+      { kind: 'heel', agree: true },
+      { kind: 'kneeIn', agree: false },
+    ]);
+    await waitFor(async () => expect((await store.listLabels(SID))[0]!.verdicts).toHaveLength(2));
+  });
+
+  it('먼저 누른 저장이 늦게 실패하면 그 뒤에 성공한 판정까지 그 key 전체를 되돌린다(지금 동작 고정)', async () => {
+    const { store, storage } = await setup({ findings: [{ index: 2, kind: 'heel', value: 1 }, { index: 2, kind: 'kneeIn', value: 1 }] });
+    const real = store.putLabel.bind(store);
+    let calls = 0;
+    const put = vi.spyOn(store, 'putLabel').mockImplementation(async (l) => {
+      calls += 1;
+      if (calls === 1) {
+        await new Promise((r) => setTimeout(r, 30));
+        throw new Error('x');
+      }
+      return real(l);
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={2} onBack={noop} />);
+    const heel = await screen.findByRole('group', { name: 'AI 판정: 뒤꿈치 들림' });
+    const knee = screen.getByRole('group', { name: 'AI 판정: 무릎 모임' });
+    fireEvent.click(within(heel).getByRole('button', { name: '맞음' }));
+    fireEvent.click(within(knee).getByRole('button', { name: '맞음' }));
+    expect(await screen.findByText('저장하지 못했습니다')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledTimes(2);
+    // 두 번째 저장은 성공했는데도 화면은 첫 클릭 전(라벨 없음)으로 돌아간다
+    expect(within(heel).getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(knee).getByRole('button', { name: '맞음' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('다음 반복 → index+1, 영상 위치도 바뀐다', async () => {
     const { store, storage } = await setup();
     render(<RepPlayer store={store} storage={storage} sessionId={SID} setKey={KEY} index={1} onBack={noop} />);
