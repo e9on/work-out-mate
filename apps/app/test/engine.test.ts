@@ -1101,7 +1101,7 @@ describe('WorkoutEngine: 세트별 무게', () => {
   });
 
   it('0에서 빼면 0에 머물고 더하면 5다', async () => {
-    const r = makeRig([sqW(2, 30, {}), ]);
+    const r = makeRig([sqW(2, 30, {})]);
     const e = new WorkoutEngine(r.deps);
     r.attach(e);
     await e.start(video());
@@ -1133,6 +1133,20 @@ describe('WorkoutEngine: 세트별 무게', () => {
     }
   });
 
+  it('바꾼 값 0은 루틴 값으로 되돌아가지 않고 기록에 무게가 없다', async () => {
+    const r = makeRig([sqW(2, 30, { weightKg: 5 })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    e.adjustNextWeight(-1);
+    expect(r.last.nextWeightKg).toBe(0);
+    e.skipRest();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([5, undefined]);
+  });
+
   it('세트 중에는 nextWeightKg가 null이고 adjustNextWeight는 아무 일도 없다', async () => {
     const r = makeRig([sqW(2, 30, { weightKg: 33 })]);
     const e = new WorkoutEngine(r.deps);
@@ -1147,25 +1161,58 @@ describe('WorkoutEngine: 세트별 무게', () => {
     expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([33, 33]);
   });
 
-  it('쪽 바꾸기 대기에는 nextWeightKg가 null이다', async () => {
-    const r = makeRig([other('oneArmRow', { sets: 2, weightKg: 20 })]);
-    const e = new WorkoutEngine(r.deps);
-    r.attach(e);
-    await e.start(video());
-    // 한쪽 운동의 왼쪽 하위 세트가 끝나 쪽 바꾸기를 기다리는 상태를 러너가 알린 것으로 꾸민다
-    const real = RoutineRunner.prototype.snapshot;
-    vi.spyOn(RoutineRunner.prototype, 'snapshot').mockImplementation(function (this: RoutineRunner, t: number) {
-      const snap = real.call(this, t);
-      return {
-        ...snap,
-        phase: 'rest',
-        rest: { remainingMs: 5000, totalMs: 5000, switchSide: true, next: { exerciseIndex: 0, setIndex: 0, side: 'right', exercise: 'oneArmRow', target: { kind: 'reps', reps: 2 } } },
-      };
+  describe('한쪽 운동(덤벨 컬)', () => {
+    const curlW = (extra: Partial<RoutineExercise>): RoutineExercise => ({ exercise: 'dumbbellCurl', sets: 2, target: { kind: 'reps', reps: 2 }, restSec: 30, ...extra });
+    const curlReps = (k: number): number[] => Array.from({ length: k }, () => oneRep(170, 50)).flat();
+    /** 쪽 하나를 팔꿈치 각도 프레임으로 끝까지 한다 */
+    const doSide = (r: ReturnType<typeof makeRig>): boolean => {
+      const mark = r.events.length;
+      for (const v of [...hold(170, 1000), ...hold(170, 3500), ...curlReps(2), ...hold(170, 7000)]) {
+        r.advance(DT);
+        r.pose.emit(buildPose({ t: r.t, elbow: v }));
+        if (r.events.slice(mark).some(isSetFinished)) return true;
+      }
+      return false;
+    };
+
+    it('세트별 무게는 왼쪽·오른쪽 하위 세트에 같이 들어간다', async () => {
+      const r = makeRig([curlW({ weightKg: 10, setWeightsKg: [10, 15] })]);
+      const e = new WorkoutEngine(r.deps);
+      r.attach(e);
+      await e.start(video());
+      expect(doSide(r)).toBe(true);
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      r.advance(31000);
+      expect(doSide(r)).toBe(true);
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      await flush();
+      expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([10, 10, 15, 15]);
     });
-    e.extendRest(0);
-    expect(r.last.rest?.switchSide).toBe(true);
-    expect(r.last.nextWeightKg).toBeNull();
-    e.adjustNextWeight(1);
-    expect(r.last.nextWeightKg).toBeNull();
+
+    it('쪽 바꾸기 대기에는 null이고, 오른쪽이 끝난 쉬는 시간에 다음 세트 무게를 보이며 바꾼 값이 양쪽에 들어간다', async () => {
+      const r = makeRig([curlW({ weightKg: 10, setWeightsKg: [10, 15] })]);
+      const e = new WorkoutEngine(r.deps);
+      r.attach(e);
+      await e.start(video());
+      expect(doSide(r)).toBe(true);
+      expect(r.last.rest?.switchSide).toBe(true);
+      expect(r.last.nextWeightKg).toBeNull();
+      e.adjustNextWeight(1);
+      expect(r.last.nextWeightKg).toBeNull();
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      expect(r.last.rest?.switchSide).toBeUndefined();
+      expect(r.last.nextWeightKg).toBe(15);
+      e.adjustNextWeight(1);
+      expect(r.last.nextWeightKg).toBe(20);
+      e.skipRest();
+      expect(doSide(r)).toBe(true);
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      await flush();
+      expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([10, 10, 20, 20]);
+    });
   });
 });
