@@ -75,14 +75,16 @@ describe('summarizeExercise', () => {
     expect(summarizeExercise(s, 1, []).label).toBe('푸시업');
   });
 
-  it('weightKg는 정규화 후 최빈값, 같으면 마지막 세트, 0 이하는 무시', () => {
+  it('weightKg는 정규화 후 최댓값(탑세트), 0 이하는 무시', () => {
     const mk = (ws: (number | undefined)[]) =>
       session('s', at(1, 1), ws.map((w, i) => setLog(0, i, 5, w === undefined ? {} : { weightKg: w })));
     expect(summarizeExercise(mk([50, 60, 60]), 0, []).weightKg).toBe(60);
     expect(summarizeExercise(mk([50, 60]), 0, []).weightKg).toBe(60);
-    expect(summarizeExercise(mk([60, 50]), 0, []).weightKg).toBe(50);
+    expect(summarizeExercise(mk([60, 50]), 0, []).weightKg).toBe(60);
     expect(summarizeExercise(mk([0, -5, undefined]), 0, []).weightKg).toBeNull();
     expect(summarizeExercise(mk([0, 40]), 0, []).weightKg).toBe(40);
+    expect(summarizeExercise(mk([23, 33, 33, 23, 23]), 0, []).weightKg).toBe(33);
+    expect(summarizeExercise(mk([20, 20, 20]), 0, []).weightKg).toBe(20);
   });
 
   it('분석이 없거나 모두 failed면 항목이 없고 unjudged는 null', () => {

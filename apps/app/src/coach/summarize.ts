@@ -8,22 +8,6 @@ function dateOf(ms: number): string {
   return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
 }
 
-/** 최빈값. 같은 횟수면 나중에 나온 값 */
-function mode<T>(xs: T[]): T | null {
-  const counts = new Map<T, number>();
-  for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
-  let best: T | null = null;
-  let bestN = 0;
-  for (const x of xs) {
-    const n = counts.get(x)!;
-    if (n >= bestN) {
-      best = x;
-      bestN = n;
-    }
-  }
-  return best;
-}
-
 /** 한 항목의 세트별 요약을 운동 전체로 합친다. perRep은 hit·judged 합, set은 값 중앙값·세트 다수결(동수면 hit 아님) */
 function mergeChecks(parts: SummaryCheck[]): SummaryCheck {
   const first = parts[0]!;
@@ -40,18 +24,17 @@ function blockSets(session: WorkoutSession, exerciseIndex: number): SetLog[] {
   return session.sets.filter((s) => s.exerciseIndex === exerciseIndex).sort((a, b) => a.setIndex - b.setIndex);
 }
 
-/** 세트 무게(정규화)의 최빈값. 없으면 null */
-function weightOf(sets: SetLog[]): number | null {
-  return mode(
-    sets.flatMap((s) => {
-      const w = normalizeWeightKg(s.weightKg);
-      return w === undefined ? [] : [w];
-    }),
-  );
+/** 세트 무게(정규화)의 최댓값(탑세트). 없으면 null */
+function heaviestWeightOf(sets: SetLog[]): number | null {
+  const ws = sets.flatMap((s) => {
+    const w = normalizeWeightKg(s.weightKg);
+    return w === undefined ? [] : [w];
+  });
+  return ws.length === 0 ? null : Math.max(...ws);
 }
 
 /**
- * 블록의 도구. 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게(최빈값)로 해석한다.
+ * 블록의 도구. 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게(최댓값)로 해석한다.
  * 알 수 없는 운동 id(옛 데이터·테스트 설정)는 undefined.
  */
 function setsEquipment(exercise: string, sets: SetLog[], weightKg: number | null): Equipment | undefined {
@@ -68,7 +51,7 @@ function setsVariant(exercise: string, sets: SetLog[]): Variant | undefined {
   return resolveItem({
     exercise,
     equipment: sets.find((s) => s.equipment !== undefined)?.equipment,
-    weightKg: weightOf(sets) ?? undefined,
+    weightKg: heaviestWeightOf(sets) ?? undefined,
     variant: sets.find((s) => s.variant !== undefined)?.variant,
   }).variant;
 }
@@ -77,7 +60,7 @@ function setsVariant(exercise: string, sets: SetLog[]): Variant | undefined {
 export function summarizeExercise(session: WorkoutSession, exerciseIndex: number, analyses: SetAnalysis[]): ExerciseSummary {
   const sets = blockSets(session, exerciseIndex);
   const exercise: ExerciseId = sets[0]?.exercise ?? 'squat';
-  const weightKg = weightOf(sets);
+  const weightKg = heaviestWeightOf(sets);
   const equipment = setsEquipment(exercise, sets, weightKg);
   const variant = setsVariant(exercise, sets);
   const label = equipment ? coachExerciseLabel(exercise, equipment, variant) : exercise;
@@ -151,7 +134,7 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
 /** 블록(exerciseIndex)의 도구. summarizeExercise와 같은 해석이다(요약 전체를 만들지 않는다) */
 function blockEquipment(session: WorkoutSession, exerciseIndex: number): Equipment | undefined {
   const sets = blockSets(session, exerciseIndex);
-  return sets[0] ? setsEquipment(sets[0].exercise, sets, weightOf(sets)) : undefined;
+  return sets[0] ? setsEquipment(sets[0].exercise, sets, heaviestWeightOf(sets)) : undefined;
 }
 
 /** 블록(exerciseIndex)의 방식. summarizeExercise와 같은 해석이다 */
