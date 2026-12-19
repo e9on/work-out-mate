@@ -19,7 +19,7 @@ const ROUTINE: Routine = {
 const view = (p: Partial<EngineView> = {}): EngineView => ({
   phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0,
   set: { setPhase: 'active', tracker: {} as never, count: 3, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
-  rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
+  rest: null, lastEvents: [], cameraError: null, ended: null, nextWeightKg: null, ...p,
 });
 const log = (setIndex: number, side?: 'left' | 'right'): SetLog =>
   makeSetLog({ exercise: 'dumbbellCurl', endT: 1, setIndex, ...(side ? { side } : {}) });

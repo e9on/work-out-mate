@@ -18,7 +18,7 @@ const routineOf = (exercise: ExerciseId, equipment?: Equipment): Routine => ({
 const waiting: EngineView = {
   phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0,
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
-  rest: null, lastEvents: [], cameraError: null, ended: null,
+  rest: null, lastEvents: [], cameraError: null, ended: null, nextWeightKg: null,
 };
 const settle = () => act(async () => { await new Promise((res) => setTimeout(res, 0)); });
 

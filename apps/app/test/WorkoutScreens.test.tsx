@@ -49,6 +49,7 @@ function view(p: Partial<EngineView> = {}): EngineView {
     lastEvents: [],
     cameraError: null,
     ended: null,
+    nextWeightKg: null,
     ...p,
   };
 }
