@@ -3,7 +3,7 @@ import { FormGuide } from './FormGuide';
 import { useEffect, useRef, useState } from 'react';
 import type { Equipment, ExerciseId, Routine, Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, showsWeight, stepRowWeight, toRows, toolsOf, variantsFor, weightLabel, withSets, type Row } from '../domain/routineRows';
+import { changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, setRowWeight, showsWeight, stepRowWeight, toRows, toolsOf, variantsFor, weightLabel, withSets, type Row } from '../domain/routineRows';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 import { retryText } from '../domain/messages';
 
@@ -218,11 +218,11 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
                 </label>
                 {showsWeight(r) &&
                   r.weights.map((w, si) => (
-                    <div key={si} className="re-step re-step-weight">
+                    <div key={si} className="re-set-weight">
                       <button type="button" className="btn btn-ghost btn-sm" aria-label={`${n}번 ${si + 1}세트 무게 5kg 빼기`} onClick={() => setRows((rs) => rs.map((x, j) => (j === i ? stepRowWeight(x, si, -1) : x)))}>
                         -5
                       </button>
-                      <label>
+                      <label className="re-step">
                         <span className="label">{`${n}번 ${si + 1}세트 ${weightLabel(r)}`}</span>
                         <input
                           className="re-input num"
@@ -232,7 +232,7 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
                           min={0}
                           placeholder={r.equipment === 'bodyweight' ? '맨몸' : undefined}
                           value={w}
-                          onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, weights: x.weights.map((v, k) => (k === si ? e.target.value : v)) } : x)))}
+                          onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? setRowWeight(x, si, e.target.value) : x)))}
                         />
                       </label>
                       <button type="button" className="btn btn-ghost btn-sm" aria-label={`${n}번 ${si + 1}세트 무게 5kg 더하기`} onClick={() => setRows((rs) => rs.map((x, j) => (j === i ? stepRowWeight(x, si, 1) : x)))}>

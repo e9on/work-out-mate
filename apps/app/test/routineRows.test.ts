@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Routine } from '@wom/core';
-import { changeEquipment, changeExercise, isHold, moveRow, newRow, num, rowsToExercises, showsWeight, stepRowWeight, toRows, weightLabel, withSets, type Row } from '../src/domain/routineRows';
+import type { Routine, RoutineExercise } from '@wom/core';
+import { changeEquipment, changeExercise, isHold, moveRow, newRow, num, rowsToExercises, setRowWeight, showsWeight, stepRowWeight, toRows, weightLabel, withSets, type Row } from '../src/domain/routineRows';
 
 const row = (over: Partial<Row> = {}): Row => ({ exercise: 'squat', equipment: 'barbell', variant: 'standard', sets: '3', value: '10', restSec: '60', weights: ['', '', ''], ...over });
 const routine = (exercises: Routine['exercises']): Routine => ({ id: 'r', name: 'n', order: 0, createdAt: 1, updatedAt: 1, exercises });
@@ -88,7 +88,7 @@ describe('routineRows', () => {
     expect(out[0]!.sets).toBeNaN();
   });
 
-  const sq = (over: Partial<Row> = {}) => ({ sets: 4, target: { kind: 'reps', reps: 10 }, restSec: 60, exercise: 'squat', equipment: 'barbell', ...over }) as Routine['exercises'][number];
+  const sq = (over: Partial<RoutineExercise> = {}) => ({ sets: 4, target: { kind: 'reps', reps: 10 }, restSec: 60, exercise: 'squat', equipment: 'barbell', ...over }) as Routine['exercises'][number];
 
   it('옛 루틴은 세트 수만큼 같은 무게 칸이다', () => {
     expect(toRows(routine([{ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60, weightKg: 23, equipment: 'barbell' }]))[0]!.weights).toEqual(['23', '23', '23']);
@@ -136,6 +136,19 @@ describe('routineRows', () => {
     expect(stepRowWeight(row({ weights: ['', '', ''] }), 0, 1).weights[0]).toBe('5');
     expect(stepRowWeight(row({ weights: ['0', '', ''] }), 0, -1).weights[0]).toBe('0');
     expect(stepRowWeight(row({ weights: ['497', '', ''] }), 0, 1).weights[0]).toBe('500');
-    expect(stepRowWeight(row({ weights: ['10', '10', '10'] }), 1, 1).weights).toEqual(['10', '15', '10']);
+    expect(stepRowWeight(row({ weights: ['10', '10', '10'] }), 1, 1).weights).toEqual(['10', '15', '15']);
+  });
+
+  it('setRowWeight: 같거나 빈 뒤 칸을 함께 바꾸고 다른 값에서 멈추며 앞 칸은 두지 않는다', () => {
+    const w = (ws: string[], i: number, v: string) => setRowWeight(row({ sets: String(ws.length), weights: ws }), i, v).weights;
+    expect(w(['', '', ''], 0, '60')).toEqual(['60', '60', '60']);
+    expect(w(['23', '23', '23', '23'], 1, '28')).toEqual(['23', '28', '28', '28']);
+    expect(w(['23', '33', '33', '23'], 1, '38')).toEqual(['23', '38', '38', '23']);
+    expect(w(['60', '60', '60'], 2, '55')).toEqual(['60', '60', '55']);
+  });
+
+  it('stepRowWeight도 같은 규칙을 따른다', () => {
+    expect(stepRowWeight(row({ weights: ['23', '23', '23', '23'] }), 1, 1).weights).toEqual(['23', '28', '28', '28']);
+    expect(stepRowWeight(row({ weights: ['60', '60', '60'] }), 2, -1).weights).toEqual(['60', '60', '55']);
   });
 });

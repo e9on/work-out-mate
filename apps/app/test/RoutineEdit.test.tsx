@@ -230,7 +230,7 @@ describe('RoutineEdit 무게', () => {
     type('루틴 이름', '하체');
     addExercise('squat');
     addExercise('pushup');
-    for (const s of [1, 2, 3]) type(`1번 ${s}세트 무게(kg)`, '42.5');
+    type('1번 1세트 무게(kg)', '42.5');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const [r] = await storage.listRoutines();
@@ -581,15 +581,15 @@ describe('RoutineEdit 세트별 무게 ±5', () => {
     const { storage, onDone } = setup();
     type('루틴 이름', '가슴');
     addExercise('benchPress');
-    for (const s of [1, 2, 3]) type(`1번 ${s}세트 무게(kg)`, '40');
+    type('1번 1세트 무게(kg)', '40');
     fireEvent.click(screen.getByRole('button', { name: '1번 2세트 무게 5kg 더하기' }));
     expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(40);
     expect(screen.getByLabelText('1번 2세트 무게(kg)')).toHaveValue(45);
-    expect(screen.getByLabelText('1번 3세트 무게(kg)')).toHaveValue(40);
+    expect(screen.getByLabelText('1번 3세트 무게(kg)')).toHaveValue(45);
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const e = (await storage.listRoutines())[0]!.exercises[0]!;
-    expect(e.setWeightsKg).toEqual([40, 45, 40]);
+    expect(e.setWeightsKg).toEqual([40, 45, 45]);
     expect(e.weightKg).toBe(40);
   });
 
@@ -600,5 +600,32 @@ describe('RoutineEdit 세트별 무게 ±5', () => {
     expect(screen.queryByLabelText('1번 3세트 무게(kg)')).toBeNull();
     type('1번 세트', '4');
     expect(screen.getByLabelText('1번 4세트 무게(kg)')).toBeInTheDocument();
+  });
+
+  it('-5 버튼은 그 칸을 5 줄인다', () => {
+    setup();
+    addExercise('benchPress');
+    type('1번 1세트 무게(kg)', '40');
+    fireEvent.click(screen.getByRole('button', { name: '1번 3세트 무게 5kg 빼기' }));
+    expect(screen.getByLabelText('1번 3세트 무게(kg)')).toHaveValue(35);
+    expect(screen.getByLabelText('1번 2세트 무게(kg)')).toHaveValue(40);
+  });
+
+  it('세트별 무게가 있는 루틴을 열면 칸마다 그 값이 보인다', () => {
+    const r: Routine = { ...existing, exercises: [{ exercise: 'squat', sets: 4, target: { kind: 'reps', reps: 10 }, restSec: 60, equipment: 'barbell', weightKg: 23, setWeightsKg: [23, 33, 33, 23] }] };
+    setup({ routine: r });
+    [23, 33, 33, 23].forEach((v, i) => expect(screen.getByLabelText(`1번 ${i + 1}세트 무게(kg)`)).toHaveValue(v));
+  });
+
+  it('1세트에만 넣으면 모든 세트가 같은 무게로 저장되고 setWeightsKg는 없다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', 'a');
+    addExercise('squat');
+    type('1번 1세트 무게(kg)', '60');
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const e = (await storage.listRoutines())[0]!.exercises[0]!;
+    expect(e.weightKg).toBe(60);
+    expect(e).not.toHaveProperty('setWeightsKg');
   });
 });

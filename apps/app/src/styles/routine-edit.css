@@ -104,6 +104,15 @@
 .re-step-weight {
   grid-column: 1 / -1;
 }
+.re-set-weight {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.re-set-weight .re-step {
+  flex: 1;
+}
 .re-step .label {
   margin: 0;
 }

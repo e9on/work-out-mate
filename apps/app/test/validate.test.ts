@@ -115,4 +115,8 @@ describe('새 운동 연결(선택 목록 공개)', () => {
     const errors = validateRoutine(routine({ exercises: [ex({ sets: 3, setWeightsKg: [20, 600, 20] })] }));
     expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: ${WEIGHT_ERROR}`]);
   });
+  it('첫 세트만 범위 밖이어도 무게 오류는 한 줄뿐이다', () => {
+    const errors = validateRoutine(routine({ exercises: [ex({ sets: 3, weightKg: 600, setWeightsKg: [600, 20, 20] })] }));
+    expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: ${WEIGHT_ERROR}`]);
+  });
 });

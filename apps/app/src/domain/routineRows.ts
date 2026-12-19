@@ -99,12 +99,28 @@ export function withSets(r: Row, sets: string): Row {
   return { ...r, sets, weights };
 }
 
-/** 그 세트 칸의 무게를 delta(+1·-1)만큼 5kg 바꾼다(빈칸은 0으로 본다, 0~500) */
+/**
+ * 한 세트 칸의 무게를 바꾼다. 그 뒤 세트 칸 중 고치기 전 값과 같거나 빈 칸이 이어지는 동안 함께 바꾸고,
+ * 다른 값이 나오면 멈춘다. 앞 세트는 바꾸지 않는다.
+ */
+export function setRowWeight(r: Row, setIndex: number, value: string): Row {
+  const before = r.weights[setIndex];
+  if (before === undefined) return r;
+  const weights = [...r.weights];
+  weights[setIndex] = value;
+  for (let j = setIndex + 1; j < weights.length; j++) {
+    const w = weights[j]!;
+    if (w.trim() !== '' && w !== before) break;
+    weights[j] = value;
+  }
+  return { ...r, weights };
+}
+
+/** 그 세트 칸의 무게를 delta(+1·-1)만큼 5kg 바꾼다(빈칸은 0으로 본다, 0~500). 뒤 칸은 setRowWeight 규칙을 따른다 */
 export function stepRowWeight(r: Row, setIndex: number, delta: 1 | -1): Row {
   const cur = (r.weights[setIndex] ?? '').trim();
   const base = cur === '' ? 0 : Number(cur);
-  const weights = r.weights.map((w, j) => (j === setIndex ? String(stepWeightKg(Number.isFinite(base) ? base : 0, delta)) : w));
-  return { ...r, weights };
+  return setRowWeight(r, setIndex, String(stepWeightKg(Number.isFinite(base) ? base : 0, delta)));
 }
 
 /** 입력 줄을 저장할 운동 목록으로 바꾼다(빈칸은 NaN이 되어 검증에서 걸린다). */
