@@ -361,6 +361,7 @@ describe('RoutineEdit 도구', () => {
       ['squat', 'barbell', 60],
       ['squat', 'dumbbell', 20],
     ]);
+    ex.forEach((e) => expect(e).not.toHaveProperty('setWeightsKg'));
   });
 
   it('도구 칸 없는 옛 루틴의 스쿼트는 무게로 해석한 도구가 보인다', () => {
@@ -468,6 +469,7 @@ describe('RoutineEdit 방식', () => {
     const e = (await storage.listRoutines())[0]!.exercises[0]!;
     expect(e.variant).toBe('alternating');
     expect(e.weightKg).toBe(12);
+    expect(e).not.toHaveProperty('setWeightsKg');
   });
 
   it('운동을 바꾸면 방식이 기본으로 돌아간다', () => {
@@ -492,6 +494,7 @@ describe('RoutineEdit 방식', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const e = (await storage.listRoutines())[0]!.exercises[0]!;
     expect(e.weightKg).toBe(10);
+    expect(e).not.toHaveProperty('setWeightsKg');
     expect(e.variant).toBe('chinup');
   });
 

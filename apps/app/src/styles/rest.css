@@ -50,13 +50,18 @@
 .rest-next-text {
   font-weight: 600;
 }
+.rest-weight-name {
+  align-self: center;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+}
 .rest-weight {
   align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  margin-top: 8px;
+  margin-top: 2px;
 }
 .rest-weight-value {
   font-size: 2.25rem;

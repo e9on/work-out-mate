@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EngineView } from '../src/workout/engine';
+import { weightFieldLabel, type Routine } from '@wom/core';
 import { Rest } from '../src/screens/Rest';
 
 const restView = (nextWeightKg: number | null): EngineView =>
@@ -50,5 +51,13 @@ describe('Rest 다음 세트 무게', () => {
   it('소수는 그대로 보인다', () => {
     renderRest(37.5);
     expect(screen.getByText('37.5 kg')).toBeInTheDocument();
+  });
+  it('덤벨 도구 다음 세트면 무게 칸 이름을 작은 글자로 보인다', () => {
+    const view = restView(20);
+    (view.rest!.next as { exercise: string }).exercise = 'squat';
+    const routine = { id: 'r', name: 'r', exercises: [{ exercise: 'squat', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60, equipment: 'dumbbell', weightKg: 20 }] } as unknown as Routine;
+    render(<Rest view={view} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    const name = weightFieldLabel('squat', 'dumbbell')!.replace('(kg)', '');
+    expect(screen.getByText(name)).toBeInTheDocument();
   });
 });

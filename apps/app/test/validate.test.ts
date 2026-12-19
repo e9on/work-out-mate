@@ -111,6 +111,10 @@ describe('새 운동 연결(선택 목록 공개)', () => {
     const errors = validateRoutine(routine({ exercises: [ex({ sets: 3, setWeightsKg: [20, 20] })] }));
     expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: 세트별 무게 칸 수가 세트 수와 다릅니다.`]);
   });
+  it('세트 수가 범위 밖이면 칸 수 오류는 내지 않고 세트 범위 문구만 낸다', () => {
+    const errors = validateRoutine(routine({ exercises: [ex({ sets: 11, setWeightsKg: [20, 30] })] }));
+    expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: 세트는 1~10 사이 정수로 입력해야 합니다.`]);
+  });
   it('세트별 무게 하나라도 범위 밖이면 WEIGHT_ERROR다', () => {
     const errors = validateRoutine(routine({ exercises: [ex({ sets: 3, setWeightsKg: [20, 600, 20] })] }));
     expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: ${WEIGHT_ERROR}`]);

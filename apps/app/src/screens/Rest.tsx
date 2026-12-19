@@ -1,5 +1,5 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
-import type { Routine } from '@wom/core';
+import { weightFieldLabel, type Routine } from '@wom/core';
 import { itemEquipment, exerciseName, setTitle, targetText, itemVariant } from '../domain/format';
 import { sideFacing } from '../domain/phrases';
 import { useState } from 'react';
@@ -38,6 +38,8 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
   const [guideOpen, setGuideOpen] = useState(false);
   const [photoFailed, setPhotoFailed] = useState<string | null>(null);
   const nextEq = nextItem ? itemEquipment(nextItem) : undefined;
+  // 무게 칸 이름(루틴 편집과 같은 말에서 단위를 뺀다). 못 얻으면 '무게'
+  const weightName = (nextItem && nextEq ? weightFieldLabel(nextItem.exercise, nextEq) : null)?.replace('(kg)', '') ?? '무게';
   const photos = nextItem ? guideImagesFor(nextItem.exercise, nextEq).frames : [];
   const photoKey = nextItem ? `${nextItem.exercise}-${nextEq}` : '';
   return (
@@ -69,6 +71,9 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
         <div className="list-item rest-next">
           <span className="label rest-next-label">다음</span>
           <span className="rest-next-text">{`${setTitle(nextItem!, next.setIndex)} · ${targetText(next.target)}`}</span>
+          {view.nextWeightKg !== null && (
+            <span className="label rest-weight-name">{weightName}</span>
+          )}
           {view.nextWeightKg !== null && (
             <div className="rest-weight">
               <button type="button" className="btn btn-ghost btn-sm" aria-label="다음 세트 무게 5kg 빼기" disabled={view.nextWeightKg <= 0} onClick={() => onAdjustWeight(-1)}>

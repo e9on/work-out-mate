@@ -34,7 +34,7 @@ function heaviestWeightOf(sets: SetLog[]): number | null {
 }
 
 /**
- * 블록의 도구. 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게(최댓값)로 해석한다.
+ * 블록의 도구. 한 블록의 세트는 모두 같은 도구다. 도구 칸 없는 옛 기록은 무게가 있는지(양수)로 해석한다.
  * 알 수 없는 운동 id(옛 데이터·테스트 설정)는 undefined.
  */
 function setsEquipment(exercise: string, sets: SetLog[], weightKg: number | null): Equipment | undefined {
