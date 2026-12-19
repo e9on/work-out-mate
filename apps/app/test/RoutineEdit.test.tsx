@@ -230,7 +230,7 @@ describe('RoutineEdit 무게', () => {
     type('루틴 이름', '하체');
     addExercise('squat');
     addExercise('pushup');
-    type('1번 무게(kg)', '42.5');
+    for (const s of [1, 2, 3]) type(`1번 ${s}세트 무게(kg)`, '42.5');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const [r] = await storage.listRoutines();
@@ -240,15 +240,15 @@ describe('RoutineEdit 무게', () => {
 
   it('기존 루틴의 무게를 칸에 채워 보여 준다', () => {
     setup({ routine: { ...existing, exercises: [{ ...existing.exercises[0]!, weightKg: 60 }, existing.exercises[1]!] } });
-    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(60);
-    expect(screen.getByLabelText('2번 무게(kg)')).toHaveValue(null);
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(60);
+    expect(screen.getByLabelText('2번 1세트 무게(kg)')).toHaveValue(null);
   });
 
   it('플랭크도 버티기 운동이라 목표는 초(기본 30), 무게 칸이 없다', () => {
     setup({ routine: existing });
     fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'plank' } });
     expect(screen.getByLabelText('1번 초')).toHaveValue(30);
-    expect(screen.queryByLabelText('1번 무게(kg)')).toBeNull();
+    expect(screen.queryByLabelText('1번 1세트 무게(kg)')).toBeNull();
   });
 
   it('운동 고르기 목록에 새 운동(데드리프트·덤벨 컬)도 있다', () => {
@@ -263,7 +263,7 @@ describe('RoutineEdit 무게', () => {
   it('매달리기에는 무게 칸이 없다', () => {
     setup();
     addExercise('deadHang');
-    expect(screen.queryByLabelText('1번 무게(kg)')).toBeNull();
+    expect(screen.queryByLabelText('1번 1세트 무게(kg)')).toBeNull();
   });
 
   it('무게가 0.5 단위가 아니거나 500 넘으면 오류', async () => {
@@ -271,8 +271,8 @@ describe('RoutineEdit 무게', () => {
     type('루틴 이름', '하체');
     addExercise('squat');
     addExercise('pullup');
-    type('1번 무게(kg)', '600');
-    type('2번 무게(kg)', '10.3');
+    type('1번 1세트 무게(kg)', '600');
+    type('2번 1세트 무게(kg)', '10.3');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('1번 스쿼트: 무게');
@@ -284,7 +284,7 @@ describe('RoutineEdit 무게', () => {
     const { storage, onDone } = setup();
     type('루틴 이름', '하체');
     addExercise('squat');
-    type('1번 무게(kg)', '0');
+    type('1번 1세트 무게(kg)', '0');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const [r] = await storage.listRoutines();
@@ -329,7 +329,7 @@ describe('RoutineEdit 도구', () => {
     const { storage, onDone } = setup();
     type('루틴 이름', '하체');
     addExercise('squat');
-    type('1번 무게(kg)', '60');
+    type('1번 1세트 무게(kg)', '60');
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'bodyweight' } });
     expect(screen.queryByLabelText(/^1번 .*kg/)).toBeNull();
     const [e] = await saved(storage, onDone);
@@ -340,12 +340,12 @@ describe('RoutineEdit 도구', () => {
   it('덤벨을 고르면 무게 칸 이름이 덤벨 합계(kg)이다', () => {
     setup();
     addExercise('dumbbellBench');
-    expect(screen.getByLabelText('1번 덤벨 합계(kg)')).toBeInTheDocument();
+    expect(screen.getByLabelText('1번 1세트 덤벨 합계(kg)')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'barbell' } });
-    expect(screen.getByLabelText('1번 무게(kg)')).toBeInTheDocument();
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'squat' } });
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
-    expect(screen.getByLabelText('1번 덤벨 무게(kg)')).toBeInTheDocument();
+    expect(screen.getByLabelText('1번 1세트 덤벨 무게(kg)')).toBeInTheDocument();
   });
 
   it('같은 운동을 도구만 달리해 두 번 넣어 저장할 수 있다', async () => {
@@ -353,9 +353,9 @@ describe('RoutineEdit 도구', () => {
     type('루틴 이름', '하체');
     addExercise('squat');
     addExercise('squat');
-    type('1번 무게(kg)', '60');
+    type('1번 1세트 무게(kg)', '60');
     fireEvent.change(screen.getByLabelText('2번 도구'), { target: { value: 'dumbbell' } });
-    type('2번 덤벨 무게(kg)', '20');
+    type('2번 1세트 덤벨 무게(kg)', '20');
     const ex = await saved(storage, onDone);
     expect(ex.map((e) => [e.exercise, e.equipment, e.weightKg])).toEqual([
       ['squat', 'barbell', 60],
@@ -366,7 +366,7 @@ describe('RoutineEdit 도구', () => {
   it('도구 칸 없는 옛 루틴의 스쿼트는 무게로 해석한 도구가 보인다', () => {
     setup({ routine: { ...existing, exercises: [{ ...existing.exercises[0]!, weightKg: 60 }, existing.exercises[0]!] } });
     expect(screen.getByLabelText('1번 도구')).toHaveValue('barbell');
-    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(60);
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(60);
     expect(screen.getByLabelText('2번 도구')).toHaveValue('bodyweight');
     expect(screen.queryByLabelText(/^2번 .*kg/)).toBeNull();
   });
@@ -375,7 +375,7 @@ describe('RoutineEdit 도구', () => {
     setup();
     addExercise('pullup');
     expect(screen.queryByLabelText('1번 도구')).toBeNull();
-    expect(screen.getByLabelText('1번 무게(kg)')).toBeInTheDocument();
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toBeInTheDocument();
   });
 
   it('옛 런지 루틴에 무게가 있으면 맨몸으로 해석돼도 무게를 잃지 않는다', async () => {
@@ -383,7 +383,7 @@ describe('RoutineEdit 도구', () => {
     const old: Routine = { ...existing, exercises: [{ exercise: 'lunge', sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60, weightKg: 20 }] };
     const { onDone } = setup({ routine: old, storage });
     expect(screen.getByLabelText('1번 도구')).toHaveValue('bodyweight');
-    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(20);
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(20);
     const [e] = await saved(storage, onDone);
     expect(e!.weightKg).toBe(20);
   });
@@ -394,10 +394,10 @@ describe('RoutineEdit 도구 바꾸기와 무게', () => {
 
   it('옛 런지 무게 칸은 값을 지워도 사라지지 않는다', () => {
     setup({ routine: oldLunge });
-    type('1번 무게(kg)', '');
-    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(null);
-    type('1번 무게(kg)', '25');
-    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(25);
+    type('1번 1세트 무게(kg)', '');
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(null);
+    type('1번 1세트 무게(kg)', '25');
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(25);
   });
 
   it('옛 런지에서 도구를 바꾸면 옛 무게 칸 예외가 끝난다', () => {
@@ -410,9 +410,9 @@ describe('RoutineEdit 도구 바꾸기와 무게', () => {
   it('도구를 바꾸면 무게 값이 지워진다', () => {
     setup();
     addExercise('squat');
-    type('1번 무게(kg)', '60');
+    type('1번 1세트 무게(kg)', '60');
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
-    expect(screen.getByLabelText('1번 덤벨 무게(kg)')).toHaveValue(null);
+    expect(screen.getByLabelText('1번 1세트 덤벨 무게(kg)')).toHaveValue(null);
   });
 });
 
@@ -438,9 +438,9 @@ describe('RoutineEdit 방식', () => {
     addExercise('preacherCurl');
     expect(variants('1번 방식')).toEqual(['기본', '번갈아']);
     expect(screen.queryByLabelText('2번 방식')).toBeNull();
-    type('1번 덤벨 합계(kg)', '12');
+    type('1번 1세트 덤벨 합계(kg)', '12');
     fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'alternating' } });
-    expect(screen.getByLabelText('1번 덤벨 합계(kg)')).toHaveValue(12);
+    expect(screen.getByLabelText('1번 1세트 덤벨 합계(kg)')).toHaveValue(12);
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'barbell' } });
     expect(screen.queryByLabelText('1번 방식')).toBeNull();
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
@@ -461,7 +461,7 @@ describe('RoutineEdit 방식', () => {
     const { storage, onDone } = setup();
     type('루틴 이름', 'a');
     addExercise('dumbbellCurl');
-    type('1번 덤벨 합계(kg)', '12');
+    type('1번 1세트 덤벨 합계(kg)', '12');
     fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'alternating' } });
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -485,9 +485,9 @@ describe('RoutineEdit 방식', () => {
     const { storage, onDone } = setup();
     type('루틴 이름', 'a');
     addExercise('pullup');
-    type('1번 무게(kg)', '10');
+    type('1번 1세트 무게(kg)', '10');
     fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'chinup' } });
-    expect(screen.getByLabelText('1번 무게(kg)')).toHaveValue(10);
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(10);
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const e = (await storage.listRoutines())[0]!.exercises[0]!;
@@ -573,5 +573,32 @@ describe('루틴 편집에서 올바른 자세 보기', () => {
     expect(dlg).toHaveTextContent('바벨 스쿼트');
     fireEvent.click(within(dlg).getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('dialog', { name: '올바른 자세 보기' })).toBeNull();
+  });
+});
+
+describe('RoutineEdit 세트별 무게 ±5', () => {
+  it('2세트 더하기 버튼은 2세트 칸만 5 올리고 저장하면 setWeightsKg가 담긴다', async () => {
+    const { storage, onDone } = setup();
+    type('루틴 이름', '가슴');
+    addExercise('benchPress');
+    for (const s of [1, 2, 3]) type(`1번 ${s}세트 무게(kg)`, '40');
+    fireEvent.click(screen.getByRole('button', { name: '1번 2세트 무게 5kg 더하기' }));
+    expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(40);
+    expect(screen.getByLabelText('1번 2세트 무게(kg)')).toHaveValue(45);
+    expect(screen.getByLabelText('1번 3세트 무게(kg)')).toHaveValue(40);
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const e = (await storage.listRoutines())[0]!.exercises[0]!;
+    expect(e.setWeightsKg).toEqual([40, 45, 40]);
+    expect(e.weightKg).toBe(40);
+  });
+
+  it('세트 수를 바꾸면 무게 칸 수가 따라간다', () => {
+    setup();
+    addExercise('benchPress');
+    type('1번 세트', '2');
+    expect(screen.queryByLabelText('1번 3세트 무게(kg)')).toBeNull();
+    type('1번 세트', '4');
+    expect(screen.getByLabelText('1번 4세트 무게(kg)')).toBeInTheDocument();
   });
 });

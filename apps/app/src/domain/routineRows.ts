@@ -1,4 +1,4 @@
-import { EXERCISES, equipmentsOf, isExerciseId, resolveItem, resolveVariant, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
+import { EXERCISES, equipmentsOf, isExerciseId, resolveItem, resolveVariant, routineSetWeightKg, stepWeightKg, variantsOf, weightFieldLabel, type Equipment, type ExerciseId, type Routine, type RoutineExercise, type Variant } from '@wom/core';
 import { choseBodyweight, showsWeightField } from './weightField';
 
 /** 입력 중에는 문자열로 들고 있다가 저장할 때 숫자로 바꾼다. */
@@ -9,7 +9,8 @@ export type Row = {
   sets: string;
   value: string;
   restSec: string;
-  weight: string;
+  /** 세트별 무게 입력(칸 수는 세트 수를 따른다) */
+  weights: string[];
   /** 옛 루틴(도구 칸 없음)이 맨몸으로 해석됐는데 무게가 있었다(예: 옛 런지 20kg). 열 때 한 번 정하고, 운동·도구를 바꾸면 내린다 */
   legacyWeight?: boolean;
 };
@@ -29,7 +30,7 @@ export const variantsFor = (id: ExerciseId, eq?: Equipment): readonly Variant[] 
 export const showsWeight = (r: Row) => showsWeightField({ hold: isHold(r.exercise), exercise: r.exercise, equipment: r.equipment, keepsLegacy: r.legacyWeight === true });
 /** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)' */
 export const weightLabel = (r: Row) => (isExerciseId(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
-export const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, variant: variantsFor(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weight: '' });
+export const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, variant: variantsFor(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weights: ['', '', ''] });
 
 /** 빈칸은 NaN이 되어 검증에서 걸린다. */
 export const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
@@ -48,7 +49,10 @@ export function toRows(r?: Routine): Row[] {
       sets: String(e.sets),
       value: String(e.target.kind === 'reps' ? e.target.reps : e.target.seconds),
       restSec: String(e.restSec),
-      weight: e.weightKg === undefined ? '' : String(e.weightKg),
+      weights: Array.from({ length: Number.isInteger(e.sets) && e.sets > 0 ? e.sets : 0 }, (_, i) => {
+        const w = routineSetWeightKg(e, i);
+        return w === undefined ? '' : String(w);
+      }),
     };
   });
 }
@@ -68,7 +72,7 @@ export function moveRow(rs: Row[], i: number, d: -1 | 1): Row[] {
 export function changeExercise(r: Row, id: ExerciseId): Row {
   const equipment = toolsOf(id)[0]!;
   const next: Row = { ...r, exercise: id, equipment, variant: variantsFor(id)[0]!, legacyWeight: false };
-  if (choseBodyweight(next.exercise, next.equipment)) next.weight = '';
+  if (choseBodyweight(next.exercise, next.equipment)) next.weights = next.weights.map(() => '');
   // 반복형 ↔ 매달리기로 바뀌면 목표 종류가 달라지므로 기본값으로 되돌린다.
   return isHold(r.exercise) === isHold(id) ? next : { ...next, value: defaultValue(id) };
 }
@@ -79,7 +83,28 @@ export function changeExercise(r: Row, id: ExerciseId): Row {
  */
 export function changeEquipment(r: Row, equipment: Equipment): Row {
   // 사용자가 방금 고른 도구에 맞춰 방식만 다시 읽는다(저장된 항목이 아니라 resolveItem으로 모을 수 없다)
-  return r.equipment === equipment ? r : { ...r, equipment, variant: resolveVariant(r.exercise, r.variant, equipment), weight: '', legacyWeight: false };
+  return r.equipment === equipment ? r : { ...r, equipment, variant: resolveVariant(r.exercise, r.variant, equipment), weights: r.weights.map(() => ''), legacyWeight: false };
+}
+
+/**
+ * 세트 수 입력을 바꾸고 무게 칸 수를 맞춘다. 숫자가 아니거나 1~10 밖이면 칸은 그대로 둔다(저장 검사에서 걸린다).
+ * 늘리면 마지막 칸 값으로 채우고(칸이 없으면 빈칸), 줄이면 뒤를 지운다.
+ */
+export function withSets(r: Row, sets: string): Row {
+  const n = sets.trim() === '' ? NaN : Number(sets);
+  if (!Number.isInteger(n) || n < 1 || n > 10) return { ...r, sets };
+  const weights = r.weights.slice(0, n);
+  const fill = r.weights[r.weights.length - 1] ?? '';
+  while (weights.length < n) weights.push(fill);
+  return { ...r, sets, weights };
+}
+
+/** 그 세트 칸의 무게를 delta(+1·-1)만큼 5kg 바꾼다(빈칸은 0으로 본다, 0~500) */
+export function stepRowWeight(r: Row, setIndex: number, delta: 1 | -1): Row {
+  const cur = (r.weights[setIndex] ?? '').trim();
+  const base = cur === '' ? 0 : Number(cur);
+  const weights = r.weights.map((w, j) => (j === setIndex ? String(stepWeightKg(Number.isFinite(base) ? base : 0, delta)) : w));
+  return { ...r, weights };
 }
 
 /** 입력 줄을 저장할 운동 목록으로 바꾼다(빈칸은 NaN이 되어 검증에서 걸린다). */
@@ -91,9 +116,18 @@ export function rowsToExercises(rows: Row[]): RoutineExercise[] {
       target: isHold(r.exercise) ? { kind: 'seconds', seconds: num(r.value) } : { kind: 'reps', reps: num(r.value) },
       restSec: num(r.restSec),
     };
-    // 빈칸·0은 저장 안 함(맨몸, 또는 바벨·덤벨이면 무게 모름). 무게 칸이 없는 운동(매달리기·맨몸 고름)도 저장 안 함.
-    const w = !showsWeight(r) || r.weight.trim() === '' ? undefined : Number(r.weight);
-    if (w !== undefined && w !== 0) ex.weightKg = w;
+    // 무게 칸이 없는 운동(매달리기·맨몸 고름)은 저장 안 함. 빈칸은 0이고, 모두 0이면 무게 모름이라 저장 안 함.
+    // 모두 같으면 weightKg 하나만, 다르면 세트별 목록 + 첫 세트 무게(0이면 weightKg 없음). 숫자가 아닌 칸은 NaN으로 넘겨 검증에서 걸리게 한다.
+    if (showsWeight(r)) {
+      const ws = r.weights.map((w) => (w.trim() === '' ? 0 : Number(w)));
+      if (ws.length > 0 && !ws.every((w) => w === 0)) {
+        if (ws.every((w) => Object.is(w, ws[0]))) ex.weightKg = ws[0]!;
+        else {
+          ex.setWeightsKg = ws;
+          if (ws[0] !== 0) ex.weightKg = ws[0]!;
+        }
+      }
+    }
     // 도구는 기본 도구여도 늘 저장한다(무게를 고쳐도 도구 해석이 바뀌지 않게). 알 수 없는 운동 id는 두지 않는다.
     if (isExerciseId(r.exercise)) ex.equipment = r.equipment;
     // 방식은 기본이 아닐 때만 저장한다(없으면 기본 방식으로 읽는다). 무게는 지우지 않는다.
