@@ -292,13 +292,13 @@ describe('Rest 화면', () => {
     });
 
   it('남은 초를 올림해 크게 보여 주고 다음 세트를 알려 준다', () => {
-    const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(restSeconds(container)).toBe('36');
     expect(screen.getByText('맨몸 스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
   it('"다음" 줄 아래에 다음 운동의 시작·끝 사진을 보여 준다(루틴의 도구를 따른다)', () => {
-    const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     const start = screen.getByRole('img', { name: '맨몸 스쿼트 시작 자세' });
     expect(start).toHaveAttribute('src', '/guide/squat-bodyweight-start.webp');
     expect(screen.getByRole('img', { name: '맨몸 스쿼트 끝 자세' })).toHaveAttribute('src', '/guide/squat-bodyweight-end.webp');
@@ -309,7 +309,7 @@ describe('Rest 화면', () => {
       id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
       exercises: [{ exercise: 'squat', equipment: 'barbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
     };
-    rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByRole('img', { name: '바벨 스쿼트 시작 자세' })).toHaveAttribute('src', '/guide/squat-barbell-start.webp');
   });
 
@@ -317,13 +317,13 @@ describe('Rest 화면', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'plank', target: { kind: 'seconds', seconds: 30 } } },
     });
-    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByRole('img', { name: '플랭크 버티는 자세' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /시작 자세/ })).toBeNull();
   });
 
   it('사진을 못 읽으면 막대 그림을 대신 보인다', () => {
-    render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     fireEvent.error(screen.getByRole('img', { name: '맨몸 스쿼트 시작 자세' }));
     expect(screen.getByRole('img', { name: '맨몸 스쿼트 동작 그림' })).toHaveAttribute('data-exercise', 'squat');
     expect(screen.queryByRole('img', { name: '맨몸 스쿼트 시작 자세' })).toBeNull();
@@ -334,7 +334,7 @@ describe('Rest 화면', () => {
       id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
       exercises: [{ exercise: 'squat', equipment: 'dumbbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
     };
-    render(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '올바른 자세 보기' }));
     const dlg = screen.getByRole('dialog', { name: '올바른 자세 보기' });
     expect(dlg).toHaveTextContent('고블릿 스쿼트');
@@ -346,7 +346,7 @@ describe('Rest 화면', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'deadHang', target: { kind: 'seconds', seconds: 30 } } },
     });
-    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByText('매달리기 1세트 · 30초')).toBeInTheDocument();
   });
 
@@ -354,12 +354,12 @@ describe('Rest 화면', () => {
     const onSkipRest = vi.fn();
     const onPause = vi.fn();
     const onResume = vi.fn();
-    const r = render(<Rest view={restView()} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} />);
+    const r = render(<Rest view={restView()} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
     expect(onSkipRest).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
     expect(onPause).toHaveBeenCalledTimes(1);
-    r.rerender(<Rest view={restView({ paused: true })} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} />);
+    r.rerender(<Rest view={restView({ paused: true })} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '다시 시작' }));
     expect(onResume).toHaveBeenCalledTimes(1);
   });
@@ -368,7 +368,7 @@ describe('Rest 화면', () => {
 describe('Rest 화면: +30초와 원형 막대', () => {
   const rv = (remainingMs: number, totalMs: number) =>
     view({ phase: 'rest', set: null, rest: { remainingMs, totalMs, next: { exerciseIndex: 0, setIndex: 1, exercise: 'squat', target: { kind: 'reps', reps: 10 } } } });
-  const props = { onSkipRest: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onExtendRest: vi.fn() };
+  const props = { onSkipRest: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onExtendRest: vi.fn(), onAdjustWeight: vi.fn() };
 
   it('+30초를 누르면 onExtendRest가 불린다(aria-label은 30초 더 쉬기)', () => {
     const onExtendRest = vi.fn();

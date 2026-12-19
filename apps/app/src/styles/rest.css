@@ -50,6 +50,20 @@
 .rest-next-text {
   font-weight: 600;
 }
+.rest-weight {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+.rest-weight-value {
+  font-size: 2.25rem;
+  font-weight: 700;
+  min-width: 6ch;
+  text-align: center;
+}
 .rest-actions {
   display: flex;
   flex-direction: column;

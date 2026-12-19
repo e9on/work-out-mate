@@ -140,6 +140,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, coach
           onPause={() => engine.pause()}
           onResume={() => engine.resume()}
           onExtendRest={() => engine.extendRest(REST_EXTEND_MS)}
+          onAdjustWeight={(d) => engine.adjustNextWeight(d)}
         />
       );
     else

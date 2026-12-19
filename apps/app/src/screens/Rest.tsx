@@ -15,6 +15,8 @@ export type RestProps = {
   onPause: () => void;
   onResume: () => void;
   onExtendRest: () => void;
+  /** 다음 세트 무게를 ±5kg 바꾼다(운동 중 바꾼 값은 그 세트에만 적용) */
+  onAdjustWeight: (delta: 1 | -1) => void;
 };
 
 const RADIUS = 88;
@@ -24,7 +26,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
  * 다음 세트와 그 운동의 사진(시작·끝, 못 읽으면 막대 그림)과 "올바른 자세 보기", 바로 시작, +30초(남은 시간 10분까지), 일시정지.
  */
-export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest }: RestProps) {
+export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest, onAdjustWeight }: RestProps) {
   const rest = view.rest;
   const sec = rest ? Math.max(0, Math.ceil(rest.remainingMs / 1000)) : 0;
   const ratio = rest && rest.totalMs > 0 ? Math.min(1, Math.max(0, rest.remainingMs / rest.totalMs)) : 0;
@@ -67,6 +69,17 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
         <div className="list-item rest-next">
           <span className="label rest-next-label">다음</span>
           <span className="rest-next-text">{`${setTitle(nextItem!, next.setIndex)} · ${targetText(next.target)}`}</span>
+          {view.nextWeightKg !== null && (
+            <div className="rest-weight">
+              <button type="button" className="btn btn-ghost btn-sm" aria-label="다음 세트 무게 5kg 빼기" disabled={view.nextWeightKg <= 0} onClick={() => onAdjustWeight(-1)}>
+                -5
+              </button>
+              <span className="num rest-weight-value">{`${view.nextWeightKg} kg`}</span>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label="다음 세트 무게 5kg 더하기" disabled={view.nextWeightKg >= 500} onClick={() => onAdjustWeight(1)}>
+                +5
+              </button>
+            </div>
+          )}
         </div>
       )}
       {nextItem &&
