@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXERCISES, type ExerciseId, type Routine, type RoutineExercise } from '@wom/core';
-import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../src/domain/validate';
+import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine, WEIGHT_ERROR } from '../src/domain/validate';
 
 const ex = (o: Partial<RoutineExercise> = {}): RoutineExercise => ({
   exercise: 'squat',
@@ -106,5 +106,13 @@ describe('새 운동 연결(선택 목록 공개)', () => {
   it('런지 같은 횟수 운동에 초 목표는 오류', () => {
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'lunge', target: { kind: 'seconds', seconds: 30 } })] })).length).toBeGreaterThan(0);
     expect(validateRoutine(routine({ exercises: [ex({ exercise: 'lunge' })] }))).toEqual([]);
+  });
+  it('세트별 무게 목록 길이가 세트 수와 다르면 오류다', () => {
+    const errors = validateRoutine(routine({ exercises: [ex({ sets: 3, setWeightsKg: [20, 20] })] }));
+    expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: 세트별 무게 칸 수가 세트 수와 다릅니다.`]);
+  });
+  it('세트별 무게 하나라도 범위 밖이면 WEIGHT_ERROR다', () => {
+    const errors = validateRoutine(routine({ exercises: [ex({ sets: 3, setWeightsKg: [20, 600, 20] })] }));
+    expect(errors).toEqual([`1번 ${EXERCISE_NAMES.squat}: ${WEIGHT_ERROR}`]);
   });
 });

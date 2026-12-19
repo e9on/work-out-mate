@@ -42,6 +42,10 @@ export function validateRoutine(r: Routine): string[] {
     }
     if (!inIntRange(e.restSec, 0, 600)) errors.push(`${label}: 쉬는 시간은 0~600 사이 정수로 입력해야 합니다.`);
     if (e.weightKg !== undefined && !isValidWeightKg(e.weightKg)) errors.push(`${label}: ${WEIGHT_ERROR}`);
+    if (e.setWeightsKg !== undefined) {
+      if (e.setWeightsKg.length !== e.sets) errors.push(`${label}: 세트별 무게 칸 수가 세트 수와 다릅니다.`);
+      if (e.setWeightsKg.some((w) => !isValidWeightKg(w))) errors.push(`${label}: ${WEIGHT_ERROR}`);
+    }
     if (e.equipment !== undefined && EXERCISES[e.exercise] && !equipmentsOf(e.exercise).includes(e.equipment)) {
       errors.push(`${label}: ${EQUIPMENT_ERROR}`);
     }
