@@ -14,7 +14,7 @@
 }
 .rest-ring {
   position: relative;
-  width: min(72vw, 260px);
+  width: min(56vw, 200px);
   aspect-ratio: 1;
   margin: 0 auto;
 }
@@ -39,7 +39,10 @@
   font-size: 4rem;
   line-height: 1;
 }
+/* 줄어들지 않는다: .list-item의 min-height 44px 때문에 내용보다 작아지면 무게 줄이 넘쳐 사진 밑에 깔린다.
+   남는 높이가 모자라면 아래 그림·사진(min-height 0)이 대신 줄어든다 */
 .rest-next {
+  flex-shrink: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;

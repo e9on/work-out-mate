@@ -13,6 +13,14 @@ const rule = (src: string, selector: string) => {
 };
 
 describe('레이아웃 CSS', () => {
+  it('쉬는 시간 "다음" 카드는 줄어들지 않아 무게 줄이 카드 밖으로 넘쳐 사진 밑에 깔리지 않는다', () => {
+    expect(rule(css('rest'), '.rest-next')).toMatch(/flex-shrink:\s*0/);
+  });
+
+  it('쉬는 시간 원은 200px까지만 커져 무게 줄 아래 자세 사진 자리를 남긴다', () => {
+    expect(rule(css('rest'), '.rest-ring')).toContain('width: min(56vw, 200px)');
+  });
+
   it('운동 중 상태 문구는 멀리서 읽을 크기(clamp)이고 가운데 영역을 넘지 않는다', () => {
     const r = rule(css('workout'), '.hud-status');
     expect(r).toContain('font-size: clamp(1.25rem, 6vw, 1.75rem)');
