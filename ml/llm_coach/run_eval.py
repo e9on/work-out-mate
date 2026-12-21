@@ -5,6 +5,9 @@ python ml/llm_coach/run_eval.py --server D:/.../llama-server.exe --models f16=D:
 --models는 `형식이름=경로`(형식 이름이 결과 파일 이름) 또는 경로/글롭(파일 이름 stem이 형식 이름).
 모델마다 서버를 띄웠다 내린다. 결과: <out>/<형식>.jsonl(답·검사·운동·kind), <out>/summary.json,
 같은 폴더에 <형식>.answers.jsonl({"id","answer"})도 쓴다. TS coach-check --answers에 바로 쓴다.
+--url을 주면 서버를 띄우지 않고 이미 떠 있는 서버(예: 폰 llama-server를 adb forward로 연결)에 붙는다.
+그때 --models는 `이름=아무값` 하나만 받는다(이름이 결과 파일 이름, 경로는 쓰지 않음):
+python ml/llm_coach/run_eval.py --url http://127.0.0.1:8089 --models phone_kvf16=- --cases ... --out ...
 끝나면 rescore로 <out>/eval_summary.json(운동별·kind별 통과율, 형식별 표, 7기준)을 낸다.
 --cases는 새 형식(eval_inputs.jsonl: user·facts·mustTerms)과 옛 형식(eval_cases.jsonl: input·must) 모두 받는다.
 """
@@ -21,10 +24,11 @@ from prompt import SYSTEM, user_message
 from rescore import rescore_dir, table
 
 PORT = 8089
+BASE = f"http://127.0.0.1:{PORT}"
 
 
 def post(path, body, timeout=300):
-    req = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data=json.dumps(body).encode(),
+    req = urllib.request.Request(f"{BASE}{path}", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
@@ -33,10 +37,10 @@ def post(path, body, timeout=300):
 def wait_ready(proc, limit=180):
     t0 = time.time()
     while time.time() - t0 < limit:
-        if proc.poll() is not None:
+        if proc is not None and proc.poll() is not None:
             raise RuntimeError("server exited")
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2) as r:
+            with urllib.request.urlopen(f"{BASE}/health", timeout=2) as r:
                 if json.loads(r.read()).get("status") == "ok":
                     return
         except Exception:
@@ -77,7 +81,8 @@ def user_text(c: dict) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", required=True)
+    ap.add_argument("--server", help="llama-server 실행 파일(--url이 없을 때 필요)")
+    ap.add_argument("--url", default="", help="이미 떠 있는 서버 주소(주면 서버를 띄우지 않음, 예: http://127.0.0.1:8089)")
     ap.add_argument("--models", nargs="+", required=True, help="형식이름=경로 또는 경로/글롭")
     ap.add_argument("--out", required=True)
     ap.add_argument("--cases", default=str(Path(__file__).with_name("eval_cases.jsonl")))
@@ -86,12 +91,19 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="앞에서 n개만(시험용)")
     ap.add_argument("--server-args", default="", help='llama-server에 덧붙일 인자(예: "-ctk q8_0 -ctv q8_0 -fa on")')
     a = ap.parse_args()
+    global BASE
+    if a.url:
+        BASE = a.url.rstrip("/")
+    elif not a.server:
+        ap.error("--server나 --url 중 하나가 필요함")
     cases = load_cases(a.cases)
     if a.limit:
         cases = cases[:a.limit]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     models = parse_models(a.models)
+    if a.url and len(models) != 1:
+        ap.error("--url에는 --models 하나(이름=아무값)만 줌: 떠 있는 서버는 모델 하나뿐")
     summary_path = out / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
     cases_key = str(Path(a.cases).resolve())
@@ -100,9 +112,10 @@ def main():
         if should_skip(summary.get(name), cases_key, len(cases), a.limit):
             print("skip", name, flush=True)
             continue
-        log = open(out / f"{name}.server.log", "w", encoding="utf-8")
-        proc = subprocess.Popen([a.server, "-m", m, "-ngl", "99", "-c", "4096", "--port", str(PORT), "--jinja", "--no-webui", *a.server_args.split()],
-                                stdout=log, stderr=subprocess.STDOUT)
+        log = None if a.url else open(out / f"{name}.server.log", "w", encoding="utf-8")
+        proc = None if a.url else subprocess.Popen(
+            [a.server, "-m", m, "-ngl", "99", "-c", "4096", "--port", str(PORT), "--jinja", "--no-webui", *a.server_args.split()],
+            stdout=log, stderr=subprocess.STDOUT)
         rows = []
         try:
             wait_ready(proc)
@@ -122,12 +135,14 @@ def main():
         except Exception as e:
             print("ERROR", name, e, flush=True)
         finally:
-            proc.terminate()
-            try:
-                proc.wait(20)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-            log.close()
+            if proc is not None:
+                proc.terminate()
+                try:
+                    proc.wait(20)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            if log is not None:
+                log.close()
         if not rows:
             continue
         # --limit 시험은 <형식>.limit.jsonl 등 다른 이름으로 써서 전체 결과를 덮어쓰지 않는다

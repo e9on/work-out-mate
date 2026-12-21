@@ -588,11 +588,17 @@ describe('운동 11종 추가', () => {
   });
   // 새 운동(맨몸 작업): 인버티드 로우·인클라인 덤벨 프레스는 서 있지만 않으면, 프리처 컬은 누워 있지만 않으면 준비 자세
   it.each([
-    ['invertedRow', 170, 80],
-    ['inclineDumbbellPress', 170, 80],
-  ] as const)('%s: 몸통이 누운 자세로 3회(새 운동)', (id, rest, bottom) => {
+    ['invertedRow', T.elbow, 170, 80],
+    // 인클라인 덤벨 프레스는 팔꿈치 각도 대신 몸통 대비 팔 들림 각도(엉덩이-어깨-팔꿈치)를 센다
+    ['inclineDumbbellPress', T.raise, 165, 70],
+  ] as const)('%s: 몸통이 누운 자세로 3회(새 운동)', (id, tri, rest, bottom) => {
     expect(EXERCISES[id].kind).toBe('reps');
-    expect(replay(id, seriesOf(three(rest, bottom), T.elbow, FLAT)).count).toBe(3);
+    expect(replay(id, seriesOf(three(rest, bottom), tri, FLAT)).count).toBe(3);
+  });
+  // 실제 세트(2026-12-21): 덤벨 옆에서 손목 점이 튀어 팔꿈치 각도가 한 프레임에 147°→18°로 바뀌었다.
+  // 팔 들림 각도는 손목을 쓰지 않으므로 팔꿈치 각도만 튀면 세지 않는다
+  it('inclineDumbbellPress: 팔 들림이 그대로면 팔꿈치 각도가 튀어도 0회', () => {
+    expect(replay('inclineDumbbellPress', seriesOf(three(170, 20), T.elbow, FLAT)).count).toBe(0);
   });
   it.each(['invertedRow', 'inclineDumbbellPress'] as const)('%s: 몸통이 가로면 준비 자세, 똑바로 서면 아니다', (id) => {
     const def = EXERCISES[id];
