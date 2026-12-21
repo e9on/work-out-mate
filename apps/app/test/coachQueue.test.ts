@@ -190,6 +190,63 @@ const doneAnalysis = (sessionId: string, exerciseIndex: number, setIndex: number
 });
 
 describe('createCoachQueue', () => {
+  /** 답을 만든 세션 순서를 적는 대기열: 세션마다 통과하는 답을 준비한다 */
+  async function orderSetup(gate?: Promise<void>) {
+    const answers = new Map<string, { text: string; id: string }>();
+    const order: string[] = [];
+    let first = true;
+    const t = await setup({
+      gen: async (p) => {
+        if (first && gate) {
+          first = false;
+          await gate;
+        }
+        const a = answers.get(p);
+        order.push(a?.id ?? '?');
+        return { text: a?.text ?? '?', timings: TIMINGS };
+      },
+    });
+    /** 세션을 모두 저장한 뒤 답을 준비한다(뒤에 저장한 세션이 앞 세션의 "지난번"을 바꾸지 않게) */
+    const add = async (...list: Array<[string, number]>) => {
+      for (const [id, day] of list) await t.storage.saveSession(oneBlock(id, at(day)));
+      for (const [id] of list) {
+        const f = await factsFor(t.storage, id, 0);
+        answers.set(promptOf(f), { text: renderTemplate(f), id });
+      }
+    };
+    return { t, order, add };
+  }
+
+  it('newest_session_first: 밀린 옛 세션 말을 만드는 중에 막 끝난 세션이 들어오면, 남은 옛 세션보다 먼저 만든다', async () => {
+    let openGate!: () => void;
+    const gate = new Promise<void>((r) => (openGate = r));
+    const { t, order, add } = await orderSetup(gate);
+    await add(['old3', 12], ['old2', 11], ['old1', 10], ['new', 20]);
+    // 앱을 켤 때처럼 최근 것부터 넣는다: old3은 만드는 중, old2·old1은 기다리는 중
+    await t.queue.ensure('old3');
+    await vi.waitFor(() => expect(t.engine.generateRaw).toHaveBeenCalledTimes(1));
+    await t.queue.ensure('old2');
+    await t.queue.ensure('old1');
+    await t.queue.ensure('new');
+    openGate();
+    await vi.waitFor(async () => expect(await t.store.listCoachNotes('old1')).toHaveLength(1));
+    expect(order).toEqual(['old3', 'new', 'old2', 'old1']);
+  });
+
+  it('newest_while_waiting: 앞 블록이 분석을 기다리는 동안 더 새 세션이 들어오면 그 세션을 먼저 만들고 앞 블록도 빠뜨리지 않는다', async () => {
+    const { t, order, add } = await orderSetup();
+    await add(['old', 10], ['new', 20]);
+    t.analysis.setIdle(false);
+    await t.queue.ensure('old');
+    await new Promise((r) => setTimeout(r, 10));
+    await t.queue.ensure('new');
+    t.analysis.setIdle(true);
+    t.analysis.emit('new');
+    await vi.waitFor(async () => expect(await t.store.listCoachNotes('old')).toHaveLength(1));
+    expect(order).toEqual(['new', 'old']);
+    expect(await t.store.listCoachNotes('new')).toHaveLength(1);
+  });
+
   it('llm_pass_saves_llm: 검사를 통과한 답은 llm으로 저장하고, 프롬프트는 학습과 같은 대화 문자열이다', async () => {
     const t = await setup();
     await t.addSession(oneBlock());
