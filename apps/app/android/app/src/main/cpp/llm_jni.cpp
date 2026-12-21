@@ -162,6 +162,9 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeLoad(JNIEnv *env, jclass, jstring j
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = nCtx > 0 ? (uint32_t) nCtx : 2048;
     cp.n_batch = cp.n_ctx;
+    // 계산 공간은 한 번에 계산하는 토큰 수(n_ubatch) × 어휘 수(128259) × 4바이트만큼 잡힌다.
+    // 기본 512면 HTP0에 약 261MB라 메모리가 모자라 앱이 꺼질 수 있어 128로 줄인다(약 65MB, 질문 읽기만 조금 느려진다)
+    cp.n_ubatch = 128;
     cp.no_perf = false;
     g_ctx = llama_init_from_model(g_model, cp);
     if (!g_ctx) {

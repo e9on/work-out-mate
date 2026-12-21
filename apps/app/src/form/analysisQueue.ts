@@ -1,4 +1,4 @@
-import { analyzeAlternatingSet, computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
+import { analyzeAlternatingSet, computeRepItems, computeSquatRepMetrics, judgeSet, judgeSquat, refineRepTimings, registerBuiltinSpecs, specFor, type FindingKind, type Kp2, type KpFrame, type RepTiming, type SquatRepMetrics, type WorkoutSession } from '@wom/core';
 import type { FormPoseModel } from '../ports/formPose';
 import type { MediaStore } from '../ports/mediaStore';
 import type { VideoFrameReader } from '../ports/videoFrameReader';
@@ -41,6 +41,11 @@ export type AnalysisQueueDeps = {
 
 /** 분석 프레임 간격(15fps) */
 const FPS = 15;
+/**
+ * 첫 반복 시작 앞·마지막 반복 끝 뒤로 이만큼만 분석한다(ms). 반복 시각 다듬기(refine)가 시작 앞 3초,
+ * 복귀 뒤 3초까지 들여다보므로 그만큼 남긴다. 그 밖(세트 끝을 늦게 누른 시간 등)은 읽지 않는다
+ */
+const REP_MARGIN_MS = 3000;
 /** 프레임 시각과 상자 시각이 이 안이면 그 상자를 쓴다 */
 const BOX_TOLERANCE_MS = 200;
 /** 세트 기록(SetLog)을 찾는 최대 시도 횟수(엔진의 중간 저장이 늦을 수 있다) */
@@ -213,28 +218,52 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     return out;
   };
 
-  /** 프레임을 한 번에 하나씩(직렬) 읽어 관절점을 구한다. 프레임 시각 t는 영상 시작 epoch + 영상 ms */
-  const readFrames = async (video: SetVideo, model: FormPoseModel): Promise<KpFrame[]> => {
+  /**
+   * 반복 구간 앞뒤 REP_MARGIN_MS 안의 프레임만 읽어 관절점을 구한다. 프레임 시각 t는 영상 시작 epoch + 영상 ms.
+   * 관절 계산(estimate)은 한 번에 하나씩이고, 그 계산이 도는 동안 다음 프레임 되감기를 미리 시작한다
+   * (estimate는 이미지를 첫 await 전에 복사하므로 그 뒤에 영상 위치를 옮겨도 된다. ports/formPose 참고)
+   */
+  const readFrames = async (video: SetVideo, model: FormPoseModel, reps: RepTiming[]): Promise<KpFrame[]> => {
     const clip = await reader.open(video.blob);
     const frames: KpFrame[] = [];
+    let ahead: { ms: number; image: Promise<CanvasImageSource> } | null = null;
     try {
       if (!(Number.isFinite(clip.durationMs) && clip.durationMs > 0)) throw new Error('영상 길이를 알 수 없습니다');
+      const from = Math.min(...reps.map((r) => r.startT)) - REP_MARGIN_MS;
+      const to = Math.max(...reps.map((r) => r.endT)) + REP_MARGIN_MS;
       const step = 1000 / FPS;
+      // 읽을 프레임 목록: 반복 구간 밖은 빼고, 사람 상자가 없거나 못 쓰는 프레임은 관절 없음(null)으로 둔다
+      const plan: { ms: number; t: number; box: Box | null }[] = [];
       for (let i = 0; i * step <= clip.durationMs; i++) {
-        await waitNotBusy();
-        if (disposed) break;
         const ms = i * step;
         const t = video.startedAt + ms;
+        if (t < from || t > to) continue;
         const box = nearestBox(video.boxes, t);
-        if (!box || !usableBox(box)) {
+        plan.push({ ms, t, box: box && usableBox(box) ? box : null });
+      }
+      const seekFrom = (i: number) => {
+        const next = plan.slice(i).find((p) => p.box);
+        if (!next) return null;
+        const image = clip.frameAt(next.ms);
+        image.catch(() => undefined); // 쓰지 않고 끝나면(중단·오류) 처리 안 된 거부로 남지 않게 한다
+        return { ms: next.ms, image };
+      };
+      for (let i = 0; i < plan.length; i++) {
+        const { ms, t, box } = plan[i]!;
+        await waitNotBusy();
+        if (disposed) break;
+        if (!box) {
           frames.push({ t, kps: null });
           continue;
         }
-        const image = await clip.frameAt(ms);
-        const kps: Kp2[] = await model.estimate(image, clip.width, clip.height, box);
-        frames.push({ t, kps });
+        const image = ahead && ahead.ms === ms ? await ahead.image : await clip.frameAt(ms);
+        const kpsP: Promise<Kp2[]> = model.estimate(image, clip.width, clip.height, box);
+        ahead = seekFrom(i + 1);
+        frames.push({ t, kps: await kpsP });
       }
     } finally {
+      // 미리 시작한 되감기가 끝난 뒤 닫는다(되감는 중에 src를 떼면 시간 초과까지 기다리게 된다)
+      if (ahead) await ahead.image.catch(() => undefined);
       clip.close();
     }
     return frames;
@@ -268,7 +297,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
       const model = await getModel();
       await waitNotBusy(); // 모델을 불러오는 동안 다음 세트가 시작됐을 수 있다
       if (disposed) return 'done';
-      const frames = await readFrames(video, model);
+      const frames = await readFrames(video, model, reps);
       if (disposed) return 'done';
       if (frames.every((f) => f.kps === null)) {
         a = failed(key, video.sessionId, 'noPerson', { videoStartedAt: video.startedAt });
