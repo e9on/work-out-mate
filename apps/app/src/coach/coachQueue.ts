@@ -129,6 +129,8 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         }
         await waitReady(b.sessionId);
         if (state.disposed) break;
+        // 기다리는 동안 더 새 세션 블록이 앞에 들어왔으면 그 블록부터 다시 고른다(b는 대기열에 그대로 남는다)
+        if (state.pending[0] !== b) continue;
         state.pending.shift();
         let result: void | 'retry' | 'loadRetry' = undefined;
         try {
@@ -156,11 +158,17 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
     if (!state.disposed && state.pending.length > 0) void pump();
   };
 
-  const enqueue = (b: Block): void => {
+  /** 세션이 끝난 시각. 대기열은 최근에 끝난 세션부터 만든다(같은 세션 안에서는 넣은 순서) */
+  const endedAtOf = new Map<string, number>();
+  const enqueue = (b: Block, endedAt: number): void => {
     const k = blockKey(b);
     if (state.disposed || state.known.has(k)) return;
     state.known.add(k);
-    state.pending.push(b);
+    endedAtOf.set(b.sessionId, endedAt);
+    // 모델을 바꾼 뒤 옛 세션 말을 한꺼번에 다시 만드는 중에도, 막 끝난 세션이 맨 뒤로 밀리지 않게 더 옛 세션 앞에 끼운다
+    const at = state.pending.findIndex((p) => (endedAtOf.get(p.sessionId) ?? -Infinity) < endedAt);
+    if (at < 0) state.pending.push(b);
+    else state.pending.splice(at, 0, b);
     notify(b.sessionId);
     void pump();
   };
@@ -208,7 +216,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
         }
       }
       if (state.disposed) return;
-      enqueue(b);
+      enqueue(b, session.endedAt);
     }
   };
 
@@ -238,6 +246,7 @@ export function createCoachQueue(deps: CoachQueueDeps): CoachQueue {
       offAnalysis();
       state.pending.length = 0;
       state.known.clear();
+      endedAtOf.clear();
       listeners.clear();
       wake(state);
       slot.expireWaits(); // 기다리는 불러오기·내리기 시간 한도를 바로 끝낸다(동기)
