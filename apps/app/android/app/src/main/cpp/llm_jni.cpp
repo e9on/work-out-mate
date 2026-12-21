@@ -162,8 +162,23 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeLoad(JNIEnv *env, jclass, jstring j
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = nCtx > 0 ? (uint32_t) nCtx : 2048;
     cp.n_batch = cp.n_ctx;
+    // 계산 공간은 한 번에 계산하는 토큰 수(n_ubatch) × 어휘 수(128259) × 4바이트만큼 잡힌다.
+    // 기본 512면 HTP0에 약 261MB라 메모리가 모자라 앱이 꺼질 수 있어 128로 줄인다(약 65MB, 질문 읽기만 조금 느려진다)
+    cp.n_ubatch = 128;
     cp.no_perf = false;
+    // 대화 기억(KV)을 8비트로 둔다: f16 256MB → 약 136MB. V를 양자화하려면 flash attention이 켜져야 한다.
+    // 장치가 받지 않으면 f16으로 다시 만든다
+    cp.type_k = GGML_TYPE_Q8_0;
+    cp.type_v = GGML_TYPE_Q8_0;
+    cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
     g_ctx = llama_init_from_model(g_model, cp);
+    if (!g_ctx) {
+        LOGI("8비트 대화 기억을 만들지 못해 f16으로 다시 만든다");
+        cp.type_k = GGML_TYPE_F16;
+        cp.type_v = GGML_TYPE_F16;
+        cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
+        g_ctx = llama_init_from_model(g_model, cp);
+    }
     if (!g_ctx) {
         free_model();
         throw_java(env, "컨텍스트를 만들지 못했습니다");

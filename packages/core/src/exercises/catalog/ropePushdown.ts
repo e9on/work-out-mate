@@ -48,7 +48,8 @@ export const ROPE_PUSHDOWN = defineExercise({
   tracker: {
     id: 'ropePushdown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: uprightReady,
-    // 임시, 촬영으로 맞춤: 로프 푸시다운(위에서 굽힌 자세 ~60~100° → 아래 편 ~165°, 윗자세가 90~100°여도 복귀를 잡도록 exit 105)
-    rep: { restSide: 'low', enter: 115, turn: 150, exit: 105, ...COMMON },
+    // 2026-12-19 실제 세트(측면 촬영) 영상으로 맞춤: MediaPipe world 팔꿈치 각도는 끝까지 펴도 145~150°,
+    // 위로 돌아온 자세는 100~110°였다. turn 150·exit 105로는 10회 중 2회만 셌고, turn 140·exit 110이면 10회를 셌다.
+    rep: { restSide: 'low', enter: 115, turn: 140, exit: 110, ...COMMON },
   } as const satisfies ExerciseDef,
 });
