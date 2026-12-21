@@ -6,7 +6,7 @@ export type { ExerciseId, TrackerState, Diagnosis } from './exercises/runner';
 export type { RecordingFile } from './recording';
 export type { SetEvent } from './session/setRunner';
 export type { Target, EndReason, SetResult, RepTiming, RoutineExercise, Routine, SetLog, WorkoutSession } from './session/model';
-export { normalizeWeightKg } from './session/model';
+export { normalizeWeightKg, routineSetWeightKg, STEP_KG, stepWeightKg } from './session/model';
 export { equipmentsOf, resolveEquipment, isUnilateral, exerciseLabel, weightFieldLabel, safetyNote } from './exercises/equipment';
 export { resolveItem } from './exercises/resolveItem';
 export { CATALOG, ENTRY_BY_ID } from './exercises/catalog';

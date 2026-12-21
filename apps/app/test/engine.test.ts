@@ -1031,3 +1031,188 @@ describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
     e.dispose();
   });
 });
+
+describe('WorkoutEngine: 세트별 무게', () => {
+  const sqW = (sets: number, restSec: number, extra: Partial<RoutineExercise>): RoutineExercise => ({ ...sq(sets, 2, restSec), equipment: 'barbell', ...extra });
+  const other = (exercise: RoutineExercise['exercise'], extra: Partial<RoutineExercise> = {}): RoutineExercise => ({
+    exercise,
+    sets: 1,
+    target: { kind: 'reps', reps: 2 },
+    restSec: 30,
+    ...extra,
+  });
+
+  it('세트별 무게가 세트 기록에 들어간다', async () => {
+    const r = makeRig([sqW(2, 3, { weightKg: 23, setWeightsKg: [23, 33] })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    e.skipRest();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([23, 33]);
+  });
+
+  it('쉬는 시간에 nextWeightKg가 다음 세트 무게다', async () => {
+    const r = makeRig([sqW(2, 30, { weightKg: 23, setWeightsKg: [23, 33] })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    expect(r.last.nextWeightKg).toBeNull();
+    r.doSet(2);
+    expect(r.last.phase).toBe('rest');
+    expect(r.last.nextWeightKg).toBe(33);
+  });
+
+  it('바꾼 무게는 쉬는 시간을 건너뛰어도 그 세트 기록에 남고 루틴은 그대로다', async () => {
+    const r = makeRig([sqW(2, 30, { weightKg: 23, setWeightsKg: [23, 33] })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    const n = r.views.length;
+    e.adjustNextWeight(1);
+    e.adjustNextWeight(1);
+    expect(r.last.nextWeightKg).toBe(43);
+    expect(r.views.length).toBeGreaterThan(n);
+    e.skipRest();
+    expect(r.last.nextWeightKg).toBeNull();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([23, 43]);
+    expect(r.deps.routine.exercises[0]!.setWeightsKg).toEqual([23, 33]);
+    expect(r.deps.routine.exercises[0]!.weightKg).toBe(23);
+  });
+
+  it('다음 세트가 다른 운동이면 그 운동의 무게를 보이고 바꾼 값이 그 운동 기록에 들어간다', async () => {
+    const r = makeRig([sqW(1, 30, { weightKg: 33 }), sqW(1, 30, { weightKg: 20 })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    expect(r.last.nextWeightKg).toBe(20);
+    e.adjustNextWeight(-1);
+    expect(r.last.nextWeightKg).toBe(15);
+    e.skipRest();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([33, 15]);
+  });
+
+  it('0에서 빼면 0에 머물고 더하면 5다', async () => {
+    const r = makeRig([sqW(2, 30, {})]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    expect(r.last.nextWeightKg).toBe(0);
+    e.adjustNextWeight(-1);
+    expect(r.last.nextWeightKg).toBe(0);
+    e.adjustNextWeight(1);
+    expect(r.last.nextWeightKg).toBe(5);
+    e.skipRest();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([undefined, 5]);
+  });
+
+  it('무게 칸이 없는 다음 세트는 nextWeightKg가 null이고 adjustNextWeight는 아무 일도 없다', async () => {
+    for (const next of [other('plank', { target: { kind: 'seconds', seconds: 20 } }), other('squat', { equipment: 'bodyweight' })]) {
+      const r = makeRig([sqW(1, 30, { weightKg: 33 }), next]);
+      const e = new WorkoutEngine(r.deps);
+      r.attach(e);
+      await e.start(video());
+      r.doSet(2);
+      expect(r.last.phase).toBe('rest');
+      expect(r.last.nextWeightKg).toBeNull();
+      const n = r.views.length;
+      e.adjustNextWeight(1);
+      expect(r.last.nextWeightKg).toBeNull();
+      expect(r.views.length).toBe(n);
+    }
+  });
+
+  it('바꾼 값 0은 루틴 값으로 되돌아가지 않고 기록에 무게가 없다', async () => {
+    const r = makeRig([sqW(2, 30, { weightKg: 5 })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    e.adjustNextWeight(-1);
+    expect(r.last.nextWeightKg).toBe(0);
+    e.skipRest();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([5, undefined]);
+  });
+
+  it('세트 중에는 nextWeightKg가 null이고 adjustNextWeight는 아무 일도 없다', async () => {
+    const r = makeRig([sqW(2, 30, { weightKg: 33 })]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    e.adjustNextWeight(1);
+    r.doSet(2);
+    e.skipRest();
+    expect(r.last.nextWeightKg).toBeNull();
+    r.doSet(2);
+    await flush();
+    expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([33, 33]);
+  });
+
+  describe('한쪽 운동(덤벨 컬)', () => {
+    const curlW = (extra: Partial<RoutineExercise>): RoutineExercise => ({ exercise: 'dumbbellCurl', sets: 2, target: { kind: 'reps', reps: 2 }, restSec: 30, ...extra });
+    const curlReps = (k: number): number[] => Array.from({ length: k }, () => oneRep(170, 50)).flat();
+    /** 쪽 하나를 팔꿈치 각도 프레임으로 끝까지 한다 */
+    const doSide = (r: ReturnType<typeof makeRig>): boolean => {
+      const mark = r.events.length;
+      for (const v of [...hold(170, 1000), ...hold(170, 3500), ...curlReps(2), ...hold(170, 7000)]) {
+        r.advance(DT);
+        r.pose.emit(buildPose({ t: r.t, elbow: v }));
+        if (r.events.slice(mark).some(isSetFinished)) return true;
+      }
+      return false;
+    };
+
+    it('세트별 무게는 왼쪽·오른쪽 하위 세트에 같이 들어간다', async () => {
+      const r = makeRig([curlW({ weightKg: 10, setWeightsKg: [10, 15] })]);
+      const e = new WorkoutEngine(r.deps);
+      r.attach(e);
+      await e.start(video());
+      expect(doSide(r)).toBe(true);
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      r.advance(31000);
+      expect(doSide(r)).toBe(true);
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      await flush();
+      expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([10, 10, 15, 15]);
+    });
+
+    it('쪽 바꾸기 대기에는 null이고, 오른쪽이 끝난 쉬는 시간에 다음 세트 무게를 보이며 바꾼 값이 양쪽에 들어간다', async () => {
+      const r = makeRig([curlW({ weightKg: 10, setWeightsKg: [10, 15] })]);
+      const e = new WorkoutEngine(r.deps);
+      r.attach(e);
+      await e.start(video());
+      expect(doSide(r)).toBe(true);
+      expect(r.last.rest?.switchSide).toBe(true);
+      expect(r.last.nextWeightKg).toBeNull();
+      e.adjustNextWeight(1);
+      expect(r.last.nextWeightKg).toBeNull();
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      expect(r.last.rest?.switchSide).toBeUndefined();
+      expect(r.last.nextWeightKg).toBe(15);
+      e.adjustNextWeight(1);
+      expect(r.last.nextWeightKg).toBe(20);
+      e.skipRest();
+      expect(doSide(r)).toBe(true);
+      r.advance(6000);
+      expect(doSide(r)).toBe(true);
+      await flush();
+      expect(r.last.ended!.sets.map((x) => x.weightKg)).toEqual([10, 10, 20, 20]);
+    });
+  });
+});

@@ -200,7 +200,7 @@ const ROUTINE: Routine = {
 const view = (p: Partial<EngineView> = {}): EngineView => ({
   phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0,
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
-  rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
+  rest: null, lastEvents: [], cameraError: null, ended: null, nextWeightKg: null, ...p,
 });
 const GUIDE = '폰을 몸 바로 옆(측면), 허리 높이에 두시길 바랍니다.';
 

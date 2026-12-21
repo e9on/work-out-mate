@@ -22,7 +22,7 @@ export type ExerciseSummary = {
   exercise: ExerciseId;
   label: string; // 화면 이름(예: '바벨 스쿼트', 무게 있으면 '바벨 ', 없으면 '맨몸 '을 앞에)
   date: string; // 'MM/DD'
-  weightKg: number | null; // 세트 무게의 최빈값, 없으면 null
+  weightKg: number | null; // 가장 무거운 세트 무게(탑세트), 없으면 null
   /** 이 운동 블록의 도구. 없는 옛 요약은 비교 상대와 같은 도구로 본다 */
   equipment?: Equipment;
   /** 이 운동 블록의 방식. 없는 옛 요약은 기본 방식(resolveVariant)으로 본다 */

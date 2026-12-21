@@ -75,10 +75,27 @@ export type RoutineExercise = {
   target: Target;
   restSec: number;
   weightKg?: number;
+  /** 세트별 무게(kg). 길이는 sets. 0은 그 세트 무게 없음. 없으면 모든 세트가 weightKg */
+  setWeightsKg?: number[];
   equipment?: Equipment;
   /** 운동 방식. 없거나 알 수 없는 값이면 기본 방식(resolveVariant) */
   variant?: Variant;
 };
+
+/** 루틴 운동의 setIndex번째(0부터) 세트 무게. 목록에 그 칸이 있으면 그 값(0은 없음), 없으면 weightKg */
+export function routineSetWeightKg(re: RoutineExercise, setIndex: number): number | undefined {
+  const list = re.setWeightsKg;
+  if (list && setIndex >= 0 && setIndex < list.length) return normalizeWeightKg(list[setIndex]);
+  return normalizeWeightKg(re.weightKg);
+}
+
+/** 무게 ± 버튼이 한 번에 움직이는 kg */
+export const STEP_KG = 5;
+
+/** 무게를 STEP_KG만큼 올리거나(1) 내리고(-1) 0~500으로 자른다(반올림 없음) */
+export function stepWeightKg(kg: number, delta: 1 | -1): number {
+  return Math.min(500, Math.max(0, kg + delta * STEP_KG));
+}
 
 export type Routine = {
   id: string;
