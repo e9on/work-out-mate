@@ -30,6 +30,8 @@ export const SQUAT_RULES = {
   medianWindowMs: REP_WINDOW_MS,
   standingKneeDeg: 160,
   descentStartDropDeg: 15,
+  /** 첫 반복은 카운터 startT보다 이만큼 앞에서부터 내림 시작을 찾는다 */
+  descentLookbackMs: 3000,
   segmentOutlierRatio: 0.3,
   segmentNeighborMs: 200,
   oneLegStraightDeg: 150,
@@ -200,7 +202,7 @@ export function computeSquatRepMetrics(frames: KpFrame[], reps: RepTiming[]): Sq
   const heelVals = (fs: FrameInfo[]) => fs.flatMap((f) => (f.heel === null ? [] : [f.heel]));
   const standHeel = median(heelVals(standing));
 
-  return reps.map((rep): SquatRepMetrics => {
+  return reps.map((rep, ri): SquatRepMetrics => {
     const base = { index: rep.index, bottomT: rep.bottomT, depth3d: rep.bottomSignal ?? null };
     const empty = { kneeDeg: null, kneeAnkleRatio: null, heelRise: null, descentMs: null, trunkTibiaDeg: null };
     const w = SQUAT_RULES.medianWindowMs;
@@ -232,12 +234,20 @@ export function computeSquatRepMetrics(frames: KpFrame[], reps: RepTiming[]): Sq
       trunkTibiaDeg = median(diffs);
     }
 
-    // 하강 시작: 바닥 전 구간(startT~bottomT)에서 무릎 각도가 서 있음 기준-15도 아래로 처음 내려간 프레임
+    // 하강 시작: 바닥 직전에 무릎 각도가 서 있음 기준-15도 선 위에 마지막으로 있던 프레임.
+    // 카운터의 startT는 신호가 시작선을 넘은 뒤에 찍혀 실제 움직임보다 늦다. startT 뒤에서만 찾으면
+    // 실제 세트(2026-12-16, 측면 6세트)에서 내림이 0.2~0.3초 짧게 재어졌다. 그래서 직전 반복의 바닥
+    // (첫 반복은 startT 3초 전)부터 바닥까지 보고, 그 사이 마지막으로 선 위였던 프레임부터 잰다
     let descentMs: number | null = null;
     if (standKnee !== null) {
       const thr = standKnee - SQUAT_RULES.descentStartDropDeg;
-      const first = infos.find((f) => f.t >= rep.startT && f.t < rep.bottomT && f.kneeDeg < thr);
-      if (first) descentMs = rep.bottomT - first.t;
+      const from = ri > 0 ? reps[ri - 1]!.bottomT : rep.startT - SQUAT_RULES.descentLookbackMs;
+      let lastUp: number | null = null;
+      for (const f of infos) {
+        if (f.t <= from || f.t >= rep.bottomT) continue;
+        if (f.kneeDeg >= thr) lastUp = f.t;
+      }
+      if (lastUp !== null) descentMs = rep.bottomT - lastUp;
     }
     return { ...base, kneeDeg, kneeAnkleRatio, heelRise, descentMs, trunkTibiaDeg, skipped: null };
   });

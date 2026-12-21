@@ -343,6 +343,14 @@ describe('judgeSquat', () => {
     expect(run([{ ...GOOD, heelRise: 0.2 }]).judge.findings).toEqual([]);
   });
 
+  // 실제 세트(2026-12-16): 카운터 startT는 움직임 시작보다 늦게 찍힌다. 늦게 찍혀도 내림 시간은 무릎 각도로 잰다
+  it('카운터 startT가 0.8초 늦게 찍혀도 descentMs는 실제 내림(선을 넘은 때부터)과 같다', () => {
+    const { frames, reps } = makeSet([GOOD, GOOD, GOOD], 2400);
+    const exact = computeSquatRepMetrics(frames, reps).map((m) => m.descentMs!);
+    const late = computeSquatRepMetrics(frames, reps.map((r) => ({ ...r, startT: r.startT + 800 }))).map((m) => m.descentMs!);
+    expect(late).toEqual(exact);
+    for (const d of exact) expect(d).toBeGreaterThan(1900);
+  });
   it('세트 평균 descentMs 600·1500이면 fastDescent note(기준 2초 미만), 2000이면 없음', () => {
     const fast = [1, 2, 3].map((i) => metric({ index: i, descentMs: 600 }));
     expect(judgeSquat(fast, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 600 }]);
