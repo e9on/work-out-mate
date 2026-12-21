@@ -19,7 +19,7 @@ const ROUTINE: Routine = {
 const view = (p: Partial<EngineView> = {}): EngineView => ({
   phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0,
   set: { setPhase: 'active', tracker: {} as never, count: 3, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
-  rest: null, lastEvents: [], cameraError: null, ended: null, ...p,
+  rest: null, lastEvents: [], cameraError: null, ended: null, nextWeightKg: null, ...p,
 });
 const log = (setIndex: number, side?: 'left' | 'right'): SetLog =>
   makeSetLog({ exercise: 'dumbbellCurl', endT: 1, setIndex, ...(side ? { side } : {}) });
@@ -61,7 +61,7 @@ describe('한쪽 운동 세트 이름', () => {
     expect(screen.getByText('바벨 컬 2세트')).toBeInTheDocument();
     cleanup();
     const v = view({ phase: 'rest', set: null, rest: { remainingMs: 30000, totalMs: 60000, next: { exerciseIndex: 0, setIndex: 2, exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 10 } } } });
-    render(<Rest view={v} routine={barbell} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={v} routine={barbell} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByText('바벨 컬 3세트 · 10회')).toBeInTheDocument();
     cleanup();
     const { Placement } = await import('../src/screens/Placement');
@@ -80,7 +80,7 @@ describe('한쪽 운동 세트 이름', () => {
 
   it('쉬는 시간의 다음 세트도 쪽으로 쓴다', () => {
     const v = view({ phase: 'rest', set: null, rest: { remainingMs: 30000, totalMs: 60000, next: { exerciseIndex: 0, setIndex: 2, side: 'left', exercise: 'dumbbellCurl', target: { kind: 'reps', reps: 10 } } } });
-    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByText('덤벨 컬 2세트 왼쪽 · 10회')).toBeInTheDocument();
   });
 
@@ -96,7 +96,7 @@ describe('쪽 전환 대기 화면', () => {
     view({ phase: 'rest', set: null, setIndex: 0, side: 'left', rest: { remainingMs: 4200, totalMs: 5000, switchSide: true, next: { exerciseIndex: 0, setIndex: 1, side: 'right', exercise, target: { kind: 'reps', reps: 10 } } } });
 
   it('쉬는 시간 대신 "반대쪽으로 바꾸시길 바랍니다"와 오른쪽 팔 안내, 남은 초, 바로 시작(+10초 없음)', () => {
-    const { container } = render(<Rest view={sw('dumbbellCurl')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    const { container } = render(<Rest view={sw('dumbbellCurl')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByRole('region', { name: '반대쪽으로 바꾸기' })).toBeInTheDocument();
     expect(screen.getByText('반대쪽으로 바꾸시길 바랍니다')).toBeInTheDocument();
     expect(screen.getByText('오른쪽 팔이 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('쪽 전환 대기 화면', () => {
   });
 
   it('런지는 다리', () => {
-    render(<Rest view={sw('lunge')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} />);
+    render(<Rest view={sw('lunge')} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
     expect(screen.getByText('오른쪽 다리가 카메라를 향하게 서시길 바랍니다')).toBeInTheDocument();
   });
 });

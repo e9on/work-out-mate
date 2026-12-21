@@ -1,4 +1,4 @@
-import { normalizeWeightKg, RoutineRunner, registerBuiltinSpecs, specFor, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
+import { EXERCISES, isExerciseId, normalizeWeightKg, resolveItem, RoutineRunner, registerBuiltinSpecs, routineSetWeightKg, specFor, stepWeightKg, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
 import { CameraError, type PoseSource } from '../ports/pose';
 import type { Speech } from '../ports/speech';
 import type { KeepAwake } from '../ports/keepAwake';
@@ -6,6 +6,7 @@ import type { Storage } from '../ports/storage';
 import { phraseFor } from '../domain/phrases';
 import type { SetCapture } from '../form/setCapture';
 import { setEquipment, setVariant } from '../form/setEquipment';
+import { showsWeightField } from '../domain/weightField';
 
 export type EngineDeps = {
   routine: Routine;
@@ -29,6 +30,8 @@ export type EngineView = RoutineSnapshot & {
   lastEvents: RoutineEvent[];
   cameraError: CameraError['kind'] | null;
   ended: WorkoutSession | null;
+  /** 쉬는 시간(쪽 바꾸기 대기는 아님)이고 다음 세트 운동에 무게 칸이 있을 때 그 세트의 무게(kg). 그 밖에는 null */
+  nextWeightKg: number | null;
 };
 
 const captureWarn = (e: unknown): void => {
@@ -64,6 +67,8 @@ export class WorkoutEngine {
   private cameraError: CameraError['kind'] | null = null;
   private ended: WorkoutSession | null = null;
   private disposed = false;
+  /** 운동 중에 바꾼 세트 무게(열쇠 `${exerciseIndex}/${setIndex}`). 루틴은 바꾸지 않는다 */
+  private readonly weightOverrides = new Map<string, number>();
 
   /** 카메라·루프가 돌고 있다(keepAwake.on·pose.start 성공 뒤) */
   private live = false;
@@ -97,7 +102,47 @@ export class WorkoutEngine {
       lastEvents: this.lastEvents,
       cameraError: this.cameraError,
       ended: this.ended,
+      nextWeightKg: this.nextWeightKg(),
     };
+  }
+
+  /** 쉬는 시간에 다음 세트 무게(kg)를 ±5kg 바꾼다. 그 세트 하나에만 적용한다. 쉬는 시간이 아니거나 무게 칸이 없으면 아무 일도 없다 */
+  adjustNextWeight(delta: 1 | -1): void {
+    if (!this.canControl()) return;
+    const w = this.nextWeightInfo();
+    if (!w) return;
+    this.weightOverrides.set(w.key, stepWeightKg(this.weightOverrides.get(w.key) ?? w.planned ?? 0, delta));
+    this.notify([]);
+  }
+
+  private nextWeightKg(): number | null {
+    const w = this.nextWeightInfo();
+    if (!w) return null;
+    return this.weightOverrides.get(w.key) ?? w.planned ?? 0;
+  }
+
+  /** 루틴 운동의 세트 번호: 한쪽 운동의 하위 세트 번호(왼쪽 2n−2, 오른쪽 2n−1)는 루틴 세트 번호(n−1)로 바꾼다 */
+  private routineSetIndex(exerciseIndex: number, setIndex: number): number {
+    const re = this.d.routine.exercises[exerciseIndex];
+    return re && isExerciseId(re.exercise) && resolveItem(re).unilateral ? Math.floor(setIndex / 2) : setIndex;
+  }
+
+  /** 쉬는 시간 다음 세트의 바꾼 값 열쇠·루틴 무게. 쉬는 시간이 아니거나 쪽 바꾸기 대기이거나 무게 칸이 없으면 null */
+  private nextWeightInfo(): { key: string; planned: number | undefined } | null {
+    const rest = this.runner.snapshot(this.d.now()).rest;
+    if (!rest || rest.switchSide) return null;
+    const { exerciseIndex, setIndex, exercise } = rest.next;
+    const re = this.d.routine.exercises[exerciseIndex];
+    if (!re || re.exercise !== exercise) return null;
+    const n = this.routineSetIndex(exerciseIndex, setIndex);
+    const planned = routineSetWeightKg(re, n);
+    const shows = showsWeightField({
+      hold: EXERCISES[re.exercise]?.kind === 'hold',
+      exercise: re.exercise,
+      equipment: isExerciseId(re.exercise) ? resolveItem(re).equipment : re.equipment,
+      keepsLegacy: re.equipment === undefined && re.weightKg !== undefined,
+    });
+    return shows ? { key: `${exerciseIndex}/${n}`, planned } : null;
   }
 
   async start(video: HTMLVideoElement): Promise<void> {
@@ -332,7 +377,10 @@ export class WorkoutEngine {
       ...s,
       sets: s.sets.map((set) => {
         const re = this.d.routine.exercises[set.exerciseIndex];
-        const w = normalizeWeightKg(re?.weightKg);
+        const n = this.routineSetIndex(set.exerciseIndex, set.setIndex);
+        const changed = this.weightOverrides.get(`${set.exerciseIndex}/${n}`);
+        // 바꾼 값이 있으면 그 값만 쓴다(0은 무게 없음). 없을 때만 루틴 값
+        const w = changed !== undefined ? normalizeWeightKg(changed) : re ? routineSetWeightKg(re, n) : undefined;
         const eq = re?.equipment;
         const v = re?.variant;
         if (w === undefined && eq === undefined && v === undefined) return set;

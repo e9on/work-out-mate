@@ -3,7 +3,7 @@ import { FormGuide } from './FormGuide';
 import { useEffect, useRef, useState } from 'react';
 import type { Equipment, ExerciseId, Routine, Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, showsWeight, toRows, toolsOf, variantsFor, weightLabel, type Row } from '../domain/routineRows';
+import { changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, setRowWeight, showsWeight, stepRowWeight, toRows, toolsOf, variantsFor, weightLabel, withSets, type Row } from '../domain/routineRows';
 import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 import { retryText } from '../domain/messages';
 
@@ -206,7 +206,7 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
               <div className="re-steps">
                 <label className="re-step">
                   <span className="label">{n}번 세트</span>
-                  <input className="re-input num" type="number" step={1} value={r.sets} onChange={(e) => update(i, { sets: e.target.value })} />
+                  <input className="re-input num" type="number" step={1} value={r.sets} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? withSets(x, e.target.value) : x)))} />
                 </label>
                 <label className="re-step">
                   <span className="label">{hold ? `${n}번 초` : `${n}번 횟수`}</span>
@@ -216,21 +216,30 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
                   <span className="label">{n}번 쉬는 시간(초)</span>
                   <input className="re-input num" type="number" step={1} value={r.restSec} onChange={(e) => update(i, { restSec: e.target.value })} />
                 </label>
-                {showsWeight(r) && (
-                  <label className="re-step re-step-weight">
-                    <span className="label">{`${n}번 ${weightLabel(r)}`}</span>
-                    <input
-                      className="re-input num"
-                      type="number"
-                      inputMode="decimal"
-                      step={0.5}
-                      min={0}
-                      placeholder={r.equipment === 'bodyweight' ? '맨몸' : undefined}
-                      value={r.weight}
-                      onChange={(e) => update(i, { weight: e.target.value })}
-                    />
-                  </label>
-                )}
+                {showsWeight(r) &&
+                  r.weights.map((w, si) => (
+                    <div key={si} className="re-set-weight">
+                      <button type="button" className="btn btn-ghost btn-sm" aria-label={`${n}번 ${si + 1}세트 무게 5kg 빼기`} onClick={() => setRows((rs) => rs.map((x, j) => (j === i ? stepRowWeight(x, si, -1) : x)))}>
+                        -5
+                      </button>
+                      <label className="re-step">
+                        <span className="label">{`${n}번 ${si + 1}세트 ${weightLabel(r)}`}</span>
+                        <input
+                          className="re-input num"
+                          type="number"
+                          inputMode="decimal"
+                          step={0.5}
+                          min={0}
+                          placeholder={r.equipment === 'bodyweight' ? '맨몸' : undefined}
+                          value={w}
+                          onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? setRowWeight(x, si, e.target.value) : x)))}
+                        />
+                      </label>
+                      <button type="button" className="btn btn-ghost btn-sm" aria-label={`${n}번 ${si + 1}세트 무게 5kg 더하기`} onClick={() => setRows((rs) => rs.map((x, j) => (j === i ? stepRowWeight(x, si, 1) : x)))}>
+                        +5
+                      </button>
+                    </div>
+                  ))}
               </div>
               <div className="re-actions">
                 <button type="button" className="btn btn-ghost re-move" aria-label={`${n}번 위로`} disabled={i === 0} onClick={() => move(i, -1)}>
