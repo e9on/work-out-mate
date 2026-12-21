@@ -1,5 +1,5 @@
 // 운동 카탈로그 항목: inclineDumbbellPress
-import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, notUprightReady } from '../signals';
+import { CALIBRATE, COMMON, IDLE_END_MS, L_RAISE, R_RAISE, betterSideAngle, notUprightReady } from '../signals';
 import { INCLINE_DUMBBELL_PRESS_SPEC } from '../../form/specs/inclineDumbbellPress';
 import { defineExercise, type ExerciseDef } from './types';
 
@@ -49,9 +49,11 @@ export const INCLINE_DUMBBELL_PRESS = defineExercise({
   },
   tracker: {
     id: 'inclineDumbbellPress', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: armAngle, ready: notUprightReady,
-    // 맨몸 작업 새 운동(2026-12-12), 임시, 촬영으로 맞춤. 신호는 팔꿈치 각도.
-    // 인클라인 덤벨 프레스: 덤벨 벤치프레스와 같은 값
+    signal: (f) => betterSideAngle(f, L_RAISE, R_RAISE), ready: notUprightReady,
+    // 맨몸 작업 새 운동(2026-12-12), 임시, 촬영으로 맞춤. 값은 덤벨 벤치프레스와 같다.
+    // 신호는 몸통 대비 팔 들림 각도(엉덩이-어깨-팔꿈치, 잘 보이는 쪽, 맨 위 약 160°, 바닥 약 50~70°).
+    // 처음엔 팔꿈치 각도였으나 실제 세트(2026-12-21)에서 덤벨 옆 손목 점이 튀어 각도가 147°→18°→127°로 바뀌었고,
+    // 실제 4회 중 가짜를 세고 진짜를 놓쳤다. 같은 영상을 이 신호로 다시 돌리면 4회를 정확히 센다(손목을 안 쓴다)
     adaptive: { restSide: 'high', depth: 40, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
   } as const satisfies ExerciseDef,
 });
