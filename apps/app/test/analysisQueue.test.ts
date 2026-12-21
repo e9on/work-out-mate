@@ -186,6 +186,62 @@ describe('분석 대기열', () => {
     expect(model.maxActive).toBe(1);
   });
 
+  it('관절을 계산하는 동안 다음 프레임 되감기를 미리 시작한다(결과 순서는 그대로)', async () => {
+    const reader = fakeReader();
+    const seenWhileRunning: number[] = [];
+    const model = fakeModel();
+    const base = model.estimate.bind(model);
+    model.estimate = async (image, w, h, box) => {
+      const p = base(image, w, h, box);
+      await Promise.resolve();
+      seenWhileRunning.push(reader.asked.length);
+      return p;
+    };
+    const { store, storage, queue } = await setup({ reader, model });
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    const key = setKey('s1', 0, 0);
+    queue.enqueue(key);
+    const a = await analysisOf(store, key);
+    // i번째 프레임을 계산하는 중에는 이미 i+1번째 프레임까지 요청해 두었다(마지막 프레임은 다음이 없다)
+    seenWhileRunning.slice(0, -1).forEach((n, i) => expect(n).toBe(i + 2));
+    expect(reader.asked).toEqual([...reader.asked].sort((x, y) => x - y));
+    expect(a.frames.map((f) => f.t)).toEqual(model.calls.map((c) => STARTED + c.ms));
+    expect(model.maxActive).toBe(1);
+  });
+
+  it('첫 반복 시작 3초 전보다 앞, 마지막 반복 끝 3초 뒤보다 뒤의 프레임은 읽지도 저장하지도 않는다', async () => {
+    const LONG = 12_000;
+    const reader = fakeReader({ durationMs: LONG });
+    const { store, storage, model, queue } = await setup({ reader });
+    const boxes: SetVideo['boxes'] = [];
+    for (let ms = 0; ms <= LONG; ms += 33) boxes.push({ t: STARTED + ms, box: BOX });
+    const set = makeSetLog({
+      target: { kind: 'reps', reps: 1 },
+      count: 1,
+      startT: STARTED,
+      endT: STARTED + LONG,
+      endReason: 'button',
+      reps: [{ index: 1, startT: STARTED + 5000, bottomT: STARTED + 5500, endT: STARTED + 6000 }],
+      exerciseIndex: 0,
+      setIndex: 0,
+    });
+    await storage.saveSession(session('s1', [set]));
+    await store.putVideo(video('s1', 0, 0, boxes));
+    const key = setKey('s1', 0, 0);
+    queue.enqueue(key);
+    const a = await analysisOf(store, key);
+    expect(reader.asked.length).toBeGreaterThan(0);
+    for (const ms of reader.asked) {
+      expect(ms).toBeGreaterThanOrEqual(2000 - 1e-6);
+      expect(ms).toBeLessThanOrEqual(9000 + 1e-6);
+    }
+    expect(a.frames[0]!.t).toBeGreaterThanOrEqual(STARTED + 2000 - 1e-6);
+    expect(a.frames.at(-1)!.t).toBeLessThanOrEqual(STARTED + 9000 + 1e-6);
+    // 2.0~9.0초 사이 15fps 프레임 수(2000/66.67=30번째부터 135번째까지)
+    expect(model.calls).toHaveLength(106);
+  });
+
   it('busy=true인 동안 estimate를 부르지 않고, false가 되면 이어서 끝낸다', async () => {
     const { store, storage, model, queue } = await setup();
     await storage.saveSession(session('s1', [log(0, 0)]));

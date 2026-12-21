@@ -84,6 +84,7 @@ def main():
     ap.add_argument("--temp", type=float, default=0.3)
     ap.add_argument("--ref", default="f16", help="점수 차이의 기준 형식")
     ap.add_argument("--limit", type=int, default=0, help="앞에서 n개만(시험용)")
+    ap.add_argument("--server-args", default="", help='llama-server에 덧붙일 인자(예: "-ctk q8_0 -ctv q8_0 -fa on")')
     a = ap.parse_args()
     cases = load_cases(a.cases)
     if a.limit:
@@ -100,7 +101,7 @@ def main():
             print("skip", name, flush=True)
             continue
         log = open(out / f"{name}.server.log", "w", encoding="utf-8")
-        proc = subprocess.Popen([a.server, "-m", m, "-ngl", "99", "-c", "4096", "--port", str(PORT), "--jinja", "--no-webui"],
+        proc = subprocess.Popen([a.server, "-m", m, "-ngl", "99", "-c", "4096", "--port", str(PORT), "--jinja", "--no-webui", *a.server_args.split()],
                                 stdout=log, stderr=subprocess.STDOUT)
         rows = []
         try:
