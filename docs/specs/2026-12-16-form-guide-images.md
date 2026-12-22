@@ -40,7 +40,7 @@ PC에서 Stable Diffusion으로 만들 때만 쓰는 제외 문구(negative prom
 text, watermark, logo, extra limbs, extra fingers, missing fingers, deformed hands, twisted joints, bent spine, cropped feet, cropped head, mirror, other people, cartoon, illustration, blurry
 ```
 
-## 3. 사진 목록 (기본 도구, 59장)
+## 3. 사진 목록 (기본 도구, 61장)
 
 "주로 쓰는 근육 / 함께 쓰는 근육" 칸은 앱의 근육 데이터(`packages/core/src/guide/muscles.ts`, 논문 근거)와 같다. 굵은 글씨가 주로 쓰는 근육이다.
 - 사진을 만들 때는 이 근육이 **가려지지 않게** 한다. 예: 팔 운동은 팔이, 엉덩이·허벅지 운동은 다리 옆선이 잘 보이는 각도.
@@ -77,6 +77,8 @@ text, watermark, logo, extra limbs, extra fingers, missing fingers, deformed han
 | | | | end | side view facing a cable machine, standing upright, elbows fully straightened pushing the rope down to the thighs, upper arms still at the sides | 팔꿈치 끝까지 폄 |
 | 랫풀다운 `latPulldown-cable` | **등 넓은 근육** / 등 가운데, 팔 앞쪽 | 옆 | start | side view, seated at a lat pulldown machine, thighs under the pad, arms fully extended overhead holding the wide bar | 팔 끝까지 폄, 엉덩이 의자에 붙음 |
 | | | | end | side view, seated at a lat pulldown machine, bar pulled down in front of the head to the upper chest, elbows down and back, torso slightly leaning back | 바가 가슴 가운데 |
+| 원암 랫풀다운 `oneArmLatPulldown-cable` | (근육 칸 비움: 본문 읽은 논문 없음) | 옆 | start | Same man, same outfit as the reference image. Side view, the man faces the right side of the image. Single-arm lat pulldown: seated at a lat pulldown machine, thighs under the knee pad, feet flat on the floor, torso upright. His right arm (the arm closest to the camera) is fully extended straight overhead, holding a single D-handle attached to the high cable pulley. His left hand rests on his left thigh. Shoulders level, back straight, no leaning | 카메라 쪽 팔로 당김, 한 손 D자 손잡이(긴 바 아님) |
+| | | | end | Same man, same outfit as the reference image. Side view, the man faces the right side of the image. Single-arm lat pulldown: seated at a lat pulldown machine, thighs under the knee pad, feet flat on the floor. His right arm (the arm closest to the camera) has pulled the single D-handle down to shoulder height, elbow bent and driven down and back close to the side of the ribs. His left hand rests on his left thigh. Torso stays upright with only a very slight lean back, no twisting, no swinging | 몸통 크게 젖히지 않음(앱이 몸통 반동으로 판정), 이 사진이 고르기 창 작은 사진 |
 | 티바로우 `tbarRow-barbell` | **등 넓은 근육** / 허리 근육 | 옆 | start | side view, landmine T-bar row, hips hinged with torso bent forward about 45 degrees, back flat, arms straight holding the handle | 허리 곧게 |
 | | | | end | side view, landmine T-bar row, handle pulled to the chest, elbows bent and behind the torso, back flat | 바가 가슴 쪽 |
 | 바벨 루마니안 데드리프트 `romanianDeadlift-barbell` | **허벅지 뒤, 엉덩이** / 허리 근육 | 옆 | start | side view facing right, standing tall holding a barbell at the thighs, knees slightly bent, feet hip-width | 무릎 살짝 굽힘 |
@@ -111,7 +113,7 @@ text, watermark, logo, extra limbs, extra fingers, missing fingers, deformed han
 | 글루트 브리지 `gluteBridge-bodyweight` | **엉덩이, 허벅지 뒤** / 허리 근육 | 옆 | start | side view, lying on the back on the floor, knees bent, feet flat hip-width apart, arms by the sides palms down | 무릎 세움 |
 | | | | end | side view, glute bridge top, hips lifted until shoulders, hips and knees are nearly in one straight line, feet flat, arms on the floor | 어깨·엉덩이·무릎 거의 일직선 |
 
-## 4. 도구별 추가 사진 (기본 59장 다음에)
+## 4. 도구별 추가 사진 (기본 61장 다음에)
 
 루틴에서 도구를 바꾸면 그 도구의 사진을 보인다. 자세 부분의 도구 말만 바꿔 만든다.
 

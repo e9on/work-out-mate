@@ -22,8 +22,11 @@ export const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> 
 /** 근육 지도가 없는 운동(근육 근거 없음, core MUSCLE_GAPS의 운동) */
 export const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set(Object.keys(MUSCLE_GAPS) as ExerciseId[]);
 
-/** 사진을 아직 만들지 않은 운동. "올바른 자세 보기"는 사진 대신 막대 그림을 보인다 */
-export const NO_PHOTO: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['oneArmLatPulldown']);
+/**
+ * 사진을 아직 만들지 않은 운동. "올바른 자세 보기"와 운동 고르기 썸네일은 사진 대신 막대 그림을 보인다.
+ * 지금은 모든 운동에 사진이 있다. 새 운동을 사진 없이 먼저 넣을 때 여기에 적는다.
+ */
+export const NO_PHOTO: ReadonlySet<ExerciseId> = new Set<ExerciseId>([]);
 
 const file = (name: string) => `/guide/${name}.webp`;
 

@@ -9,13 +9,16 @@ const PUBLIC = resolve(__dirname, '../public');
 const exists = (src: string) => existsSync(resolve(PUBLIC, src.replace(/^\//, '')));
 
 describe('올바른 자세 사진 목록', () => {
-  it('사진을 아직 만들지 않은 운동은 원암 랫풀다운 하나이고 사진 목록이 비어 있다', () => {
-    expect([...NO_PHOTO]).toEqual(['oneArmLatPulldown']);
-    expect(guideImagesFor('oneArmLatPulldown').frames).toEqual([]);
+  it('사진을 아직 만들지 않은 운동은 없다(원암 랫풀다운 사진도 들어왔다)', () => {
+    expect([...NO_PHOTO]).toEqual([]);
+    expect(guideImagesFor('oneArmLatPulldown').frames.map((f) => f.src)).toEqual([
+      '/guide/oneArmLatPulldown-cable-start.webp',
+      '/guide/oneArmLatPulldown-cable-end.webp',
+    ]);
   });
 
-  it('나머지 운동 31개는 모두 기본 도구 자세 사진이 있고, 파일이 실제로 있다', () => {
-    expect(EXERCISE_IDS.filter((id) => !NO_PHOTO.has(id))).toHaveLength(31);
+  it('운동 32개 모두 기본 도구 자세 사진이 있고, 파일이 실제로 있다', () => {
+    expect(EXERCISE_IDS.filter((id) => !NO_PHOTO.has(id))).toHaveLength(32);
     for (const id of EXERCISE_IDS.filter((x) => !NO_PHOTO.has(x))) {
       const g = guideImagesFor(id);
       expect(g.frames.length, id).toBeGreaterThan(0);
