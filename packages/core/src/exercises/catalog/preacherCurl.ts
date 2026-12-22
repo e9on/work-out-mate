@@ -8,6 +8,7 @@ export const PREACHER_CURL = defineExercise({
   id: 'preacherCurl',
   label: '덤벨 프리처 컬',
   plainName: '프리처 컬',
+  category: 'arms',
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   singleDumbbell: true,

@@ -1,10 +1,12 @@
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormGuide } from './FormGuide';
+import { ExercisePicker } from './ExercisePicker';
+import { ExerciseThumb } from './ExerciseThumb';
 import { useEffect, useRef, useState } from 'react';
 import type { Equipment, ExerciseId, Routine, Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, setRowWeight, showsWeight, stepRowWeight, toRows, toolsOf, variantsFor, weightLabel, withSets, type Row } from '../domain/routineRows';
-import { EXERCISE_IDS, EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
+import { EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 import { retryText } from '../domain/messages';
 
 export type RoutineEditProps = {
@@ -24,7 +26,8 @@ const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '�
 export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId = () => crypto.randomUUID() }: RoutineEditProps) {
   const [name, setName] = useState(routine?.name ?? '');
   const [rows, setRows] = useState<Row[]>(() => toRows(routine));
-  const [toAdd, setToAdd] = useState<ExerciseId>('squat');
+  /** 운동 고르기 창: 바꿀 운동 줄 번호, 또는 새로 더하기('add') */
+  const [picking, setPicking] = useState<number | 'add' | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   /** "자세 보기"를 연 운동 줄 */
@@ -169,16 +172,26 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
               >
                 ⠿
               </span>
-              <label className="re-field">
-                <span className="label">{n}번 운동</span>
-                <select className="re-input" value={r.exercise} onChange={(e) => changeExerciseAt(i, e.target.value as ExerciseId)}>
-                  {EXERCISE_IDS.map((id) => (
-                    <option key={id} value={id}>
-                      {EXERCISE_NAMES[id]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="re-field">
+                <span className="label" id={`re-ex-${i}`}>
+                  {n}번 운동
+                </span>
+                <button
+                  type="button"
+                  className="re-input re-pick"
+                  aria-labelledby={`re-ex-${i} re-ex-name-${i}`}
+                  data-value={r.exercise}
+                  onClick={() => setPicking(i)}
+                >
+                  <ExerciseThumb className="re-pick-thumb" exercise={r.exercise} equipment={r.equipment} label={EXERCISE_NAMES[r.exercise]} />
+                  <span id={`re-ex-name-${i}`} className="re-pick-name">
+                    {EXERCISE_NAMES[r.exercise]}
+                  </span>
+                  <span className="re-pick-change" aria-hidden="true">
+                    바꾸기
+                  </span>
+                </button>
+              </div>
               {tools.length > 1 && (
                 <label className="re-field">
                   <span className="label">{n}번 도구</span>
@@ -261,17 +274,7 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
       </ol>
 
       <div className="re-add">
-        <label className="re-field re-add-select">
-          <span className="label">추가할 운동</span>
-          <select className="re-input" value={toAdd} onChange={(e) => setToAdd(e.target.value as ExerciseId)}>
-            {EXERCISE_IDS.map((id) => (
-              <option key={id} value={id}>
-                {EXERCISE_NAMES[id]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="btn btn-ghost re-add-btn" onClick={() => setRows((rs) => [...rs, newRow(toAdd)])}>
+        <button type="button" className="btn btn-ghost re-add-btn" onClick={() => setPicking('add')}>
           운동 추가
         </button>
       </div>
@@ -288,6 +291,18 @@ export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId =
         저장
       </button>
 
+      {picking !== null && (
+        <ExercisePicker
+          title={picking === 'add' ? '추가할 운동 고르기' : `${picking + 1}번 운동 고르기`}
+          value={picking === 'add' ? undefined : rows[picking]?.exercise}
+          onClose={() => setPicking(null)}
+          onPick={(id: ExerciseId) => {
+            if (picking === 'add') setRows((rs) => [...rs, newRow(id)]);
+            else changeExerciseAt(picking, id);
+            setPicking(null);
+          }}
+        />
+      )}
       {guideRow !== null && rows[guideRow] && (
         <FormGuide exercise={rows[guideRow]!.exercise} equipment={rows[guideRow]!.equipment} variant={rows[guideRow]!.variant} onClose={() => setGuideRow(null)} />
       )}

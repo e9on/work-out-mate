@@ -63,7 +63,7 @@ describe('checkAnswer에 들어간다', () => {
 });
 
 describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 결론 갈래)', () => {
-  test('46개 대상 × 대상마다 120줄(두 시드)의 renderTemplate 답이 0줄 걸리고, 결론 문구가 kind와 맞는다', () => {
+  test('47개 대상 × 대상마다 120줄(두 시드)의 renderTemplate 답이 0줄 걸리고, 결론 문구가 kind와 맞는다', () => {
     const bad: string[] = [];
     const kinds = new Set<ConclusionKind>();
     let n = 0;
@@ -82,7 +82,7 @@ describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 
         }
       }
     }
-    expect(n).toBe(46 * 120);
+    expect(n).toBe(47 * 120);
     expect([...kinds].sort()).toEqual([...KINDS].sort());
     expect(bad).toEqual([]);
   });

@@ -9,8 +9,8 @@ export type { Target, EndReason, SetResult, RepTiming, RoutineExercise, Routine,
 export { normalizeWeightKg, routineSetWeightKg, STEP_KG, stepWeightKg } from './session/model';
 export { equipmentsOf, resolveEquipment, isUnilateral, exerciseLabel, weightFieldLabel, safetyNote } from './exercises/equipment';
 export { resolveItem } from './exercises/resolveItem';
-export { CATALOG, ENTRY_BY_ID } from './exercises/catalog';
-export type { ExerciseEntry } from './exercises/catalog';
+export { CATALOG, ENTRY_BY_ID, BODY_PARTS, BODY_PART_LABELS } from './exercises/catalog';
+export type { ExerciseEntry, BodyPart } from './exercises/catalog';
 export { variantsOf, resolveVariant } from './exercises/variant';
 export type { Variant } from './exercises/variant';
 export { RoutineRunner } from './session/routineRunner';

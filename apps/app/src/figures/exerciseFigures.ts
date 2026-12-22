@@ -120,6 +120,19 @@ const FIGURES: Record<ExerciseId, Figure> = {
       { torso: 192, arms: { ua: -12, fa: 168 }, legs: { th: 90, sh: 0 }, anchor: FEET },
     ],
   },
+  // 원암 랫풀다운: 가까운 팔(B)만 손잡이를 당기고, 먼 팔(A)은 허벅지 위에 둔다
+  oneArmLatPulldown: {
+    view: 'side', ground: true,
+    props: [
+      { k: 'bench', x0: { j: 'hip', dx: -10 }, x1: { j: 'hip', dx: 12 }, top: { j: 'hip', dy: 5 } },
+      { k: 'pad', a: { j: 'kneeB', dx: -6, dy: -7 }, b: { j: 'kneeB', dx: 6, dy: -7 } },
+      { k: 'cable', from: { j: 'handB', dx: 2, dy: -14, f0: true }, to: 'handB', column: false },
+    ],
+    frames: [
+      { torso: 188, arms: [{ ua: 30, fa: 80 }, { ua: 172, fa: 176 }], legs: { th: 90, sh: 0 }, anchor: FEET },
+      { torso: 192, arms: [{ ua: 30, fa: 80 }, { ua: -12, fa: 168 }], legs: { th: 90, sh: 0 }, anchor: FEET },
+    ],
+  },
   tbarRow: {
     view: 'side', ground: true,
     props: [{ k: 'landmine', pivot: { j: 'ankleB', dx: -32, dy: 2, f0: true }, to: 'handB' }],

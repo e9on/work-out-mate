@@ -8,6 +8,7 @@ export const NORDIC_CURL = defineExercise({
   id: 'nordicCurl',
   label: '노르딕 햄스트링 컬',
   plainName: '노르딕 햄스트링 컬',
+  category: 'legs',
   equipment: ['bodyweight'],
   // 근거: 노르딕 컬 근육 크기 연구의 훈련 방법(발목 끈 고정, 앞쪽 매트, 세트·반복 수를 차츰 늘림). 범위를 차츰 늘린 것은 비교한 기계 운동이었다
   safety: { note: '두 발목을 단단히 고정하고 앞쪽 바닥에 푹신한 매트를 깔아 두어야 합니다. 처음에는 세트와 반복 수를 적게 하고 몇 주에 걸쳐 차츰 늘려야 합니다.' },

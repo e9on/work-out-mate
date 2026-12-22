@@ -7,6 +7,7 @@ export const NEGATIVE = defineExercise({
   id: 'negative',
   label: '네거티브',
   plainName: '네거티브',
+  category: 'back',
   equipment: ['bodyweight'],
   coachV2: true,
   guide: {

@@ -8,6 +8,7 @@ export const ONE_ARM_ROW = defineExercise({
   id: 'oneArmRow',
   label: '원암 덤벨 로우',
   plainName: '원암 덤벨 로우',
+  category: 'back',
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   singleDumbbell: true,

@@ -5129,5 +5129,67 @@
   "views": [
    "side"
   ]
+ },
+ "oneArmLatPulldown/cable/standard": {
+  "formGuide": {
+   "exercise": "oneArmLatPulldown",
+   "equipment": "cable",
+   "variant": "standard",
+   "title": "원암 랫풀다운",
+   "hasTips": true,
+   "camera": {
+    "views": [
+     "side"
+    ],
+    "sentences": [
+     "휴대폰을 몸 옆에 두고 옆모습이 머리부터 발까지 보이게 찍으시길 바랍니다.",
+     "당기는 팔이 카메라를 향하게 앉으시길 바랍니다."
+    ]
+   },
+   "sections": [
+    {
+     "section": "setup",
+     "title": "준비 자세",
+     "items": []
+    },
+    {
+     "section": "movement",
+     "title": "움직임 요령",
+     "items": [
+      {
+       "text": "올라갈 때는 팔꿈치가 다 펴질 때까지 손잡이를 끝까지 올리시길 바랍니다.",
+       "camera": [
+        {
+         "id": "topExtension",
+         "label": "위에서 덜 폄",
+         "tier": "guide"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "section": "mistakes",
+     "title": "흔한 실수",
+     "items": []
+    }
+   ],
+   "hasMuscles": false,
+   "muscles": [
+    {
+     "role": "primary",
+     "title": "주로 쓰는 근육",
+     "names": []
+    },
+    {
+     "role": "synergist",
+     "title": "함께 쓰는 근육",
+     "names": []
+    }
+   ]
+  },
+  "views": [
+   "side"
+  ]
  }
 }

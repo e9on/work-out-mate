@@ -9,6 +9,7 @@ export const LATERAL_RAISE = defineExercise({
   id: 'lateralRaise',
   label: '사이드 레터럴 레이즈',
   plainName: '사이드 레터럴 레이즈',
+  category: 'shoulders',
   equipment: ['dumbbell'],
   coachV2: true,
   guide: {

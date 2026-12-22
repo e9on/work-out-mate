@@ -12,8 +12,8 @@ afterEach(cleanup);
 const BODY: JointName[] = ['handA', 'handB', 'elbowA', 'elbowB', 'kneeA', 'kneeB', 'ankleA', 'ankleB', 'toeA', 'toeB', 'hip', 'shoulder', 'head'];
 
 describe('운동 그림 자료', () => {
-  it('31개 운동과 고를 수 있는 모든 도구에 그림이 있다', () => {
-    expect(EXERCISE_IDS).toHaveLength(31);
+  it('32개 운동과 고를 수 있는 모든 도구에 그림이 있다', () => {
+    expect(EXERCISE_IDS).toHaveLength(32);
     for (const id of EXERCISE_IDS) {
       for (const eq of equipmentsOf(id)) expect(figureFor(id, eq), `${id}/${eq}`).toBeTruthy();
     }

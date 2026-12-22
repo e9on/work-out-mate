@@ -64,4 +64,10 @@ describe('올바른 자세 보기 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+  it('사진이 없는 원암 랫풀다운은 사진 대신 막대 그림을 보이고, 근육 칸은 숨긴다', () => {
+    const { container } = render(<FormGuide exercise="oneArmLatPulldown" onClose={() => {}} />);
+    expect(container.querySelector('.guide-frames')).toBeNull();
+    expect(container.querySelector('svg.guide-figure')).not.toBeNull();
+    expect(screen.queryByText('쓰는 근육')).toBeNull();
+  });
 });

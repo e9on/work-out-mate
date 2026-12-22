@@ -8,6 +8,7 @@ export const DUMBBELL_BENCH = defineExercise({
   id: 'dumbbellBench',
   label: '덤벨 벤치프레스',
   plainName: '벤치프레스',
+  category: 'chest',
   labelByEquipment: { barbell: '바벨 벤치프레스' },
   equipment: ['dumbbell', 'barbell'],
   safety: { note: '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.', onlyEquipment: 'barbell' },

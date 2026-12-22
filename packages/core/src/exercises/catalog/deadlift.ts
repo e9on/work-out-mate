@@ -8,6 +8,7 @@ export const DEADLIFT = defineExercise({
   id: 'deadlift',
   label: '바벨 데드리프트',
   plainName: '바벨 데드리프트',
+  category: 'legs',
   equipment: ['barbell'],
   coachV2: true,
   guide: {

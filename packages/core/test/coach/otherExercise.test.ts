@@ -108,6 +108,7 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       calfRaise: ['뒤꿈치를 끝까지 내렸다가 끝까지 드십시오'],
       nordicCurl: ['엉덩이를 굽히지 말고 천천히 내려가십시오'],
       gluteBridge: ['맨 위에서 엉덩이를 끝까지 올리십시오', '글루트 브리지는 바닥에 누워 합니다'],
+      oneArmLatPulldown: ['위에서 팔꿈치를 끝까지 펴고 반동 없이 당기십시오'],
     };
     normal.inclineDumbbellPress.push('기운 벤치에 앉아 등을 기대십시오');
     normal.preacherCurl.push('프리처 벤치에 앉아 위팔을 받침대에 대십시오');
@@ -134,7 +135,7 @@ describe('otherExercise — 다른 운동 말 검사', () => {
       ['바벨 힙 쓰러스트', 'hipThrust'], ['덤벨 힙 쓰러스트', 'hipThrust'],
       ['인버티드 로우', 'invertedRow'], ['인클라인 덤벨 프레스', 'inclineDumbbellPress'], ['프리처 컬', 'preacherCurl'],
       ['덤벨 프리처 컬', 'preacherCurl'], ['행잉 니 레이즈', 'hangingKneeRaise'], ['사이드 플랭크', 'sidePlank'],
-      ['카프 레이즈', 'calfRaise'], ['덤벨 카프 레이즈', 'calfRaise'], ['노르딕 햄스트링 컬', 'nordicCurl'], ['글루트 브리지', 'gluteBridge'],
+      ['카프 레이즈', 'calfRaise'], ['덤벨 카프 레이즈', 'calfRaise'], ['노르딕 햄스트링 컬', 'nordicCurl'], ['글루트 브리지', 'gluteBridge'], ['원암 랫풀다운', 'oneArmLatPulldown'],
     ];
     for (const [n, id] of names) expect(exerciseFromName(n), n).toBe(id);
     expect(exerciseFromName('모르는 운동')).toBeNull();

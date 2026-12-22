@@ -7,6 +7,7 @@ export const BULGARIAN_SPLIT_SQUAT = defineExercise({
   id: 'bulgarianSplitSquat',
   label: '불가리안 스플릿 스쿼트',
   plainName: '불가리안 스플릿 스쿼트',
+  category: 'legs',
   labelByEquipment: { dumbbell: '덤벨 불가리안 스플릿 스쿼트', barbell: '바벨 불가리안 스플릿 스쿼트' },
   equipment: ['bodyweight', 'dumbbell', 'barbell'],
   unilateralWith: ['bodyweight', 'dumbbell', 'barbell'],

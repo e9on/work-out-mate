@@ -3,14 +3,20 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { equipmentsOf, formGuideFor, type Equipment } from '@wom/core';
 import { EXERCISE_IDS } from '../src/domain/validate';
-import { guideImagesFor } from '../src/guide/guideImages';
+import { NO_PHOTO, guideImagesFor } from '../src/guide/guideImages';
 
 const PUBLIC = resolve(__dirname, '../public');
 const exists = (src: string) => existsSync(resolve(PUBLIC, src.replace(/^\//, '')));
 
 describe('올바른 자세 사진 목록', () => {
-  it('운동 31개 모두 기본 도구 자세 사진이 있고, 파일이 실제로 있다', () => {
-    for (const id of EXERCISE_IDS) {
+  it('사진을 아직 만들지 않은 운동은 원암 랫풀다운 하나이고 사진 목록이 비어 있다', () => {
+    expect([...NO_PHOTO]).toEqual(['oneArmLatPulldown']);
+    expect(guideImagesFor('oneArmLatPulldown').frames).toEqual([]);
+  });
+
+  it('나머지 운동 31개는 모두 기본 도구 자세 사진이 있고, 파일이 실제로 있다', () => {
+    expect(EXERCISE_IDS.filter((id) => !NO_PHOTO.has(id))).toHaveLength(31);
+    for (const id of EXERCISE_IDS.filter((x) => !NO_PHOTO.has(x))) {
       const g = guideImagesFor(id);
       expect(g.frames.length, id).toBeGreaterThan(0);
       for (const f of g.frames) expect(exists(f.src), f.src).toBe(true);

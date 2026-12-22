@@ -26,12 +26,17 @@ describe('coachRoute — 재학습(lora_v3e) 뒤 LLM·템플릿 갈림길', () =
   });
 
   test('모든 운동·도구에서 llm', () => {
-    const ids = Object.keys(EXERCISES) as ExerciseId[];
+    const ids = (Object.keys(EXERCISES) as ExerciseId[]).filter((ex) => ex !== 'oneArmLatPulldown');
     expect(ids).toHaveLength(31);
     for (const ex of ids) {
       expect(coachRoute(summary(ex, undefined, null)), `${ex} 도구 없음`).toBe('llm');
       for (const eq of equipmentsOf(ex)) expect(coachRoute(summary(ex, eq, eq === 'bodyweight' ? null : 20)), `${ex} ${eq}`).toBe('llm');
     }
+  });
+
+  test('코치가 아직 배우지 않은 원암 랫풀다운은 template', () => {
+    expect(coachRoute(summary('oneArmLatPulldown', 'cable', 20))).toBe('template');
+    expect(coachRoute(summary('oneArmLatPulldown', undefined, null))).toBe('template');
   });
 
   test('그 운동에 없는 도구는 template', () => {

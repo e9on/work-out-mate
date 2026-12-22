@@ -8,6 +8,7 @@ export const GLUTE_BRIDGE = defineExercise({
   id: 'gluteBridge',
   label: '글루트 브리지',
   plainName: '글루트 브리지',
+  category: 'legs',
   equipment: ['bodyweight'],
   guide: {
     setup: [

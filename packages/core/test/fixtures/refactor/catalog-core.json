@@ -619,6 +619,23 @@
    "ready": "[fn]",
    "signal": "[fn]",
    "start": "calibrate"
+  },
+  "oneArmLatPulldown": {
+   "id": "oneArmLatPulldown",
+   "idleEndMs": 5000,
+   "kind": "reps",
+   "mode": "fixed",
+   "rep": {
+    "enter": 140,
+    "exit": 155,
+    "minRepMs": 500,
+    "pauseAfterMs": 1500,
+    "restSide": "high",
+    "turn": 95
+   },
+   "signal": "[fn]",
+   "start": "pose",
+   "startPose": "[fn]"
   }
  },
  "exercisesKeys": [
@@ -652,7 +669,8 @@
   "sidePlank",
   "calfRaise",
   "nordicCurl",
-  "gluteBridge"
+  "gluteBridge",
+  "oneArmLatPulldown"
  ],
  "listSpecsIds": [
   "squat",
@@ -685,7 +703,8 @@
   "sidePlank",
   "calfRaise",
   "nordicCurl",
-  "gluteBridge"
+  "gluteBridge",
+  "oneArmLatPulldown"
  ],
  "exerciseDefFor": {
   "bulgarianSplitSquat": {
@@ -1510,6 +1529,42 @@
     "start": "calibrate"
    }
   },
+  "oneArmLatPulldown": {
+   "(없음)": {
+    "id": "oneArmLatPulldown",
+    "idleEndMs": 5000,
+    "kind": "reps",
+    "mode": "fixed",
+    "rep": {
+     "enter": 140,
+     "exit": 155,
+     "minRepMs": 500,
+     "pauseAfterMs": 1500,
+     "restSide": "high",
+     "turn": 95
+    },
+    "signal": "[fn]",
+    "start": "pose",
+    "startPose": "[fn]"
+   },
+   "standard": {
+    "id": "oneArmLatPulldown",
+    "idleEndMs": 5000,
+    "kind": "reps",
+    "mode": "fixed",
+    "rep": {
+     "enter": 140,
+     "exit": 155,
+     "minRepMs": 500,
+     "pauseAfterMs": 1500,
+     "restSide": "high",
+     "turn": 95
+    },
+    "signal": "[fn]",
+    "start": "pose",
+    "startPose": "[fn]"
+   }
+  },
   "oneArmRow": {
    "(없음)": {
     "adaptive": {
@@ -2149,6 +2204,10 @@
    "(없음)": false,
    "standard": false
   },
+  "oneArmLatPulldown": {
+   "(없음)": false,
+   "standard": false
+  },
   "oneArmRow": {
    "(없음)": false,
    "standard": false
@@ -2223,6 +2282,7 @@
   "lunge": "bodyweight",
   "negative": "bodyweight",
   "nordicCurl": "bodyweight",
+  "oneArmLatPulldown": "cable",
   "oneArmRow": "dumbbell",
   "overheadPress": "barbell",
   "overheadTricepsExtension": "dumbbell",
@@ -3538,6 +3598,21 @@
      "text": "앞쪽 바닥에 푹신한 매트를 깔아 두는 것이 기준입니다."
     }
    ]
+  },
+  "oneArmLatPulldown": {
+   "mistakes": [],
+   "movement": [
+    {
+     "checks": [
+      "topExtension"
+     ],
+     "refs": [
+      "wolf2025"
+     ],
+     "text": "올라갈 때는 팔꿈치가 다 펴질 때까지 손잡이를 끝까지 올리시길 바랍니다."
+    }
+   ],
+   "setup": []
   },
   "oneArmRow": {
    "mistakes": [
@@ -4919,6 +4994,10 @@
     }
    ]
   },
+  "oneArmLatPulldown": {
+   "primary": [],
+   "synergist": []
+  },
   "oneArmRow": {
    "primary": [
     {
@@ -5224,7 +5303,8 @@
  },
  "MUSCLE_GAPS": {
   "deadHang": "철봉 매달리기의 근육 활동 크기를 잰 논문을 찾지 못했다. 가진 논문은 손끝으로 모서리에 매달린 클라이머 연구이고 근육끼리 신호가 맞물리는 정도만 봤다.",
-  "hangingKneeRaise": "매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다. 후보 논문(배 운동 근전도, 2006)은 원문에 접근할 권한이 없어 읽지 못했다."
+  "hangingKneeRaise": "매달려 무릎을 드는 운동의 근육을 잰 논문을 찾지 못했다. 가진 논문은 체력 시험 기록만 봤고, 근육 이야기는 다른 논문을 옮긴 서론 문장뿐이다. 후보 논문(배 운동 근전도, 2006)은 원문에 접근할 권한이 없어 읽지 못했다.",
+  "oneArmLatPulldown": "한 팔로 하는 랫풀다운의 근육을 잰 논문을 아직 읽지 않았다. 두 팔 랫풀다운 논문은 손잡이와 몸 쓰는 방식이 달라 옮겨 쓰지 않았다."
  },
  "GUIDE_GAPS": {},
  "COACH_EXERCISE_NAMES": {
@@ -5246,6 +5326,7 @@
   "lunge": "런지",
   "negative": "네거티브",
   "nordicCurl": "노르딕 햄스트링 컬",
+  "oneArmLatPulldown": "원암 랫풀다운",
   "oneArmRow": "원암 덤벨 로우",
   "overheadPress": "바벨 오버헤드 프레스",
   "overheadTricepsExtension": "덤벨 오버헤드 트라이셉스 익스텐션",
@@ -5398,6 +5479,9 @@
   "gluteBridge": [
    "글루트",
    "브리지"
+  ],
+  "oneArmLatPulldown": [
+   "원암 랫풀다운"
   ]
  },
  "EXERCISE_NAME_KEYS": [
@@ -5440,6 +5524,10 @@
   [
    "bulgarianSplitSquat",
    "불가리안"
+  ],
+  [
+   "oneArmLatPulldown",
+   "원암 랫풀다운"
   ],
   [
    "oneArmRow",
@@ -5648,6 +5736,9 @@
    "lowerTime": "몸을 곧게 편 채 천천히 내려가는 훈련으로 무릎을 굽히는 근육이 커졌으며, 늘어난 것은 주로 허벅지 뒤 안쪽 근육이었습니다",
    "hipBreak": "엉덩이를 뒤로 빼고 내려가면 지렛대가 짧아져 허벅지 뒤 근육이 덜 일하므로, 엉덩이를 굽히지 않고 몸을 곧게 편 채 천천히 내려가는 것이 기준입니다"
   },
+  "oneArmLatPulldown": {
+   "topExtension": "위에서 팔꿈치를 다 펴 근육이 늘어난 자세를 지나는 것이 중요합니다"
+  },
   "oneArmRow": {
    "pullHeight": "팔꿈치를 충분히 굽혀 덤벨을 몸 쪽으로 끝까지 당기는 것이 기준입니다",
    "torsoChange": "몸을 벤치에 받치고 하므로 당기는 동안 몸통은 거의 그대로여야 합니다"
@@ -5783,6 +5874,9 @@
   "nordicCurl": {
    "hipBreak": "원리 문장: 판정 기준 문서의 엉덩이 꺾임 설명(숫자를 준 논문 없음)",
    "lowerTime": "Maeo 외 2024(무릎 굽힘근 부피, 안쪽 근육 위주)"
+  },
+  "oneArmLatPulldown": {
+   "topExtension": "Wolf 2025"
   },
   "oneArmRow": {
    "pullHeight": "기준 문장(근육 크기 연구 없음): 판정 기준 문서의 자세 설명",
@@ -6103,6 +6197,18 @@
    "action": "엉덩이를 굽히지 않고 몸을 곧게 편 채 내려가",
    "terms": [
     "곧게"
+   ]
+  },
+  "oneArmLatPulldown.topExtension": {
+   "action": "위에서 팔꿈치를 끝까지 펴",
+   "terms": [
+    "끝까지 펴"
+   ]
+  },
+  "oneArmLatPulldown.torsoSwing": {
+   "action": "몸통 반동 없이 당기",
+   "terms": [
+    "반동"
    ]
   },
   "oneArmRow.torsoChange": {
@@ -6434,6 +6540,13 @@
     "max": 48,
     "min": 8,
     "step": 4
+   }
+  },
+  "oneArmLatPulldown": {
+   "cable": {
+    "max": 50,
+    "min": 5,
+    "step": 2.5
    }
   },
   "oneArmRow": {
@@ -6770,6 +6883,11 @@
   {
    "exercise": "gluteBridge",
    "equipment": "bodyweight",
+   "variant": "standard"
+  },
+  {
+   "exercise": "oneArmLatPulldown",
+   "equipment": "cable",
    "variant": "standard"
   }
  ]

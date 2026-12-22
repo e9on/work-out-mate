@@ -8,6 +8,7 @@ export const DUMBBELL_FLY = defineExercise({
   id: 'dumbbellFly',
   label: '덤벨 플라이',
   plainName: '덤벨 플라이',
+  category: 'chest',
   equipment: ['dumbbell'],
   coachV2: true,
   guide: {

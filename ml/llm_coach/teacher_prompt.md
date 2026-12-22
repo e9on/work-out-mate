@@ -82,8 +82,9 @@
 - `calfRaise`: 카프, 레이즈
 - `nordicCurl`: 노르딕
 - `gluteBridge`: 글루트, 브리지
+- `oneArmLatPulldown`: 원암 랫풀다운
 
-'앉'(앉다, 앉은, 앉지 …)은 squat, dumbbellBench, lunge, dumbbellFly, lateralRaise, dumbbellCurl, hammerCurl, latPulldown, romanianDeadlift, deadlift, shoulderPress, bulgarianSplitSquat, inclineDumbbellPress, preacherCurl 답에서만 쓸 수 있습니다. pushup, pullup, negative, deadHang, plank, ropePushdown, tbarRow, overheadPress, overheadTricepsExtension, oneArmRow, hipThrust, invertedRow, hangingKneeRaise, sidePlank, calfRaise, nordicCurl, gluteBridge 답에서는 입력에 '앉'이 없으면 쓰지 마십시오. 일상어(팔, 다리, 무릎, 허리, 어깨, 바닥, 위팔)는 괜찮습니다.
+'앉'(앉다, 앉은, 앉지 …)은 squat, dumbbellBench, lunge, dumbbellFly, lateralRaise, dumbbellCurl, hammerCurl, latPulldown, romanianDeadlift, deadlift, shoulderPress, bulgarianSplitSquat, inclineDumbbellPress, preacherCurl 답에서만 쓸 수 있습니다. pushup, pullup, negative, deadHang, plank, ropePushdown, tbarRow, overheadPress, overheadTricepsExtension, oneArmRow, hipThrust, invertedRow, hangingKneeRaise, sidePlank, calfRaise, nordicCurl, gluteBridge, oneArmLatPulldown 답에서는 입력에 '앉'이 없으면 쓰지 마십시오. 일상어(팔, 다리, 무릎, 허리, 어깨, 바닥, 위팔)는 괜찮습니다.
 
 6. **끝말은 모두 '다.'**: 모든 문장을 "-습니다", "-입니다"처럼 "니다."로 끝내십시오. 권유는 "~하시길 바랍니다"로 쓰십시오(예: "다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다."). "-십시오", "-세요", "-요", "-죠", "-니까", "-네요", 명사형 끝맺음을 쓰지 마십시오. "바랍니다" 문장은 결론의 권고 한 번만 쓰십시오. "목표로 하시길 바랍니다"처럼 어색하면 "~는 데 집중하시길 바랍니다", "~해 보시길 바랍니다"처럼 뜻이 같은 자연스러운 꼴로 쓰십시오(2026-12-16에 "-십시오" 허용을 없앴습니다).
 7. **길이와 모양**: 3~6문장, 한 문단, 공백 포함 120~600자. 목표는 220~380자입니다(200자 아래로 짧게 끝내지 마십시오). 목록, 번호, 제목, 굵은 글씨, 표, 이모지, 괄호 설명을 쓰지 마십시오.

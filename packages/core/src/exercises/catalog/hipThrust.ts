@@ -9,6 +9,7 @@ export const HIP_THRUST = defineExercise({
   id: 'hipThrust',
   label: '바벨 힙 쓰러스트',
   plainName: '힙 쓰러스트',
+  category: 'legs',
   labelByEquipment: { dumbbell: '덤벨 힙 쓰러스트' },
   equipment: ['barbell', 'dumbbell'],
   singleDumbbell: true,

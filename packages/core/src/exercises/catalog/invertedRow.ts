@@ -8,6 +8,7 @@ export const INVERTED_ROW = defineExercise({
   id: 'invertedRow',
   label: '인버티드 로우',
   plainName: '인버티드 로우',
+  category: 'back',
   equipment: ['bodyweight'],
   safety: { note: '튼튼한 바나 받침을 써야 합니다. 식탁 밑에서 할 때는 식탁이 밀리거나 기울지 않는지 먼저 확인해야 합니다.' },
   guide: {

@@ -14,7 +14,7 @@ const NEW_IDS = ['shoulderPress', 'overheadPress', 'overheadTricepsExtension'] a
 const NEW_IDS_2 = ['oneArmRow', 'bulgarianSplitSquat', 'hipThrust'] as const;
 type NewId =
   | (typeof NEW_IDS)[number] | (typeof NEW_IDS_2)[number] | 'invertedRow' | 'inclineDumbbellPress' | 'preacherCurl'
-  | 'hangingKneeRaise' | 'sidePlank' | 'calfRaise' | 'nordicCurl' | 'gluteBridge';
+  | 'hangingKneeRaise' | 'sidePlank' | 'calfRaise' | 'nordicCurl' | 'gluteBridge' | 'oneArmLatPulldown';
 
 describe('equipment: 도구 모델', () => {
   it('옛 기록·알 수 없는 값을 해석한다', () => {

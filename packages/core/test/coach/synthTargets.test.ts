@@ -42,13 +42,14 @@ const make = (targets: { target: CoachTarget; n: number }[], seed = 5) =>
 
 describe('coachTargets', () => {
   test('all_trained_after_v3', () => {
-    expect(coachTargets('untrained')).toHaveLength(0);
+    // 원암 랫풀다운(2026-12-23 추가)만 아직 배우지 않았다
+    expect(coachTargets('untrained').map(targetKey)).toEqual(['oneArmLatPulldown/cable/standard']);
     expect(coachTargets('trained')).toHaveLength(46);
-    expect(coachTargets('all')).toHaveLength(46);
+    expect(coachTargets('all')).toHaveLength(47);
   });
 
   test('new_in_v3_membership', () => {
-    expect(NEW_IN_V3()).toHaveLength(28);
+    expect(NEW_IN_V3()).toHaveLength(29);
     const u = NEW_IN_V3().map(targetKey);
     for (const k of [
       'dumbbellCurl/dumbbell/alternating', 'hammerCurl/dumbbell/alternating', 'pushup/bodyweight/incline',

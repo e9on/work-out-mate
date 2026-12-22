@@ -161,15 +161,15 @@ describe('createTracker와 replay', () => {
     for (let i = 1; i < counts.length; i++) expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
   });
 
-  it('EXERCISES는 31종을 모두 가진다', () => {
+  it('EXERCISES는 32종을 모두 가진다', () => {
     expect(Object.keys(EXERCISES).sort()).toEqual([
       'bulgarianSplitSquat', 'calfRaise', 'deadHang', 'deadlift', 'dumbbellBench', 'dumbbellCurl', 'dumbbellFly',
       'gluteBridge', 'hammerCurl', 'hangingKneeRaise', 'hipThrust',
       'inclineDumbbellPress', 'invertedRow',
-      'latPulldown', 'lateralRaise', 'lunge', 'negative', 'nordicCurl', 'oneArmRow', 'overheadPress', 'overheadTricepsExtension', 'plank',
+      'latPulldown', 'lateralRaise', 'lunge', 'negative', 'nordicCurl', 'oneArmLatPulldown', 'oneArmRow', 'overheadPress', 'overheadTricepsExtension', 'plank',
       'preacherCurl', 'pullup', 'pushup', 'romanianDeadlift', 'ropePushdown', 'shoulderPress', 'sidePlank', 'squat', 'tbarRow',
     ]);
-    expect(Object.keys(EXERCISES)).toHaveLength(31);
+    expect(Object.keys(EXERCISES)).toHaveLength(32);
   });
 });
 
@@ -536,8 +536,8 @@ describe('운동 11종 추가', () => {
       expect(EXERCISES[id].kind).toBe(id === 'plank' ? 'hold' : 'reps');
     }
   });
-  it('한쪽 운동(런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬·사이드 플랭크)은 어떤 도구에서 isUnilateral이 참이다', () => {
-    const list: ExerciseId[] = ['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank'];
+  it('한쪽 운동(런지·덤벨컬·해머컬·원암 로우·불가리안·프리처 컬·사이드 플랭크·원암 랫풀다운)은 어떤 도구에서 isUnilateral이 참이다', () => {
+    const list: ExerciseId[] = ['lunge', 'dumbbellCurl', 'hammerCurl', 'oneArmRow', 'bulgarianSplitSquat', 'preacherCurl', 'sidePlank', 'oneArmLatPulldown'];
     for (const ex of list) expect(equipmentsOf(ex).some((eq) => isUnilateral(ex, eq))).toBe(true);
     const others = (Object.keys(EXERCISES) as ExerciseId[]).filter((ex) => !list.includes(ex));
     for (const ex of others) expect(equipmentsOf(ex).some((eq) => isUnilateral(ex, eq))).toBe(false);
@@ -622,6 +622,14 @@ describe('운동 11종 추가', () => {
     ['tbarRow', T.elbow, 170, 80],
   ] as const)('%s: 3회(고정 임계값)', (id, tri, rest, bottom) => {
     expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri)).count).toBe(3);
+  });
+  it('oneArmLatPulldown: 팔꿈치 170→70 ×3 = 3회, 한쪽 팔만 보여도 팔을 위로 뻗으면 시작한다', () => {
+    expect(replay('oneArmLatPulldown', seriesOf([...oneRep(170, 70), ...oneRep(170, 70), ...oneRep(170, 70)], T.elbow)).count).toBe(3);
+    const def = EXERCISES.oneArmLatPulldown;
+    if (def.kind !== 'reps' || def.start !== 'pose') throw new Error('oneArmLatPulldown');
+    const far = [LM.L_HIP, LM.R_HIP, LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
+    expect(def.startPose!(buildPose({ t: 0, elbow: 170, wristAboveNose: true, hidden: far }))).toBe(true);
+    expect(def.startPose!(buildPose({ t: 0, elbow: 170, hidden: far }))).toBe(false);
   });
   // 실제 세트(2026-12-22): 팔꿈치를 80~95°까지 당겼는데 운동 중 3D 각도는 84~104°로 나와 105° 문턱을 자주 못 넘었다
   it('tbarRow: 당김이 115°까지만 나와도 3회', () => {

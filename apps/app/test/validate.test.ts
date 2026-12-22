@@ -86,15 +86,15 @@ describe('새 운동 연결(선택 목록 공개)', () => {
   it('모든 운동 id에 이름이 있다', () => {
     for (const id of Object.keys(EXERCISES) as ExerciseId[]) expect(EXERCISE_NAMES[id], id).toBeTruthy();
   });
-  it('EXERCISE_IDS는 31개 운동 모두이고 기존 6개가 앞에 그대로 있고 2026-12-11 6개, 맨몸 작업 새 운동이 차례로 뒤에 있다', () => {
+  it('EXERCISE_IDS는 32개 운동 모두이고 기존 6개가 앞에 그대로 있고 2026-12-11 6개, 맨몸 작업 새 운동이 차례로 뒤에 있다', () => {
     expect(EXERCISE_IDS.slice(0, 6)).toEqual(['squat', 'pushup', 'dumbbellBench', 'pullup', 'negative', 'deadHang']);
-    expect(EXERCISE_IDS).toHaveLength(31);
+    expect(EXERCISE_IDS).toHaveLength(32);
     expect(EXERCISE_IDS.slice(17, 23)).toEqual([
       'shoulderPress', 'overheadPress', 'overheadTricepsExtension', 'oneArmRow', 'bulgarianSplitSquat', 'hipThrust',
     ]);
     expect(EXERCISE_IDS.slice(23)).toEqual([
       'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
-      'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge',
+      'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge', 'oneArmLatPulldown',
     ]);
     expect([...EXERCISE_IDS].sort()).toEqual(Object.keys(EXERCISES).sort());
   });

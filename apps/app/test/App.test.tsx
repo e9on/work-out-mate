@@ -10,6 +10,7 @@ import { dispatchBack } from '../src/platform/backButton';
 import { CameraError } from '../src/ports/pose';
 import { setKey, type SetAnalysis, type SetVideo } from '../src/form/types';
 import { makeSession, makeSetLog } from './fixtures';
+import { addExercise } from './helpers/pickExercise';
 
 /** 시작 화면이 끝나고 홈이 보일 때까지 기다린다 */
 const renderApp = async (props: AppProps = {}) => {
@@ -109,8 +110,7 @@ describe('App', () => {
     await renderApp({ storage: createMemoryStorage() });
     fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
     fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
-    fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+    addExercise('squat');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     expect(await screen.findByRole('heading', { name: '아침 루틴 1번째' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: '아침 루틴 시작' })).toBeInTheDocument());
@@ -124,8 +124,7 @@ describe('App', () => {
     await renderApp({ storage, mediaStore: media, workoutDeps: fw.deps });
     fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
     fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
-    fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+    addExercise('squat');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     fireEvent.click(await screen.findByRole('button', { name: '시작' }));
     expect(await screen.findByText(/^바벨 스쿼트 1\/\d+세트$/)).toBeInTheDocument();
@@ -329,7 +328,7 @@ describe('App', () => {
       await renderApp({ storage, mediaStore: await settled() });
       fireEvent.click(await screen.findByRole('button', { name: '+ 새 루틴' }));
       fireEvent.change(await screen.findByLabelText('루틴 이름'), { target: { value: '새 루틴' } });
-      fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+      addExercise('squat');
       fireEvent.click(screen.getByRole('button', { name: '저장' }));
       await screen.findByRole('heading', { name: '오늘도 시작합니다' });
       const saved = (await storage.listRoutines()).find((r) => r.name === '새 루틴');
@@ -342,7 +341,7 @@ describe('App', () => {
       await renderApp({ storage: createMemoryStorage(), mediaStore: await settled(), workoutDeps: fw.deps });
       fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
       fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
-      fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+      addExercise('squat');
       fireEvent.click(screen.getByRole('button', { name: '저장' }));
       fireEvent.click(await screen.findByRole('button', { name: '시작' }));
       await screen.findByText('카메라 권한이 필요합니다');
@@ -358,8 +357,7 @@ describe('App', () => {
       await renderApp({ storage: createMemoryStorage(), mediaStore: await settled(), workoutDeps: fw.deps });
       fireEvent.click(await screen.findByRole('button', { name: '루틴 만들기' }));
       fireEvent.change(screen.getByLabelText('루틴 이름'), { target: { value: '아침 루틴' } });
-      fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: 'squat' } });
-      fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+      addExercise('squat');
       fireEvent.click(screen.getByRole('button', { name: '저장' }));
       fireEvent.click(await screen.findByRole('button', { name: '시작' }));
       expect(await screen.findByText(/^바벨 스쿼트 1\/\d+세트$/)).toBeInTheDocument();

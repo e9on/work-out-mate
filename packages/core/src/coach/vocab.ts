@@ -37,6 +37,8 @@ export const EXERCISE_NAME_KEYS: [ExerciseId, string][] = [
   ['gluteBridge', '글루트'],
   ['hipThrust', '힙 쓰러스트'],
   ['bulgarianSplitSquat', '불가리안'],
+  // '원암 랫풀다운'은 원암 로우의 '원암'보다 먼저 맞아야 한다
+  ['oneArmLatPulldown', '원암 랫풀다운'],
   ['oneArmRow', '원암'],
   ['overheadTricepsExtension', '트라이셉스 익스텐션'],
   ['overheadPress', '오버헤드 프레스'],
