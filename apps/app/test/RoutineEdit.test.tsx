@@ -277,8 +277,8 @@ describe('RoutineEdit 무게', () => {
     const img = item.querySelector('img.pick-thumb')!;
     expect(img).toHaveAttribute('src', '/guide/latPulldown-cable-end.webp');
     expect(img).toHaveAttribute('aria-hidden', 'true');
-    // 사진이 없는 원암 랫풀다운은 막대 그림
-    expect(screen.getByRole('button', { name: '원암 랫풀다운' }).querySelector('.pick-thumb svg')).not.toBeNull();
+    // 원암 랫풀다운도 생성 사진
+    expect(screen.getByRole('button', { name: '원암 랫풀다운' }).querySelector('img.pick-thumb')).toHaveAttribute('src', '/guide/oneArmLatPulldown-cable-end.webp');
   });
 
   it('운동 칸에도 작은 동작 그림과 이름이 보이고, 고르면 창이 닫힌다', () => {

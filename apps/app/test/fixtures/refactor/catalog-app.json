@@ -1524,11 +1524,29 @@
    },
    "guideImagesFor": {
     "(도구 없음)": {
-     "frames": [],
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/oneArmLatPulldown-cable-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/oneArmLatPulldown-cable-end.webp"
+      }
+     ],
      "muscles": null
     },
     "cable": {
-     "frames": [],
+     "frames": [
+      {
+       "label": "시작 자세",
+       "src": "/guide/oneArmLatPulldown-cable-start.webp"
+      },
+      {
+       "label": "끝 자세",
+       "src": "/guide/oneArmLatPulldown-cable-end.webp"
+      }
+     ],
      "muscles": null
     }
    },
