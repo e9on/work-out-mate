@@ -45,7 +45,7 @@ export const TBAR_ROW = defineExercise({
   tracker: {
     id: 'tbarRow', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     signal: armAngle, startPose: bentReady,
-    // 임시, 촬영으로 맞춤: 티바로우(아래 편 ~165° → 당김 ~80~100°)
-    rep: { restSide: 'high', enter: 140, turn: 105, exit: 155, ...COMMON },
+    // 촬영(2026-12-22): 아래 편 160° 넘게 → 당김 80~95°인데, 운동 중 3D 각도는 84~104°로 나와 105°는 자주 못 넘었다
+    rep: { restSide: 'high', enter: 140, turn: 120, exit: 155, ...COMMON },
   } as const satisfies ExerciseDef,
 });
