@@ -31,6 +31,7 @@ import { SIDE_PLANK } from './sidePlank';
 import { CALF_RAISE } from './calfRaise';
 import { NORDIC_CURL } from './nordicCurl';
 import { GLUTE_BRIDGE } from './gluteBridge';
+import { ONE_ARM_LAT_PULLDOWN } from './oneArmLatPulldown';
 
 export { defineExercise, BODY_PARTS, BODY_PART_LABELS } from './types';
 export type { BodyPart } from './types';
@@ -69,6 +70,7 @@ export const CATALOG = [
   CALF_RAISE,
   NORDIC_CURL,
   GLUTE_BRIDGE,
+  ONE_ARM_LAT_PULLDOWN,
 ] as const;
 
 export type ExerciseId = (typeof CATALOG)[number]['id'];
@@ -106,6 +108,7 @@ export const EXERCISES = {
   calfRaise: CALF_RAISE.tracker,
   nordicCurl: NORDIC_CURL.tracker,
   gluteBridge: GLUTE_BRIDGE.tracker,
+  oneArmLatPulldown: ONE_ARM_LAT_PULLDOWN.tracker,
 } satisfies Record<ExerciseId, ExerciseDef>;
 /** 문자열이 운동 id인가. 객체 기본 속성 이름(toString 등)은 거짓이다. */
 export function isExerciseId(x: string): x is ExerciseId {

@@ -16,6 +16,7 @@ export * from './dumbbellFly';
 export * from './bulgarianSplitSquat';
 export * from './calfRaise';
 export * from './gluteBridge';
+export * from './oneArmLatPulldown';
 export * from './hangingKneeRaise';
 export * from './hipThrust';
 export * from './inclineDumbbellPress';

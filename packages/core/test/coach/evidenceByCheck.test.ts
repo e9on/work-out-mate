@@ -15,7 +15,7 @@ import {
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
-  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC, ONE_ARM_LAT_PULLDOWN_SPEC,
 } from '../../src/form/specs';
 
 const SPECS: ExerciseSpec[] = [
@@ -25,13 +25,13 @@ const SPECS: ExerciseSpec[] = [
   SHOULDER_PRESS_SPEC, OVERHEAD_PRESS_SPEC, OVERHEAD_TRICEPS_EXTENSION_SPEC,
   ONE_ARM_ROW_SPEC, BULGARIAN_SPLIT_SQUAT_SPEC, HIP_THRUST_SPEC,
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
-  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC,
+  HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC, ONE_ARM_LAT_PULLDOWN_SPEC,
 ];
 const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'fatigue', 'allBetter', 'keepGoing'];
 const exOf = (s: ExerciseSpec) => s.id as ExerciseId;
 
 describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
-  test('31개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
+  test('32개 운동 모두 표가 있고, 키는 그 운동 설정의 실제 항목 id다', () => {
     expect(Object.keys(EVIDENCE_BY_CHECK).sort()).toEqual(SPECS.map(exOf).sort());
     for (const s of SPECS) {
       const ids = new Set(s.checks.map((c) => c.id));

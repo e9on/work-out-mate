@@ -413,6 +413,15 @@
    "inV2CoachScope": false,
    "coachUsesLlm": true,
    "resolveVariant": "standard"
+  },
+  "oneArmLatPulldown/cable/standard": {
+   "exerciseLabel": "원암 랫풀다운",
+   "weightFieldLabel": "무게(kg)",
+   "safetyNote": null,
+   "isUnilateral": true,
+   "inV2CoachScope": false,
+   "coachUsesLlm": false,
+   "resolveVariant": "standard"
   }
  },
  "resolveEquipment": {
@@ -539,6 +548,10 @@
   "gluteBridge": {
    "w0": "bodyweight",
    "w60": "bodyweight"
+  },
+  "oneArmLatPulldown": {
+   "w0": "cable",
+   "w60": "cable"
   }
  }
 }

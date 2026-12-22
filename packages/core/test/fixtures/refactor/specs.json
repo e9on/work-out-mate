@@ -2440,6 +2440,69 @@
      "threshold": 1.4
     }
    ]
+  },
+  {
+   "id": "oneArmLatPulldown",
+   "label": "원암 랫풀다운",
+   "equipment": "cable",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "topExtension",
+      "torsoSwing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "topExtension",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
   }
  ],
  "byCombo": {
@@ -6243,6 +6306,69 @@
      "threshold": 1.4
     }
    ]
+  },
+  "oneArmLatPulldown/cable/standard": {
+   "id": "oneArmLatPulldown",
+   "label": "원암 랫풀다운",
+   "equipment": "cable",
+   "unilateral": true,
+   "views": [
+    {
+     "view": "side",
+     "checks": [
+      "topExtension",
+      "torsoSwing",
+      "fatigue"
+     ]
+    }
+   ],
+   "defaultView": "side",
+   "signal": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "wrist"
+    ],
+    "restSide": "high"
+   },
+   "checks": [
+    {
+     "id": "topExtension",
+     "label": "위에서 덜 폄",
+     "tier": "guide",
+     "source": "paper",
+     "kind": "angle",
+     "joints": [
+      "shoulder",
+      "elbow",
+      "wrist"
+     ],
+     "at": "top",
+     "op": "lt",
+     "threshold": 150
+    },
+    {
+     "id": "torsoSwing",
+     "label": "몸통 반동",
+     "tier": "guide",
+     "source": "provisional",
+     "kind": "custom",
+     "op": "gt",
+     "threshold": 15,
+     "aggregate": "perRep"
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "source": "provisional",
+     "kind": "fatigue",
+     "minReps": 5,
+     "op": "gte",
+     "threshold": 1.4
+    }
+   ],
+   "computeCustom": "[fn]"
   }
  }
 }

@@ -79,5 +79,6 @@ export function inV2CoachScope(ex: ExerciseId, eq: Equipment, variant?: Variant)
  * 그 운동에 있는 도구면 true, 없는 도구면 false다. 방식은 모두 배웠고, 목록에 없는 방식 값은 기본 방식으로 읽는다(resolveVariant).
  */
 export function coachUsesLlm(ex: ExerciseId, eq: Equipment): boolean {
-  return ENTRY_BY_ID.get(ex)?.equipment.includes(eq) ?? false;
+  const e = ENTRY_BY_ID.get(ex);
+  return !!e && !e.coachUntrained && e.equipment.includes(eq);
 }

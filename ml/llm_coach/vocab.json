@@ -137,6 +137,9 @@
   "gluteBridge": [
    "글루트",
    "브리지"
+  ],
+  "oneArmLatPulldown": [
+   "원암 랫풀다운"
   ]
  },
  "names": [
@@ -179,6 +182,10 @@
   [
    "bulgarianSplitSquat",
    "불가리안"
+  ],
+  [
+   "oneArmLatPulldown",
+   "원암 랫풀다운"
   ],
   [
    "oneArmRow",

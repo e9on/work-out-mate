@@ -11,7 +11,7 @@ import { ITEM_ACTIONS } from '../src/coach/items';
 
 registerBuiltinSpecs();
 
-/** 근거가 없는 판정 항목(info 제외) 23개. 순서는 CATALOG·스펙 항목 순서다 */
+/** 근거가 없는 판정 항목(info 제외) 24개. 순서는 CATALOG·스펙 항목 순서다 */
 const NO_EVIDENCE = [
   'squat.descent',
   'pushup.descent',
@@ -36,6 +36,7 @@ const NO_EVIDENCE = [
   'deadlift.lockout',
   'overheadPress.descent',
   'inclineDumbbellPress.descent',
+  'oneArmLatPulldown.torsoSwing',
 ];
 
 /** 순서 B: EXERCISES 키 순서(고정 사진 catalog-core.json의 exercisesKeys와 같다) */
@@ -44,7 +45,7 @@ const ORDER_B = [
   'dumbbellFly', 'lateralRaise', 'dumbbellCurl', 'hammerCurl', 'romanianDeadlift', 'deadlift',
   'ropePushdown', 'latPulldown', 'tbarRow', 'shoulderPress', 'overheadPress', 'overheadTricepsExtension',
   'oneArmRow', 'bulgarianSplitSquat', 'hipThrust', 'invertedRow', 'inclineDumbbellPress', 'preacherCurl',
-  'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge',
+  'hangingKneeRaise', 'sidePlank', 'calfRaise', 'nordicCurl', 'gluteBridge', 'oneArmLatPulldown',
 ];
 
 describe('운동 카탈로그', () => {
@@ -128,7 +129,7 @@ describe('운동 카탈로그 — 코치 표(Task 7)', () => {
   test('EXERCISE_NAME_KEYS에 모든 운동 id가 한 번 이상 나온다', () => {
     const named = new Set(EXERCISE_NAME_KEYS.map(([id]) => id));
     for (const e of CATALOG) expect(named.has(e.id), e.id).toBe(true);
-    expect(EXERCISE_NAME_KEYS).toHaveLength(34);
+    expect(EXERCISE_NAME_KEYS).toHaveLength(35);
   });
 
   test('EVIDENCE_BY_CHECK과 EVIDENCE_BY_CHECK_SOURCES의 키가 같다', () => {

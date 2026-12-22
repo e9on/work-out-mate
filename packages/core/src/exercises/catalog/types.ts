@@ -88,6 +88,8 @@ export interface ExerciseEntry {
   readonly singleDumbbell?: true;
   /** 안전 안내. onlyEquipment가 있으면 그 도구일 때만 */
   readonly safety?: { readonly note: string; readonly onlyEquipment?: Equipment };
+  /** 지금 LLM 코치가 배우지 않은 운동: 다시 학습하기 전까지 코치 말은 템플릿만 쓴다 */
+  readonly coachUntrained?: true;
   /** 계획 2(lora_v2) 학습 범위 운동 */
   readonly coachV2?: true;
   /** 방식 목록. 첫째가 기본 방식. label은 기본이 아닌 방식의 이름 */
