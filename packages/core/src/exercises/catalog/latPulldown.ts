@@ -1,5 +1,5 @@
 // 운동 카탈로그 항목: latPulldown
-import { COMMON, IDLE_END_MS, armAngle, uprightReady } from '../signals';
+import { COMMON, IDLE_END_MS, armAngle, sideHangHolding } from '../signals';
 import { LAT_PULLDOWN_SPEC } from '../../form/specs/latPulldown';
 import { defineExercise, type ExerciseDef } from './types';
 
@@ -52,7 +52,8 @@ export const LAT_PULLDOWN = defineExercise({
   },
   tracker: {
     id: 'latPulldown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
-    signal: armAngle, startPose: uprightReady,
+    // 시작 자세: 팔을 위로 뻗어 바를 잡음. 앉은 기구에 엉덩이가 가려져 몸통 판정(uprightReady)으로는 시작하지 못했다(2026-12-22)
+    signal: armAngle, startPose: sideHangHolding,
     // 임시, 촬영으로 맞춤: 랫풀다운(위에서 편 ~165° → 가슴까지 당김 ~70~90°). 턱걸이와 같은 방식
     rep: { restSide: 'high', enter: 140, turn: 95, exit: 155, ...COMMON },
   } as const satisfies ExerciseDef,
