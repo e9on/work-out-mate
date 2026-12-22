@@ -27,7 +27,7 @@ def test_vocab_is_read_from_core_export():
     data = json.loads(VOCAB_JSON.read_text(encoding="utf-8"))
     assert checks.VOCAB == data["vocab"]
     assert checks.NAMES == [tuple(x) for x in data["names"]]
-    assert len(checks.VOCAB) == 31
+    assert len(checks.VOCAB) == 32
     # 맨몸 작업 새 운동 8개도 낱말이 있다(빈 목록 없음)
     assert all(checks.VOCAB.values())
 
