@@ -8,6 +8,7 @@ export const LAT_PULLDOWN = defineExercise({
   id: 'latPulldown',
   label: '랫풀다운',
   plainName: '랫풀다운',
+  category: 'back',
   equipment: ['cable'],
   coachV2: true,
   guide: {

@@ -8,6 +8,7 @@ export const HANGING_KNEE_RAISE = defineExercise({
   id: 'hangingKneeRaise',
   label: '행잉 니 레이즈',
   plainName: '행잉 니 레이즈',
+  category: 'core',
   equipment: ['bodyweight'],
   safety: { note: '허리가 아프면 멈춰야 합니다. 무릎을 굽혀도 허리 부담은 줄지 않습니다.' },
   guide: {

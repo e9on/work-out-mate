@@ -8,6 +8,7 @@ export const PLANK = defineExercise({
   id: 'plank',
   label: '플랭크',
   plainName: '플랭크',
+  category: 'core',
   equipment: ['bodyweight'],
   coachV2: true,
   guide: {

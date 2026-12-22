@@ -8,6 +8,7 @@ export const ROPE_PUSHDOWN = defineExercise({
   id: 'ropePushdown',
   label: '로프 트라이셉스 푸시다운',
   plainName: '로프 트라이셉스 푸시다운',
+  category: 'arms',
   equipment: ['cable'],
   coachV2: true,
   guide: {

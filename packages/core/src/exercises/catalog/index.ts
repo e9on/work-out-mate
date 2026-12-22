@@ -32,7 +32,8 @@ import { CALF_RAISE } from './calfRaise';
 import { NORDIC_CURL } from './nordicCurl';
 import { GLUTE_BRIDGE } from './gluteBridge';
 
-export { defineExercise } from './types';
+export { defineExercise, BODY_PARTS, BODY_PART_LABELS } from './types';
+export type { BodyPart } from './types';
 export type { ExerciseEntry, ExerciseDef, StartMode, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef, VariantTracker, WeightRange } from './types';
 
 /** 모든 운동 항목. 순서 A(listSpecs()·vocab.json·앱 EXERCISE_IDS와 같은 순서) */

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
-import { CATALOG, EXERCISES, isExerciseId, type ExerciseEntry, type ExerciseId } from '../src/exercises/catalog';
+import { BODY_PARTS, BODY_PART_LABELS, CATALOG, EXERCISES, isExerciseId, type ExerciseEntry, type ExerciseId } from '../src/exercises/catalog';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import { equipmentsOf, resolveEquipment, safetyNote, isUnilateral, weightFieldLabel } from '../src/exercises/equipment';
@@ -204,5 +204,19 @@ describe('운동 카탈로그 — 새 운동 빠뜨림 검사(Task 9)', () => {
       for (const c of e.spec.checks.filter((k) => k.tier !== 'info')) if (!has.has(c.id)) noEvidence.push(`${e.id}.${c.id}`);
     }
     expect(noEvidence).toEqual(NO_EVIDENCE);
+  });
+});
+
+describe('운동 부위 분류', () => {
+  test('모든 운동이 부위 하나를 갖고, 부위마다 운동이 하나 이상 있다', () => {
+    for (const e of CATALOG) expect(BODY_PARTS).toContain(e.category);
+    for (const p of BODY_PARTS) expect(CATALOG.some((e) => e.category === p)).toBe(true);
+  });
+  test('부위 이름은 한국어다', () => {
+    expect(BODY_PARTS.map((p) => BODY_PART_LABELS[p])).toEqual(['가슴', '등', '어깨', '팔', '하체', '코어']);
+  });
+  test('등 운동에 랫풀다운·턱걸이, 하체에 스쿼트가 있다', () => {
+    const of = (id: string) => CATALOG.find((e) => e.id === id)!.category;
+    expect([of('latPulldown'), of('pullup'), of('squat')]).toEqual(['back', 'back', 'legs']);
   });
 });

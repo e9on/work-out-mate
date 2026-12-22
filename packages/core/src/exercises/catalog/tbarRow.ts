@@ -8,6 +8,7 @@ export const TBAR_ROW = defineExercise({
   id: 'tbarRow',
   label: '티바로우',
   plainName: '티바로우',
+  category: 'back',
   equipment: ['barbell'],
   coachV2: true,
   guide: {

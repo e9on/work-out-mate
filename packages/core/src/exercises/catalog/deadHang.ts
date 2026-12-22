@@ -7,6 +7,7 @@ export const DEAD_HANG = defineExercise({
   id: 'deadHang',
   label: '매달리기',
   plainName: '매달리기',
+  category: 'back',
   equipment: ['bodyweight'],
   coachV2: true,
   guide: {

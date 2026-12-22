@@ -8,6 +8,7 @@ export const LUNGE = defineExercise({
   id: 'lunge',
   label: '런지',
   plainName: '런지',
+  category: 'legs',
   labelByEquipment: { dumbbell: '덤벨 런지', barbell: '바벨 런지' },
   equipment: ['bodyweight', 'dumbbell', 'barbell'],
   unilateralWith: ['bodyweight', 'dumbbell', 'barbell'],

@@ -8,6 +8,7 @@ export const ROMANIAN_DEADLIFT = defineExercise({
   id: 'romanianDeadlift',
   label: '바벨 루마니안 데드리프트',
   plainName: '루마니안 데드리프트',
+  category: 'legs',
   labelByEquipment: { dumbbell: '덤벨 루마니안 데드리프트' },
   equipment: ['barbell', 'dumbbell'],
   coachV2: true,

@@ -9,6 +9,7 @@ export const SHOULDER_PRESS = defineExercise({
   id: 'shoulderPress',
   label: '덤벨 숄더 프레스',
   plainName: '덤벨 숄더 프레스',
+  category: 'shoulders',
   equipment: ['dumbbell'],
   guide: {
     setup: [

@@ -8,6 +8,7 @@ export const CALF_RAISE = defineExercise({
   id: 'calfRaise',
   label: '카프 레이즈',
   plainName: '카프 레이즈',
+  category: 'legs',
   labelByEquipment: { dumbbell: '덤벨 카프 레이즈' },
   equipment: ['bodyweight', 'dumbbell'],
   guide: {

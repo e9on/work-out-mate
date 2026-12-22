@@ -56,6 +56,13 @@ export type WeightRange = { min: number; max: number; step: number; optional?: n
 /** 근거 한 문장과 그 출처(출처는 코치 말에 쓰지 않는다) */
 export type EvidenceLine = { readonly text: string; readonly source: string };
 
+/** 운동 부위 분류. 순서가 고르기 화면의 버튼 순서다 */
+export const BODY_PARTS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+export type BodyPart = (typeof BODY_PARTS)[number];
+export const BODY_PART_LABELS: Readonly<Record<BodyPart, string>> = {
+  chest: '가슴', back: '등', shoulders: '어깨', arms: '팔', legs: '하체', core: '코어',
+};
+
 /** 운동 카탈로그 항목 하나. 뒤 작업이 칸을 더한다. */
 export interface ExerciseEntry {
   readonly id: string;
@@ -67,6 +74,8 @@ export interface ExerciseEntry {
   readonly label: string;
   /** 앱 운동 목록의 도구 없는 기본 이름(앱 EXERCISE_NAMES, spike 목록). label과 다를 수 있다 */
   readonly plainName: string;
+  /** 루틴 편집에서 운동을 고를 때 나누는 부위(주로 쓰는 근육 기준) */
+  readonly category: BodyPart;
   /** 기본이 아닌 도구의 학습 이름 */
   readonly labelByEquipment?: Partial<Record<Equipment, string>>;
   /** 쓸 수 있는 도구. 첫째가 기본 도구(옛 기록·도구를 모를 때) */

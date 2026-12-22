@@ -8,6 +8,7 @@ export const HAMMER_CURL = defineExercise({
   id: 'hammerCurl',
   label: '해머 컬',
   plainName: '해머 컬',
+  category: 'arms',
   equipment: ['dumbbell'],
   unilateralWith: ['dumbbell'],
   coachV2: true,

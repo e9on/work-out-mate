@@ -8,6 +8,7 @@ export const SIDE_PLANK = defineExercise({
   id: 'sidePlank',
   label: '사이드 플랭크',
   plainName: '사이드 플랭크',
+  category: 'core',
   equipment: ['bodyweight'],
   unilateralWith: ['bodyweight'],
   guide: {

@@ -9,6 +9,7 @@ export const OVERHEAD_PRESS = defineExercise({
   id: 'overheadPress',
   label: '바벨 오버헤드 프레스',
   plainName: '바벨 오버헤드 프레스',
+  category: 'shoulders',
   equipment: ['barbell'],
   guide: {
     setup: [

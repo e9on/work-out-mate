@@ -9,6 +9,7 @@ export const PUSHUP = defineExercise({
   id: 'pushup',
   label: '푸시업',
   plainName: '푸시업',
+  category: 'chest',
   equipment: ['bodyweight'],
   coachV2: true,
   variants: [{ id: 'standard' }, { id: 'incline', label: '인클라인 푸시업' }],

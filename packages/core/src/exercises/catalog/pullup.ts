@@ -10,6 +10,7 @@ export const PULLUP = defineExercise({
   id: 'pullup',
   label: '턱걸이',
   plainName: '턱걸이',
+  category: 'back',
   equipment: ['bodyweight'],
   coachV2: true,
   variants: [{ id: 'overhand' }, { id: 'chinup', label: '친업' }],

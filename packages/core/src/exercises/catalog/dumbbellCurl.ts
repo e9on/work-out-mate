@@ -9,6 +9,7 @@ export const DUMBBELL_CURL = defineExercise({
   id: 'dumbbellCurl',
   label: '덤벨 컬',
   plainName: '컬',
+  category: 'arms',
   labelByEquipment: { barbell: '바벨 컬' },
   equipment: ['dumbbell', 'barbell'],
   unilateralWith: ['dumbbell'],
