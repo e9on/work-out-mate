@@ -623,6 +623,18 @@ describe('운동 11종 추가', () => {
   ] as const)('%s: 3회(고정 임계값)', (id, tri, rest, bottom) => {
     expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri)).count).toBe(3);
   });
+  // 실제 세트(2026-12-22): 팔꿈치를 80~95°까지 당겼는데 운동 중 3D 각도는 84~104°로 나와 105° 문턱을 자주 못 넘었다
+  it('tbarRow: 당김이 115°까지만 나와도 3회', () => {
+    expect(replay('tbarRow', seriesOf([...oneRep(170, 115), ...oneRep(170, 115), ...oneRep(170, 115)], T.elbow)).count).toBe(3);
+  });
+  // 실제 세트(2026-12-22): 앉은 기구에 엉덩이가 가려져 몸통 판정이 안 나와 시작조차 못 했다
+  it('latPulldown 시작 자세: 엉덩이가 가려져도 팔을 위로 뻗어 바를 잡으면 시작한다', () => {
+    const def = EXERCISES.latPulldown;
+    if (def.kind !== 'reps' || def.start !== 'pose') throw new Error('latPulldown');
+    const seated = [LM.L_HIP, LM.R_HIP, LM.L_KNEE, LM.R_KNEE, LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
+    expect(def.startPose!(buildPose({ t: 0, elbow: 170, wristAboveNose: true, hidden: seated }))).toBe(true);
+    expect(def.startPose!(buildPose({ t: 0, elbow: 170, hidden: seated }))).toBe(false);
+  });
   it('ropePushdown: 윗자세 팔꿈치 100°에서 시작해도 3회', () => {
     const v = [...oneRep(100, 165), ...oneRep(100, 165), ...oneRep(100, 165)];
     expect(replay('ropePushdown', seriesOf(v, T.elbow)).count).toBe(3);

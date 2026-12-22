@@ -322,7 +322,7 @@
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "high",
-    "turn": 105
+    "turn": 120
    },
    "signal": "[fn]",
    "start": "pose",
@@ -2049,7 +2049,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 105
+     "turn": 120
     },
     "signal": "[fn]",
     "start": "pose",
@@ -2066,7 +2066,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 105
+     "turn": 120
     },
     "signal": "[fn]",
     "start": "pose",
