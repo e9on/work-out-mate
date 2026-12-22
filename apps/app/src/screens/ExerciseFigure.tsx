@@ -9,6 +9,8 @@ export type ExerciseFigureProps = {
   /** 그림 이름에 쓰는 운동 이름(도구 붙은 이름) */
   label: string;
   className?: string;
+  /** 이름이 바로 옆에 글로 있는 자리(운동 고르기 목록): 화면 읽기에서 그림을 건너뛴다 */
+  decorative?: boolean;
 };
 
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -38,7 +40,7 @@ function ShapeEl({ s }: { s: Shape }) {
  * 운동 동작 그림: 시작 → 끝 장면을 나란히(버티는 운동은 한 장면). 직접 그린 벡터 그림이라 라이선스가 따로 없다.
  * 그림이 없는 운동 id(옛 기록)면 아무것도 그리지 않는다.
  */
-export function ExerciseFigure({ exercise, equipment, label, className }: ExerciseFigureProps) {
+export function ExerciseFigure({ exercise, equipment, label, className, decorative = false }: ExerciseFigureProps) {
   const drawn = useMemo(() => {
     if (!hasFigure(exercise)) return null;
     const fig = figureFor(exercise, equipment);
@@ -51,8 +53,9 @@ export function ExerciseFigure({ exercise, equipment, label, className }: Exerci
     <svg
       className={`exercise-figure${className ? ` ${className}` : ''}`}
       viewBox={`${x} ${y} ${w} ${h}`}
-      role="img"
-      aria-label={`${label} 동작 그림`}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : `${label} 동작 그림`}
+      aria-hidden={decorative ? true : undefined}
       data-exercise={exercise}
     >
       {layout.ground !== null &&

@@ -23,6 +23,6 @@ describe('앱 표와 카탈로그', () => {
     expect(Object.keys(EXTRA_EQUIPMENT)).toEqual([
       'squat', 'dumbbellBench', 'lunge', 'dumbbellCurl', 'romanianDeadlift', 'bulgarianSplitSquat', 'hipThrust', 'calfRaise',
     ]);
-    expect([...NO_MUSCLE_MAP]).toEqual(['deadHang', 'hangingKneeRaise']);
+    expect([...NO_MUSCLE_MAP]).toEqual(['deadHang', 'hangingKneeRaise', 'oneArmLatPulldown']);
   });
 });

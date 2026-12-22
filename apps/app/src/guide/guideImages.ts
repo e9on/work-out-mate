@@ -22,14 +22,18 @@ export const EXTRA_EQUIPMENT: Partial<Record<ExerciseId, readonly Equipment[]>> 
 /** 근육 지도가 없는 운동(근육 근거 없음, core MUSCLE_GAPS의 운동) */
 export const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set(Object.keys(MUSCLE_GAPS) as ExerciseId[]);
 
+/** 사진을 아직 만들지 않은 운동. "올바른 자세 보기"는 사진 대신 막대 그림을 보인다 */
+export const NO_PHOTO: ReadonlySet<ExerciseId> = new Set<ExerciseId>(['oneArmLatPulldown']);
+
 const file = (name: string) => `/guide/${name}.webp`;
 
 export function guideImagesFor(exercise: ExerciseId, equipment?: Equipment): GuideImages {
   const base = resolveEquipment(exercise, undefined, undefined);
   const eq = equipment && EXTRA_EQUIPMENT[exercise]?.includes(equipment) ? equipment : base;
   const stem = `${exercise}-${eq}`;
-  const frames: GuideFrame[] =
-    EXERCISES[exercise]?.kind === 'hold'
+  const frames: GuideFrame[] = NO_PHOTO.has(exercise)
+    ? []
+    : EXERCISES[exercise]?.kind === 'hold'
       ? [{ src: file(`${stem}-hold`), label: '버티는 자세' }]
       : [
           { src: file(`${stem}-start`), label: '시작 자세' },

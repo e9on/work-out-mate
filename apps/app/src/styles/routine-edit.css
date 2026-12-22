@@ -138,13 +138,9 @@
   border: 1px dashed var(--line);
   border-radius: var(--r-lg);
 }
-.re-add-select {
-  flex: 1;
-  min-width: 0;
-}
-/* 좁은 화면에서도 글자가 세로로 쪼개지지 않게 */
+/* 좁은 화면에서도 글자가 세로로 쪼개지지 않게. 고르기 창을 여는 버튼 하나라 줄을 다 쓴다 */
 .re-add-btn {
-  flex: none;
+  flex: 1 1 auto;
   white-space: nowrap;
   border-color: var(--accent);
   background: rgba(198, 255, 61, 0.12);
@@ -158,4 +154,116 @@
 .re-save {
   margin-top: auto;
   width: 100%;
+}
+
+/* 운동 칸: 작은 동작 그림 + 이름 + "바꾸기". 누르면 운동 고르기 창이 열린다 */
+.re-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+  cursor: pointer;
+}
+.re-pick-thumb {
+  width: 48px;
+  height: 48px;
+}
+.re-pick-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+}
+.re-pick-change {
+  flex: none;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* 운동 고르기 창 */
+.pick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pick-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* 눌러 쓰는 칩: 44px 터치 영역 */
+.pick-tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pick-tab[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* 부위 버튼은 그대로 두고 목록만 스크롤 */
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 58vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.pick-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--s2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-item[aria-current='true'] {
+  border-color: var(--accent);
+}
+.pick-thumb {
+  width: 52px;
+  height: 52px;
+}
+.pick-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+}
+.pick-now {
+  flex: none;
+  color: var(--accent);
+}
+
+/* 운동 이름 옆 작은 사진(생성 사진, 정사각형). 사진이 없는 운동은 같은 칸에 막대 그림 */
+.exercise-thumb {
+  flex: none;
+  box-sizing: border-box;
+  border-radius: var(--r-md);
+  background: var(--s1);
+  object-fit: cover;
+}
+.exercise-thumb-figure {
+  display: flex;
+  align-items: center;
+  padding: 4px;
 }

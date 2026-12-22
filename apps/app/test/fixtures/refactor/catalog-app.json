@@ -67,6 +67,7 @@
   "lunge": "런지",
   "negative": "네거티브",
   "nordicCurl": "노르딕 햄스트링 컬",
+  "oneArmLatPulldown": "원암 랫풀다운",
   "oneArmRow": "원암 덤벨 로우",
   "overheadPress": "바벨 오버헤드 프레스",
   "overheadTricepsExtension": "덤벨 오버헤드 트라이셉스 익스텐션",
@@ -140,7 +141,8 @@
  ],
  "NO_MUSCLE_MAP": [
   "deadHang",
-  "hangingKneeRaise"
+  "hangingKneeRaise",
+  "oneArmLatPulldown"
  ],
  "perExercise": {
   "bulgarianSplitSquat": {
@@ -1504,6 +1506,45 @@
     "right": "오른쪽 팔이 카메라를 향하게 서시길 바랍니다"
    }
   },
+  "oneArmLatPulldown": {
+   "checks": {
+    "cable/standard": {
+     "barChecks": [
+      "철봉과 손이 보이게 하시길 바랍니다"
+     ],
+     "floorChecks": [
+      "옆에서 허리 높이에 두시길 바랍니다",
+      "머리부터 발끝까지 보이게 하시길 바랍니다",
+      "왼쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 앉으시길 바랍니다"
+     ],
+     "shootViews": [
+      "side"
+     ]
+    }
+   },
+   "guideImagesFor": {
+    "(도구 없음)": {
+     "frames": [],
+     "muscles": null
+    },
+    "cable": {
+     "frames": [],
+     "muscles": null
+    }
+   },
+   "hasFigure": true,
+   "isBarExercise": false,
+   "limbOf": "팔이",
+   "postureOf": {
+    "actual": "upright",
+    "bar": "hang",
+    "notBar": "upright"
+   },
+   "sideFacing": {
+    "left": "왼쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 앉으시길 바랍니다",
+    "right": "오른쪽 팔로 당기고, 당기는 팔이 카메라를 향하게 앉으시길 바랍니다"
+   }
+  },
   "oneArmRow": {
    "checks": {
     "dumbbell/standard": {
@@ -2440,6 +2481,7 @@
   "sidePlank",
   "calfRaise",
   "nordicCurl",
-  "gluteBridge"
+  "gluteBridge",
+  "oneArmLatPulldown"
  ]
 }

@@ -1,6 +1,7 @@
 import { formGuideFor, type Equipment, type ExerciseId, type Variant } from '@wom/core';
 import { BackHandlerOn } from '../platform/backButton';
 import { guideImagesFor } from '../guide/guideImages';
+import { ExerciseFigure } from './ExerciseFigure';
 
 export type FormGuideProps = {
   exercise: ExerciseId;
@@ -32,14 +33,19 @@ export function FormGuide({ exercise, equipment, variant, onClose }: FormGuidePr
       </header>
       <h2 className="guide-title">{g.title}</h2>
 
-      <div className={img.frames.length > 1 ? 'guide-frames' : 'guide-frames guide-frames-one'}>
-        {img.frames.map((f) => (
-          <figure key={f.src} className="guide-frame">
-            <img src={f.src} alt={`${g.title} ${f.label}`} loading="lazy" decoding="async" />
-            <figcaption className="label">{f.label}</figcaption>
-          </figure>
-        ))}
-      </div>
+      {img.frames.length === 0 ? (
+        // 사진을 아직 만들지 않은 운동은 막대 그림(시작 → 끝)
+        <ExerciseFigure className="guide-figure" exercise={exercise} equipment={g.equipment} label={g.title} />
+      ) : (
+        <div className={img.frames.length > 1 ? 'guide-frames' : 'guide-frames guide-frames-one'}>
+          {img.frames.map((f) => (
+            <figure key={f.src} className="guide-frame">
+              <img src={f.src} alt={`${g.title} ${f.label}`} loading="lazy" decoding="async" />
+              <figcaption className="label">{f.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
 
       {showMuscles && (
         <section className="guide-sec guide-muscles" role="region" aria-labelledby="guide-muscles-title">

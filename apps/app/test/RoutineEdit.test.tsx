@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Routine } from '@wom/core';
 import { RoutineEdit } from '../src/screens/RoutineEdit';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
+import { addExercise, exerciseOrder, pickExercise } from './helpers/pickExercise';
 import type { Storage } from '../src/ports/storage';
 
 function setup(opts: { routine?: Routine; storage?: Storage } = {}) {
@@ -13,11 +14,9 @@ function setup(opts: { routine?: Routine; storage?: Storage } = {}) {
   );
   return { storage, onDone };
 }
+/** 열린 고르기 창의 운동 이름들 */
+const pickNames = () => [...document.querySelectorAll('.pick-name')].map((e) => e.textContent);
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const addExercise = (id: string) => {
-  fireEvent.change(screen.getByLabelText('추가할 운동'), { target: { value: id } });
-  fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
-};
 
 const existing: Routine = {
   id: 'r1', name: '기존', order: 1, createdAt: 100, updatedAt: 200,
@@ -174,10 +173,10 @@ describe('RoutineEdit', () => {
   it('매달리기를 고르면 목표 입력이 "초"로 바뀐다 (운동 종류 변경 포함)', () => {
     setup({ routine: existing });
     expect(screen.getByLabelText('1번 횟수')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'deadHang' } });
+    pickExercise(1, 'deadHang');
     expect(screen.getByLabelText('1번 초')).toHaveValue(30);
     expect(screen.queryByLabelText('1번 횟수')).toBeNull();
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'pullup' } });
+    pickExercise(1, 'pullup');
     expect(screen.getByLabelText('1번 횟수')).toHaveValue(10);
   });
   it('저장 버튼을 두 번 눌러도 루틴은 1개만 생긴다', async () => {
@@ -246,18 +245,57 @@ describe('RoutineEdit 무게', () => {
 
   it('플랭크도 버티기 운동이라 목표는 초(기본 30), 무게 칸이 없다', () => {
     setup({ routine: existing });
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'plank' } });
+    pickExercise(1, 'plank');
     expect(screen.getByLabelText('1번 초')).toHaveValue(30);
     expect(screen.queryByLabelText('1번 1세트 무게(kg)')).toBeNull();
   });
 
-  it('운동 고르기 목록에 새 운동(데드리프트·덤벨 컬)도 있다', () => {
+  it('운동 고르기 목록에 새 운동(데드리프트·덤벨 컬·원암 랫풀다운)도 있다', () => {
     setup({ routine: existing });
-    const opts = [...(screen.getByLabelText('1번 운동') as HTMLSelectElement).options].map((o) => o.textContent);
+    fireEvent.click(screen.getByRole('button', { name: /^1번 운동 / }));
+    fireEvent.click(screen.getByRole('button', { name: '전체' }));
+    const opts = pickNames();
     expect(opts).toContain('바벨 데드리프트');
     expect(opts).toContain('덤벨 숄더 프레스');
     expect(opts).toContain('원암 덤벨 로우');
-    expect(opts).toHaveLength(31);
+    expect(opts).toContain('원암 랫풀다운');
+    expect(opts).toHaveLength(32);
+  });
+
+  it('운동 고르기 창은 지금 운동의 부위가 먼저 열리고, 부위 버튼으로 거른다', () => {
+    setup({ routine: existing });
+    fireEvent.click(screen.getByRole('button', { name: /^1번 운동 / }));
+    // 1번은 스쿼트(하체)
+    expect(screen.getByRole('button', { name: '하체' })).toHaveAttribute('aria-pressed', 'true');
+    expect(pickNames()).toContain('스쿼트');
+    expect(pickNames()).not.toContain('푸시업');
+    fireEvent.click(screen.getByRole('button', { name: '등' }));
+    expect(pickNames()).toEqual(expect.arrayContaining(['랫풀다운', '원암 랫풀다운', '턱걸이', '티바로우']));
+    expect(pickNames()).not.toContain('스쿼트');
+    // 줄마다 작은 자세 사진(생성 사진의 끝 자세)이 있다(이름이 옆에 있어 화면 읽기에서는 숨김)
+    const item = screen.getByRole('button', { name: '랫풀다운' });
+    const img = item.querySelector('img.pick-thumb')!;
+    expect(img).toHaveAttribute('src', '/guide/latPulldown-cable-end.webp');
+    expect(img).toHaveAttribute('aria-hidden', 'true');
+    // 사진이 없는 원암 랫풀다운은 막대 그림
+    expect(screen.getByRole('button', { name: '원암 랫풀다운' }).querySelector('.pick-thumb svg')).not.toBeNull();
+  });
+
+  it('운동 칸에도 작은 동작 그림과 이름이 보이고, 고르면 창이 닫힌다', () => {
+    setup({ routine: existing });
+    const btn = screen.getByRole('button', { name: '1번 운동 스쿼트' });
+    expect(btn.querySelector('img.re-pick-thumb')).toHaveAttribute('src', '/guide/squat-bodyweight-end.webp');
+    pickExercise(1, 'oneArmLatPulldown');
+    expect(screen.queryByRole('dialog', { name: /운동 고르기$/ })).toBeNull();
+    expect(screen.getByRole('button', { name: '1번 운동 원암 랫풀다운' })).toBeInTheDocument();
+  });
+
+  it('운동 고르기 창은 닫기로 아무것도 바꾸지 않고 닫힌다', () => {
+    setup({ routine: existing });
+    fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: '추가할 운동 고르기' })).getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '추가할 운동 고르기' })).toBeNull();
+    expect(exerciseOrder()).toEqual(['squat', 'pushup']);
   });
 
   it('매달리기에는 무게 칸이 없다', () => {
@@ -311,7 +349,8 @@ describe('RoutineEdit 도구', () => {
 
   it('운동 고르기 목록은 도구 없는 기본 이름이다', () => {
     setup();
-    const opts = [...(screen.getByLabelText('추가할 운동') as HTMLSelectElement).options].map((o) => o.textContent);
+    fireEvent.click(screen.getByRole('button', { name: '운동 추가' }));
+    const opts = pickNames();
     expect(opts).toEqual(expect.arrayContaining(['스쿼트', '루마니안 데드리프트', '컬', '런지', '벤치프레스']));
   });
 
@@ -319,9 +358,9 @@ describe('RoutineEdit 도구', () => {
     setup();
     addExercise('squat');
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'lunge' } });
+    pickExercise(1, 'lunge');
     expect(screen.getByLabelText('1번 도구')).toHaveValue('bodyweight');
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'dumbbellBench' } });
+    pickExercise(1, 'dumbbellBench');
     expect(screen.getByLabelText('1번 도구')).toHaveValue('dumbbell');
   });
 
@@ -343,7 +382,7 @@ describe('RoutineEdit 도구', () => {
     expect(screen.getByLabelText('1번 1세트 덤벨 합계(kg)')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'barbell' } });
     expect(screen.getByLabelText('1번 1세트 무게(kg)')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'squat' } });
+    pickExercise(1, 'squat');
     fireEvent.change(screen.getByLabelText('1번 도구'), { target: { value: 'dumbbell' } });
     expect(screen.getByLabelText('1번 1세트 덤벨 무게(kg)')).toBeInTheDocument();
   });
@@ -476,10 +515,10 @@ describe('RoutineEdit 방식', () => {
     setup();
     addExercise('pushup');
     fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'incline' } });
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'pullup' } });
+    pickExercise(1, 'pullup');
     expect(screen.getByLabelText('1번 방식')).toHaveValue('overhand');
     fireEvent.change(screen.getByLabelText('1번 방식'), { target: { value: 'chinup' } });
-    fireEvent.change(screen.getByLabelText('1번 운동'), { target: { value: 'pushup' } });
+    pickExercise(1, 'pushup');
     expect(screen.getByLabelText('1번 방식')).toHaveValue('standard');
   });
 
@@ -528,7 +567,7 @@ describe('RoutineEdit 끌어서 순서 바꾸기', () => {
     });
   };
   const handles = () => [...document.querySelectorAll<HTMLElement>('.re-drag')];
-  const order = () => screen.getAllByLabelText(/^\d+번 운동$/).map((s) => (s as HTMLSelectElement).value);
+  const order = exerciseOrder;
 
   it('손잡이를 끌어 다른 운동의 가운데를 지나면 그 자리로 옮기고, 놓으면 끝난다', () => {
     setup({ routine: three });
@@ -583,7 +622,7 @@ describe('RoutineEdit 세트별 무게 ±5', () => {
   it('2세트 더하기 버튼은 2세트 칸만 5 올리고 저장하면 setWeightsKg가 담긴다', async () => {
     const { storage, onDone } = setup();
     type('루틴 이름', '가슴');
-    addExercise('benchPress');
+    addExercise('deadlift');
     type('1번 1세트 무게(kg)', '40');
     fireEvent.click(screen.getByRole('button', { name: '1번 2세트 무게 5kg 더하기' }));
     expect(screen.getByLabelText('1번 1세트 무게(kg)')).toHaveValue(40);
@@ -598,7 +637,7 @@ describe('RoutineEdit 세트별 무게 ±5', () => {
 
   it('세트 수를 바꾸면 무게 칸 수가 따라간다', () => {
     setup();
-    addExercise('benchPress');
+    addExercise('deadlift');
     type('1번 세트', '2');
     expect(screen.queryByLabelText('1번 3세트 무게(kg)')).toBeNull();
     type('1번 세트', '4');
@@ -607,7 +646,7 @@ describe('RoutineEdit 세트별 무게 ±5', () => {
 
   it('-5 버튼은 그 칸을 5 줄인다', () => {
     setup();
-    addExercise('benchPress');
+    addExercise('deadlift');
     type('1번 1세트 무게(kg)', '40');
     fireEvent.click(screen.getByRole('button', { name: '1번 3세트 무게 5kg 빼기' }));
     expect(screen.getByLabelText('1번 3세트 무게(kg)')).toHaveValue(35);
