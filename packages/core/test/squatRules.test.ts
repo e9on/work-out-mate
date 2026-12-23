@@ -16,16 +16,16 @@ import { buildHalpe, squatRep, type BottomSpec } from './helpers/halpeBuilder';
 const GOOD: BottomSpec = { kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05 };
 
 /**
- * 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 descentMs·상승 800ms).
- * 기본 내림 2400ms는 빠른 내림 기준(2초)보다 길어 fastDescent가 나오지 않는다. 내림 시간을 보는 시험은 값을 직접 준다.
+ * 반복 스펙 목록 → 프레임과 RepTiming (4초 간격, 하강 descentMs·상승 ascentMs).
+ * 기본 내림 2400ms+올림 800ms는 빠른 반복 기준(2초)보다 길어 fastRep이 나오지 않는다. 시간을 보는 시험은 값을 직접 준다.
  */
-function makeSet(specs: BottomSpec[], descentMs = 2400) {
+function makeSet(specs: BottomSpec[], descentMs = 2400, ascentMs = 800) {
   const frames: KpFrame[] = [];
   const reps: RepTiming[] = [];
   specs.forEach((bottom, i) => {
     const bottomT = 2000 + i * 4000;
     const startT = bottomT - descentMs;
-    const endT = bottomT + 800;
+    const endT = bottomT + ascentMs;
     frames.push(...squatRep({ startT, bottomT, endT, bottom }));
     reps.push({ index: i + 1, startT, bottomT, endT });
   });
@@ -42,7 +42,7 @@ function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_
 const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true };
 
 function metric(p: Partial<SquatRepMetrics> & { index: number }): SquatRepMetrics {
-  return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 2500, skipped: null, ...p };
+  return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 2500, ascentMs: 1000, skipped: null, ...p };
 }
 
 describe('computeSquatRepMetrics', () => {
@@ -58,6 +58,16 @@ describe('computeSquatRepMetrics', () => {
     expect(m.heelRise).toBeCloseTo(0.3, 1);
     expect(m.descentMs).toBeGreaterThan(1000);
     expect(m.descentMs).toBeLessThanOrEqual(1600);
+    // 올림도 같은 선(서 있음-15°)까지 잰다: 합성 올림 800ms 안
+    expect(m.ascentMs).toBeGreaterThan(300);
+    expect(m.ascentMs).toBeLessThanOrEqual(800);
+  });
+
+  it('올림 시간이 내림처럼 늘고 준다(올림 1600ms는 800ms보다 길게 잰다)', () => {
+    const asc = (a: number) => computeSquatRepMetrics(...Object.values(makeSet([GOOD, GOOD], 2400, a)) as [KpFrame[], RepTiming[]]).map((m) => m.ascentMs!);
+    const short = asc(800);
+    const long = asc(1600);
+    for (let i = 0; i < 2; i++) expect(long[i]! - short[i]!).toBeGreaterThan(400);
   });
 
   it('엉덩이 x가 NaN인 프레임은 그 프레임을 뺀 것과 같은 각도 값을 낸다', () => {
@@ -280,9 +290,9 @@ describe('judgeSquat', () => {
     expect(j.findings.map((f) => f.kind)).not.toContain('kneeIn');
   });
 
-  it('fastDescent와 shallow가 같이 나오면 순서는 [fastDescent, shallow]', () => {
-    const m = [1, 2].map((i) => metric({ index: i, descentMs: 600, depth3d: 90 }));
-    expect(judgeSquat(m, []).notes.map((n) => n.kind)).toEqual(['fastDescent', 'shallow']);
+  it('fastRep과 shallow가 같이 나오면 순서는 [fastRep, shallow]', () => {
+    const m = [1, 2].map((i) => metric({ index: i, descentMs: 600, ascentMs: 400, depth3d: 90 }));
+    expect(judgeSquat(m, []).notes.map((n) => n.kind)).toEqual(['fastRep', 'shallow']);
   });
 
   it('비율 0.7이면 kneeIn, 1.0이면 uncertain, 1.2면 지적 없음', () => {
@@ -351,20 +361,38 @@ describe('judgeSquat', () => {
     expect(late).toEqual(exact);
     for (const d of exact) expect(d).toBeGreaterThan(1900);
   });
-  it('세트 평균 descentMs 600·1500이면 fastDescent note(기준 2초 미만), 2000이면 없음', () => {
-    const fast = [1, 2, 3].map((i) => metric({ index: i, descentMs: 600 }));
-    expect(judgeSquat(fast, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 600 }]);
-    const mid = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1500 }));
-    expect(judgeSquat(mid, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 1500 }]);
-    const slow = [1, 2, 3].map((i) => metric({ index: i, descentMs: 2000 }));
+  it('세트 평균 반복 시간(내림+올림) 1000·1500이면 fastRep note(기준 2초 미만), 2000이면 없음', () => {
+    const fast = [1, 2, 3].map((i) => metric({ index: i, descentMs: 600, ascentMs: 400 }));
+    expect(judgeSquat(fast, []).notes).toEqual([{ kind: 'fastRep', avgRepMs: 1000 }]);
+    const mid = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1000, ascentMs: 500 }));
+    expect(judgeSquat(mid, []).notes).toEqual([{ kind: 'fastRep', avgRepMs: 1500 }]);
+    const slow = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1200, ascentMs: 800 }));
     expect(judgeSquat(slow, []).notes).toEqual([]);
   });
 
-  it('M6: 평균 1970ms는 2.0초로 찍히므로 fastDescent가 없고, 1940ms는 있다', () => {
-    const near = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1970 }));
+  // 실제 세트(2026-12-16 측면): 내림 약 1.1초, 올림 약 1.0초. 예전 "내림 2초" 기준은 이런 보통 속도도 걸었다
+  it('내림 1.1초+올림 1.0초(보통 속도)는 빠른 반복이 아니다', () => {
+    const m = [1, 2, 3, 4, 5].map((i) => metric({ index: i, descentMs: 1100, ascentMs: 1000 }));
+    expect(judgeSquat(m, []).notes).toEqual([]);
+  });
+
+  it('툭 떨어지듯 0.3초 만에 내려가면 올림이 1.2초여도 빠른 반복이다', () => {
+    const m = [1, 2, 3].map((i) => metric({ index: i, descentMs: 300, ascentMs: 1200 }));
+    expect(judgeSquat(m, []).notes).toEqual([{ kind: 'fastRep', avgRepMs: 1500 }]);
+  });
+
+  it('올림 시간이 없는 반복(옛 기록·못 잰 반복)은 반복 시간 평균에서 뺀다', () => {
+    const old = [1, 2, 3].map((i) => metric({ index: i, descentMs: 600, ascentMs: undefined }));
+    expect(judgeSquat(old, []).notes).toEqual([]);
+    const mixed = [metric({ index: 1, descentMs: 600, ascentMs: null }), metric({ index: 2, descentMs: 600, ascentMs: 600 })];
+    expect(judgeSquat(mixed, []).notes).toEqual([{ kind: 'fastRep', avgRepMs: 1200 }]);
+  });
+
+  it('M6: 평균 1970ms는 2.0초로 찍히므로 fastRep이 없고, 1940ms는 있다', () => {
+    const near = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1000, ascentMs: 970 }));
     expect(judgeSquat(near, []).notes).toEqual([]);
-    const under = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1940 }));
-    expect(judgeSquat(under, []).notes).toEqual([{ kind: 'fastDescent', avgDescentMs: 1940 }]);
+    const under = [1, 2, 3].map((i) => metric({ index: i, descentMs: 1000, ascentMs: 940 }));
+    expect(judgeSquat(under, []).notes).toEqual([{ kind: 'fastRep', avgRepMs: 1940 }]);
   });
 
   it('SQUAT_ENABLED.heel을 false로 주입하면 heel 지적이 없다', () => {

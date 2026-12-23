@@ -10,6 +10,11 @@ describe('formPhrases', () => {
     expect(isAdviceNote({ kind: 'shallow', count: 1, total: 2 })).toBe(true);
   });
 
+  it('fastRep: 반복 한 번 평균 시간을 0.1초로 보이고 2초 이상 하라고 한다', () => {
+    expect(notePhrase({ kind: 'fastRep', avgRepMs: 1450 })).toBe('이번 세트는 반복 한 번에 평균 1.5초가 걸렸습니다. 반복 한 번을 2초 이상 하고, 내려갈 때 툭 떨어지지 않게 조절하시길 바랍니다.');
+  });
+
+  // 옛 기록(2026-12-23 전)의 조언은 그때 문구 그대로
   it('fastDescent 값은 0.1초 반올림(1450ms → 1.5초, toFixed의 부동소수 내림 없이)', () => {
     expect(notePhrase({ kind: 'fastDescent', avgDescentMs: 1450 })).toBe('이번 세트는 평균 1.5초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다.');
   });

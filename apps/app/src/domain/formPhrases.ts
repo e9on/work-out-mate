@@ -38,6 +38,9 @@ export const isAdviceNote = (n: SetNote): boolean => n.kind !== 'squatBias';
 
 export function notePhrase(n: SetNote): string {
   switch (n.kind) {
+    case 'fastRep':
+      return `이번 세트는 반복 한 번에 평균 ${(Math.round(n.avgRepMs / 100) / 10).toFixed(1)}초가 걸렸습니다. 반복 한 번을 2초 이상 하고, 내려갈 때 툭 떨어지지 않게 조절하시길 바랍니다.`;
+    // 옛 기록(2026-12-23 전)의 조언은 그때 문구 그대로 보인다
     case 'fastDescent':
       return `이번 세트는 평균 ${(Math.round(n.avgDescentMs / 100) / 10).toFixed(1)}초 만에 내려갔습니다. 2초 이상 천천히 내려가시길 바랍니다.`;
     case 'shallow':

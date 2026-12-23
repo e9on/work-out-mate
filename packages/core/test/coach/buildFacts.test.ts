@@ -81,9 +81,9 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
   test('guideWorse(set 항목): 빠른 내림이 기준에 걸림', () => {
     const f = buildCoachFacts(sum({ descent: [0.9, 1] }), prev({ descent: [1.9, 0] }));
     expect(f.kind).toBe('guideWorse');
-    expect(f.결론).toBe('다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
-    // 코치 입력에서는 값 이름이 '평균 내려가는 시간'이다(값이 줄어든 것이 나빠짐이라 '빠른 내림이 1.9초에서 0.9초로'는 거꾸로 읽힌다)
-    expect(f['나빠진 점']).toEqual(['평균 내려가는 시간이 1.9초에서 0.9초로 바뀌어 기준에 걸렸습니다']);
+    expect(f.결론).toBe('다음 운동은 반복을 더 천천히 하는 데 집중하시길 바랍니다');
+    // 코치 입력에서는 값 이름이 '평균 반복 시간'이다(값이 줄어든 것이 나빠짐이라 '빠른 내림이 1.9초에서 0.9초로'는 거꾸로 읽힌다)
+    expect(f['나빠진 점']).toEqual(['평균 반복 시간이 1.9초에서 0.9초로 바뀌어 기준에 걸렸습니다']);
   });
   test('allBetter와 keepGoing 문장', () => {
     const a = buildCoachFacts(sum({ depth: [0, 36] }), prev({ depth: [6, 30] }));
