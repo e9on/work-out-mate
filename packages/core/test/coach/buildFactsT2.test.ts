@@ -74,9 +74,9 @@ describe('1. 걸린 항목이 있는데 "같은 자세를 지키라"고 하지 �
     selfOk(f);
   });
 
-  test('A2 첫 기록: 세트 평균 항목(맨몸 스쿼트 평균 내려가는 시간 0.8초 걸림)도 본다', () => {
+  test('A2 첫 기록: 세트 평균 항목(맨몸 스쿼트 평균 반복 시간 0.8초 걸림)도 본다', () => {
     const f = buildCoachFacts(squat(0, 0, [0.8, 1], { weightKg: null, equipment: 'bodyweight', label: '맨몸 스쿼트' }), null);
-    expect(f.결론).toContain('더 천천히 내려가는 데 집중');
+    expect(f.결론).toContain('반복을 더 천천히 하는 데 집중');
     noSamePosture(f.결론);
     selfOk(f);
   });
@@ -107,11 +107,11 @@ describe('1. 걸린 항목이 있는데 "같은 자세를 지키라"고 하지 �
     selfOk(f);
   });
 
-  test('A4 안내 항목 나빠짐: 빠른 내림이 새로 걸리면 "더 천천히 내려가는 데 집중"(지금 자세를 지키라고 하지 않는다)', () => {
+  test('A4 안내 항목 나빠짐: 빠른 내림이 새로 걸리면 "반복을 더 천천히 하는 데 집중"(지금 자세를 지키라고 하지 않는다)', () => {
     const t = squat(0, 0, [0.8, 1], { weightKg: null, equipment: 'bodyweight', label: '맨몸 스쿼트' });
     const f = buildCoachFacts(t, prev(squat(0, 0, [2.4, 0], { weightKg: null, equipment: 'bodyweight', label: '맨몸 스쿼트' })));
     expect(f.kind).toBe('guideWorse');
-    expect(f.결론).toBe('다음 운동은 더 천천히 내려가는 데 집중하시길 바랍니다');
+    expect(f.결론).toBe('다음 운동은 반복을 더 천천히 하는 데 집중하시길 바랍니다');
     expect(f.mustTerms).toContain('천천히');
     selfOk(f);
   });
@@ -128,7 +128,7 @@ describe('1. 걸린 항목이 있는데 "같은 자세를 지키라"고 하지 �
     // 덜 앉음 20회 중 14회(지난번과 같음) + 빠른 내림 새로 걸림
     expect(f.kind).toBe('stillHit');
     expect(f.결론).toContain('더 깊이 앉는 데 집중');
-    expect(f['나빠진 점'].join(' ')).toContain('평균 내려가는 시간');
+    expect(f['나빠진 점'].join(' ')).toContain('평균 반복 시간');
   });
 
   test('A17 stillHit·judgeWorse·guideWorse는 "같은 자세"·"잘 적응"·"무게를 더하"를 금지어로 둔다', () => {
@@ -239,7 +239,7 @@ describe('3. 항목 이름과 할 일 구절', () => {
     expect(Object.keys(f.오늘)).toContain('몸 일직선 무너짐');
     expect(f['좋아진 점']).toEqual(['몸 일직선 무너짐 반복이 12회에서 2회로 줄었습니다']);
     expect(COACH_NAMES['바닥에서 덜 폄']).toBe('매달린 자세에서 덜 폄');
-    expect(coachName('squat', { id: 'descent', label: '빠른 내림' })).toBe('평균 내려가는 시간');
+    expect(coachName('squat', { id: 'descent', label: '빠른 내림' })).toBe('평균 반복 시간');
     // 다른 운동의 빠른 내림(반복별 걸린 수)은 그대로
     expect(coachName('pushup', { id: 'descent', label: '빠른 내림' })).toBe('빠른 내림');
   });

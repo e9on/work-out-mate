@@ -1,4 +1,4 @@
-import { SQUAT_RULES, computeSquatRepMetrics } from '../squatRules';
+import { SQUAT_RULES, computeSquatRepMetrics, repMsOf } from '../squatRules';
 import type { ExerciseSpec } from '../spec';
 
 /**
@@ -36,13 +36,14 @@ export const SQUAT_SPEC: ExerciseSpec = {
       aggregate: 'perRep',
     },
     {
+      // id는 코치 학습과 옛 기록에 맞춰 'descent'로 둔다. 값은 반복 시간(내림+올림)이다(2026-12-23)
       id: 'descent',
-      label: '빠른 내림',
+      label: '빠른 반복',
       tier: 'guide',
       source: 'paper',
       kind: 'custom',
       op: 'lt',
-      threshold: SQUAT_RULES.fastDescentMs,
+      threshold: SQUAT_RULES.fastRepMs,
       aggregate: 'setMean',
     },
     {
@@ -62,7 +63,7 @@ export const SQUAT_SPEC: ExerciseSpec = {
       // 2D로 skipped인 반복도 3D 최저점이 있으면 값을 낸다(기존 shallow 메모와 같다)
       depth: ms.map((m) => m.depth3d ?? null),
       heel: ms.map((m) => (m.skipped ? null : m.heelRise)),
-      descent: ms.map((m) => (m.skipped ? null : m.descentMs)),
+      descent: ms.map((m) => repMsOf(m)[0] ?? null),
       trunkTibia: ms.map((m) => (m.skipped ? null : (m.trunkTibiaDeg ?? null))),
     };
   },

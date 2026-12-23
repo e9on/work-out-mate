@@ -25,7 +25,7 @@ export const SQUAT = defineExercise({
       { text: '엉덩이를 뒤로 빼며 내려가기 시작하고, 옆에서 볼 때 상체 선이 정강이 선과 나란하도록 하는 것이 기준입니다.', checks: ['trunkTibia'], refs: ['myer2014'] },
       { text: '덤벨을 가슴 앞에 들면 상체가 더 곧게 서는 편이라 허벅지 앞쪽 부담이 커집니다.', checks: ['trunkTibia'], refs: ['straub2024'], only: { equipment: ['dumbbell'] } },
       { text: '허벅지 윗면이 적어도 바닥과 평행해질 때까지 앉고, 몸이 허락하는 범위에서 더 깊이 앉으시길 바랍니다.', checks: ['depth'], refs: ['myer2014', 'krauseneto2025', 'plotkin2023'] },
-      { text: '내려갈 때는 올라올 때보다 두 배 이상 천천히, 일정한 속도로 내려가시길 바랍니다.', checks: ['descent'], refs: ['myer2014', 'plotkin2023'] },
+      { text: '반복 한 번은 내려가고 올라오는 데 모두 2초 이상 걸리게 하고, 내려갈 때는 일정한 속도로 조절하시길 바랍니다.', checks: ['descent'], refs: ['androulakiskorakakis2023', 'myer2014'] },
     ],
     mistakes: [
       { text: '상체를 숙일 때 허리를 굽혀 숙이지 않으시길 바랍니다. 허리를 굽혀 숙이면 허리가 누르는 힘과 밀리는 힘을 덜 견딥니다.', checks: [], refs: ['straub2024'] },
@@ -56,11 +56,11 @@ export const SQUAT = defineExercise({
     itemActions: {
       depth: { action: '더 깊이 앉', terms: ['깊이', '앉'] },
       heel: { action: '뒤꿈치를 바닥에 붙이', terms: ['뒤꿈치'] },
-      descent: { action: '더 천천히 내려가', terms: ['천천히'] },
+      descent: { action: '반복을 더 천천히 하', terms: ['천천히'] },
     },
     itemNames: {
-      // 스쿼트 빠른 내림은 세트 평균 내려가는 시간이라 값(초)과 이름을 맞춘다
-      descent: '평균 내려가는 시간',
+      // 스쿼트 빠른 반복은 세트 평균 반복 시간(내림+올림)이라 값(초)과 이름을 맞춘다
+      descent: '평균 반복 시간',
     },
     weightRanges: {
       barbell: { min: 20, max: 140, step: 2.5, optional: 0.6 }, // 무게 없으면 맨몸 스쿼트

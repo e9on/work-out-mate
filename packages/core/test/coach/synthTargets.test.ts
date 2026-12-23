@@ -33,7 +33,9 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 그 52줄의 결론·user만 바뀌었다. 줄 순서·kind·기록 칸은 그대로다.
 // 2026-12-16 T4 수정 1회차(dbc12b7 → a674cb6): 덤벨 플라이·사이드 레터럴·덤벨 컬·해머 컬의 무게 최대를 줄여(두 손 합 32·20·32·36kg)
 // 그 운동 줄의 무게 값과 그 무게를 담은 결론·나빠진 점이 바뀌었다(뽑는 칸 수가 줄어 난수 순서도 밀린다).
-const HASH = 'a674cb6142eabf467d3c59cf971c710273c2cac7';
+// 2026-12-23(a674cb6 → fd391f1): 스쿼트 빠른 내림을 반복 시간(내림+올림) 기준으로 바꿔 코치 이름(평균 반복 시간)과
+// 할 일(반복을 더 천천히 하)만 바뀌었다. 줄 순서·kind·값은 그대로다.
+const HASH = 'fd391f1af4754208fa0b58b558288ccbf4d31c75';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);
@@ -224,7 +226,7 @@ describe('makeStillHitRows(stillHit 평가 입력)', () => {
   });
 
   test('맨몸 스쿼트 빠른 내림·푸시업 몸 일직선을 넣고, 앞 문장 종류를 섞는다', () => {
-    expect(rows.some((r) => r.target === 'squat/bodyweight/standard' && r.facts.결론.includes('더 천천히 내려가'))).toBe(true);
+    expect(rows.some((r) => r.target === 'squat/bodyweight/standard' && r.facts.결론.includes('반복을 더 천천히 하'))).toBe(true);
     expect(rows.some((r) => r.target === 'pushup/bodyweight/standard' && r.facts.결론.includes('몸을 곧게'))).toBe(true);
     const leads = rows.map((r) => stillHitLead(r.facts));
     for (const l of ['same', 'better', 'weightUp'] as const) expect(leads.filter((x) => x === l).length, l).toBeGreaterThanOrEqual(3);

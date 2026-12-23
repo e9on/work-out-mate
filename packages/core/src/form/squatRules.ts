@@ -25,8 +25,13 @@ export const SQUAT_RULES = {
   relativeMinPeers: 5,
   relativeDepthWindowDeg: 10,
   heelRise: 0.25,
-  /** 세트 평균 내린 시간이 이보다 짧으면 빠른 내림(2026-12-16 사용자 결정: 화면 문구 "2초 이상"에 맞춰 1초에서 2초로) */
-  fastDescentMs: 2000,
+  /**
+   * 세트 평균 반복 시간(내림+올림)이 이보다 짧으면 빠른 반복(2026-12-23 사용자 결정).
+   * Androulakis Korakakis 2023(근성장 수행 방법 리뷰)은 반복 한 번을 2~8초로 권하고, 내림 길이만 늘린다고 더 큰다는
+   * 결론은 없다고 한다. 예전의 "내림만 2초" 기준(Plotkin 2023 실험 방법)은 보통 속도 세트(내림 약 1.1초+올림 약 1.0초)도
+   * 모두 걸어 바꿨다. Myer 2014의 내림:올림 2:1도 같은 세트를 모두 건다.
+   */
+  fastRepMs: 2000,
   medianWindowMs: REP_WINDOW_MS,
   standingKneeDeg: 160,
   descentStartDropDeg: 15,
@@ -52,6 +57,8 @@ export type SquatRepMetrics = {
   kneeAnkleRatio: number | null;
   heelRise: number | null;
   descentMs: number | null;
+  /** 올림 시간(ms): 바닥부터 무릎이 다시 내림 시작선 위로 올라온 프레임까지. 2026-12-23 전에 저장한 분석에는 없다 */
+  ascentMs?: number | null;
   /**
    * 바닥 상체-정강이 각도(도): 상체 앞 기울기 - 정강이 앞 기울기. +면 상체가 더 기울었다.
    * 2026-12-03 전에 저장한 분석에는 없다(undefined).
@@ -63,7 +70,10 @@ export type SquatRepMetrics = {
 };
 export type FormFinding = { index: number; kind: FindingKind; value: number };
 export type SetNote =
+  /** 옛 기록(2026-12-23 전)에만 있다. 새 판정은 fastRep을 낸다 */
   | { kind: 'fastDescent'; avgDescentMs: number }
+  /** 세트 평균 반복 시간(내림+올림, ms)이 fastRepMs보다 짧다 */
+  | { kind: 'fastRep'; avgRepMs: number }
   | { kind: 'shallow'; count: number; total: number }
   /** 스쿼트 유형(오류 아님): 반복별 상체-정강이 각도 중앙값을 ±trunkTibiaBiasDeg로 나눈다 */
   | { kind: 'squatBias'; bias: 'hip' | 'neutral' | 'knee'; medianDeg: number; n: number };
@@ -204,7 +214,7 @@ export function computeSquatRepMetrics(frames: KpFrame[], reps: RepTiming[]): Sq
 
   return reps.map((rep, ri): SquatRepMetrics => {
     const base = { index: rep.index, bottomT: rep.bottomT, depth3d: rep.bottomSignal ?? null };
-    const empty = { kneeDeg: null, kneeAnkleRatio: null, heelRise: null, descentMs: null, trunkTibiaDeg: null };
+    const empty = { kneeDeg: null, kneeAnkleRatio: null, heelRise: null, descentMs: null, ascentMs: null, trunkTibiaDeg: null };
     const w = SQUAT_RULES.medianWindowMs;
     const win = infos.filter((f) => Math.abs(f.t - rep.bottomT) <= w);
     if (win.length === 0) return { ...base, ...empty, skipped: 'noPerson' };
@@ -249,8 +259,21 @@ export function computeSquatRepMetrics(frames: KpFrame[], reps: RepTiming[]): Sq
       }
       if (lastUp !== null) descentMs = rep.bottomT - lastUp;
     }
-    return { ...base, kneeDeg, kneeAnkleRatio, heelRise, descentMs, trunkTibiaDeg, skipped: null };
+    // 올림: 바닥 뒤 처음으로 같은 선 위로 올라온 프레임까지(다음 반복의 바닥 전, 마지막 반복은 바닥 뒤 3초 안)
+    let ascentMs: number | null = null;
+    if (standKnee !== null) {
+      const thr = standKnee - SQUAT_RULES.descentStartDropDeg;
+      const to = ri + 1 < reps.length ? reps[ri + 1]!.bottomT : rep.bottomT + SQUAT_RULES.descentLookbackMs;
+      const up = infos.find((f) => f.t > rep.bottomT && f.t < to && f.kneeDeg >= thr);
+      if (up) ascentMs = up.t - rep.bottomT;
+    }
+    return { ...base, kneeDeg, kneeAnkleRatio, heelRise, descentMs, ascentMs, trunkTibiaDeg, skipped: null };
   });
+}
+
+/** 반복 시간(내림+올림, ms). 둘 중 하나라도 못 잰 반복과 옛 기록(ascentMs 없음)은 빈 배열 */
+export function repMsOf(m: SquatRepMetrics): number[] {
+  return !m.skipped && m.descentMs != null && m.ascentMs != null ? [m.descentMs + m.ascentMs] : [];
 }
 
 export function judgeSquat(
@@ -299,11 +322,11 @@ export function judgeSquat(
   }
 
   const notes: SetNote[] = [];
-  const ds = metrics.flatMap((m) => (!m.skipped && m.descentMs !== null ? [m.descentMs] : []));
+  const ds = metrics.flatMap((m) => repMsOf(m));
   if (ds.length > 0) {
     const avg = ds.reduce((a, b) => a + b, 0) / ds.length;
-    // M6: 화면은 0.1초로 반올림해 찍으므로 걸림도 찍히는 값으로 본다(1.97초가 "2.0초 만에… 2초 이상"으로 나오지 않게)
-    if (Math.round(avg / 100) * 100 < R.fastDescentMs) notes.push({ kind: 'fastDescent', avgDescentMs: avg });
+    // M6: 화면은 0.1초로 반올림해 찍으므로 걸림도 찍히는 값으로 본다(1.97초가 "2.0초… 2초 이상"으로 나오지 않게)
+    if (Math.round(avg / 100) * 100 < R.fastRepMs) notes.push({ kind: 'fastRep', avgRepMs: avg });
   }
   // 덜 앉은 반복 조언: 2D로 skipped인 반복도 depth3d가 있으면 센다
   const depths = metrics.flatMap((m) => (m.depth3d != null ? [m.depth3d] : []));

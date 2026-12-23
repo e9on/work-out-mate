@@ -4502,10 +4502,10 @@
       "descent"
      ],
      "refs": [
-      "myer2014",
-      "plotkin2023"
+      "androulakiskorakakis2023",
+      "myer2014"
      ],
-     "text": "내려갈 때는 올라올 때보다 두 배 이상 천천히, 일정한 속도로 내려가시길 바랍니다."
+     "text": "반복 한 번은 내려가고 올라오는 데 모두 2초 이상 걸리게 하고, 내려갈 때는 일정한 속도로 조절하시길 바랍니다."
     }
    ],
    "setup": [
@@ -6350,7 +6350,7 @@
    ]
   },
   "squat.descent": {
-   "action": "더 천천히 내려가",
+   "action": "반복을 더 천천히 하",
    "terms": [
     "천천히"
    ]
@@ -6409,7 +6409,7 @@
   "deadlift.lockout": "위에서 엉덩이 덜 폄",
   "hipThrust.lockout": "엉덩이 덜 올림",
   "romanianDeadlift.lockout": "위에서 엉덩이 덜 폄",
-  "squat.descent": "평균 내려가는 시간",
+  "squat.descent": "평균 반복 시간",
   "가슴과 바닥 거리": "가슴 덜 내림",
   "꼭대기 팔꿈치": "꼭대기 팔꿈치 덜 굽힘",
   "덤벨이 몸에서 멂": "덤벨 멀어짐",

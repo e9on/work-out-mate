@@ -752,7 +752,7 @@ function keepGoing({ hold, base, posture, anyHit, praiseBan, finish, c, better, 
 
 /**
  * custom 항목의 값 단위. label 끝 괄호('(도)'·'(초)')가 있으면 그것을 쓰고, 없으면 이 표를 쓴다.
- * 'ms'는 밀리초라 초로 바꾼다(스쿼트 빠른 내림 = 평균 내려가는 시간 ms).
+ * 'ms'는 밀리초라 초로 바꾼다(스쿼트 빠른 반복 = 평균 반복 시간 ms).
  */
 const CUSTOM_UNITS: Record<string, SummaryCheck['unit'] | 'ms'> = {
   descent: 'ms',

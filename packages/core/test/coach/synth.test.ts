@@ -237,8 +237,8 @@ describe('makeInputs', () => {
   });
 
   test('좋아지는 방향이 반대인 항목(빠른 내림·버틴 시간)도 들어간다', () => {
-    // T2: 스쿼트 빠른 내림은 코치 입력에서 '평균 내려가는 시간', 버티기 세트 칸은 'N세트 버틴 시간 …'
-    expect(train.some((r) => r.facts['나빠진 점'].some((s) => s.includes('평균 내려가는 시간')))).toBe(true);
+    // T2: 스쿼트 빠른 내림은 코치 입력에서 '평균 반복 시간', 버티기 세트 칸은 'N세트 버틴 시간 …'
+    expect(train.some((r) => r.facts['나빠진 점'].some((s) => s.includes('평균 반복 시간')))).toBe(true);
     expect(train.some((r) => r.facts.오늘['세트']?.includes('버틴 시간'))).toBe(true);
   });
 

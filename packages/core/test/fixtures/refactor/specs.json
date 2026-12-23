@@ -48,7 +48,7 @@
     },
     {
      "id": "descent",
-     "label": "빠른 내림",
+     "label": "빠른 반복",
      "tier": "guide",
      "source": "paper",
      "kind": "custom",
@@ -2554,7 +2554,7 @@
     },
     {
      "id": "descent",
-     "label": "빠른 내림",
+     "label": "빠른 반복",
      "tier": "guide",
      "source": "paper",
      "kind": "custom",
@@ -2623,7 +2623,7 @@
     },
     {
      "id": "descent",
-     "label": "빠른 내림",
+     "label": "빠른 반복",
      "tier": "guide",
      "source": "paper",
      "kind": "custom",
@@ -2692,7 +2692,7 @@
     },
     {
      "id": "descent",
-     "label": "빠른 내림",
+     "label": "빠른 반복",
      "tier": "guide",
      "source": "paper",
      "kind": "custom",

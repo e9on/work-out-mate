@@ -15,7 +15,7 @@ export const summaryHint = (r: FindingSummaryRow): string => (r.setsWithAny === 
 
 /**
  * 세트별 분석을 종류별로 묶는다. 지적(findings)은 kind별 개수, shallow 조언은 count.
- * fastDescent·squatBias는 넣지 않는다. 세트는 키(운동 순서+세트 순서)로 구분하고,
+ * fastDescent·fastRep·squatBias는 넣지 않는다. 세트는 키(운동 순서+세트 순서)로 구분하고,
  * keyToSet은 보여 줄 세트 번호(1부터)만 정한다. topKey는 가장 많은 세트의 키다.
  */
 export function summarizeFindings(analyses: SetAnalysis[], keyToSet: (key: SetKey) => number): FindingSummaryRow[] {

@@ -29,7 +29,7 @@ function expectSameAsLegacy(frames: KpFrame[], reps: RepTiming[]) {
   expect(by('depth').judged).toBe(withDepth);
   if (shallow) expect(shallow.total).toBe(withDepth);
   expect(by('heel').hitIndexes).toEqual(legacy.findings.filter((f) => f.kind === 'heel').map((f) => f.index));
-  expect(by('descent').hit).toBe(legacy.notes.some((n) => n.kind === 'fastDescent'));
+  expect(by('descent').hit).toBe(legacy.notes.some((n) => n.kind === 'fastRep'));
   if (bias) expect(by('trunkTibia').value).toBeCloseTo(bias.medianDeg, 9);
   else expect(by('trunkTibia').value).toBeNull();
   return { j, legacy };
@@ -109,10 +109,10 @@ describe('스쿼트 회귀(합성 프레임)', () => {
     expect(legacy.findings.map((f) => f.kind)).toEqual(['heel']);
   });
 
-  it('빠른 내림(평균 2초 미만)이면 descent가 걸리고 기존 판정과 같다', () => {
+  it('빠른 반복(내림+올림 평균 2초 미만)이면 descent가 걸리고 기존 판정과 같다', () => {
     const { frames, reps } = makeSet(SIX, 800);
     const { j, legacy } = expectSameAsLegacy(frames, reps);
-    expect(legacy.notes.some((n) => n.kind === 'fastDescent')).toBe(true);
+    expect(legacy.notes.some((n) => n.kind === 'fastRep')).toBe(true);
     expect(j.checks.find((c) => c.id === 'descent')!.hit).toBe(true);
   });
 
