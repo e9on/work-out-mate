@@ -239,6 +239,19 @@ describe('App', () => {
       fireEvent.click(within(nav).getByRole('button', { name: '홈' }));
       expect(await screen.findByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
     });
+
+    it('설정에서 오픈소스 라이선스를 열고, 뒤로 가면 설정으로 돌아온다', async () => {
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settledMedia() });
+      fireEvent.click(within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('button', { name: '설정' }));
+      fireEvent.click(await screen.findByRole('button', { name: '오픈소스 라이선스' }));
+      expect(await screen.findByRole('heading', { name: '오픈소스 라이선스' })).toBeInTheDocument();
+      expect(await screen.findByText('llama.cpp (ggml)')).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: '주 메뉴' })).not.toBeInTheDocument();
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      expect(await screen.findByRole('heading', { name: '설정' })).toBeInTheDocument();
+    });
   });
 
   describe('폰 뒤로 가기', () => {

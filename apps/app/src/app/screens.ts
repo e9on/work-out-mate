@@ -11,6 +11,8 @@ export type Screen =
   | { kind: 'detail'; sessionId: string }
   | { kind: 'player'; sessionId: string; setKey: SetKey; index: number }
   | { kind: 'workout'; routine: Routine }
+  /** 설정 → 오픈소스 라이선스 */
+  | { kind: 'notices' }
   /** 개발용 LLM 확인 화면(LLM_PROBE_ENABLED일 때만) */
   | { kind: 'llmProbe' };
 
@@ -23,6 +25,7 @@ export const SCREEN_TABS: Record<Screen['kind'], Tab | null> = {
   detail: null,
   player: null,
   workout: null,
+  notices: null,
   llmProbe: null,
 };
 
@@ -41,6 +44,7 @@ const BACK: { [K in Screen['kind']]: (s: Extract<Screen, { kind: K }>) => Back }
   detail: () => ({ kind: 'history' }),
   player: (s) => ({ kind: 'detail', sessionId: s.sessionId }),
   workout: () => 'stay',
+  notices: () => ({ kind: 'settings' }),
   llmProbe: () => ({ kind: 'settings' }),
 };
 

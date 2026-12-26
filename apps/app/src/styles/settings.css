@@ -123,3 +123,43 @@
   background: var(--on-accent);
   transform: translateX(16px);
 }
+
+/* 오픈소스 라이선스 화면 */
+.notices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.notices-item {
+  display: block;
+}
+.notices-item summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.notices-item summary::-webkit-details-marker {
+  display: none;
+}
+/* 펼침 표시: 닫힘 ▸, 열림 ▾ */
+.notices-item summary::before {
+  content: '▸';
+  flex: none;
+  opacity: 0.7;
+}
+.notices-item[open] summary::before {
+  content: '▾';
+}
+.notices-text {
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  opacity: 0.85;
+}
