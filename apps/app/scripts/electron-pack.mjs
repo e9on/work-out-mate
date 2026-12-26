@@ -8,7 +8,7 @@ const keep = /^\/(package\.json|dist|electron-dist)(\/|$)/;
 const paths = await packager({
   dir: root,
   out: resolve(root, 'out'),
-  name: 'WorkOutMate',
+  name: 'SoloGym',
   platform: 'win32',
   arch: 'x64',
   overwrite: true,

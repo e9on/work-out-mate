@@ -9,7 +9,7 @@ import { createLlmEngine, type LlmDevice, type LlmEngine, type LlmTimings } from
  */
 export const LLM_PROBE_ENABLED = import.meta.env.DEV || import.meta.env.VITE_LLM_PROBE === '1';
 
-const MODEL_DIR = '/sdcard/Android/data/com.workoutmate.app/files/models';
+const MODEL_DIR = '/sdcard/Android/data/io.github.e9on.sologym/files/models';
 export const PROBE_MODELS = {
   Q4_0: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_0.gguf`,
   Q4_K_M: `${MODEL_DIR}/kanana-1.5-2.1b-instruct-Q4_K_M.gguf`,

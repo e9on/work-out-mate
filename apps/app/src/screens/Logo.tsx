@@ -8,7 +8,7 @@ import { useId } from 'react';
 export function Logo({ size }: { size: number }) {
   const gid = `logo-bg-${useId().replace(/:/g, '')}`;
   return (
-    <svg className="logo" viewBox="0 0 120 120" width={size} height={size} role="img" aria-label="Work Out Mate 로고">
+    <svg className="logo" viewBox="0 0 120 120" width={size} height={size} role="img" aria-label="솔로짐 로고">
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#e2ff5c" />

@@ -91,7 +91,7 @@ function setupNetworkBlock(): void {
   });
 }
 
-/** 녹화 다운로드를 대화상자 없이 문서/WorkOutMate 에 저장한다. */
+/** 녹화 다운로드를 대화상자 없이 문서/WorkOutMate 에 저장(옛 이름 폴더 그대로)한다. */
 function setupDownloads(getWin: () => BrowserWindow | null): void {
   const dir =
     process.env.WOM_RECORD_DIR ?? (SELFTEST ? join(tmpdir(), 'wom-selftest') : join(app.getPath('documents'), 'WorkOutMate'));
@@ -124,7 +124,7 @@ function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1000,
     height: 860,
-    title: 'Work Out Mate 시험',
+    title: '솔로짐 시험',
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,

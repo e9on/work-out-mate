@@ -1,9 +1,9 @@
-package com.workoutmate.app;
+package io.github.e9on.sologym;
 
 import android.os.Bundle;
 
 import com.getcapacitor.BridgeActivity;
-import com.workoutmate.app.llm.LlmPlugin;
+import io.github.e9on.sologym.llm.LlmPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override

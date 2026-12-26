@@ -8,7 +8,7 @@ import { Splash } from '../src/screens/Splash';
 describe('로고(웃는 바벨)', () => {
   it('이름 있는 그림이고, 웃는 원판 얼굴이 둘이다', () => {
     const { container } = render(<Logo size={88} />);
-    expect(screen.getByRole('img', { name: 'Work Out Mate 로고' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '솔로짐 로고' })).toBeInTheDocument();
     expect(container.querySelectorAll('.logo-face')).toHaveLength(2);
     expect(container.querySelectorAll('.logo-plate')).toHaveLength(2);
   });
@@ -27,7 +27,7 @@ describe('로고(웃는 바벨)', () => {
 });
 
 describe('시작 화면 글씨', () => {
-  it('WORK OUT MATE 아래에 밑줄 휘장이 있다', () => {
+  it('SOLO GYM 아래에 밑줄 휘장이 있다', () => {
     const { container } = render(<Splash />);
     expect(container.querySelector('.splash-swoosh')).not.toBeNull();
   });

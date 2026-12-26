@@ -21,11 +21,11 @@ if (!llamaEnabled) {
 }
 
 android {
-    namespace = "com.workoutmate.app"
+    namespace = "io.github.e9on.sologym"
     compileSdk = rootProject.ext.compileSdkVersion
     ndkVersion = "27.2.12479018"
     defaultConfig {
-        applicationId "com.workoutmate.app"
+        applicationId "io.github.e9on.sologym"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
