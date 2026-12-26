@@ -33,7 +33,7 @@ const EXTRA = [
   { name: 'Kotlin Coroutines', license: 'Apache-2.0', note: 'JetBrains s.r.o.', text: `Copyright 2016-2024 JetBrains s.r.o. and Kotlin Programming Language contributors\n\n${APACHE}` },
   { name: 'Apache Cordova Android', license: 'Apache-2.0', note: 'The Apache Software Foundation.', text: `Copyright The Apache Software Foundation\n\n${APACHE}` },
   { name: 'ionfilesystem-android', version: '1.1.1', license: 'MIT', text: legal('ionfilesystem-MIT.txt') },
-  { name: 'Pretendard', license: 'OFL-1.1', note: '글꼴입니다. 앱에 필요한 글자만 남겨 줄였습니다.', text: read(join(app, 'src/assets/fonts/LICENSE-Pretendard.txt')) },
+  { name: 'Pretendard', license: 'OFL-1.1', note: '글꼴입니다. 제작자가 배포한 공식 서브셋 파일(v1.3.9)을 그대로 씁니다.', text: read(join(app, 'src/assets/fonts/LICENSE-Pretendard.txt')) },
   { name: 'Barlow Condensed', license: 'OFL-1.1', note: '글꼴입니다.', text: read(join(app, 'src/assets/fonts/LICENSE-BarlowCondensed.txt')) },
 ];
 

@@ -1,5 +1,6 @@
 {
   "name": "sologym",
   "private": true,
+  "license": "UNLICENSED",
   "workspaces": ["packages/*", "apps/*"]
 }
