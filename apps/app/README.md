@@ -27,6 +27,11 @@ npm run copy-wasm -w apps/app
 - wasm은 `node_modules/@mediapipe/tasks-vision/wasm`에서, 모델 `pose_landmarker_lite.task`는 `apps/spike/public/mediapipe/`에서 `apps/app/public/mediapipe/`로 복사한다. 인터넷에서 받지 않는다.
 - 복사된 자산은 git에 넣지 않는다. 모델이 없으면 경고만 하고 넘어간다(빌드·테스트·CI는 통과하지만 실제 카메라 실행에는 모델이 필요하다). 모델은 시험용 앱의 "준비" 절차로 먼저 받아 둔다.
 
+## 오픈소스 라이선스와 로고 자원
+
+- 설정 → 오픈소스 라이선스 화면의 목록은 `src/legal/thirdPartyNotices.json`이다. 의존성을 더하거나 바꾸면 `node apps/app/scripts/third-party-notices.mjs`로 다시 만든다(npm 패키지의 LICENSE 원문을 모은다). npm 밖의 것(안드로이드 라이브러리·llama.cpp·모델·글꼴)은 그 스크립트의 `EXTRA`와 `legal/` 원문 파일에 적는다.
+- 로고 그림은 `src/screens/logoMark.json` 한 곳에 있다. 고친 뒤 `node apps/app/scripts/brand-assets.mjs`로 안드로이드 아이콘과 처음 화면 그림을 다시 만든다.
+
 ## Android 빌드
 
 ```bash

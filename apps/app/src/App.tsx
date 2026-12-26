@@ -9,6 +9,7 @@ import { RoutineEdit } from './screens/RoutineEdit';
 import { History } from './screens/History';
 import { SessionDetail } from './screens/SessionDetail';
 import { Settings } from './screens/Settings';
+import { OssNotices } from './screens/OssNotices';
 import { runExport } from './form/exportData';
 import { createExportFile } from './platform/exportFile';
 import { APP_VERSION } from './appVersion';
@@ -55,6 +56,7 @@ export function App({ workoutDeps, splashMinMs = SPLASH_MIN_MS, ...injected }: A
           mediaStore={mediaStore}
           storage={storage}
           coachModelExists={coachModelExists}
+          onNotices={() => setScreen({ kind: 'notices' })}
           onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
           devSlot={
             // 개발용 LLM 확인 화면 진입 버튼(LLM_PROBE_ENABLED일 때만)
@@ -66,6 +68,8 @@ export function App({ workoutDeps, splashMinMs = SPLASH_MIN_MS, ...injected }: A
           }
         />,
       );
+    case 'notices':
+      return <OssNotices onBack={goBack} />;
     case 'llmProbe':
       return LLM_PROBE_ENABLED ? <LlmProbe onBack={goBack} /> : null;
     case 'history':

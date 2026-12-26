@@ -19,6 +19,8 @@ export type SettingsProps = {
   onExport?: () => Promise<string | void> | void;
   /** 설정 목록 끝에 그릴 개발용 항목(탭 바에 가려지지 않도록 화면 안에 둔다) */
   devSlot?: ReactNode;
+  /** 오픈소스 라이선스 화면 열기 */
+  onNotices?: () => void;
   /** 코치 모델 파일이 있나. 없으면 "코치 모델" 줄을 그리지 않는다 */
   coachModelExists?: () => Promise<boolean>;
 };
@@ -28,7 +30,7 @@ const USAGE_METER_MAX = 1024 * 1024 * 1024;
 
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
-export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExists }: SettingsProps) {
+export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExists, onNotices }: SettingsProps) {
   const [usage, setUsage] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'consent' | 'deleteAll' | null>(null);
@@ -212,6 +214,11 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
           onConfirm={() => void deleteAll()}
           onCancel={() => setDialog(null)}
         />
+      )}
+      {onNotices && (
+        <button type="button" className="btn btn-ghost" onClick={onNotices}>
+          오픈소스 라이선스
+        </button>
       )}
       <p className="label settings-version">{versionLabel()}</p>
       {devSlot}
