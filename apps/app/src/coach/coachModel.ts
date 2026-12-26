@@ -12,7 +12,7 @@ export const COACH_MODEL_FILE = 'lora_v4-Q4_0.gguf';
 export const COACH_RULES_VERSION = 2;
 
 /** 코치 모델 경로(LlmProbe와 같은 폴더). PC에서 adb로 복사해 둔다 */
-export const COACH_MODEL_PATH = `/sdcard/Android/data/com.workoutmate.app/files/models/${COACH_MODEL_FILE}`;
+export const COACH_MODEL_PATH = `/sdcard/Android/data/io.github.e9on.sologym/files/models/${COACH_MODEL_FILE}`;
 
 /** 생성 설정: 평가와 같다 */
 export const COACH_GEN_OPTS = { temperature: 0.3, maxTokens: 500, stop: ['<|eot_id|>'] };

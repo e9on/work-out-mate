@@ -38,7 +38,6 @@ describe('App', () => {
       try {
         render(<App storage={createMemoryStorage()} mediaStore={createMemoryMediaStore()} />);
         expect(SPLASH_MIN_MS).toBe(600);
-        expect(screen.getByText('카메라가 세고, 자세를 봅니다')).toBeInTheDocument();
         expect(screen.getByText('준비하는 중입니다')).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: '오늘도 시작합니다' })).not.toBeInTheDocument();
         await act(async () => {

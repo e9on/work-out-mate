@@ -1,4 +1,4 @@
-package com.workoutmate.app.llm;
+package io.github.e9on.sologym.llm;
 
 import android.system.ErrnoException;
 import android.system.Os;

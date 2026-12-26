@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.workoutmate.spike"
+    namespace = "io.github.e9on.sologym.spike"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.workoutmate.spike"
+        applicationId "io.github.e9on.sologym.spike"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

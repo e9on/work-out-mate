@@ -114,20 +114,20 @@ void init_backend(const std::string &libDir) {
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_com_workoutmate_app_llm_LlmPlugin_nativeInit(JNIEnv *env, jclass, jstring jlibDir) {
+Java_io_github_e9on_sologym_llm_LlmPlugin_nativeInit(JNIEnv *env, jclass, jstring jlibDir) {
     std::lock_guard<std::mutex> lock(g_mutex);
     init_backend(to_std(env, jlibDir));
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_workoutmate_app_llm_LlmPlugin_nativeDevices(JNIEnv *env, jclass) {
+Java_io_github_e9on_sologym_llm_LlmPlugin_nativeDevices(JNIEnv *env, jclass) {
     std::lock_guard<std::mutex> lock(g_mutex);
     return env->NewStringUTF(device_list().c_str());
 }
 
 // device: npu이면 HTP0 장치에 모든 층을 올린다(-dev HTP0 -ngl 99와 같다). cpu이면 장치 없이 CPU만 쓴다.
 JNIEXPORT void JNICALL
-Java_com_workoutmate_app_llm_LlmPlugin_nativeLoad(JNIEnv *env, jclass, jstring jpath, jboolean npu, jint nCtx) {
+Java_io_github_e9on_sologym_llm_LlmPlugin_nativeLoad(JNIEnv *env, jclass, jstring jpath, jboolean npu, jint nCtx) {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_backend_ready) {
         throw_java(env, "백엔드가 준비되지 않았습니다(nativeInit 먼저)");
@@ -190,7 +190,7 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeLoad(JNIEnv *env, jclass, jstring j
 
 // 반환: 답 본문(UTF-8 바이트). timingsOut[0..3] = promptTokens, promptMs, genTokens, genMs
 JNIEXPORT jbyteArray JNICALL
-Java_com_workoutmate_app_llm_LlmPlugin_nativeGenerate(JNIEnv *env, jclass, jstring jsystem, jstring juser, jint maxTokens,
+Java_io_github_e9on_sologym_llm_LlmPlugin_nativeGenerate(JNIEnv *env, jclass, jstring jsystem, jstring juser, jint maxTokens,
                                                     jfloat temperature, jobjectArray jstop, jdoubleArray timingsOut) {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_model || !g_ctx) {
@@ -314,7 +314,7 @@ Java_com_workoutmate_app_llm_LlmPlugin_nativeGenerate(JNIEnv *env, jclass, jstri
 }
 
 JNIEXPORT void JNICALL
-Java_com_workoutmate_app_llm_LlmPlugin_nativeUnload(JNIEnv *, jclass) {
+Java_io_github_e9on_sologym_llm_LlmPlugin_nativeUnload(JNIEnv *, jclass) {
     std::lock_guard<std::mutex> lock(g_mutex);
     free_model();
 }

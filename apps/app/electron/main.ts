@@ -229,7 +229,7 @@ function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1000,
     height: 860,
-    title: 'Work Out Mate',
+    title: '솔로짐',
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,

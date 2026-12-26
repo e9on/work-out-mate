@@ -1,6 +1,6 @@
-# Work Out Mate 루틴 앱 (`apps/app`)
+# 솔로짐 루틴 앱 (`apps/app`)
 
-React + Vite 웹 앱을 Capacitor로 감싼 Android 앱이다(앱 id `com.workoutmate.app`, 시험용 앱 `com.workoutmate.spike`와 함께 설치된다). 같은 웹 빌드를 Electron으로 감싼 Windows PC 앱도 있다(아래 "PC 앱" 절). 모든 명령은 저장소 루트에서 실행한다.
+React + Vite 웹 앱을 Capacitor로 감싼 Android 앱이다(앱 id `io.github.e9on.sologym`, 시험용 앱 `io.github.e9on.sologym.spike`와 함께 설치된다). 같은 웹 빌드를 Electron으로 감싼 Windows PC 앱도 있다(아래 "PC 앱" 절). 모든 명령은 저장소 루트에서 실행한다.
 
 ## 개발 서버
 
@@ -66,7 +66,7 @@ npm run electron:dev -w apps/app    # 웹 빌드 + main/preload 번들 + 창 열
 npm run electron:pack -w apps/app   # 웹 빌드 + electron:build + Windows x64 폴더 포장
 ```
 
-- 결과: `apps/app/out/WorkOutMate-win32-x64/WorkOutMate.exe`. 앱에는 `package.json`, `dist/`, `electron-dist/`만 들어간다.
+- 결과: `apps/app/out/SoloGym-win32-x64/SoloGym.exe`. 앱에는 `package.json`, `dist/`, `electron-dist/`만 들어간다.
 - `out/`, `electron-dist/`는 git에 넣지 않는다.
 
 ### 보안 설정 요약

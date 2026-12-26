@@ -1,5 +1,5 @@
 {
-  "name": "work-out-mate",
+  "name": "sologym",
   "private": true,
   "workspaces": ["packages/*", "apps/*"]
 }

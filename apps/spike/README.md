@@ -26,7 +26,7 @@ npm run build -w apps/spike   # 타입 검사 + 번들
 
 ## Android 시험용 앱 (Capacitor)
 
-웹 앱을 Capacitor로 감싼 APK다(앱 id `com.workoutmate.spike`). 카메라·한국어 TTS·녹화 파일 저장(문서 폴더)·화면 켜짐 유지를 폰에서 확인한다.
+웹 앱을 Capacitor로 감싼 APK다(앱 id `io.github.e9on.sologym.spike`). 카메라·한국어 TTS·녹화 파일 저장(문서 폴더)·화면 켜짐 유지를 폰에서 확인한다.
 모델과 wasm은 `dist`를 통해 APK 안에 들어가므로 인터넷 없이도 돈다. 위의 "준비"를 먼저 끝내야 한다.
 
 ```bash
@@ -47,7 +47,7 @@ JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" ANDROID_HOME="$LOCALAPPD
 앱 전용 폴더에서 PC로 꺼내기(디버그 APK에서만 가능):
 
 ```bash
-adb exec-out run-as com.workoutmate.spike cat files/<파일명> > <파일명>
+adb exec-out run-as io.github.e9on.sologym.spike cat files/<파일명> > <파일명>
 ```
 
 Windows PowerShell의 `>`는 출력을 문자열로 바꿔 깨질 수 있으니 Git Bash나 cmd에서 실행한다(JSON 텍스트라 대개 문제없지만 인코딩이 바뀔 수 있다).
@@ -66,17 +66,17 @@ CSP(`index.html`의 meta, 설계 문서 5.7)가 renderer 단계에서도 외부 
 
 ```bash
 npm run electron:dev -w apps/spike    # 웹 빌드 + electron 빌드 후 창을 연다 (코드를 고친 뒤에는 다시 실행)
-npm run electron:pack -w apps/spike   # Windows 실행 폴더 생성: apps/spike/out/WorkOutMateSpike-win32-x64/ (약 400MB)
+npm run electron:pack -w apps/spike   # Windows 실행 폴더 생성: apps/spike/out/SoloGymSpike-win32-x64/ (약 400MB)
 ```
 
-실행: `apps/spike/out/WorkOutMateSpike-win32-x64/WorkOutMateSpike.exe` 를 더블클릭. 폴더째로 옮겨도 된다. out/ 과 electron-dist/ 는 git에 넣지 않는다.
+실행: `apps/spike/out/SoloGymSpike-win32-x64/SoloGymSpike.exe` 를 더블클릭. 폴더째로 옮겨도 된다. out/ 과 electron-dist/ 는 git에 넣지 않는다.
 
 카메라 없이 하는 자동 점검(창이 잠깐 떴다가 닫힌다). 로딩, 랜드마커 생성, 외부 요청 차단, 음성 목록, 녹화 저장을 확인해 터미널에 출력한다(녹화는 임시 폴더에 저장).
 
 ```bash
 cd apps/spike
 WOM_SELFTEST=1 npx electron .                                   # electron:build 후
-WOM_SELFTEST=1 out/WorkOutMateSpike-win32-x64/WorkOutMateSpike.exe   # 포장된 exe
+WOM_SELFTEST=1 out/SoloGymSpike-win32-x64/SoloGymSpike.exe   # 포장된 exe
 ```
 
 자가 점검에는 renderer 단계 차단 확인도 들어 있다. fetch, XMLHttpRequest, sendBeacon으로 `https://example.com`을 시도하고 `securitypolicyviolation` 이벤트 수를 센다(CSP가 있으면 3건, 없으면 0건이고 main의 webRequest가 대신 막는다). 개발 서버(`dev`, `dev:lan`)에서는 Vite 때문에 CSP가 약간 완화된다(`vite.config.ts`의 `relaxCspForDev`, 빌드에는 적용 안 됨).
