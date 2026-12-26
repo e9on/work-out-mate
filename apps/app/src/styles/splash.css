@@ -29,9 +29,6 @@
 .splash-accent {
   color: var(--accent);
 }
-.splash-tag {
-  margin: 8px 0 0;
-}
 .splash-foot {
   position: absolute;
   left: 60px;
