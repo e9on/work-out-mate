@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>출시판 관절 모델 비교 (2026-12-26)</title>
+<style>
+body{font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:10.5pt;line-height:1.6;color:#1a1a1a;margin:0}
+h1{font-size:18pt;margin:0 0 4px}h2{font-size:13.5pt;margin:22px 0 6px;border-bottom:2px solid #9bd400;padding-bottom:3px}h3{font-size:11.5pt;margin:14px 0 4px}
+.sub{color:#555;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:9.5pt}th,td{border:1px solid #ccc;padding:5px 7px;vertical-align:top;text-align:left}th{background:#f1f5e6}
+.box{background:#f7f7f4;border-left:4px solid #9bd400;padding:8px 12px;margin:8px 0}
+.hi{color:#b00020;font-weight:700}.ok{color:#2e7d32;font-weight:700}.mid{color:#b36b00;font-weight:700}
+ul,ol{margin:4px 0 8px;padding-left:20px}li{margin:2px 0}
+@page{size:A4;margin:16mm 15mm}
+</style></head><body>
+<h1>출시판 관절 모델 비교</h1>
+<p class="sub">2026년 12월 26일 · 지금 앱의 RTMPose와 MediaPipe Heavy·lite를 같은 영상으로 비교 · 영상과 반복별 기록은 개인 자료라 이 문서에는 요약만 싣습니다.</p>
+
+<div class="box"><b>요약</b><br>
+지금 앱의 RTMPose가 가장 정확합니다. 눈으로 본 정답과 맞은 비율이 RTMPose <b>95%</b>, Heavy <b>90%</b>, lite <b>89%</b>입니다. 5%p 차이의 대부분은 45도 스쿼트의 뒤꿈치 헛경보에서 나왔습니다. 상체 운동만 보면 두 모델의 차이는 작습니다.<br>
+하지만 Heavy는 <b>지금 횟수 세기 문턱에 그대로 넣으면 여러 운동에서 0회가 나옵니다.</b> Heavy로 바꾸려면 판정 문턱뿐 아니라 횟수 세기 문턱과 "점이 보이는지" 기준까지 운동마다 다시 맞춰야 합니다.<br>
+이 수치는 한 사람이 한두 번 찍은 영상에서 나왔습니다. 실제로 문제가 있던 반복이 20개뿐이라, <b>정확도 차이는 믿을 만하지만 "문제를 잡은 비율" 차이는 믿기 어렵습니다.</b></div>
+
+<h2>1. 무엇을 비교했나</h2>
+<ul>
+<li><b>모델:</b> RTMPose-m(지금 앱, 출시판에는 라이선스 때문에 넣기 어려움), MediaPipe Heavy(상업 이용 가능), MediaPipe lite(운동 중 횟수 세기에 쓰는 것)</li>
+<li><b>영상:</b> 본인 영상 18세트
+  <ul>
+  <li>12월 17일 푸시 데이 8세트: 벤치프레스, 인클라인 덤벨 프레스, 무릎 푸시업, 로프 푸시다운</li>
+  <li>12월 22일 6세트: 데드행, 티바로우, 사이드 레터럴 레이즈</li>
+  <li>스쿼트 영상 4개: 45도 영상(오류를 일부러 섞은 20회), 11월 25일 3개</li>
+  <li>측면 스쿼트 시연 영상: 발이 화면에 거의 안 나와서 뒤꿈치 판정에서는 뺐습니다.</li>
+  </ul></li>
+<li><b>판정 방법:</b> 앱의 판정 코드를 그대로 썼습니다. 반복 구간도 앱처럼 실시간 카운터가 정한 것을 썼습니다. Heavy와 lite는 PC에서 초당 15장으로 돌렸습니다.</li>
+<li><b>정답:</b> 반복마다 바닥과 끝 자세 사진을 뽑아 눈으로 보고 항목별로 "문제 있음 / 없음 / 판단 어려움"을 붙였습니다. 판단이 어려운 것은 억지로 정하지 않고 뺐습니다.</li>
+</ul>
+
+<h2>2. 기존(RTMPose)과 같은 판정을 낸 비율</h2>
+<table>
+<tr><th>운동</th><th>Heavy</th><th>lite</th><th>참고</th></tr>
+<tr><td>12월 17일 상체 7세트 전체</td><td>88%</td><td>81%</td><td>같은 RTMPose를 폰과 PC에서 돌렸을 때도 96%였습니다(모델 자체의 흔들림).</td></tr>
+<tr><td>벤치 "덜 내림" 각도 차이</td><td>중앙값 5.8°, 10° 넘게 다름 28%</td><td>14.8°, 64%</td><td>폰과 PC의 RTMPose 차이는 0.8°, 6%</td></tr>
+<tr><td>무릎 푸시업 "덜 내려감"</td><td>14.5°, 67%</td><td>37°, 100%</td><td>Heavy가 2건을 놓쳤습니다.</td></tr>
+<tr><td>로프 푸시다운</td><td>판정 4번 모두 같음</td><td>—</td><td>각도 차이 2~3°</td></tr>
+<tr><td>데드행</td><td>4/4</td><td>—</td><td></td></tr>
+<tr><td>티바로우</td><td>42/42</td><td>—</td><td></td></tr>
+<tr><td>사이드 레터럴 레이즈</td><td>80/92 (87%)</td><td>82/92</td><td>실제 팔 높이가 80~90°라 문턱(80°) 근처에서 쉽게 뒤집힙니다.</td></tr>
+</table>
+
+<h2>3. 눈으로 본 정답 기준 정확도</h2>
+<p>앱에서 켜져 있는 판정 항목만 셌고, 판단 어려움은 뺐습니다(295개 판정).</p>
+<table>
+<tr><th></th><th>RTMPose (지금 앱)</th><th>Heavy</th><th>lite</th></tr>
+<tr><td>정확도</td><td><b>95.3%</b> (281/295)</td><td>90.2%</td><td>88.5%</td></tr>
+<tr><td>정확도 95% 신뢰구간</td><td>92~97%</td><td>86~93%</td><td>84~92%</td></tr>
+<tr><td>실제 문제 20개 중 잡은 수</td><td>16</td><td>17</td><td>16</td></tr>
+<tr><td>헛경보 (문제없는데 지적)</td><td>10</td><td>26</td><td>30</td></tr>
+<tr><td>헛경보 중 45도 스쿼트 뒤꿈치</td><td>0</td><td>14</td><td>7</td></tr>
+<tr><td>상체만 본 헛경보</td><td>9</td><td>12</td><td>—</td></tr>
+</table>
+<ul>
+<li>무릎 모임(지금 앱에서 꺼져 있음)은 RTMPose가 20/20, Heavy와 lite는 일부러 모은 4회를 모두 놓쳤습니다.</li>
+<li>세 모델이 똑같이 틀린 곳도 있습니다. 45도 스쿼트에서 얕게 앉은 3회를 놓쳤고, 인클라인 팔 펴기·로프 끝까지 펴기·레터럴 높이에서 헛경보가 났습니다. 이것은 모델보다 <b>판정 문턱이나 카운터 쪽 문제</b>로 보이고, 어느 모델로 가든 고쳐야 합니다.</li>
+<li>눈으로 센 횟수로 보면, 지금 앱이 티바로우 한 세트를 3회로 셌습니다(실제 12회).</li>
+</ul>
+
+<h2>4. Heavy로 횟수를 세면</h2>
+<p>지금 앱의 횟수 세기 문턱에 Heavy 관절을 그대로 넣었습니다.</p>
+<table>
+<tr><th>세트</th><th>눈으로 센 실제 횟수</th><th>Heavy로 센 횟수</th></tr>
+<tr><td>벤치프레스 5세트</td><td>5~6, 7, 6, 10, 10</td><td>0, 1, 5, 9, 9</td></tr>
+<tr><td>인클라인 덤벨 프레스</td><td>5</td><td>0</td></tr>
+<tr><td>티바로우 2세트</td><td>12, 12</td><td>0, 0</td></tr>
+<tr><td>측면 스쿼트 시연</td><td>10</td><td>0</td></tr>
+<tr><td>로프 푸시다운</td><td>9~10</td><td>15</td></tr>
+<tr><td>무릎 푸시업</td><td>7</td><td>7</td></tr>
+<tr><td>사이드 레터럴 레이즈 2세트</td><td>12, 12</td><td>11, 13</td></tr>
+<tr><td>11월 25일 스쿼트 3개</td><td>10, 6, 10</td><td>10, 3, 10</td></tr>
+</table>
+<ul>
+<li>0회가 나오는 이유는 두 가지입니다.
+  <ul>
+  <li>Heavy가 내는 "점이 보이는 정도" 값이 낮아서, 앱의 기준(0.5)을 자주 못 넘습니다.</li>
+  <li>Heavy가 잡는 팔꿈치 각도 범위가 lite와 달라서, 정해 둔 문턱을 못 넘습니다(티바로우).</li>
+  </ul></li>
+<li>Heavy에 맞춰 문턱을 다시 찾아 보니 티바로우(12, 12회), 로프 푸시다운(9회), 레터럴은 맞출 수 있었습니다. 벤치는 오차가 남고, 인클라인과 측면 스쿼트는 문턱만으로는 맞추지 못했습니다. 세트가 적어서 참고값일 뿐입니다.</li>
+<li>참고로 운동 중 횟수 세기는 지금처럼 lite로 하고, 운동 뒤 분석만 Heavy로 바꾸는 방법도 있습니다. 그러면 이 4절 문제는 생기지 않습니다. lite와 MediaPipe는 둘 다 상업 이용이 됩니다.</li>
+</ul>
+
+<h2>5. 이 수치를 얼마나 믿을 수 있나</h2>
+<table>
+<tr><th style="width:32%">결과</th><th style="width:14%">믿을 만한가</th><th>이유</th></tr>
+<tr><td>RTMPose가 Heavy보다 정확하다</td><td class="ok">높음</td><td>신뢰구간이 거의 겹치지 않습니다. 직접 본 사진에서도 Heavy 쪽 헛경보가 더 많았습니다.</td></tr>
+<tr><td>Heavy가 lite보다 낫다</td><td class="mid">중간</td><td>정확도 차이는 작지만, 각도 차이와 횟수 세기 신호에서는 Heavy가 꾸준히 나았습니다.</td></tr>
+<tr><td>상체는 Heavy로 바꿔도 비슷하다</td><td class="mid">중간</td><td>판정 일치 87~100%, 상체 헛경보 9건 대 12건입니다. 다만 운동마다 1~2세트뿐입니다.</td></tr>
+<tr><td>문제를 잡는 비율 (16, 17, 16 / 20)</td><td class="hi">낮음</td><td>실제 문제가 20개뿐이라 신뢰구간이 58~95%로 넓습니다. 세 모델 사이에 차이가 있다고 말할 수 없습니다.</td></tr>
+<tr><td>측면 스쿼트 뒤꿈치</td><td class="hi">모름</td><td>측면 영상에 발이 거의 안 나왔습니다. 앱은 지금 측면만 받으므로 꼭 다시 찍어 봐야 합니다.</td></tr>
+<tr><td>레터럴 높이</td><td class="hi">낮음</td><td>23회 중 18회를 사진만으로는 판단하지 못했습니다.</td></tr>
+</table>
+<h3>직접 확인한 것</h3>
+<ul>
+<li>에이전트가 붙인 정답 가운데 일부를 사진으로 다시 봤습니다. 11월 25일 두 번째 스쿼트는 모든 반복이 얕게 앉은 것이 맞았고, 무릎 푸시업의 바닥 자세 판정도 같았습니다.</li>
+<li>45도 스쿼트 영상은 흐리고 슬리퍼에 헐렁한 바지라 뒤꿈치가 사진으로 거의 보이지 않습니다. 이 영상의 뒤꿈치 정답은 눈 판단이 아니라 <b>촬영 때 일부러 낸 동작의 기록</b>에 기댑니다.</li>
+<li>무릎 푸시업 세트의 앞 두 반복의 "끝" 사진은 자세를 잡으러 움직이는 장면이었습니다. 반복 구간을 잡는 쪽에도 흠이 있다는 뜻입니다.</li>
+</ul>
+<h3>측정 한계</h3>
+<ul>
+<li>사용자 한 사람, 운동마다 1~2세트입니다.</li>
+<li>정답은 2D 사진 몇 장을 보고 붙였고, 사람 눈도 틀릴 수 있습니다.</li>
+<li>Heavy와 lite는 폰이 아니라 PC에서 돌렸습니다.</li>
+</ul>
+
+<h2>6. 다음에 할 일</h2>
+<ol>
+<li><b>발이 잘 보이는 측면 스쿼트를 찍습니다.</b> 운동화를 신고, 일부러 뒤꿈치를 든 반복을 섞어 1분 정도 찍으면 됩니다. Heavy 뒤꿈치 판정을 출시판에 넣을지 이것으로 정합니다.</li>
+<li><b>출시판 구성을 정합니다.</b> 운동 중 횟수 세기는 lite로 그대로 두고, 운동 뒤 분석을 Heavy로 바꾸고, 뒤꿈치 판정은 1번 결과를 보고 정합니다.</li>
+<li><b>세 모델 모두 틀린 판정 문턱을 고칩니다.</b> 스쿼트 얕음, 인클라인 팔 펴기, 로프 끝까지 펴기, 레터럴 높이, 티바로우 횟수가 대상입니다.</li>
+<li>폰을 연결해 다른 날 운동 기록으로 같은 비교를 더 하고, 폰에서 Heavy 속도를 잽니다.</li>
+</ol>
+</body></html>
