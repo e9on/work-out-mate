@@ -12,7 +12,7 @@ export type FindingKind = 'depth' | 'kneeIn' | 'kneeInRelative' | 'heel';
  * 무릎/발목 간격비가 정상 반복에서도 기준 아래로 나온다(Mendeley 25명 측면 정상 중앙값 0.88 < kneeInAbs 0.9, 헛경보 0.55).
  * 판정 코드는 남겨 둔다(정면 촬영을 다시 지원하면 켤 수 있게).
  */
-export const SQUAT_ENABLED: Record<FindingKind, boolean> = { depth: false, kneeIn: false, kneeInRelative: false, heel: true };
+export const SQUAT_ENABLED: Record<FindingKind, boolean> = { depth: false, kneeIn: false, kneeInRelative: false, heel: false };
 
 export const SQUAT_RULES = {
   /** 3D 최저점이 없을 때만 쓰는 대체 기준: 2D 무릎 각도가 이보다 크면 무릎 모임 판정을 건너뛴다 */

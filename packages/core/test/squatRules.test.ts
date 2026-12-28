@@ -39,7 +39,9 @@ function run(specs: BottomSpec[], enabled: Record<FindingKind, boolean> = SQUAT_
 }
 
 /** 측면 고정으로 기본값에서 꺼 둔 무릎 모임 판정 로직을 시험할 때 쓴다 */
-const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true };
+const KNEE_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, kneeIn: true, kneeInRelative: true, heel: true };
+/** 뒤꿈치 판정은 꺼 두었다(2026-12-28). 로직 회귀는 켜서 본다 */
+const HEEL_ON: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, heel: true };
 
 function metric(p: Partial<SquatRepMetrics> & { index: number }): SquatRepMetrics {
   return { bottomT: p.index * 1000, kneeDeg: 80, kneeAnkleRatio: 1.5, heelRise: 0.05, descentMs: 2500, ascentMs: 1000, skipped: null, ...p };
@@ -348,9 +350,14 @@ describe('judgeSquat', () => {
     expect(judgeSquat([metric({ index: 1, trunkTibiaDeg: 50, skipped: 'oneLeg' })], []).notes).toEqual([]);
   });
 
-  it('뒤꿈치 0.3이면 heel, 0.2면 없음', () => {
-    expect(run([{ ...GOOD, heelRise: 0.3 }]).judge.findings.map((f) => f.kind)).toEqual(['heel']);
-    expect(run([{ ...GOOD, heelRise: 0.2 }]).judge.findings).toEqual([]);
+  it('뒤꿈치 판정은 기본으로 꺼져 있다', () => {
+    expect(SQUAT_ENABLED.heel).toBe(false);
+    expect(run([{ ...GOOD, heelRise: 0.3 }]).judge.findings).toEqual([]);
+  });
+
+  it('뒤꿈치 판정을 켜면 0.3이면 heel, 0.2면 없음', () => {
+    expect(run([{ ...GOOD, heelRise: 0.3 }], HEEL_ON).judge.findings.map((f) => f.kind)).toEqual(['heel']);
+    expect(run([{ ...GOOD, heelRise: 0.2 }], HEEL_ON).judge.findings).toEqual([]);
   });
 
   // 실제 세트(2026-12-16): 카운터 startT는 움직임 시작보다 늦게 찍힌다. 늦게 찍혀도 내림 시간은 무릎 각도로 잰다
@@ -395,9 +402,9 @@ describe('judgeSquat', () => {
     expect(judgeSquat(under, []).notes).toEqual([{ kind: 'fastRep', avgRepMs: 1940 }]);
   });
 
-  it('SQUAT_ENABLED.heel을 false로 주입하면 heel 지적이 없다', () => {
+  it('heel을 false로 주입하면 heel 지적이 없다', () => {
     const m = [metric({ index: 1, heelRise: 0.3 })];
-    expect(judgeSquat(m, []).findings.map((f) => f.kind)).toEqual(['heel']);
+    expect(judgeSquat(m, [], HEEL_ON).findings.map((f) => f.kind)).toEqual(['heel']);
     const off: Record<FindingKind, boolean> = { ...SQUAT_ENABLED, heel: false };
     expect(judgeSquat(m, [], off).findings).toEqual([]);
   });

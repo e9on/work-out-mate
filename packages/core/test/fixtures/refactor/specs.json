@@ -10,7 +10,6 @@
      "view": "side",
      "checks": [
       "depth",
-      "heel",
       "descent",
       "trunkTibia"
      ]
@@ -2516,7 +2515,6 @@
      "view": "side",
      "checks": [
       "depth",
-      "heel",
       "descent",
       "trunkTibia"
      ]
@@ -2585,7 +2583,6 @@
      "view": "side",
      "checks": [
       "depth",
-      "heel",
       "descent",
       "trunkTibia"
      ]
@@ -2654,7 +2651,6 @@
      "view": "side",
      "checks": [
       "depth",
-      "heel",
       "descent",
       "trunkTibia"
      ]

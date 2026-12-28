@@ -7,7 +7,7 @@ import type { KpFrame } from '../src/form/halpe';
 import { __resetSpecsForTest, specFor, validateSpec } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 import { SQUAT_SPEC } from '../src/form/specs/squat';
-import { computeSquatRepMetrics, judgeSquat } from '../src/form/squatRules';
+import { SQUAT_ENABLED, computeSquatRepMetrics, judgeSquat } from '../src/form/squatRules';
 import type { RepTiming } from '../src/session/model';
 import { buildHalpe } from './helpers/halpeBuilder';
 
@@ -28,7 +28,9 @@ function expectSameAsLegacy(frames: KpFrame[], reps: RepTiming[]) {
   const withDepth = metrics.filter((m) => m.depth3d != null).length;
   expect(by('depth').judged).toBe(withDepth);
   if (shallow) expect(shallow.total).toBe(withDepth);
-  expect(by('heel').hitIndexes).toEqual(legacy.findings.filter((f) => f.kind === 'heel').map((f) => f.index));
+  // 뒤꿈치 판정은 꺼 두었다(2026-12-28, Heavy 측면 영상 헛경보). 엔진 항목에도 기존 지적에도 없어야 한다
+  expect(j.checks.find((c) => c.id === 'heel')).toBeUndefined();
+  expect(legacy.findings.filter((f) => f.kind === 'heel')).toEqual([]);
   expect(by('descent').hit).toBe(legacy.notes.some((n) => n.kind === 'fastRep'));
   if (bias) expect(by('trunkTibia').value).toBeCloseTo(bias.medianDeg, 9);
   else expect(by('trunkTibia').value).toBeNull();
@@ -103,10 +105,11 @@ describe('스쿼트 회귀(합성 프레임)', () => {
     const by = (id: string) => j.checks.find((c) => c.id === id)!;
     expect(by('depth').hitIndexes).toEqual([3, 5]);
     expect(by('depth').judged).toBe(6);
-    expect(by('heel').hitIndexes).toEqual([2]);
     expect(by('descent').hit).toBe(false);
     expect(by('trunkTibia').value).not.toBeNull();
-    expect(legacy.findings.map((f) => f.kind)).toEqual(['heel']);
+    expect(legacy.findings).toEqual([]);
+    // 꺼 둔 뒤꿈치 판정도 켜서 주면 2번째 반복을 잡는다(로직 회귀)
+    expect(judgeSquat(computeSquatRepMetrics(frames, reps), [], { ...SQUAT_ENABLED, heel: true }).findings.map((f) => f.index)).toEqual([2]);
   });
 
   it('빠른 반복(내림+올림 평균 2초 미만)이면 descent가 걸리고 기존 판정과 같다', () => {
