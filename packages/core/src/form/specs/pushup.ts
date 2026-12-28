@@ -33,7 +33,9 @@ export const PUSHUP_SPEC: ExerciseSpec = {
       at: 'bottom',
       op: 'gt',
       // 데이터셋 검토(2026-12-04): 0.8은 좋은 자세 영상의 55%를 걸어 1.0으로 완화
-      threshold: 1.0,
+      // 운동 뒤 분석을 MediaPipe Heavy로 바꾼 뒤(2026-12-28): Heavy 값이 RTMPose보다 0.1~0.17 크게 나와
+      // 눈으로 문제 없는 무릎 푸시업 20회 중 6회를 걸었다(최대 1.12). 1.15로 올려 헛경보를 없앤다(문제 있는 예가 없어 임시)
+      threshold: 1.15,
     },
     // 데이터셋 검토(2026-12-04): 160은 좋은 자세 영상의 30%를 걸어 150으로 완화
     { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 150 },
