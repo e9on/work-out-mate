@@ -5,7 +5,7 @@ import type { VideoFrameReader } from '../ports/videoFrameReader';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
-import { sessionIdOfKey, setKey, type Box, type SetAnalysis, type SetKey, type SetVideo } from './types';
+import { FORM_MODEL, sessionIdOfKey, setKey, type Box, type SetAnalysis, type SetKey, type SetVideo } from './types';
 
 export type AnalysisQueue = {
   enqueue(key: SetKey): void;
@@ -187,7 +187,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     notes: [],
     uncertain: [],
     frames: [],
-    model: 'rtmpose-m-halpe26',
+    model: FORM_MODEL,
     analyzedAt: now(),
     ...extra,
   });
@@ -340,7 +340,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
           notes: judged.notes,
           uncertain: judged.uncertain,
           frames,
-          model: 'rtmpose-m-halpe26',
+          model: FORM_MODEL,
           analyzedAt: now(),
           videoStartedAt: video.startedAt,
           ...general,

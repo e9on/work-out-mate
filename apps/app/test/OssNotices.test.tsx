@@ -17,7 +17,7 @@ describe('오픈소스 라이선스 목록', () => {
   });
 
   it('npm 밖의 라이브러리·모델·글꼴도 들어 있다', () => {
-    for (const n of ['llama.cpp (ggml)', 'Kanana 1.5 2.1B Instruct', 'MediaPipe Pose Landmarker (BlazePose GHUM Lite)', 'RTMPose-m (MMPose)', 'AndroidX', 'Apache Cordova Android', 'ionfilesystem-android', 'Pretendard', 'Barlow Condensed']) {
+    for (const n of ['llama.cpp (ggml)', 'Kanana 1.5 2.1B Instruct', 'MediaPipe Pose Landmarker (BlazePose GHUM Lite)', 'MediaPipe Pose Landmarker (BlazePose GHUM Heavy)', 'AndroidX', 'Apache Cordova Android', 'ionfilesystem-android', 'Pretendard', 'Barlow Condensed']) {
       expect(names).toContain(n);
     }
   });

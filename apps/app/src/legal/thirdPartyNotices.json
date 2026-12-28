@@ -25,10 +25,10 @@
    "shared": "Apache-2.0"
   },
   {
-   "name": "RTMPose-m (MMPose)",
+   "name": "MediaPipe Pose Landmarker (BlazePose GHUM Heavy)",
    "license": "Apache-2.0",
-   "note": "OpenMMLab. 운동 뒤 자세 분석에 쓰는 관절 모델입니다.",
-   "text": "Copyright 2018-2020 Open-MMLab",
+   "note": "Google. 운동 뒤 자세 분석에 쓰는 관절 모델입니다.",
+   "text": "Copyright Google LLC",
    "shared": "Apache-2.0"
   },
   {

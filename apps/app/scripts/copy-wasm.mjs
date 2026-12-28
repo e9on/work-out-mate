@@ -1,6 +1,6 @@
 // MediaPipe 자산을 public/mediapipe/ 로 복사한다(외부 CDN·인터넷 다운로드 금지).
 // - wasm: node_modules의 @mediapipe/tasks-vision/wasm
-// - 모델: 시험용 앱(apps/spike/public/mediapipe/)에 이미 있는 pose_landmarker_lite.task
+// - 모델: 시험용 앱(apps/spike/public/mediapipe/)에 이미 있는 pose_landmarker_lite.task(운동 중)·pose_landmarker_heavy.task(운동 뒤 분석)
 // 자산은 git에서 제외한다. 빌드·테스트는 자산 없이도 통과한다(실제 카메라 실행에만 필요).
 import { copyFileSync, cpSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -29,21 +29,12 @@ if (!existsSync(modelSrc)) {
   console.log(`모델 복사: ${modelSrc} -> ${resolve(dstDir, MODEL)}`);
 }
 
-// 자세 분석용 RTMPose-m 모델과 ONNX Runtime Web 파일을 public/form/ 으로 복사한다(역시 git 제외, 없으면 경고만).
-const formDst = resolve(here, '../public/form');
-const spikeMp = resolve(here, '../../spike/public/mediapipe');
-const rtmSrc = resolve(spikeMp, 'bench/rtmpose-m.onnx');
-const ortSrc = resolve(spikeMp, 'ort');
-mkdirSync(resolve(formDst, 'ort'), { recursive: true });
-if (!existsSync(rtmSrc)) {
-  console.warn(`경고: ${rtmSrc} 이 없어서 RTMPose 모델은 복사하지 않아요. 자세 분석 실행에는 필요해요.`);
+// 운동 뒤 자세 분석용 MediaPipe Pose Landmarker Heavy(Apache-2.0, 약 30MB)도 같은 곳에서 복사한다(git 제외, 없으면 경고만).
+const HEAVY = 'pose_landmarker_heavy.task';
+const heavySrc = resolve(here, '../../spike/public/mediapipe', HEAVY);
+if (!existsSync(heavySrc)) {
+  console.warn(`경고: ${heavySrc} 이 없어서 분석 모델은 복사하지 않아요. 운동 뒤 자세 분석에 필요해요(인터넷에서 받지 않아요).`);
 } else {
-  copyFileSync(rtmSrc, resolve(formDst, 'rtmpose-m.onnx'));
-  console.log(`RTMPose 모델 복사: ${rtmSrc} -> ${resolve(formDst, 'rtmpose-m.onnx')}`);
-}
-if (!existsSync(ortSrc)) {
-  console.warn(`경고: ${ortSrc} 이 없어서 ONNX Runtime 파일은 복사하지 않아요.`);
-} else {
-  cpSync(ortSrc, resolve(formDst, 'ort'), { recursive: true });
-  console.log(`ORT 파일 복사: ${ortSrc} -> ${resolve(formDst, 'ort')}`);
+  copyFileSync(heavySrc, resolve(dstDir, HEAVY));
+  console.log(`분석 모델 복사: ${heavySrc} -> ${resolve(dstDir, HEAVY)}`);
 }

@@ -28,7 +28,7 @@ const EXTRA = [
   { name: 'llama.cpp (ggml)', version: 'b12950', license: 'MIT', note: '폰에서 코치 모델을 실행합니다(NPU용 라이브러리 포함).', text: legal('llama.cpp-MIT.txt') },
   { name: 'Kanana 1.5 2.1B Instruct', license: 'Apache-2.0', note: 'Kakao Corp. 코치 모델의 바탕입니다. 솔로짐이 운동 코칭용으로 추가 학습해 고쳐 썼습니다.', text: `Copyright Kakao Corp.\n\n${APACHE}` },
   { name: 'MediaPipe Pose Landmarker (BlazePose GHUM Lite)', license: 'Apache-2.0', note: 'Google. 운동 중 관절 위치를 찾는 모델입니다.', text: `Copyright Google LLC\n\n${APACHE}` },
-  { name: 'RTMPose-m (MMPose)', license: 'Apache-2.0', note: 'OpenMMLab. 운동 뒤 자세 분석에 쓰는 관절 모델입니다.', text: `Copyright 2018-2020 Open-MMLab\n\n${APACHE}` },
+  { name: 'MediaPipe Pose Landmarker (BlazePose GHUM Heavy)', license: 'Apache-2.0', note: 'Google. 운동 뒤 자세 분석에 쓰는 관절 모델입니다.', text: `Copyright Google LLC\n\n${APACHE}` },
   { name: 'AndroidX', license: 'Apache-2.0', note: 'The Android Open Source Project.', text: `Copyright The Android Open Source Project\n\n${APACHE}` },
   { name: 'Kotlin Coroutines', license: 'Apache-2.0', note: 'JetBrains s.r.o.', text: `Copyright 2016-2024 JetBrains s.r.o. and Kotlin Programming Language contributors\n\n${APACHE}` },
   { name: 'Apache Cordova Android', license: 'Apache-2.0', note: 'The Apache Software Foundation.', text: `Copyright The Apache Software Foundation\n\n${APACHE}` },
