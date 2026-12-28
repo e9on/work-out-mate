@@ -1,5 +1,7 @@
 import type { CheckSpec, ExerciseSpec } from '../spec';
+import { nearSide } from '../geometry';
 import { DUMBBELL_BENCH_SPEC } from './dumbbellBench';
+import { wristDescentMs } from './common';
 
 const KEEP = ['depth', 'descent', 'lockout', 'fatigue'];
 
@@ -25,4 +27,6 @@ export const INCLINE_DUMBBELL_PRESS_SPEC: ExerciseSpec = {
   defaultView: 'side',
   signal: { joints: ['shoulder', 'elbow', 'wrist'], restSide: 'high' },
   checks,
+  // descent는 덤벨 벤치와 같이 손목 높이로 잰다
+  computeCustom: (frames, reps) => ({ descent: wristDescentMs(frames, reps, nearSide(frames, ['wrist'])) }),
 };

@@ -485,3 +485,45 @@ export function straightDeviationP90(
     .map((p) => Math.abs(180 - p.deg));
   return nearestRankPercentile(dev, 0.9);
 }
+
+/** 손목 높이 내림: 바닥 찾기 여유, 꼭대기 찾기 최대 거리, 시작으로 보는 폭 비율, 반복으로 보는 최소 폭(팔 길이 비율) */
+const WRIST_PAD_MS = 300;
+const WRIST_TOP_LOOKBACK_MS = 3000;
+const WRIST_START_FRAC = 0.15;
+const WRIST_MIN_ROM = 0.2;
+
+/**
+ * 손목 높이(화면 y)로 잰 반복별 내림 시간(ms). 바·덤벨은 손에 쥐어 손목 높이가 곧 무게 높이다.
+ * 팔꿈치 각도는 카메라 위치에 따라 크게 흔들려(바 끝 낮은 곳에서 찍으면 바닥 각도가 16~30°로 나옴) 헛경보가 났다(2026-12-28).
+ * 바닥 = 반복 구간 ±0.3초 안 손목이 가장 낮은 곳. 꼭대기 = 바닥 전 3초 안(앞 반복 바닥 뒤) 가장 높은 곳이라
+ * 반복 시작 시각이 틀어져도 바르게 잡는다. 꼭대기에서 폭의 15%만큼 내려간 뒤부터 바닥까지 잰다(팔꿈치 15°와 같은 뜻).
+ * 폭이 팔 길이(위팔+아래팔)의 20% 미만이거나 손목이 안 보이면 null.
+ */
+export function wristDescentMs(frames: KpFrame[], reps: RepTiming[], side: Side): (number | null)[] {
+  const wi = jointIndex('wrist', side);
+  const pts: { t: number; y: number }[] = [];
+  for (const f of frames) {
+    const w = f.kps?.[wi];
+    if (w && w.score >= MIN_SCORE) pts.push({ t: f.t, y: w.y });
+  }
+  const upper = segmentLength(frames, 'upperArm', side);
+  const fore = segmentLength(frames, 'forearm', side);
+  const arm = upper !== null && fore !== null ? upper + fore : null;
+  let prevBottom = -Infinity;
+  return reps.map((r) => {
+    if (arm === null || arm <= 0) return null;
+    const seg = pts.filter((p) => p.t >= r.startT - WRIST_PAD_MS && p.t <= r.endT + WRIST_PAD_MS);
+    if (seg.length === 0) return null;
+    let bottom = seg[0]!;
+    for (const p of seg) if (p.y > bottom.y) bottom = p;
+    const lo = Math.max(prevBottom, bottom.t - WRIST_TOP_LOOKBACK_MS);
+    prevBottom = bottom.t;
+    const before = pts.filter((p) => p.t > lo && p.t <= bottom.t);
+    let top = before[0] ?? bottom;
+    for (const p of before) if (p.y < top.y) top = p;
+    const rom = bottom.y - top.y;
+    if (rom < WRIST_MIN_ROM * arm) return null;
+    const start = before.find((p) => p.t >= top.t && p.y >= top.y + WRIST_START_FRAC * rom) ?? top;
+    return bottom.t - start.t;
+  });
+}
