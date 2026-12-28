@@ -103,8 +103,7 @@ describe('설정 검증(인버티드 로우·인클라인 덤벨 프레스·프�
       id: 'depth', label: '덜 내림', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 100,
     });
     expect(row(INCLINE_DUMBBELL_PRESS_SPEC, 'descent')).toEqual({
-      id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'tempo', joints: ELBOW,
-      phase: 'descent', startDropDeg: 15, op: 'lt', thresholdMs: 500, aggregate: 'perRep',
+      id: 'descent', label: '빠른 내림', tier: 'guide', source: 'provisional', kind: 'custom', op: 'lt', threshold: 500, aggregate: 'perRep',
     });
     expect(row(INCLINE_DUMBBELL_PRESS_SPEC, 'lockout')).toEqual({
       id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 160,
@@ -206,7 +205,6 @@ describe('INCLINE_DUMBBELL_PRESS_SPEC(측면, 쉬는 자세 = 팔을 편 위쪽)
     const r = judge(INCLINE_DUMBBELL_PRESS_SPEC, 'side', set({}));
     expect(r.items[0]!.values.depth).toBeCloseTo(80, 0);
     expect(r.items[0]!.values.lockout).toBeCloseTo(172, 0);
-    expect(r.items[0]!.values.descent).toBeGreaterThan(500);
     expect(hitIds(r.j)).toEqual([]);
   });
   it('depth: 바닥 팔꿈치 120도면 걸린다(기준 100 초과, 안내)', () => {
@@ -214,9 +212,7 @@ describe('INCLINE_DUMBBELL_PRESS_SPEC(측면, 쉬는 자세 = 팔을 편 위쪽)
     expect(c.hitIndexes).toEqual([0]);
     expect(c.tier).toBe('guide');
   });
-  it('descent: 0.15초 만에 툭 내리면 걸린다(기준 500ms 미만)', () => {
-    expect(by(judge(INCLINE_DUMBBELL_PRESS_SPEC, 'side', set({ fast: true })).j, 'descent').hitIndexes).toEqual([0]);
-  });
+  // descent는 손목 높이로 잰다(2026-12-28). 이 합성 자세는 위팔을 고정해 손목 높이가 실제 프레스와 달라서 formWristDescent.test.ts에서 본다
   it('lockout: 맨 위 팔꿈치 145도면 걸린다(기준 160 미만)', () => {
     expect(by(judge(INCLINE_DUMBBELL_PRESS_SPEC, 'side', set({ top: 145 })).j, 'lockout').hitIndexes).toEqual([0]);
   });

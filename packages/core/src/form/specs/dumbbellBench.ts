@@ -1,6 +1,6 @@
 import { nearSide } from '../geometry';
 import type { ExerciseSpec, Joint } from '../spec';
-import { angleTrace, bothSidesAngleAt, dwellNearExtremeMs } from './common';
+import { angleTrace, bothSidesAngleAt, dwellNearExtremeMs, wristDescentMs } from './common';
 import { FATIGUE_CHECK } from './checks';
 
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
@@ -26,17 +26,14 @@ export const DUMBBELL_BENCH_SPEC: ExerciseSpec = {
     { id: 'depth', label: '덜 내림', tier: 'judge', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'gt', threshold: 100 },
     { id: 'bounce', label: '바닥 튕김', tier: 'guide', source: 'provisional', kind: 'custom', op: 'lt', threshold: 120, aggregate: 'perRep' },
     {
+      // 값은 손목 높이로 잰 내림 시간이다(wristDescentMs). 팔꿈치 각도로 재면 카메라 위치에 따라 헛경보가 났다(2026-12-28)
       id: 'descent',
       label: '빠른 내림',
       tier: 'guide',
       source: 'provisional',
-      kind: 'tempo',
-      joints: ELBOW,
-      phase: 'descent',
-      startDropDeg: 15,
+      kind: 'custom',
       op: 'lt',
-      // 데이터셋 검토(2026-12-04): tempo가 시작에서 15° 벗어난 뒤부터 재서 짧게 나오므로 500으로 완화
-      thresholdMs: 500,
+      threshold: 500,
       aggregate: 'perRep',
     },
     { id: 'lockout', label: '덜 폄', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'lt', threshold: 160 },
@@ -47,6 +44,7 @@ export const DUMBBELL_BENCH_SPEC: ExerciseSpec = {
     const side = nearSide(frames, ELBOW);
     const trace = angleTrace(frames, ELBOW, side);
     return {
+      descent: wristDescentMs(frames, reps, nearSide(frames, ['wrist'])),
       // 바닥 근처(최저값 +5° 안)에 머문 시간(ms)
       bounce: reps.map((r) => dwellNearExtremeMs(trace, r, 5, 'min')),
       // 바닥 창에서 왼팔·오른팔 팔꿈치 각도 차이의 절댓값. 한쪽이 가려지면 null

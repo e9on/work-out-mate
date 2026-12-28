@@ -277,16 +277,9 @@
      "label": "빠른 내림",
      "tier": "guide",
      "source": "provisional",
-     "kind": "tempo",
-     "joints": [
-      "shoulder",
-      "elbow",
-      "wrist"
-     ],
-     "phase": "descent",
-     "startDropDeg": 15,
+     "kind": "custom",
      "op": "lt",
-     "thresholdMs": 500,
+     "threshold": 500,
      "aggregate": "perRep"
     },
     {
@@ -2118,16 +2111,9 @@
      "label": "빠른 내림",
      "tier": "guide",
      "source": "provisional",
-     "kind": "tempo",
-     "joints": [
-      "shoulder",
-      "elbow",
-      "wrist"
-     ],
-     "phase": "descent",
-     "startDropDeg": 15,
+     "kind": "custom",
      "op": "lt",
-     "thresholdMs": 500,
+     "threshold": 500,
      "aggregate": "perRep"
     },
     {
@@ -2155,7 +2141,8 @@
      "op": "gte",
      "threshold": 1.4
     }
-   ]
+   ],
+   "computeCustom": "[fn]"
   },
   {
    "id": "preacherCurl",
@@ -3029,16 +3016,9 @@
      "label": "빠른 내림",
      "tier": "guide",
      "source": "provisional",
-     "kind": "tempo",
-     "joints": [
-      "shoulder",
-      "elbow",
-      "wrist"
-     ],
-     "phase": "descent",
-     "startDropDeg": 15,
+     "kind": "custom",
      "op": "lt",
-     "thresholdMs": 500,
+     "threshold": 500,
      "aggregate": "perRep"
     },
     {
@@ -3137,16 +3117,9 @@
      "label": "빠른 내림",
      "tier": "guide",
      "source": "provisional",
-     "kind": "tempo",
-     "joints": [
-      "shoulder",
-      "elbow",
-      "wrist"
-     ],
-     "phase": "descent",
-     "startDropDeg": 15,
+     "kind": "custom",
      "op": "lt",
-     "thresholdMs": 500,
+     "threshold": 500,
      "aggregate": "perRep"
     },
     {
@@ -5959,16 +5932,9 @@
      "label": "빠른 내림",
      "tier": "guide",
      "source": "provisional",
-     "kind": "tempo",
-     "joints": [
-      "shoulder",
-      "elbow",
-      "wrist"
-     ],
-     "phase": "descent",
-     "startDropDeg": 15,
+     "kind": "custom",
      "op": "lt",
-     "thresholdMs": 500,
+     "threshold": 500,
      "aggregate": "perRep"
     },
     {
@@ -5996,7 +5962,8 @@
      "op": "gte",
      "threshold": 1.4
     }
-   ]
+   ],
+   "computeCustom": "[fn]"
   },
   "preacherCurl/dumbbell/standard": {
    "id": "preacherCurl",
