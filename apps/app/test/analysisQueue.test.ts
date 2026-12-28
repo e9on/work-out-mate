@@ -111,13 +111,13 @@ function session(id: string, sets: SetLog[]): WorkoutSession {
   return makeSession({ id, startedAt: STARTED, endedAt: STARTED + 5000, sets });
 }
 
-async function setup(opts: { reader?: ReturnType<typeof fakeReader>; model?: ReturnType<typeof fakeModel>; storage?: Storage; store?: MediaStore; findingsEnabled?: Record<FindingKind, boolean> } = {}) {
+async function setup(opts: { reader?: ReturnType<typeof fakeReader>; model?: ReturnType<typeof fakeModel>; storage?: Storage; store?: MediaStore; findingsEnabled?: Record<FindingKind, boolean>; idleReleaseMs?: number } = {}) {
   const store = opts.store ?? createMemoryMediaStore();
   const storage = opts.storage ?? createMemoryStorage();
   const reader = opts.reader ?? fakeReader();
   const model = opts.model ?? fakeModel();
   const modelFactory = vi.fn(async () => model as FormPoseModel);
-  const queue = createAnalysisQueue({ store, storage, model: modelFactory, reader, now: () => 777, retryDelayMs: 0, findingsEnabled: opts.findingsEnabled });
+  const queue = createAnalysisQueue({ store, storage, model: modelFactory, reader, now: () => 777, retryDelayMs: 0, findingsEnabled: opts.findingsEnabled, idleReleaseMs: opts.idleReleaseMs });
   queues.push(queue);
   return { store, storage, reader, model, modelFactory, queue };
 }
@@ -853,6 +853,57 @@ describe('분석 대기열: 쉼 판정과 모델 내리기', () => {
     await vi.waitFor(() => expect(model.calls.length).toBeGreaterThan(0));
     await queue.releaseModel();
     expect(model.disposed).toBe(0);
+  });
+
+  it('idle_auto_release: 다 끝내고 idleReleaseMs 동안 새 일이 없으면 스스로 내리고, 다음 일에서 다시 만든다', async () => {
+    const { store, storage, model, modelFactory, queue } = await setup({ idleReleaseMs: 150 });
+    await storage.saveSession(session('s1', [log(0, 0), log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+    expect(model.disposed).toBe(0);
+    await vi.waitFor(() => expect(model.disposed).toBe(1));
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(modelFactory).toHaveBeenCalledTimes(2);
+  });
+
+  it('idle_release_cancelled: 기다리는 사이 새 일이 오면 내리지 않고 같은 모델로 이어 분석한다', async () => {
+    const { store, storage, model, modelFactory, queue } = await setup({ idleReleaseMs: 80 });
+    await storage.saveSession(session('s1', [log(0, 0), log(0, 1)]));
+    await store.putVideo(video('s1', 0, 0));
+    await store.putVideo(video('s1', 0, 1));
+    queue.enqueue(setKey('s1', 0, 0));
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+    queue.enqueue(setKey('s1', 0, 1));
+    await analysisOf(store, setKey('s1', 0, 1));
+    expect(modelFactory).toHaveBeenCalledTimes(1);
+    expect(model.disposed).toBe(0);
+  });
+
+  it('busy_start_releases: 세트가 시작될 때 분석할 것이 없으면 바로 내린다', async () => {
+    const { store, storage, model, queue } = await setup({ idleReleaseMs: 60_000 });
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    await analysisOf(store, setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(queue.isIdle()).toBe(true));
+    queue.setBusy(true);
+    expect(model.disposed).toBe(1);
+  });
+
+  it('busy_start_keeps_while_pending: 세트 시작 때 분석할 것이 남아 있으면 내리지 않는다', async () => {
+    const { store, storage, model, queue } = await setup({ model: fakeModel({ slowMs: 2 }), idleReleaseMs: 60_000 });
+    await storage.saveSession(session('s1', [log(0, 0)]));
+    await store.putVideo(video('s1', 0, 0));
+    queue.enqueue(setKey('s1', 0, 0));
+    await vi.waitFor(() => expect(model.calls.length).toBeGreaterThan(0));
+    queue.setBusy(true);
+    expect(model.disposed).toBe(0);
+    queue.setBusy(false);
   });
 
   it('세트 진행 중(busy)에 일이 남아 있으면 idle이 아니다', async () => {

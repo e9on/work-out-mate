@@ -37,6 +37,8 @@ export type AnalysisQueueDeps = {
   retryDelayMs?: number;
   /** 판정 항목 켜기/끄기(기본 core의 SQUAT_ENABLED). 꺼 둔 항목의 연결을 시험할 때 주입한다 */
   findingsEnabled?: Record<FindingKind, boolean>;
+  /** 할 일을 다 끝내고 이만큼(ms) 새 일이 없으면 자세 모델을 스스로 내린다(기본 IDLE_RELEASE_MS) */
+  idleReleaseMs?: number;
 };
 
 /** 분석 프레임 간격(15fps) */
@@ -54,6 +56,11 @@ const MAX_LOOKUP_TRIES = 5;
 const RECENT_SESSIONS = 5;
 /** 일시적 오류(reason 'error')로 실패한 세트를 다시 분석하는 최대 시도 횟수 */
 export const MAX_ERROR_ATTEMPTS = 3;
+/**
+ * 할 일이 없는 채로 이만큼 지나면 자세 모델(Heavy, 그래픽 메모리 약 152MB)을 내린다.
+ * 세트 사이 쉬는 동안 다음 세트 영상이 바로 오면 다시 불러오지 않게 조금 기다린다
+ */
+export const IDLE_RELEASE_MS = 15000;
 
 /** 다시 분석해야 하는 분석인가: 없거나, 오류로 실패했고 시도 횟수가 남았다 */
 export const needsAnalysis = (a: SetAnalysis | null): boolean =>
@@ -106,6 +113,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   registerBuiltinSpecs(); // 멱등. 운동 설정이 등록돼 있어야 분석할 운동을 알 수 있다
   const { store, storage, reader, now } = deps;
   const retryDelayMs = deps.retryDelayMs ?? 1000;
+  const idleReleaseMs = deps.idleReleaseMs ?? IDLE_RELEASE_MS;
   const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
   const pending: SetKey[] = [];
@@ -121,6 +129,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
   let holds = 0;
   let modelPromise: Promise<FormPoseModel> | null = null;
   let loadedModel: FormPoseModel | null = null;
+  let releaseTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** 처음 필요할 때 한 번만 만든다. 실패하면 다음 key에서 다시 시도한다 */
   const getModel = (): Promise<FormPoseModel> => {
@@ -137,6 +146,27 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
       );
     }
     return modelPromise;
+  };
+
+  /** 대기열이 비었고 분석 중이 아니다(세트 진행 중이어도 된다: 분석이 안 도니 모델이 필요 없다) */
+  const noWork = (): boolean => pending.length === 0 && !running;
+  const dropModel = (): void => {
+    loadedModel?.dispose();
+    loadedModel = null;
+    modelPromise = null;
+  };
+  const cancelRelease = (): void => {
+    if (releaseTimer) clearTimeout(releaseTimer);
+    releaseTimer = null;
+  };
+  /** 할 일이 끝났을 때 부른다. idleReleaseMs 동안 새 일이 없으면 모델을 내린다 */
+  const scheduleRelease = (): void => {
+    cancelRelease();
+    if (disposed || !loadedModel) return;
+    releaseTimer = setTimeout(() => {
+      releaseTimer = null;
+      if (!disposed && noWork()) dropModel();
+    }, idleReleaseMs);
   };
 
   const wake = () => {
@@ -389,11 +419,13 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
       }
     } finally {
       running = false;
+      if (!disposed && pending.length === 0) scheduleRelease();
     }
   };
 
   const enqueue = (key: SetKey): void => {
     if (disposed || known.has(key)) return;
+    cancelRelease();
     known.add(key);
     pending.push(key);
     // 영상이 막 저장됐음을 알려 화면이 "영상 없음" 대신 "분석 중"을 보이게 한다
@@ -408,9 +440,8 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     isIdle,
     async releaseModel() {
       if (!isIdle()) return;
-      loadedModel?.dispose();
-      loadedModel = null;
-      modelPromise = null;
+      cancelRelease();
+      dropModel();
     },
     async resumePending() {
       for (const key of await store.listVideoKeys()) {
@@ -430,6 +461,11 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     },
     setBusy(b) {
       busy = b;
+      // 세트가 시작됐는데 분석할 것이 없으면 기다리지 않고 바로 내린다(운동 중 관절 모델과 메모리를 나눠 쓰지 않게)
+      if (b && noWork()) {
+        cancelRelease();
+        dropModel();
+      }
       if (!b) wake();
     },
     onProgress(cb) {
@@ -445,9 +481,8 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
       known.clear();
       listeners.clear();
       wake();
-      loadedModel?.dispose();
-      loadedModel = null;
-      modelPromise = null;
+      cancelRelease();
+      dropModel();
     },
   };
 }
