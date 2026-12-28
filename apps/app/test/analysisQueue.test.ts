@@ -59,7 +59,7 @@ function fakeModel(opts: { kps?: (ms: number) => Kp2[]; slowMs?: number } = {}) 
     active: 0,
     maxActive: 0,
     disposed: 0,
-    backend: 'wasm' as const,
+    backend: 'cpu' as const,
     async estimate(image: CanvasImageSource, w: number, h: number, box: Box): Promise<Kp2[]> {
       const ms = (image as unknown as Img).ms;
       m.calls.push({ ms, box, w, h });
@@ -145,7 +145,7 @@ describe('분석 대기열', () => {
     expect(a.reason).toBeNull();
     expect(a.sessionId).toBe('s1');
     expect(a.analyzedAt).toBe(777);
-    expect(a.model).toBe('rtmpose-m-halpe26');
+    expect(a.model).toBe('mediapipe-heavy-halpe26');
     // 0, 66.67, ... 2400ms: 37프레임
     expect(model.calls).toHaveLength(37);
     expect(reader.asked[1]).toBeCloseTo(1000 / 15, 5);

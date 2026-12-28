@@ -562,7 +562,7 @@ describe('createCoachQueue', () => {
     const analysis = createAnalysisQueue({
       store,
       storage,
-      model: async () => ({ estimate: async () => [], dispose() {}, backend: 'wasm' as const }),
+      model: async () => ({ estimate: async () => [], dispose() {}, backend: 'cpu' as const }),
       reader: { open: async () => { throw new Error('unused'); } },
       now: () => 0,
     });
@@ -622,7 +622,7 @@ describe('createCoachQueue', () => {
       storage,
       model: async () => {
         log.push('poseLoad');
-        return { estimate: async () => [], dispose() {}, backend: 'wasm' as const };
+        return { estimate: async () => [], dispose() {}, backend: 'cpu' as const };
       },
       reader: { open: async () => ({ durationMs: 100, width: 1, height: 1, frameAt: async () => ({}) as CanvasImageSource, close() {} }) },
       now: () => 0,

@@ -8,5 +8,5 @@ export interface FormPoseModel {
    */
   estimate(image: CanvasImageSource, width: number, height: number, box: Box): Promise<Kp2[]>;
   dispose(): void;
-  readonly backend: 'webgpu' | 'wasm';
+  readonly backend: 'gpu' | 'cpu';
 }

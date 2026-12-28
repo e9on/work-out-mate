@@ -6,7 +6,7 @@ import { setEquipment, setVariant } from './setEquipment';
 import { pad2 } from '../domain/dateText';
 import { retryText } from '../domain/messages';
 import type { ExportFile } from '../ports/exportFile';
-import { setKey, type RepLabel } from './types';
+import { setKey, type FormModelId, type RepLabel } from './types';
 
 export type CameraAngle = '45deg' | 'side';
 /**
@@ -31,7 +31,7 @@ export type ExportRow = {
   index: number;
   rep: RepTiming;
   cameraAngle: CameraAngle;
-  model: 'rtmpose-m-halpe26';
+  model: FormModelId;
   appVersion: string;
   /** 반복 [startT-500, endT+500] 구간의 관절점 */
   frames: KpFrame[];

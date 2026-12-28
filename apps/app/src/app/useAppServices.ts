@@ -10,8 +10,8 @@ import { createCoachQueue, type CoachQueue } from '../coach/coachQueue';
 import { COACH_MODEL_PATH } from '../coach/coachModel';
 import { createLlmEngine } from '../platform/llm';
 
-/** onnxruntime-web은 크니 첫 화면 번들에 넣지 않고, 분석이 처음 필요할 때 불러온다 */
-const loadFormModel = async (): Promise<FormPoseModel> => (await import('../platform/rtmposeOrt')).createRtmposeModel();
+/** 분석 모델(MediaPipe Heavy)은 크니 첫 화면 번들에 넣지 않고, 분석이 처음 필요할 때 불러온다 */
+const loadFormModel = async (): Promise<FormPoseModel> => (await import('../platform/mediapipeHeavy')).createHeavyModel();
 
 export type AppServices = {
   storage: Storage;

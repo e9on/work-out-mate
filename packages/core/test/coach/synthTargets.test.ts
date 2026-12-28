@@ -35,7 +35,9 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 그 운동 줄의 무게 값과 그 무게를 담은 결론·나빠진 점이 바뀌었다(뽑는 칸 수가 줄어 난수 순서도 밀린다).
 // 2026-12-23(a674cb6 → fd391f1): 스쿼트 빠른 내림을 반복 시간(내림+올림) 기준으로 바꿔 코치 이름(평균 반복 시간)과
 // 할 일(반복을 더 천천히 하)만 바뀌었다. 줄 순서·kind·값은 그대로다.
-const HASH = 'fd391f1af4754208fa0b58b558288ccbf4d31c75';
+// 2026-12-28(fd391f1 → 8243896): 스쿼트 뒤꿈치 판정을 꺼서(Heavy 측면 영상 헛경보) 스쿼트 판정 항목에서 heel이 빠졌다.
+// 뒤꿈치 줄이 없어지고 뽑는 항목 수가 줄어 난수 순서도 밀린다.
+const HASH = '82438969c7157856b318693322b5376f99ff6a7a';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

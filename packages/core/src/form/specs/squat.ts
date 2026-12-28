@@ -11,7 +11,7 @@ export const SQUAT_SPEC: ExerciseSpec = {
   label: '스쿼트',
   equipment: 'barbell',
   unilateral: false,
-  views: [{ view: 'side', checks: ['depth', 'heel', 'descent', 'trunkTibia'] }],
+  views: [{ view: 'side', checks: ['depth', 'descent', 'trunkTibia'] }],
   defaultView: 'side',
   signal: { joints: ['hip', 'knee', 'ankle'], restSide: 'high' },
   checks: [

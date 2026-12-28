@@ -15,6 +15,10 @@ export const sessionIdOfKey = (key: SetKey): string => key.split('/')[0] ?? key;
 
 export type Box = [number, number, number, number]; // 정규화 0~1 (x1,y1,x2,y2)
 
+/** 분석에 쓴 관절 모델. 1.6.0부터 MediaPipe Heavy(옛 분석에는 RTMPose가 남아 있다) */
+export type FormModelId = 'rtmpose-m-halpe26' | 'mediapipe-heavy-halpe26';
+export const FORM_MODEL: FormModelId = 'mediapipe-heavy-halpe26';
+
 export type SetVideo = {
   key: SetKey;
   sessionId: string;
@@ -46,7 +50,7 @@ export type SetAnalysis = {
   notes: SetNote[];
   uncertain: number[];
   frames: KpFrame[];
-  model: 'rtmpose-m-halpe26';
+  model: FormModelId;
   analyzedAt: number;
   /** 분석한 영상의 첫 프레임 epoch ms. 영상이 정리된 뒤에도 m:ss를 보이려고 남긴다(옛 분석에는 없음) */
   videoStartedAt?: number;
