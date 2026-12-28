@@ -6,6 +6,13 @@ import { FATIGUE_CHECK } from './checks';
 const ELBOW: [Joint, Joint, Joint] = ['shoulder', 'elbow', 'wrist'];
 const KNEE: [Joint, Joint, Joint] = ['hip', 'knee', 'ankle'];
 const BODY: [Joint, Joint, Joint] = ['shoulder', 'hip', 'ankle'];
+const BODY_TO_KNEE: [Joint, Joint, Joint] = ['shoulder', 'hip', 'knee'];
+/**
+ * 바닥 창 무릎 각도가 이보다 작으면 무릎을 댄 푸시업으로 보고 몸 일직선을 어깨–엉덩이–무릎으로 잰다.
+ * 무릎을 대면 정강이가 바닥에 닿거나 들려 발목이 몸 직선 위에 없기 때문이다.
+ * 2026-12-17 무릎 푸시업(Heavy): 무릎 대고 한 반복은 70~82°, 일반 푸시업 자세는 160° 넘음. 그 사이 130으로 잡음(임시)
+ */
+const KNEELING_MAX_DEG = 130;
 
 /**
  * 푸시업 설정(맨몸, 측면 하나). 쉬는 자세는 팔을 편 위쪽이라 top = 위, bottom = 가장 내려간 곳이다.
@@ -69,9 +76,13 @@ export const PUSHUP_SPEC: ExerciseSpec = {
     const side = nearSide(frames, ['shoulder', 'elbow', 'wrist', 'hip', 'ankle']);
     const kneeSide = nearSide(frames, KNEE);
     return {
-      // 바닥 창 어깨–엉덩이–발목 각도(가까운 쪽)가 180도에서 벗어난 정도(도). 처짐·솟음 모두 양수
+      // 바닥 창 어깨–엉덩이–발목 각도(가까운 쪽)가 180도에서 벗어난 정도(도). 처짐·솟음 모두 양수.
+      // 무릎을 댔으면(무릎 각도 < KNEELING_MAX_DEG) 어깨–엉덩이–무릎으로 잰다. 무릎이 안 보이면 지금처럼 발목으로 잰다
       bodyLine: reps.map((r) => {
-        const b = bothSidesAngleAt(frames, BODY, r.bottomT);
+        const k = bothSidesAngleAt(frames, KNEE, r.bottomT);
+        const knee = kneeSide === 0 ? k.left : k.right;
+        const kneeling = knee !== null && knee < KNEELING_MAX_DEG;
+        const b = bothSidesAngleAt(frames, kneeling ? BODY_TO_KNEE : BODY, r.bottomT);
         const a = side === 0 ? b.left : b.right;
         return a === null ? null : Math.abs(180 - a);
       }),
