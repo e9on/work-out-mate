@@ -83,9 +83,8 @@ export const EVIDENCE_BY_CHECK_SOURCES: Record<ExerciseId, Record<string, string
 const COMMON_BY_CHECK: Record<string, string> = {
   descent: '연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다',
   lowering: '연구들은 대부분 천천히 내렸고, 툭 떨어뜨리듯 내리는 것은 권하지 않습니다',
-  torsoSwing: '반동은 근육 성장을 크게 해치지 않았지만, 엄격하게 드는 것을 기본으로 합니다',
-  // C3: 버틴 시간 결론에 근거가 없던 것을 앱 사실로 채운다(A14: 세트 합이라는 것을 알려 준다)
-  heldSec: '버틴 시간 합은 모든 세트에서 버틴 시간을 더한 값입니다',
+  torsoSwing: '반동 없이 엄격하게 드는 것이 기본 자세입니다',
+  // 2026-12-29: 버틴 시간 결론의 '버틴 시간 합은 … 더한 값입니다'(정의 문장)는 조언으로 읽히지 않아 뺐다
 };
 
 /** 촬영 권고의 근거(C3): 연구 문장 대신 앱 사실 한 줄. 촬영 권고와 이어지지 않는 연구 문장을 억지로 잇지 않게 한다. */
@@ -97,9 +96,8 @@ export const CAMERA_FACT = '몸 전체가 화면에 보여야 자세를 판정�
 export const FATIGUE_FACT = '반복 속도 저하는 세트 마지막 반복이 처음 반복보다 올라오는 데 몇 배 걸렸는지를 잰 값입니다';
 
 /** kind 공통 근거(늘 붙는 것). 모두 좋아짐의 "실패 가까이"는 조건부라 여기 없다(evidenceFor의 opts.failure). */
-const KIND_COMMON: Partial<Record<ConclusionKind, string[]>> = {
-  fatigue: [FATIGUE_FACT],
-};
+// 2026-12-29: 피로 결론에는 근거를 붙이지 않는다(FATIGUE_FACT는 값의 정의라 조언으로 읽히지 않았다).
+const KIND_COMMON: Partial<Record<ConclusionKind, string[]>> = {};
 
 /** evidenceFor 선택: failure = 모두 좋아짐에 "실패 가까이" 근거를 붙일지(무게를 드는 반복 운동이고 안전 안내가 막지 않을 때만, C1·A7). */
 export type EvidenceOpts = { failure?: boolean };

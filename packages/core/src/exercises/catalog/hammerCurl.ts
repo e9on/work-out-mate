@@ -44,7 +44,7 @@ export const HAMMER_CURL = defineExercise({
     vocab: ['해머 컬', '앉'],
     evidence: {
       byCheck: {
-        bottomExtension: { text: '이 운동만 따로 잰 연구는 없어, 아래에서 팔꿈치를 끝까지 펴는 구간이 이두 성장에 유리했던 근거를 옮겨 씁니다', source: 'Sato 2021, Pedrosa 2023(덤벨 컬 근거를 옮겨 씀)' },
+        bottomExtension: { text: '일반 덤벨 컬 연구에서 아래에서 팔꿈치를 끝까지 펴는 구간까지 반복하면 이두가 더 컸습니다', source: 'Sato 2021, Pedrosa 2023(덤벨 컬 근거를 옮겨 씀)' },
       },
     },
     weightRanges: { dumbbell: { min: 8, max: 36, step: 4 } }, // T4 수정 1회차: 한 손 4~18kg

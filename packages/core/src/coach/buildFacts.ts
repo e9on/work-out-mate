@@ -7,7 +7,7 @@ import { safetyNote } from '../exercises/equipment';
 import { resolveItem } from '../exercises/resolveItem';
 import { resolveVariant } from '../exercises/variant';
 import { evidenceFor, type EvidenceOpts } from './evidence';
-import { coachName, itemWords, type ItemWords } from './items';
+import { coachHoldSubject, coachName, coachSubject, itemWords, type ItemWords } from './items';
 import { passes, isGraded, type Change } from './shared';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
 
@@ -176,19 +176,20 @@ function setChange(t: SummaryCheck, l: SummaryCheck): Change {
   return th ? 'worse' : 'better';
 }
 
-function perRepSentence(name: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
+function perRepSentence(name: string, subject: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
   const verb = ch === 'worse' ? '늘었습니다' : '줄었습니다';
   const countAgrees = ch === 'worse' ? t.hit > l.hit : t.hit < l.hit;
   // 버티기 운동은 세트 단위로 말하고, 0세트는 세지 않는다("지난번 1세트에서 나왔고 오늘은 나오지 않았습니다").
   if (hold) {
-    if (ch === 'better' && t.hit === 0) return `${name}${iga(name)} 지난번 ${l.hit}세트에서 나왔고 오늘은 나오지 않았습니다`;
-    if (ch === 'worse' && l.hit === 0) return `${name}${iga(name)} 지난번에는 나오지 않았고 오늘은 ${t.hit}세트에서 나왔습니다`;
-    if (countAgrees) return `${name}${iga(name)} 나온 세트가 ${l.hit}세트에서 ${t.hit}세트로 ${verb}`;
-    return `${name}${iga(name)} 나온 세트 비율이 ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
+    // 이 갈래의 subject는 coachHoldSubject다(부르는 쪽이 고른다)
+    if (ch === 'better' && t.hit === 0) return `${subject}${iga(subject)} 지난번 ${l.hit}세트였고 오늘은 없었습니다`;
+    if (ch === 'worse' && l.hit === 0) return `${subject}${iga(subject)} 지난번에는 없었고 오늘은 ${t.hit}세트였습니다`;
+    if (countAgrees) return `${subject}${iga(subject)} ${l.hit}세트에서 ${t.hit}세트로 ${verb}`;
+    return `${subject}${iga(subject)} ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
   }
-  if (countAgrees) return `${name} 반복이 ${l.hit}회에서 ${t.hit}회로 ${verb}`;
+  if (countAgrees) return `${subject}${iga(subject)} ${l.hit}회에서 ${t.hit}회로 ${verb}`;
   // 반복 수가 달라 횟수와 비율 방향이 어긋나면 양쪽을 모두 쓴다.
-  return `${name} 반복 비율이 ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
+  return `${subject}${iga(subject)} ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
 }
 
 function setSentence(name: string, t: SummaryCheck, l: SummaryCheck, ch: Change): string {
@@ -236,7 +237,7 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
     if (!lc || lc.kind !== tc.kind || tc.judged <= 0 || lc.judged <= 0) continue;
     const change = tc.kind === 'perRep' ? rateChange(tc, lc, hold) : setChange(tc, lc);
     const name = coachName(t.exercise, tc);
-    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(name, tc, lc, change, hold) : setSentence(name, tc, lc, change);
+    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(name, hold ? coachHoldSubject(t.exercise, tc) : coachSubject(t.exercise, tc), tc, lc, change, hold) : setSentence(name, tc, lc, change);
     const delta = tc.kind === 'perRep' ? tc.hit / tc.judged - lc.hit / lc.judged : change === 'worse' ? 0.5 : change === 'better' ? -0.5 : 0;
     items.push({ check: tc, change, sentence, delta });
   }
@@ -312,16 +313,32 @@ function hitFact(ex: string, f: Fix, hold: boolean): string {
   }
   if (hold) {
     // 수정 1회차(Minor 1): "{이름}이 나온 세트가 …세트입니다"(이름이 길어도 주어가 하나로 읽힌다)
-    const n = `${c.judged}세트 중 ${c.hit}세트입니다`;
-    return f.improved ? `${name}${iga(name)} 나온 세트가 줄었지만 오늘도 ${n}` : `${name}${iga(name)} 나온 세트가 오늘 ${n}`;
+    const n = `${c.judged}세트 중 ${c.hit}세트였습니다`;
+    const hs = coachHoldSubject(ex, c);
+    return f.improved ? `${hs}${iga(hs)} 줄었지만 오늘도 ${n}` : `${hs}${iga(hs)} 오늘 ${n}`;
   }
   const n = `${c.judged}회 중 ${c.hit}회 나왔습니다`;
-  return f.improved ? `${name} 반복이 줄었지만 오늘도 ${n}` : `${name} 반복이 오늘 ${n}`;
+  const sub = coachSubject(ex, c);
+  return f.improved ? `${sub}${iga(sub)} 줄었지만 오늘도 ${n}` : `${sub}${iga(sub)} 오늘 ${n}`;
+}
+
+/** 무게 내림 결론의 "…나아지면" 절: 고칠 항목을 이름으로 말한다(2026-12-29, "이 항목이"는 무엇인지 알 수 없었다). */
+function fixedClause(ex: string, f: Fix, hold: boolean): string {
+  const c = f.check;
+  if (c.id === HOLD_ID) return `${c.label}${iga(c.label)} 다시 늘면`;
+  if (c.kind === 'set') {
+    const name = coachName(ex, c);
+    return `${name}${iga(name)} 기준 안으로 들어오면`;
+  }
+  const sub = hold ? coachHoldSubject(ex, c) : coachSubject(ex, c);
+  return `${sub}${iga(sub)} 줄면`;
 }
 
 /** 할 일 구절과 핵심어. 표(items.ts)에 없는 항목(시험용 설정 등)은 이름으로 만든다. */
 function wordsOf(ex: string, c: SummaryCheck): ItemWords {
   const w = itemWords(ex, c.id);
+  // 덤벨로 하면 '바를' 대신 '덤벨을'(설정 이름이 '덤벨이 몸에서 멂')
+  if (w && c.id === 'barDistance' && c.label.includes('덤벨')) return { ...w, action: w.action.replace('바를', '덤벨을') };
   if (w) return w;
   const name = coachName(ex, c);
   return { action: c.kind === 'perRep' ? `${name}${eul(name)} 줄이` : `${name}${eul(name)} 고치`, terms: keyTerms(name) };
@@ -639,7 +656,7 @@ function weightDownRule(cx: LastCx): CoachFacts | undefined {
     const a = fixC.check.id === HOLD_ID ? holdFillAct(cx) : act(fixC.check);
     return finish({
       kind: 'weightDownBetter', checkIds: [fixC.check.id],
-      결론: `${moved}내렸습니다. ${factPart}다음 운동은 ${tk}으로 ${a}는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다`,
+      결론: `${moved}내렸습니다. ${factPart}다음 운동은 ${tk}으로 ${a}는 데 집중하고, ${fixedClause(ex, fixC, hold)} 무게를 다시 올려 보시길 바랍니다`,
       better, worse, mustTerms: [tk, '다시 올'], forbidden: ['무게를 더 내리', '같은 자세', '자세를 지키고 있', '잘 적응'],
     });
   }
