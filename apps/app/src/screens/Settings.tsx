@@ -22,8 +22,6 @@ export type SettingsProps = {
   devSlot?: ReactNode;
   /** 오픈소스 라이선스 화면 열기 */
   onNotices?: () => void;
-  /** 코치 모델 파일이 있나. 없으면 "코치 모델" 줄을 그리지 않는다 */
-  coachModelExists?: () => Promise<boolean>;
 };
 
 /** 용량 막대의 기준 최대값(1GB). 모양만 나타낸다 */
@@ -31,26 +29,13 @@ const USAGE_METER_MAX = 1024 * 1024 * 1024;
 
 export const formatMegabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
-export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExists, onNotices }: SettingsProps) {
+export function Settings({ mediaStore, storage, onExport, devSlot, onNotices }: SettingsProps) {
   const [usage, setUsage] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'consent' | 'deleteAll' | null>(null);
   const [busy, setBusy] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const alive = useRef(true);
-  // undefined: 확인 중, 실패하면 없음으로 본다
-  const [coachModel, setCoachModel] = useState<boolean | undefined>(undefined);
-  useEffect(() => {
-    if (!coachModelExists) return;
-    let on = true;
-    coachModelExists().then(
-      (b) => on && setCoachModel(b),
-      () => on && setCoachModel(false),
-    );
-    return () => {
-      on = false;
-    };
-  }, [coachModelExists]);
 
   const refreshUsage = useCallback(async () => {
     try {
@@ -172,16 +157,6 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void save({ placementHidden: [] })}>
               카메라 배치 안내 다시 보기
             </button>
-          )}
-
-          {coachModelExists && coachModel !== undefined && (
-            <>
-              <p className="label settings-group">코치</p>
-              <div className="list-item settings-row settings-row-static">
-                <span className="settings-name">코치 모델</span>
-                <span className="label settings-value">{coachModel ? '준비됨' : '없음 — 정해진 문장으로 말합니다'}</span>
-              </div>
-            </>
           )}
 
           <p className="label settings-group">저장 공간</p>

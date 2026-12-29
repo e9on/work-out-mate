@@ -294,31 +294,9 @@ describe('Settings 저장은 바꾼 값만 합친다', () => {
   });
 });
 
-describe('Settings 코치 모델 줄', () => {
-  it('settings_model_missing: 파일이 없으면 정해진 문장 안내, 있으면 준비됨', async () => {
-    const store = createMemoryMediaStore();
-    const { unmount } = render(<Settings mediaStore={store} coachModelExists={async () => false} />);
-    expect(await screen.findByText('없음 — 정해진 문장으로 말합니다')).toBeInTheDocument();
-    expect(screen.getByText('코치 모델')).toBeInTheDocument();
-    unmount();
-    render(<Settings mediaStore={store} coachModelExists={async () => true} />);
-    expect(await screen.findByText('준비됨')).toBeInTheDocument();
-  });
-
-  it('코치 모델 줄은 누를 수 없는 표시 줄이고 값은 settings-value로 오른쪽에 둔다', async () => {
-    const store = createMemoryMediaStore();
-    render(<Settings mediaStore={store} coachModelExists={async () => false} />);
-    const value = await screen.findByText('없음 — 정해진 문장으로 말합니다');
-    expect(value).toHaveClass('settings-value');
-    expect(value.closest('.settings-row')).toHaveClass('settings-row-static');
-  });
-
-  it('확인에 실패하면 없음으로 보고, 함수가 없으면 줄을 그리지 않는다', async () => {
-    const store = createMemoryMediaStore();
-    const { unmount } = render(<Settings mediaStore={store} coachModelExists={async () => { throw new Error('x'); }} />);
-    expect(await screen.findByText('없음 — 정해진 문장으로 말합니다')).toBeInTheDocument();
-    unmount();
-    render(<Settings mediaStore={store} />);
+describe('Settings 코치', () => {
+  it('코치 모델 줄을 그리지 않는다(코치 말은 문장 틀로만 만든다)', async () => {
+    render(<Settings mediaStore={createMemoryMediaStore()} />);
     await screen.findByText('영상 저장');
     expect(screen.queryByText('코치 모델')).toBeNull();
   });

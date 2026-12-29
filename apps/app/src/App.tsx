@@ -32,7 +32,7 @@ export type AppProps = { storage?: Storage; mediaStore?: MediaStore; analysisQue
 
 // 훅은 이 순서로 부른다(effect 순서가 뒤로 가기 처리기 자리를 정한다): 서비스 → 시작 화면 → 첫 실행 → 뒤로 가기
 export function App({ workoutDeps, splashMinMs = SPLASH_MIN_MS, ...injected }: AppProps = {}) {
-  const { storage, mediaStore, analysisQueue, coachQueue, coachModelExists } = useAppServices(injected);
+  const { storage, mediaStore, analysisQueue, coachQueue } = useAppServices(injected);
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
   const { ready, preload } = useSplash(storage, splashMinMs, screen.kind);
   const firstRunDialog = useFirstRun(mediaStore, ready && screen.kind === 'home');
@@ -55,7 +55,6 @@ export function App({ workoutDeps, splashMinMs = SPLASH_MIN_MS, ...injected }: A
         <Settings
           mediaStore={mediaStore}
           storage={storage}
-          coachModelExists={coachModelExists}
           onNotices={() => setScreen({ kind: 'notices' })}
           onExport={() => runExport({ storage, store: mediaStore, appVersion: APP_VERSION, file: createExportFile() })}
           devSlot={
