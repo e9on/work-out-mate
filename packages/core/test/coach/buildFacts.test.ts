@@ -76,7 +76,7 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
   test('반복 수가 달라 횟수와 비율 방향이 어긋나면 비율로 쓴다', () => {
     // T2(A11): 걸린 횟수가 2회 이상 달라야 비교하므로 4회와 6회로 둔다
     const f = buildCoachFacts(sum({ depth: [4, 10] }), prev({ depth: [6, 30] }));
-    expect(f['나빠진 점']).toEqual(['덜 앉음 반복 비율이 30회 중 6회에서 10회 중 4회로 늘었습니다']);
+    expect(f['나빠진 점']).toEqual(['충분히 앉지 못한 비율이 30회 중 6회에서 10회 중 4회로 늘었습니다']);
   });
   test('guideWorse(set 항목): 빠른 내림이 기준에 걸림', () => {
     const f = buildCoachFacts(sum({ descent: [0.9, 1] }), prev({ descent: [1.9, 0] }));

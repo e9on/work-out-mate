@@ -176,6 +176,16 @@ function setChange(t: SummaryCheck, l: SummaryCheck): Change {
   return th ? 'worse' : 'better';
 }
 
+/**
+ * 비율 갈래의 주어. 반복(세트) 수가 달라 횟수 대신 비율을 비교할 때 "…횟수가 6회에서 4회로 늘었습니다"처럼
+ * 거꾸로 읽히지 않게 주어를 비율로 바꾼다: "…한 횟수" → "…한 비율", "…세트" → "…세트 비율", 그 밖은 "…가 나온 비율".
+ */
+function ratioSubject(subject: string): string {
+  if (subject.endsWith('횟수')) return `${subject.slice(0, -2)}비율`;
+  if (subject.endsWith('세트')) return `${subject} 비율`;
+  return `${subject}${iga(subject)} 나온 비율`;
+}
+
 function perRepSentence(name: string, subject: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
   const verb = ch === 'worse' ? '늘었습니다' : '줄었습니다';
   const countAgrees = ch === 'worse' ? t.hit > l.hit : t.hit < l.hit;
@@ -185,11 +195,13 @@ function perRepSentence(name: string, subject: string, t: SummaryCheck, l: Summa
     if (ch === 'better' && t.hit === 0) return `${subject}${iga(subject)} 지난번 ${l.hit}세트였고 오늘은 없었습니다`;
     if (ch === 'worse' && l.hit === 0) return `${subject}${iga(subject)} 지난번에는 없었고 오늘은 ${t.hit}세트였습니다`;
     if (countAgrees) return `${subject}${iga(subject)} ${l.hit}세트에서 ${t.hit}세트로 ${verb}`;
-    return `${subject}${iga(subject)} ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
+    const rs = ratioSubject(subject);
+    return `${rs}${iga(rs)} ${fmtRatio({ count: l.hit, total: l.judged }, true)}에서 ${fmtRatio({ count: t.hit, total: t.judged }, true)}로 ${verb}`;
   }
   if (countAgrees) return `${subject}${iga(subject)} ${l.hit}회에서 ${t.hit}회로 ${verb}`;
   // 반복 수가 달라 횟수와 비율 방향이 어긋나면 양쪽을 모두 쓴다.
-  return `${subject}${iga(subject)} ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
+  const rs = ratioSubject(subject);
+  return `${rs}${iga(rs)} ${fmtRatio({ count: l.hit, total: l.judged })}에서 ${fmtRatio({ count: t.hit, total: t.judged })}로 ${verb}`;
 }
 
 function setSentence(name: string, t: SummaryCheck, l: SummaryCheck, ch: Change): string {
