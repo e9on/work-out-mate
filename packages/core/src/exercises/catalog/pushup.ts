@@ -63,7 +63,6 @@ export const PUSHUP = defineExercise({
       byVariant: {
         incline: { checks: { depth: '손을 높은 곳에 짚어도 바닥 푸시업과 같은 깊이까지 팔꿈치를 굽히는 것이 기준입니다' }, source: '기준 문장(인클라인 깊이 연구 없음): 판정 기준 문서가 바닥 푸시업 기준 숫자를 그대로 씀' },
       },
-      extra: [EVIDENCE.pushup_line],
     },
     itemActions: {
       depth: { action: '가슴을 더 깊이 내리', terms: ['깊이', '내리'] },

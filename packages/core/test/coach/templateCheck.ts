@@ -1,10 +1,10 @@
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { COACH_TEXT_MAX_LEN } from '../../src/coach/shared';
-import { renderTemplate } from '../../src/coach/template';
+import { FILLER_FIRST, renderTemplate } from '../../src/coach/template';
 import type { CoachFacts } from '../../src/coach/types';
 
-/** 첫 기록 문장 틀의 맨 끝 안내(template.ts FILLER_FIRST) */
-export const NEXT_TIME = '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다.';
+/** 첫 기록 문장 틀의 맨 끝 안내 */
+const NEXT_TIME = `${FILLER_FIRST}.`;
 
 /**
  * 첫 기록 안내를 뗀 글. checkAnswer·fabrication은 LLM 답 검사라 마지막 문장을 권유로 보는데,

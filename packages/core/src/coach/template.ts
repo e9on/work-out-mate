@@ -1,22 +1,9 @@
-import type { ExerciseId } from '../exercises/definitions';
-import { CATALOG, type ExerciseEntry } from '../exercises/catalog';
+import { eunneun } from '../josa';
 import { COACH_TEXT_MAX_LEN } from './shared';
 import type { CoachFacts } from './types';
 
-const ENTRIES: readonly ExerciseEntry[] = CATALOG;
-
-/**
- * 결론별 근거만으로 120자가 안 되는 운동(근거 문장이 1~2개뿐인 푸시업·턱걸이 등)을 위한 채움 문장.
- * 운동에 맞는 일반 근거를 먼저, 그래도 모자라면 숫자·평가어 없는 안내 문장을 쓴다.
- * T2(C5): "실패 가까이까지 하면 가벼운 무게로도…"는 채움에 쓰지 않는다(맨몸·버티기·안전 안내 운동·피로 결론과 어긋난다).
- * 그 문장은 evidenceFor가 모두 좋아짐 결론의 근거에 넣을 때만 나온다.
- * 값은 운동 파일의 coach.evidence.extra.
- */
-export const EXTRA_EVIDENCE: Partial<Record<ExerciseId, string[]>> = Object.fromEntries(
-  ENTRIES.flatMap((e) => (e.coach.evidence.extra ? [[e.id, [...e.coach.evidence.extra]]] : [])),
-);
 /** 첫 기록 끝에 붙이는 안내(지난번이 없어 비교하지 못한 것을 알려 준다). */
-const FILLER_FIRST = '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다';
+export const FILLER_FIRST = '다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다';
 
 function period(s: string): string {
   const t = s.trim();
@@ -38,11 +25,6 @@ function sentence(s: string): string {
 function conclusionSentences(c: string): string[] {
   return c.split(/(?<=니다)\.\s+/).map((x) => x.trim()).filter((x) => x.length > 0);
 }
-
-const hasFinal = (w: string): boolean => {
-  const c = w.charCodeAt(w.length - 1);
-  return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
-};
 
 /** "{주어}가 {A}에서 {B}로 줄었습니다/늘었습니다" 꼴(좋아진·나빠진 점 문장). 다른 꼴은 묶지 않는다. */
 const CHANGE = /^(.+?)(?:이|가) (\S+(?:회|세트)(?: 중 \S+(?:회|세트))?에서 \S+(?:회|세트)(?: 중 \S+(?:회|세트))?로) (줄었습니다|늘었습니다)$/;
@@ -72,7 +54,7 @@ function groupChanges(lines: string[]): string[] {
       const part = run.slice(i, i + k);
       i += k;
       if (part.length === 1) out.push(part[0]!.raw);
-      else out.push(`${part.map((x) => `${x.sub}${hasFinal(x.sub) ? '은' : '는'} ${x.range}`).join(', ')} ${part[0]!.verb}`);
+      else out.push(`${part.map((x) => `${x.sub}${eunneun(x.sub)} ${x.range}`).join(', ')} ${part[0]!.verb}`);
     }
     run = [];
   };

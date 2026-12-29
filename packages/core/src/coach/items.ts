@@ -1,5 +1,6 @@
 import type { ExerciseId } from '../exercises/definitions';
 import { CATALOG, type ExerciseEntry } from '../exercises/catalog';
+import { iga } from '../josa';
 import type { SummaryCheck } from './types';
 
 /**
@@ -31,7 +32,7 @@ const COMMON_ITEM_ACTIONS: Record<string, ItemWords> = {
   torsoSwing: { action: '몸통 반동 없이 들어 올리', terms: ['반동'] },
   stretch: { action: '팔꿈치를 더 깊이 굽히', terms: ['굽히'] },
   pullHeight: { action: '몸 쪽으로 끝까지 당기', terms: ['당기'] },
-  // 루마니안 데드리프트·데드리프트(바벨·덤벨 모두 '무게를'로 쓴다)
+  // 루마니안 데드리프트·데드리프트. '바를'로 쓰고, 덤벨 설정은 buildFacts의 wordsOf가 '덤벨을'로 바꾼다
   barDistance: { action: '바를 다리에 붙여 움직이', terms: ['다리에 붙'] },
 };
 
@@ -157,7 +158,5 @@ export function coachHoldSubject(exercise: ExerciseId | string, c: Pick<SummaryC
   const own = HOLD_SUBJECTS[exercise]?.[c.id];
   if (own) return own;
   const name = coachName(exercise, c);
-  const c2 = name.charCodeAt(name.length - 1);
-  const fin = c2 >= 0xac00 && c2 <= 0xd7a3 && (c2 - 0xac00) % 28 !== 0;
-  return `${name}${fin ? '이' : '가'} 나온 세트`;
+  return `${name}${iga(name)} 나온 세트`;
 }

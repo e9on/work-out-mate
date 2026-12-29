@@ -51,7 +51,6 @@ export const SQUAT = defineExercise({
         heel: { text: EVIDENCE.heel, source: 'Myer 2014' },
         trunkTibia: { text: '상체와 정강이 기울기 차이는 엉덩이와 무릎 중 어디를 더 쓰는지 보여 줄 뿐 오류가 아닙니다', source: 'Straub & Powers 2024' },
       },
-      extra: [EVIDENCE.squat_parallel],
     },
     itemActions: {
       depth: { action: '더 깊이 앉', terms: ['깊이', '앉'] },

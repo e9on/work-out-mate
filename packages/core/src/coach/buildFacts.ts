@@ -6,6 +6,7 @@ import { CATALOG, ENTRY_BY_ID, type ExerciseEntry } from '../exercises/catalog';
 import { safetyNote } from '../exercises/equipment';
 import { resolveItem } from '../exercises/resolveItem';
 import { resolveVariant } from '../exercises/variant';
+import { eul, iga, ro } from '../josa';
 import { evidenceFor, type EvidenceOpts } from './evidence';
 import { coachHoldSubject, coachName, coachSubject, itemWords, type ItemWords } from './items';
 import { passes, isGraded, type Change } from './shared';
@@ -47,23 +48,6 @@ function fmtValue(v: number, unit: SummaryCheck['unit']): string {
   if (unit === '') return String(Math.round(v * 100) / 100);
   return fmt1(v);
 }
-
-/** 받침이 있는가(한글 음절이 아니면 false). */
-function hasFinal(word: string): boolean {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  return code >= 0 && code <= 11171 && code % 28 !== 0;
-}
-/** 받침이 없거나 ㄹ이면 '로', 아니면 '으로'. 숫자로 끝나면 읽는 소리(영·삼·육은 '으로')를 따른다. 그 밖은 '로'. */
-export function ro(word: string): string {
-  const ch = word[word.length - 1] ?? '';
-  if (/[036]/.test(ch)) return '으로';
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  if (code < 0 || code > 11171) return '로';
-  const jong = code % 28;
-  return jong === 0 || jong === 8 ? '로' : '으로';
-}
-const iga = (word: string) => (hasFinal(word) ? '이' : '가');
-const eul = (word: string) => (hasFinal(word) ? '을' : '를');
 
 const JONG_N = 4; // 받침 ㄴ
 const JONG_M = 16; // 받침 ㅁ
@@ -186,7 +170,7 @@ function ratioSubject(subject: string): string {
   return `${subject}${iga(subject)} 나온 비율`;
 }
 
-function perRepSentence(name: string, subject: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
+function perRepSentence(subject: string, t: SummaryCheck, l: SummaryCheck, ch: Change, hold: boolean): string {
   const verb = ch === 'worse' ? '늘었습니다' : '줄었습니다';
   const countAgrees = ch === 'worse' ? t.hit > l.hit : t.hit < l.hit;
   // 버티기 운동은 세트 단위로 말하고, 0세트는 세지 않는다("지난번 1세트에서 나왔고 오늘은 나오지 않았습니다").
@@ -249,7 +233,7 @@ function compare(t: ExerciseSummary, l: ExerciseSummary): Compare {
     if (!lc || lc.kind !== tc.kind || tc.judged <= 0 || lc.judged <= 0) continue;
     const change = tc.kind === 'perRep' ? rateChange(tc, lc, hold) : setChange(tc, lc);
     const name = coachName(t.exercise, tc);
-    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(name, hold ? coachHoldSubject(t.exercise, tc) : coachSubject(t.exercise, tc), tc, lc, change, hold) : setSentence(name, tc, lc, change);
+    const sentence = change === 'same' ? '' : tc.kind === 'perRep' ? perRepSentence(hold ? coachHoldSubject(t.exercise, tc) : coachSubject(t.exercise, tc), tc, lc, change, hold) : setSentence(name, tc, lc, change);
     const delta = tc.kind === 'perRep' ? tc.hit / tc.judged - lc.hit / lc.judged : change === 'worse' ? 0.5 : change === 'better' ? -0.5 : 0;
     items.push({ check: tc, change, sentence, delta });
   }
@@ -317,21 +301,17 @@ export function coachFixId(today: ExerciseSummary, lastIn: ExerciseSummary | nul
 /** 고칠 항목이 오늘 몇 회(세트) 나왔는지의 사실 문장(A9·평가 세트 검사 1-5의 1: stillHit 결론에 이유를 넣는다). */
 function hitFact(ex: string, f: Fix, hold: boolean): string {
   const c = f.check;
-  const name = coachName(ex, c);
   if (c.kind === 'set') {
+    const name = coachName(ex, c);
     if (c.value === null) return `${name}${iga(name)} 오늘 기준에 걸렸습니다`;
     const v = `${fmtValue(c.value, c.unit)}${c.unit}`;
     return `${name}${iga(name)} 오늘 ${v}${ro(v)} 기준에 걸렸습니다`;
   }
-  if (hold) {
-    // 수정 1회차(Minor 1): "{이름}이 나온 세트가 …세트입니다"(이름이 길어도 주어가 하나로 읽힌다)
-    const n = `${c.judged}세트 중 ${c.hit}세트였습니다`;
-    const hs = coachHoldSubject(ex, c);
-    return f.improved ? `${hs}${iga(hs)} 줄었지만 오늘도 ${n}` : `${hs}${iga(hs)} 오늘 ${n}`;
-  }
-  const n = `${c.judged}회 중 ${c.hit}회 나왔습니다`;
-  const sub = coachSubject(ex, c);
-  return f.improved ? `${sub}${iga(sub)} 줄었지만 오늘도 ${n}` : `${sub}${iga(sub)} 오늘 ${n}`;
+  const n = hold ? `${c.judged}세트 중 ${c.hit}세트였습니다` : `${c.judged}회 중 ${c.hit}회 나왔습니다`;
+  // 좋아진 항목은 '좋아진 점' 문장이 이미 이름과 바뀐 값을 말한다. 주어를 되풀이하지 않고, 비율만 줄고 횟수는 늘 수도 있어 "줄었지만"도 쓰지 않는다.
+  if (f.improved) return `오늘도 ${n}`;
+  const sub = hold ? coachHoldSubject(ex, c) : coachSubject(ex, c);
+  return `${sub}${iga(sub)} 오늘 ${n}`;
 }
 
 /** 무게 내림 결론의 "…나아지면" 절: 고칠 항목을 이름으로 말한다(2026-12-29, "이 항목이"는 무엇인지 알 수 없었다). */

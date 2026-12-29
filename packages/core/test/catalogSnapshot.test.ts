@@ -4,7 +4,6 @@ import { EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_C
 import { COACH_NAMES, ITEM_ACTIONS } from '../src/coach/items';
 import { COACH_EXERCISE_NAMES } from '../src/coach/names';
 import { REPS, WEIGHT_RANGES, coachTargets } from '../src/coach/train/synth';
-import { EXTRA_EVIDENCE } from '../src/coach/template';
 import { EXERCISE_NAME_KEYS, EXERCISE_VOCAB } from '../src/coach/vocab';
 import { EXERCISES, exerciseDefFor, type ExerciseId } from '../src/exercises/definitions';
 import { equipmentsOf, resolveEquipment } from '../src/exercises/equipment';
@@ -99,7 +98,6 @@ describe('2단계 정리 전 결과 고정(core)', () => {
       COACH_NAMES: norm(COACH_NAMES, sorted),
       WEIGHT_RANGES: norm(WEIGHT_RANGES, sorted),
       REPS: norm(REPS, sorted),
-      EXTRA_EVIDENCE: norm(EXTRA_EVIDENCE, sorted),
       BAR_EXERCISES: norm(BAR_EXERCISES, sorted),
       LOW_CAMERA: norm(LOW_CAMERA, sorted),
       coachTargetsAll: coachTargets('all'),

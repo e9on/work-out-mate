@@ -116,7 +116,7 @@ const CASES: Case[] = [
 
   // 무게 내림 weightDownBetter 3갈래(고칠 항목은 둘로 나눠 4줄)
   { name: 'weightDown-fromWorse', today: sq({ weightKg: 55, depth: 1, knee: 12 }), last: lastSq({ weightKg: 60, depth: 12, knee: 0 }), kind: 'weightDownBetter', has: ['무게를 60kg에서 55kg으로 내렸습니다', '무릎 모임'] },
-  { name: 'weightDown-fix', today: sq({ weightKg: 55, depth: 7 }), last: lastSq({ weightKg: 60, depth: 20 }), kind: 'weightDownBetter', has: ['횟수가 줄었지만 오늘도 30회 중 7회 나왔습니다'] },
+  { name: 'weightDown-fix', today: sq({ weightKg: 55, depth: 7 }), last: lastSq({ weightKg: 60, depth: 20 }), kind: 'weightDownBetter', has: ['오늘도 30회 중 7회 나왔습니다'] },
   { name: 'weightDown-anyHit', today: sq({ weightKg: 55, depth: 1 }), last: lastSq({ weightKg: 60, depth: 12 }), kind: 'weightDownBetter', has: ['내린 뒤 나빠진 항목은 없습니다'] },
   { name: 'weightDown-clean', today: sq({ weightKg: 55 }), last: lastSq({ weightKg: 60, depth: 12 }), kind: 'weightDownBetter', has: ['자세를 지키고 있습니다'] },
 

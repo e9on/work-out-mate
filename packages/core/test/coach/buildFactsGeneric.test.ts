@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { buildCoachFacts, keyTerms, ro, toSummaryCheck } from '../../src/coach/buildFacts';
+import { buildCoachFacts, keyTerms, toSummaryCheck } from '../../src/coach/buildFacts';
+import { ro } from '../../src/josa';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import { evidenceFor } from '../../src/coach/evidence';

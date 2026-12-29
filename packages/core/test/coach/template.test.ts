@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { coachName } from '../../src/coach/items';
-
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../../src/coach/types';
 import { loadEvalCases } from './evalCases';
