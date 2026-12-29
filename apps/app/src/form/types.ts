@@ -30,8 +30,10 @@ export type SetVideo = {
   mimeType: string;
   blob: Blob;
   boxes: { t: number; box: Box }[];
-  /** 개발판에서만: 이 세트에서 반복 세기에 넣은 모든 프레임(devTrace.ts). 꺼져 있으면 필드가 없다 */
+  /** 개발판에서만: 이 세트의 마지막 트래커가 받은 프레임(devTrace.ts, 상한 있음). 꺼져 있으면 필드가 없다 */
   devFrames?: TraceFrame[];
+  /** 개발판에서만: 세트 start 이벤트의 시각(epoch ms). 다시 돌릴 때 여기부터 센다 */
+  devStartT?: number;
 };
 
 export type VideoClip = {

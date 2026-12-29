@@ -37,6 +37,8 @@ export type SetConfig = {
   notReadyGraceMs?: number;
   /** 트래커에 프레임을 넣을 때마다 그 프레임을 알린다(개발용 기록: 같은 입력으로 세기를 다시 돌려 보기 위해) */
   onTrackerFrame?: (f: PoseFrame) => void;
+  /** 세트 도중 트래커를 새로 만든 직후 알린다. 이전에 알린 프레임은 지금 트래커에 남아 있지 않다 */
+  onTrackerReset?: () => void;
 };
 
 export type SetPhase = 'waitingReady' | 'countdown' | 'active' | 'finished';
@@ -141,6 +143,11 @@ export class SetRunner {
     return this.res ? cloneSetResult(this.res) : null;
   }
 
+  /** 마지막으로 start한 시각(f.t·tick과 같은 시계). start 전에는 0 */
+  get startedT(): number {
+    return this.startT;
+  }
+
   get paused(): boolean {
     return this.pausedAt !== null;
   }
@@ -235,7 +242,7 @@ export class SetRunner {
       this.breakGate.release();
       // 보정·시작 자세 판정을 처음부터 다시 한다. 일시정지 시간 때문에 보정이 타임아웃되어 기본값으로
       // 잡히거나, HoldTimer가 일시정지 전 시각부터 매달린 것으로 보는 일을 막는다.
-      this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
+      this.resetTracker();
     } else if (this.ph === 'active') {
       // active 중에는 트래커를 그대로 둔다(세던 반복·버틴 시간을 이어 간다). 그래서 반복 도중 일시정지했다가
       // resume 뒤 이어서 움직이면 그 반복이 확정될 수 있다.
@@ -271,6 +278,11 @@ export class SetRunner {
   }
 
   // ---- 내부 ----
+
+  private resetTracker(): void {
+    this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
+    this.cfg.onTrackerReset?.();
+  }
 
   private feedTracker(f: PoseFrame): TrackerState {
     this.cfg.onTrackerFrame?.(f);
@@ -423,7 +435,7 @@ export class SetRunner {
    * 다시 시작하지 않도록, 준비 자세가 한 번 흐트러질 때까지 시작 판정을 막는다(10.1(c)).
    */
   private toWaitingReady(t: number): void {
-    this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
+    this.resetTracker();
     this.ph = 'waitingReady';
     this.poseSince = null;
     this.reps = [];

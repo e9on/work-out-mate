@@ -159,6 +159,11 @@ export class RoutineRunner {
     return this.pausedAt !== null;
   }
 
+  /** 지금 세트가 start한 시각(f.t·tick과 같은 시계). start 전에는 0 */
+  get setStartT(): number {
+    return this.runner.startedT;
+  }
+
   push(f: PoseFrame): RoutineEvent[] {
     if (this.ph === 'done') return [];
     const out = this.takePending();

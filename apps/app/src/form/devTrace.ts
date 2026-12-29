@@ -11,6 +11,10 @@ export const DEV_TRACE_ENABLED: boolean = import.meta.env.DEV || import.meta.env
 type TracePoint = [number, number, number, number];
 export type TraceFrame = { t: number; image: TracePoint[]; world: TracePoint[] };
 
+/** 한 세트에 담는 프레임 상한(30fps 5분). 넘으면 앞에서부터 버린다 */
+export const MAX_TRACE_FRAMES = 9000;
+
+// 4자리 반올림 때문에 판정 경계값에 걸린 프레임은 다시 돌린 결과가 드물게 폰과 다를 수 있다.
 const round4 = (v: number): number => Math.round(v * 1e4) / 1e4;
 const tracePoint = (p: Landmark): TracePoint => [round4(p.x), round4(p.y), round4(p.z), round4(p.visibility)];
 

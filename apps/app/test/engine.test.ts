@@ -730,10 +730,10 @@ describe('useWorkout', () => {
 });
 
 describe('WorkoutEngine: 세트 녹화(capture)', () => {
-  function fakeCapture() {
+  function fakeCapture(tracing = false) {
     const log: string[] = [];
     const cap: SetCapture = {
-      tracing: false,
+      tracing,
       beginSession: vi.fn(async (s) => {
         log.push(`session:${s.sessionId}:${s.routineId}`);
       }),
@@ -744,6 +744,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
         log.push('frame');
       }),
       addTraceFrame: vi.fn(),
+      resetTrace: vi.fn(),
       endSet: vi.fn(async (keep?: boolean) => {
         log.push(`end:${keep ?? true}`);
         return null;
@@ -780,7 +781,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
 
   it('카운터에 넣는 프레임은 세트 시작 전 것부터 세트 번호와 함께 addTraceFrame으로 넘긴다', async () => {
     const r = makeRig([sq(1, 2, 0)]);
-    const { cap } = fakeCapture();
+    const { cap } = fakeCapture(true);
     const e = new WorkoutEngine({ ...r.deps, capture: cap });
     await e.start(video());
     r.frames(hold(175, 1000));
@@ -788,6 +789,32 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     expect(calls).toHaveLength(hold(175, 1000).length);
     const [f, epochT, exerciseIndex, setIndex] = calls[0]!;
     expect([epochT, exerciseIndex, setIndex]).toEqual([f.t + EPOCH, 0, 0]);
+    e.dispose();
+  });
+
+  it('개발용 기록이 꺼져 있으면 카운터 프레임을 넘기지 않는다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const { cap } = fakeCapture();
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    await e.start(video());
+    r.frames(hold(175, 1000));
+    expect(cap.addTraceFrame).not.toHaveBeenCalled();
+    expect(cap.resetTrace).not.toHaveBeenCalled();
+    e.dispose();
+  });
+
+  it('beginSet에는 세트가 시작한 시각(epoch)을 넘기고, 트래커를 새로 만들면 resetTrace를 부른다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const { cap } = fakeCapture(true);
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    r.attach(e);
+    await e.start(video());
+    r.frames([...hold(175, 1000), ...hold(175, 3500)], (ev) => ev.type === 'set' && ev.event.type === 'start');
+    const startT = vi.mocked(cap.beginSet).mock.calls[0]![2];
+    expect(startT).toBe(r.t + EPOCH);
+    // 시작하고 20초 동안 반복이 없으면 준비로 돌아간다
+    r.frames(hold(175, 21000), (ev) => ev.type === 'set' && ev.event.type === 'backToReady');
+    expect(vi.mocked(cap.resetTrace).mock.calls).toEqual([[0, 0]]);
     e.dispose();
   });
 
@@ -913,6 +940,9 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
       },
       addTraceFrame: () => {
         throw new Error('e');
+      },
+      resetTrace: () => {
+        throw new Error('f');
       },
       endSet: () => Promise.reject(new Error('d')),
     };
@@ -1041,6 +1071,7 @@ describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
       }),
       addFrame: vi.fn(),
       addTraceFrame: vi.fn(),
+      resetTrace: vi.fn(),
       endSet: vi.fn(async (keep?: boolean) => {
         log.push(`end:${keep ?? true}`);
         return null;
