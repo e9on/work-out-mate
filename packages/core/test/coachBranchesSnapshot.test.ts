@@ -4,7 +4,7 @@ import { buildCoachFacts } from '../src/coach/buildFacts';
 import { makeEvalSetD } from '../src/coach/train/evalSetD';
 import { coachTargets, makeInputRows, makeStillHitRows, parseReview, type ExerciseDist } from '../src/coach/train/synth';
 import { renderTemplate } from '../src/coach/template';
-import type { ConclusionKind, ExerciseSummary, SummaryCheck } from '../src/coach/types';
+import type { ConclusionKind, ExerciseSummary, FailedSet, SummaryCheck } from '../src/coach/types';
 import { listSpecs } from '../src/form/spec';
 import { registerBuiltinSpecs } from '../src/form/specs';
 
@@ -84,6 +84,16 @@ function nordic(o: { depth?: number; date?: string } = {}): ExerciseSummary {
   };
 }
 
+/** 고블릿 스쿼트(덤벨, 위험 운동 아님) */
+const goblet = (s: ExerciseSummary): ExerciseSummary => ({ ...s, label: '고블릿 스쿼트', equipment: 'dumbbell' });
+/** 실패 세트 하나(목표 10회, 기본 9회·자세 지킴) */
+const fset = (setNo: number, o: Partial<FailedSet> = {}): FailedSet => ({ setNo, targetReps: 10, done: 9, posture: 'kept', restShort: false, ...o });
+const lateP = (id: string, label: string, collapse: 'lengthened' | 'shortened' | 'alignment'): Partial<FailedSet> =>
+  ({ posture: 'late', postureCheck: { id, label, collapse, hitInWindow: 2, window: 3 } });
+/** 요약에 실패 세트를 붙인다. 목표를 채운 세트는 실패 세트가 아닌 세트다 */
+const failed = (s: ExerciseSummary, sets: FailedSet[], n = s.repsPerSet.length): ExerciseSummary =>
+  ({ ...s, failedSets: sets, setsMetTarget: Array.from({ length: n }, (_, i) => !sets.some((f) => f.setNo === i + 1)) });
+
 type Case = { name: string; today: ExerciseSummary; last: ExerciseSummary | null; kind: ConclusionKind; has: string[] };
 
 const CASES: Case[] = [
@@ -131,16 +141,18 @@ const CASES: Case[] = [
   // 6 stillHit
   { name: 'stillHit', today: sq({ depth: 9 }), last: lastSq({ depth: 9 }), kind: 'stillHit', has: ['충분히 앉지 못한 횟수가 오늘 30회 중 9회 나왔습니다'] },
 
-  // 7 fatigue 2갈래
-  { name: 'fatigue-multiSet', today: pushup({ fatigue: [0.7, 1] }), last: pushup({ date: '12/03' }), kind: 'fatigue', has: ['세트 사이에 충분히 쉬고'] },
-  { name: 'fatigue-oneSet', today: pushup({ fatigue: [0.7, 1], repsPerSet: [20] }), last: pushup({ date: '12/03' }), kind: 'fatigue', has: ['충분히 쉰 뒤 시작하고'] },
+  // 7 fatigue는 2026-12-30에 뺐다: 반복 속도 저하가 걸려도 결론을 바꾸지 않는다
+  { name: 'fatigueInfo-keepGoing', today: pushup({ fatigue: [0.7, 1] }), last: pushup({ date: '12/03' }), kind: 'keepGoing', has: ['지난번과 비슷하게'] },
 
   // 8 allBetter
   { name: 'allBetter-hold', today: plank({ heldSec: 45 }), last: plank({ heldSec: 35, date: '12/03' }), kind: 'allBetter', has: ['조금 더 오래 버텨'] },
   { name: 'allBetter-repsShort', today: sq({ repsPerSet: [6, 6, 6] }), last: lastSq({ depth: 12 }), kind: 'allBetter', has: ['횟수를 지난번만큼 채워'] },
   { name: 'allBetter-bodyweight', today: pushup(), last: pushup({ depth: 10, date: '12/03' }), kind: 'allBetter', has: ['횟수를 늘리거나 실패 가까이까지 반복해'] },
   { name: 'allBetter-bodyweight-noFail', today: nordic(), last: nordic({ depth: 5, date: '12/03' }), kind: 'allBetter', has: ['횟수를 조금 늘려'] },
-  { name: 'allBetter-weight', today: sq(), last: lastSq({ depth: 12 }), kind: 'allBetter', has: ['무게를 더하거나 실패 가까이까지 반복해'] },
+  { name: 'allBetter-weight', today: goblet(sq()), last: goblet(lastSq({ depth: 12 })), kind: 'allBetter', has: ['무게를 더하거나 실패 가까이까지 반복해'] },
+  // 바벨 스쿼트는 안전 안내가 실패 지점을 막는다(2026-12-30)
+  { name: 'allBetter-weight-noFail', today: sq(), last: lastSq({ depth: 12 }), kind: 'allBetter', has: ['무게를 조금 올리거나 횟수를 한두 번 늘려'] },
+
 
   // 9 keepGoing
   { name: 'keepGoing-noComparable', today: sq({ checks: [per('depth', '덜 앉음', 'judge', 0, 30)] }), last: lastSq({ checks: [per('heel', '뒤꿈치 들림', 'judge', 0, 30)] }), kind: 'keepGoing', has: ['견줄 자세 기록이 없습니다'] },
@@ -152,6 +164,21 @@ const CASES: Case[] = [
   { name: 'keepGoing-weightDown-keep', today: sq({ weightKg: 55 }), last: lastSq({ weightKg: 60 }), kind: 'keepGoing', has: ['55kg으로 지금 자세를 그대로 이어 가시길'] },
   { name: 'keepGoing-weightDown-anyHit', today: sq({ weightKg: 55, depth: 3 }), last: lastSq({ weightKg: 60, depth: 3 }), kind: 'keepGoing', has: ['55kg으로 지금처럼 기록을 이어 가시길'] },
   { name: 'keepGoing-repsDiffer', today: sq({ repsPerSet: [5, 5, 5] }), last: lastSq(), kind: 'keepGoing', has: ['오늘은 3세트 5·5·5회를 했습니다'] },
+
+  // 10 failure(2026-12-30): 사용자가 고른 실패 지점. 고블릿 스쿼트·푸시업은 위험 운동이 아니다
+  { name: 'failure-kept', today: failed(goblet(sq({ repsPerSet: [10, 10, 9] })), [fset(3)]), last: goblet(lastSq()), kind: 'failure', has: ['마지막까지 자세를 지켰습니다', '같은 무게로'] },
+  { name: 'failure-kept-short3', today: failed(goblet(sq({ repsPerSet: [10, 10, 7] })), [fset(3, { done: 7 })]), last: null, kind: 'failure', has: ['무게가 무거웠던'] },
+  { name: 'failure-none-bodyweight', today: failed(pushup({ repsPerSet: [10, 9] }), [fset(2, { posture: 'none' })], 2), last: null, kind: 'failure', has: ['다음 운동도 목표 횟수를'] },
+  { name: 'failure-late-lengthened', today: failed(goblet(sq({ repsPerSet: [10, 10, 9] })), [fset(3, lateP('depth', '덜 앉음', 'lengthened'))]), last: goblet(lastSq()), kind: 'failure', has: ['실패 지점으로 봅니다', '세트를 끝내시길'] },
+  { name: 'failure-late-shortened', today: failed(pushup({ repsPerSet: [10, 9] }), [fset(2, lateP('lockout', '덜 폄', 'shortened'))], 2), last: pushup({ date: '12/03' }), kind: 'failure', has: ['늘어나는 구간은 지켰습니다'] },
+  { name: 'failure-late-alignment-short3', today: failed(pushup({ repsPerSet: [10, 7] }), [fset(2, { done: 7, ...lateP('bodyLine', '몸 일직선', 'alignment') })], 2), last: null, kind: 'failure', has: ['지친 끝에', '목표 횟수를 줄여 끝까지'] },
+  { name: 'failure-early-weight', today: failed(goblet(sq({ repsPerSet: [10, 10, 9] })), [fset(3, { ...lateP('depth', '덜 앉음', 'lengthened'), posture: 'early' })]), last: null, kind: 'failure', has: ['앞 반복부터', '한 단계 내려 자세를 지키'] },
+  { name: 'failure-risky-barbellSquat', today: failed(sq({ repsPerSet: [10, 10, 9], heel: 12 }), [fset(3)]), last: lastSq(), kind: 'failure', has: ['안전 바를 설치하거나', '실패 직전에 멈추'] },
+  { name: 'failure-before-judgeWorse', today: failed(goblet(sq({ repsPerSet: [10, 10, 9], heel: 12 })), [fset(3)]), last: goblet(lastSq()), kind: 'judgeWorse', has: ['목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 다음 운동은'] },
+  { name: 'failure-x8-run', today: failed(goblet(sq({ repsPerSet: [10, 9, 8] })), [fset(2), fset(3, { done: 8 })]), last: null, kind: 'failure', has: ['2세트부터 3세트까지 연달아'] },
+  { name: 'failure-x7-firstSet', today: failed(goblet(sq({ repsPerSet: [9, 10, 10] })), [fset(1)]), last: null, kind: 'failure', has: ['첫 세트부터 실패하면'] },
+  { name: 'failure-x7-lastSet', today: failed(goblet(sq({ repsPerSet: [10, 10, 9] })), [fset(3)]), last: null, kind: 'failure', has: ['계획대로 끝까지'] },
+  { name: 'failure-x9-restShort', today: failed(goblet(sq({ repsPerSet: [10, 9, 10] })), [fset(2, { restShort: true })]), last: null, kind: 'failure', has: ['쉬는 시간을 넉넉히'] },
 ];
 
 describe('결론 갈래 고정', () => {

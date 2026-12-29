@@ -11,7 +11,7 @@ import { pad2 } from './pad2';
 import type { CoachFacts, ConclusionKind, ExerciseSummary } from '../types';
 
 /**
- * 평가 세트 D(40개, coach-v4 T4). 옛 세트 A·B·C에 없던 약한 경우를 모은다(.superpowers/sdd/coach-v4/fable-eval-audit.md 5절 제안).
+ * 평가 세트 D(38개, coach-v4 T4. 2026-12-30 피로 결론을 빼며 피로 조건 2개를 뺐다). 옛 세트 A·B·C에 없던 약한 경우를 모은다(.superpowers/sdd/coach-v4/fable-eval-audit.md 5절 제안).
  * 모든 줄은 진짜 buildCoachFacts를 거친다. 조건(cond)마다 대상을 돌아가며 쌍을 만들고, 조건 판정(ok)이 참인 첫 쌍을 쓴다.
  * 몇 조건은 만든 쌍을 앱에서 나올 수 있는 모양으로 바꾼다(걸림 지우기, 촬영 분석 없음, 판정 못 한 반복 딱 절반, 방식·도구 바뀜, 무게 올림).
  * 같은 시드·같은 exclude면 같은 결과다.
@@ -182,14 +182,13 @@ export const D_CONDS: DCond[] = [
   { cond: 'weightDown_noChange', group: '무게 내림', label: '좋아진 점·나빠진 점 없음', targets: (t) => weighted(t) && hasGraded(t),
     make: (t, g) => pair(t, g, pickKind(g, ['keepGoing', 'stillHit'])),
     ok: (f) => hasWeightLead(f, '내렸습니다') && f['좋아진 점'].length === 0 && f['나빠진 점'].length === 0 },
-  // 맨몸 반복 운동 4
+  // 맨몸 반복 운동 3
   { cond: 'bodyweight_allBetter_1', group: '맨몸 반복', label: '모두 좋아짐("횟수")', targets: bodyRep, make: (t, g) => pair(t, g, 'allBetter'),
     ok: (f) => f.kind === 'allBetter' && f.결론.includes('횟수') },
   { cond: 'bodyweight_allBetter_2', group: '맨몸 반복', label: '모두 좋아짐("횟수")', targets: bodyRep, make: (t, g) => pair(t, g, 'allBetter'),
     ok: (f) => f.kind === 'allBetter' && f.결론.includes('횟수') },
   { cond: 'bodyweight_keepGoing', group: '맨몸 반복', label: '비슷함', targets: bodyRep, make: (t, g) => pair(t, g, 'keepGoing'),
     ok: (f) => f.kind === 'keepGoing' && f.결론.startsWith('지난번과 비슷하게') },
-  { cond: 'bodyweight_fatigue', group: '맨몸 반복', label: '피로만', targets: bodyRep, make: (t, g) => pair(t, g, 'fatigue'), ok: (f) => f.kind === 'fatigue' },
   // 버티기 6
   { cond: 'hold_allBetter', group: '버티기', label: '모두 좋아짐("더 오래")', targets: isHold, make: (t, g) => pair(t, g, 'allBetter'),
     ok: (f) => f.kind === 'allBetter' && f.결론.includes('더 오래') },
@@ -208,13 +207,11 @@ export const D_CONDS: DCond[] = [
     ok: (f) => f.kind === 'judgeWorse' },
   { cond: 'unilateral_allBetter', group: '한쪽 운동', label: '모두 좋아짐', targets: (t) => uni(t) && !isHold(t), make: (t, g) => pair(t, g, 'allBetter'),
     ok: (f) => f.kind === 'allBetter' },
-  // 무게 운동 보통 3
-  { cond: 'weighted_fatigue', group: '무게 운동 보통', label: '피로만', targets: (t) => weighted(t) && hasGraded(t), make: (t, g) => pair(t, g, 'fatigue'),
-    ok: (f) => f.kind === 'fatigue' && f.오늘.무게 !== undefined },
+  // 무게 운동 보통 2
   { cond: 'weighted_keepGoing', group: '무게 운동 보통', label: '비슷함', targets: (t) => weighted(t) && hasGraded(t), make: (t, g) => pair(t, g, 'keepGoing'),
     ok: (f) => f.kind === 'keepGoing' && f.결론.startsWith('지난번과 비슷하게') },
   { cond: 'noGraded', group: '무게 운동 보통', label: '판정 항목이 없는 운동(카프 레이즈)의 보통 기록', targets: (t) => !hasGraded(t),
-    make: (t, g) => pair(t, g, pickKind(g, ['keepGoing', 'weightUpOk', 'weightDownBetter', 'allBetter', 'fatigue'])),
+    make: (t, g) => pair(t, g, pickKind(g, ['keepGoing', 'weightUpOk', 'weightDownBetter', 'allBetter'])),
     ok: (f) => f.지난번 !== null },
   // stillHit 가려내기 3
   { cond: 'stillHit_notFirstItem', group: 'stillHit 가려내기', label: '고칠 항목이 설정 순서의 첫 걸린 항목이 아님', targets: (t) => gradedOf(t).length >= 2,
@@ -258,7 +255,7 @@ export const maxPerTarget = (t: CoachTarget): number => (isHold(t) && !uni(t) ? 
 export type DRow = InputRow & { pair: SummaryPair; cond: string; group: string; condLabel: string };
 
 /**
- * 세트 D 40줄. 조건마다 고를 수 있는 대상 중 덜 쓴 대상부터(같으면 새 운동이 절반쯤 되게, 그다음 섞은 순서) 대상당 15번까지 쌍을 만들어 본다.
+ * 세트 D 38줄. 조건마다 고를 수 있는 대상 중 덜 쓴 대상부터(같으면 새 운동이 절반쯤 되게, 그다음 섞은 순서) 대상당 15번까지 쌍을 만들어 본다.
  * exclude(다른 세트·학습 입력)와 factsKey가 겹치지 않고, 같은 입력은 두 번 나오지 않는다. 조건을 못 채우면 오류를 낸다.
  */
 export function makeEvalSetD(o: { dists: Record<string, ExerciseDist[]>; seed: number; exclude?: Set<string> }): DRow[] {

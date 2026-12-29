@@ -37,7 +37,9 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 할 일(반복을 더 천천히 하)만 바뀌었다. 줄 순서·kind·값은 그대로다.
 // 2026-12-28(fd391f1 → 8243896): 스쿼트 뒤꿈치 판정을 꺼서(Heavy 측면 영상 헛경보) 스쿼트 판정 항목에서 heel이 빠졌다.
 // 뒤꿈치 줄이 없어지고 뽑는 항목 수가 줄어 난수 순서도 밀린다.
-const HASH = '8a29eb1863e33924256cd205f5de3374ebcd7574';
+// 2026-12-30(7be0d06 → 이 커밋): 피로 결론을 빼서 학습 입력이 fatigue 줄을 만들지 않게 되었다(11종 → 10종, 종마다 59~61줄).
+// 결론 배정이 바뀌어 첫 줄부터 난수 순서가 밀렸다. 바벨 스쿼트는 안전 안내가 실패 지점을 막아 모두 좋아짐 권유도 바뀌었다.
+const HASH = 'e8c2da516e95ab9e87b226b4cf0c54d5b4337602';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

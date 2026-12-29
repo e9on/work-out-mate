@@ -3,7 +3,7 @@
   "squat/barbell/standard": {
    "exerciseLabel": "바벨 스쿼트",
    "weightFieldLabel": "무게(kg)",
-   "safetyNote": null,
+   "safetyNote": "안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.",
    "isUnilateral": false,
    "inV2CoachScope": true,
    "coachUsesLlm": true,
