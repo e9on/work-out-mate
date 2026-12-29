@@ -42,8 +42,9 @@ function elbowPts(deg: number): Pts {
 }
 
 describe('ROPE_PUSHDOWN_SPEC', () => {
-  it('stretch: 쉬는 자세 팔꿈치 110도는 걸리고 80도는 걸리지 않는다', () => {
-    expect(by(judge(ROPE_PUSHDOWN_SPEC, still(elbowPts(110))).j, 'stretch').hitIndexes).toEqual([0]);
+  it('stretch: 쉬는 자세 팔꿈치 120도는 걸리고 110도·80도는 걸리지 않는다', () => {
+    expect(by(judge(ROPE_PUSHDOWN_SPEC, still(elbowPts(120))).j, 'stretch').hitIndexes).toEqual([0]);
+    expect(by(judge(ROPE_PUSHDOWN_SPEC, still(elbowPts(110))).j, 'stretch').hitIndexes).toEqual([]);
     expect(by(judge(ROPE_PUSHDOWN_SPEC, still(elbowPts(80))).j, 'stretch').hitIndexes).toEqual([]);
   });
   it('upperArmForward: 위팔이 몸통에서 45도 벌어지면 걸리고 10도면 걸리지 않는다', () => {

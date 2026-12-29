@@ -19,7 +19,9 @@ export const LATERAL_RAISE_SPEC: ExerciseSpec = {
   defaultView: 'front',
   signal: { joints: SPREAD, restSide: 'low' },
   checks: [
-    { id: 'height', label: '덜 올림', tier: 'judge', source: 'paper', kind: 'angle', joints: SPREAD, at: 'bottom', op: 'lt', threshold: 80 },
+    // 덜 올림: 논문 기준은 어깨 높이(90°). 정면 2D에서는 팔이 조금 앞으로 들리면 벌림 각이 작게 나온다.
+    // 12/22 실제 세트에서 눈으로 어깨 높이까지 든 반복이 Heavy로 66~86°로 나와(80°면 5회 중 3회 헛경보) 75°로 낮췄다(임시, 영상 한 사람 두 세트)
+    { id: 'height', label: '덜 올림', tier: 'judge', source: 'paper', kind: 'angle', joints: SPREAD, at: 'bottom', op: 'lt', threshold: 75 },
     { id: 'elbowBent', label: '팔꿈치 굽힘', tier: 'guide', source: 'paper', kind: 'angle', joints: ELBOW, at: 'bottom', op: 'lt', threshold: 150 },
     { id: 'shrug', label: '어깨 으쓱', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 0.15, aggregate: 'perRep' },
     { id: 'symmetry', label: '좌우 차이', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
