@@ -203,7 +203,7 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
   const at = <T>(xs: T[], i: number) => xs[Math.min(i, xs.length - 1)]!;
   if (spec.kind === 'hold') {
     const th = t.heldSec ?? 30;
-    // noDrop(allBetter·fatigue)이면 same이어도 오늘이 지난번보다 짧지 않게(지난번 = 오늘의 94~100%).
+    // noDrop(allBetter)이면 same이어도 오늘이 지난번보다 짧지 않게(지난번 = 오늘의 94~100%).
     const ratio = hold === 'same' ? (noDrop ? 0.94 + 0.06 * rng() : 0.94 + 0.12 * rng())
       : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
     let held = Math.max(10, Math.round(th * ratio));
@@ -226,11 +226,11 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
 /** 1세트 3~6회 모양의 비율(T2, E2). */
 const SHORT_SET_RATE = 0.15;
 /*
- * T2(E3): 예전에는 keepGoing·allBetter·fatigue·stillHit의 오늘 총 반복을 지난번의 ±15% 안에 두었다("비슷하게 했다"가 어긋나지 않게).
+ * T2(E3): 예전에는 keepGoing·allBetter·stillHit(그때는 피로 결론도)의 오늘 총 반복을 지난번의 ±15% 안에 두었다("비슷하게 했다"가 어긋나지 않게).
  * 이제 buildFacts가 반복 수가 20% 넘게 다르면 "오늘은 N세트 …회를 했습니다."로 말하므로 그 제한을 없앴다(반복 수가 크게 다른 사례도 배운다).
  */
 /**
- * 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·fatigue·allBetter·keepGoing). 이 결론을 만들 때는 오늘 걸림을 문턱 아래로 둔다.
+ * 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·allBetter·keepGoing). 이 결론을 만들 때는 오늘 걸림을 문턱 아래로 둔다.
  * 반복 운동의 반복별 항목은 1회까지 남긴다(문턱은 2회 이상·20% 이상, T2 A8). 판정 6회 이하에서 1회가 20% 이상이면 문턱을 넘어 stillHit가 되므로
  * synthPair가 다시 뽑는다(수정 1회차). 버티기와 세트 항목은 한 번만 걸려도 문턱을 넘으므로 0으로 둔다.
  * 1회 걸림이 남은 줄의 결론은 buildFacts가 자세 칭찬 대신 중립 권유("같은 방식으로 기록을 이어 가")로 쓴다(수정 1회차 Important 2b).
@@ -420,6 +420,7 @@ const PLANS: Record<SynthKind, (x: PlanGen) => PlanOut> = {
     x.hold = okChange(x.rng);
     if (x.isHold && x.rng() < 0.35) x.hold = 'better';
     else x.one(x.g, 'better');
+    // 피로 결론은 없앴지만(2026-12-30) 이 줄을 빼면 피로 정보 항목 값이 바뀌어 만든 줄과 고정 해시가 달라지므로 둔다.
     x.fatigueHit = false;
     return x;
   },
@@ -435,6 +436,7 @@ const PLANS: Record<SynthKind, (x: PlanGen) => PlanOut> = {
     x.set(x.g, () => 'same');
     x.hold = 'same';
     x.weight = x.rng() < 0.3 ? 'down' : 'same';
+    // allBetter와 같은 이유로 둔다(고정 해시 유지).
     x.fatigueHit = false;
     return x;
   },

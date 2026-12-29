@@ -108,7 +108,7 @@ describe('실패 결론 문장 틀', () => {
     const f = conclude(today, before(today));
     expect(renderTemplate(f)).toBe('3세트에서 목표 10회 중 8회를 하고 9번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. '
       + '실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. '
-      + '2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문입니다.');
+      + '2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다.');
   });
 });
 
@@ -150,6 +150,11 @@ describe('실패 결론 ④ 앞부터 무너짐·⑤ 자세 기록 없음', () =
   test('④ 3회만 하고 실패(창이 곧 전부)', () => {
     const f = conclude(pushup({ repsPerSet: [3], failedSets: [fs({ done: 3, ...early('depth', '덜 내려감', 'lengthened', 2, 3) })] }));
     expect(f.결론).toContain('목표 10회 중 3회를 하고 4번째 시도에서 실패했습니다. 앞 반복부터');
+  });
+  test('하나도 못 하고 실패하면 "첫 시도에서 실패"', () => {
+    expect(conclude(curl({ repsPerSet: [0], failedSets: [fs({ done: 0, posture: 'none' })] })).결론.startsWith('목표 10회 중 첫 시도에서 실패했습니다. ')).toBe(true);
+    const two = conclude(curl({ repsPerSet: [10, 0, 8], failedSets: [fs({ setNo: 2, done: 0, posture: 'none' }), fs({ setNo: 3, done: 8 })], setsMetTarget: [true, false, false] }));
+    expect(two.결론.startsWith('2세트에서 목표 10회 중 첫 시도에서 실패했습니다. ')).toBe(true);
   });
   test('⑤ 자세 기록 없음', () => {
     const f = conclude(curl({ checks: [], unjudged: null, failedSets: [fs({ posture: 'none' })] }));
@@ -202,7 +207,7 @@ describe('덧붙임 ⑧ > ⑦ > ⑨', () => {
   test('⑧ 2·3세트 연달아 실패: 기준 세트는 가장 많이 모자란 세트', () => {
     const f = conclude(three([fs({ setNo: 2 }), fs({ setNo: 3, done: 8 })], [true, false, false]));
     expect(f.결론).toBe('3세트에서 목표 10회 중 8회를 하고 9번째 시도에서 실패했습니다. ' + `${KEPT}. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. `
-      + '2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문입니다');
+      + '2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다');
   });
   test('모자란 횟수가 같으면 앞 세트가 기준', () => {
     const f = conclude(three([fs({ setNo: 2 }), fs({ setNo: 3 })], [true, false, false]));
@@ -216,6 +221,19 @@ describe('덧붙임 ⑧ > ⑦ > ⑨', () => {
     const f = conclude(three([fs({ setNo: 3 })], [true, true, false]));
     expect(f.결론.endsWith('앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다')).toBe(true);
   });
+  test('⑦-2는 자세를 지킨 갈래에서만: 무너진 세트(②-가·②-다·④)는 다음 순위(⑨)를 본다', () => {
+    for (const p of [late('depth', '덜 앉음', 'lengthened'), late('upperArmDrift', '위팔 움직임', 'alignment'), early('upperArmDrift', '위팔 움직임', 'alignment')]) {
+      const f = conclude(three([fs({ setNo: 3, restShort: true, ...p })], [true, true, false]));
+      expect(f.결론).not.toContain('계획대로');
+      expect(f.결론.endsWith('다음에는 쉬는 시간을 넉넉히 두시길 바랍니다')).toBe(true);
+    }
+    const kept = conclude(three([fs({ setNo: 3, ...late('upperArmDrift', '위팔 움직임', 'shortened') })], [true, true, false]));
+    expect(kept.결론).toContain('계획대로');
+  });
+  test('⑦-1 맨몸 운동은 무게 말 없이', () => {
+    const f = conclude(pushup({ repsPerSet: [9, 10], failedSets: [fs()], setsMetTarget: [false, true] }));
+    expect(f.결론.endsWith('첫 세트부터 실패하면 이어 가는 세트의 횟수가 더 줄어드는 것이 보통입니다')).toBe(true);
+  });
   test('⑦-2는 앞 세트가 모두 목표를 채웠을 때만', () => {
     const f = conclude(three([fs({ setNo: 3 })], [true, false, false]));
     expect(f.결론).not.toContain('계획대로');
@@ -226,7 +244,7 @@ describe('덧붙임 ⑧ > ⑦ > ⑨', () => {
   });
   test('여럿 해당하면 ⑧이 먼저(1·2세트 연속 실패 + 쉬는 시간 짧음)', () => {
     const f = conclude(three([fs({ setNo: 1 }), fs({ setNo: 2, restShort: true })], [false, false, true]));
-    expect(f.결론.endsWith('1세트부터 2세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문입니다')).toBe(true);
+    expect(f.결론.endsWith('1세트부터 2세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다')).toBe(true);
     expect(f.결론).not.toContain('첫 세트부터');
     expect(f.결론).not.toContain('쉬는 시간');
   });
@@ -239,7 +257,7 @@ describe('덧붙임 ⑧ > ⑦ > ⑨', () => {
     };
     const f = conclude(lunge);
     expect(f.결론.startsWith('3세트 왼쪽에서 목표 10회 중 8회를 하고 9번째 시도에서 실패했습니다')).toBe(true);
-    expect(f.결론.endsWith('왼쪽은 2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문입니다')).toBe(true);
+    expect(f.결론.endsWith('왼쪽은 2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다')).toBe(true);
     const alt = conclude({ ...lunge, failedSets: [fs({ setNo: 2, side: 'left' }), fs({ setNo: 3, side: 'right' })] });
     expect(alt.결론).not.toContain('연달아');
   });

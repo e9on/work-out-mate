@@ -37,10 +37,14 @@ function referenceSet(sets: FailedSet[]): FailedSet {
   return sets.reduce((best, f) => (shortOf(f) > shortOf(best) ? f : best));
 }
 
-/** F: "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다". 실패 세트가 둘 이상이면 앞에 "2세트에서 "(한쪽 운동은 "2세트 왼쪽에서 "). */
+/**
+ * F: "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다"(하나도 못 했으면 "목표 10회 중 첫 시도에서 실패했습니다").
+ * 실패 세트가 둘 이상이면 앞에 "2세트에서 "(한쪽 운동은 "2세트 왼쪽에서 ").
+ */
 function factSentence(ref: FailedSet, many: boolean): string {
   const where = many ? `${ref.setNo}세트${ref.side ? ` ${SIDE_NAME[ref.side]}` : ''}에서 ` : '';
-  return `${where}목표 ${ref.targetReps}회 중 ${ref.done}회를 하고 ${ref.done + 1}번째 시도에서 실패했습니다`;
+  const what = ref.done > 0 ? `${ref.done}회를 하고 ${ref.done + 1}번째 시도에서` : '첫 시도에서';
+  return `${where}목표 ${ref.targetReps}회 중 ${what} 실패했습니다`;
 }
 
 /**
@@ -112,17 +116,22 @@ function longestRun(sets: FailedSet[]): { side?: FailedSet['side']; from: number
   return best;
 }
 
-/** 덧붙임 하나(⑧ 연속 실패 > ⑦ 첫 세트·마지막 세트 실패 > ⑨ 짧은 쉬는 시간). 없으면 null. */
-function extraSentence(sets: FailedSet[], met: boolean[], ref: FailedSet): string | null {
+/**
+ * 덧붙임 하나(⑧ 연속 실패 > ⑦ 첫 세트·마지막 세트 실패 > ⑨ 짧은 쉬는 시간). 없으면 null.
+ * ⑦-2 "계획대로 끝까지 한 운동"은 자세를 지킨 갈래(②-나·③·⑤)에서만 쓴다(postureKept).
+ */
+function extraSentence(sets: FailedSet[], met: boolean[], ref: FailedSet, weighted: boolean, postureKept: boolean): string | null {
   const run = longestRun(sets);
   if (run) {
     const who = run.side ? `${SIDE_NAME[run.side]}은 ` : '';
-    return `${who}${run.from}세트부터 ${run.to}세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문입니다`;
+    return `${who}${run.from}세트부터 ${run.to}세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다`;
   }
   if (met.length > 1 && sets.some((f) => f.setNo === 1)) {
-    return '첫 세트부터 실패하면 같은 무게로 이어 갈 때 다음 세트 횟수가 더 줄어드는 것이 보통입니다';
+    return weighted
+      ? '첫 세트부터 실패하면 같은 무게로 이어 갈 때 다음 세트 횟수가 더 줄어드는 것이 보통입니다'
+      : '첫 세트부터 실패하면 이어 가는 세트의 횟수가 더 줄어드는 것이 보통입니다';
   }
-  if (met.length >= 2 && sets.every((f) => f.setNo === met.length) && met.slice(0, -1).every(Boolean)) {
+  if (postureKept && met.length >= 2 && sets.every((f) => f.setNo === met.length) && met.slice(0, -1).every(Boolean)) {
     return '앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다';
   }
   if (ref.restShort) return '이 세트 앞의 쉬는 시간이 다른 세트보다 짧았습니다. 다음에는 쉬는 시간을 넉넉히 두시길 바랍니다';
@@ -153,21 +162,22 @@ export function failureConclusion(s: ExerciseSummary): FailureConclusion | null 
   const fact = factSentence(ref, sets.length > 1);
   const note = failureSafetyNote(s);
   const posture = postureOf(s.exercise, ref);
+  const weighted = s.weightKg !== null;
   const parts = [
     ...(note ? [note.replace(/\.$/, '')] : []),
     fact,
     posture.sentence,
-    adviceSentence(posture.advice, shortOf(ref), s.weightKg !== null),
+    adviceSentence(posture.advice, shortOf(ref), weighted),
     ...(note?.includes(SAFETY_BAR) ? ['안전 바를 쓸 수 없는 날에는 마지막 세트도 실패 직전에 멈추시길 바랍니다'] : []),
   ];
-  const extra = extraSentence(sets, s.setsMetTarget ?? [], ref);
+  const extra = extraSentence(sets, s.setsMetTarget ?? [], ref, weighted, posture.brokenId === null);
   if (extra) parts.push(extra);
   return {
     risky: note !== null,
     fact,
     결론: parts.join('. '),
     checkIds: posture.brokenId ? [posture.brokenId] : [],
-    failureEvidence: note === null && posture.brokenId === null && s.weightKg !== null,
+    failureEvidence: note === null && posture.brokenId === null && weighted,
     forbidden: [...NO_LOAD_UP, ...(posture.brokenId ? ['마지막까지 자세를 지켰'] : [])],
   };
 }

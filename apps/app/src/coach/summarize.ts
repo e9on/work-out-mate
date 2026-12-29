@@ -1,7 +1,7 @@
 import type { Equipment, ExerciseId, ExerciseSummary, SetLog, SummaryCheck, Variant, WorkoutSession } from '@wom/core';
 import { coachExerciseLabel, isExerciseId, median, normalizeWeightKg, registerBuiltinSpecs, resolveItem, specFor, toSummaryCheck } from '@wom/core';
 import type { SetAnalysis } from '../form/types';
-import { failedSetsOf } from './failedSets';
+import { failedSetsOf, type JudgedSet } from './failedSets';
 import { pad2 } from '../domain/dateText';
 
 function dateOf(ms: number): string {
@@ -85,14 +85,14 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
   const heldMs = sets.reduce((a, s) => a + (s.heldMs > 0 ? s.heldMs : 0), 0);
   const heldSec = heldMs > 0 ? heldMs / 1000 : null;
 
-  // 세트별 분석(done만)의 공통 판정 결과. 옛 분석(judgement 없음)은 없는 것으로 본다
-  const judgementOf = (s: SetLog) => {
+  // 세트별 분석(done만)의 공통 판정 결과·반복별 값. 옛 분석(judgement 없음)은 없는 것으로 본다
+  const analysisOf = (s: SetLog): JudgedSet | null => {
     const a = analyses.find((x) => x.key === `${session.id}/${exerciseIndex}/${s.setIndex}`);
-    return a && a.status === 'done' && a.judgement ? a.judgement : null;
+    return a && a.status === 'done' && a.judgement ? { judgement: a.judgement, ...(a.items ? { items: a.items } : {}) } : null;
   };
   registerBuiltinSpecs(); // 멱등
   const spec = equipment ? specFor(exercise, equipment, variant) ?? null : null;
-  const failed = equipment ? failedSetsOf(sets, exercise, variant, spec, judgementOf) : null;
+  const failed = equipment ? failedSetsOf(sets, exercise, variant, spec, analysisOf) : null;
 
   const base: ExerciseSummary = {
     exercise,
@@ -111,8 +111,8 @@ export function summarizeExercise(session: WorkoutSession, exerciseIndex: number
 
   // 공통 판정 결과가 있는 세트만 항목을 만든다
   const judgements = sets.flatMap((s) => {
-    const j = judgementOf(s);
-    return j ? [j] : [];
+    const a = analysisOf(s);
+    return a ? [a.judgement] : [];
   });
   if (judgements.length === 0 || !equipment) return base;
 
