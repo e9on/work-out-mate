@@ -91,7 +91,7 @@ export class WorkoutEngine {
       sessionId: this.sessionId,
       toEpoch: (t) => t + d.epochOffset,
       // 세트는 목표 도달이나 세트 끝 버튼으로만 끝낸다(마지막 반복 뒤 멈춤으로 끝내지 않는다. 2026-11-24 실기기 확인 뒤 결정)
-      set: { idleEndMs: Infinity },
+      set: { idleEndMs: Infinity, onTrackerFrame: (f) => this.captureTrackerFrame(f) },
     });
   }
 
@@ -323,6 +323,16 @@ export class WorkoutEngine {
     if (!this.captureSetOpen) return;
     try {
       this.d.capture?.addFrame(f, f.t + this.d.epochOffset);
+    } catch (e) {
+      captureWarn(e);
+    }
+  }
+
+  /** 개발용 관절 기록: 반복 세기에 넣는 프레임을 지금 세트 번호와 함께 넘긴다 */
+  private captureTrackerFrame(f: PoseFrame): void {
+    const { exerciseIndex, setIndex } = this.runner.current;
+    try {
+      this.d.capture?.addTraceFrame(f, f.t + this.d.epochOffset, exerciseIndex, setIndex);
     } catch (e) {
       captureWarn(e);
     }

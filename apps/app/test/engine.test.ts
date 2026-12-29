@@ -741,6 +741,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
       addFrame: vi.fn(() => {
         log.push('frame');
       }),
+      addTraceFrame: vi.fn(),
       endSet: vi.fn(async (keep?: boolean) => {
         log.push(`end:${keep ?? true}`);
         return null;
@@ -772,6 +773,19 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     await e.start(video());
     r.frames(hold(175, 1000));
     expect(log.filter((l) => l === 'frame')).toHaveLength(0);
+    e.dispose();
+  });
+
+  it('카운터에 넣는 프레임은 세트 시작 전 것부터 세트 번호와 함께 addTraceFrame으로 넘긴다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const { cap } = fakeCapture();
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    await e.start(video());
+    r.frames(hold(175, 1000));
+    const calls = vi.mocked(cap.addTraceFrame).mock.calls;
+    expect(calls).toHaveLength(hold(175, 1000).length);
+    const [f, epochT, exerciseIndex, setIndex] = calls[0]!;
+    expect([epochT, exerciseIndex, setIndex]).toEqual([f.t + EPOCH, 0, 0]);
     e.dispose();
   });
 
@@ -868,6 +882,9 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
       },
       addFrame: () => {
         throw new Error('c');
+      },
+      addTraceFrame: () => {
+        throw new Error('e');
       },
       endSet: () => Promise.reject(new Error('d')),
     };
@@ -994,6 +1011,7 @@ describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
         log.push(`begin:${ex}:${set}`);
       }),
       addFrame: vi.fn(),
+      addTraceFrame: vi.fn(),
       endSet: vi.fn(async (keep?: boolean) => {
         log.push(`end:${keep ?? true}`);
         return null;

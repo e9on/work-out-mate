@@ -35,6 +35,8 @@ export type SetConfig = {
   hintAfterMs?: number;
   /** waitingReady에 들어간 뒤 이 시간(ms) 동안은 notReady hint를 내지 않는다. */
   notReadyGraceMs?: number;
+  /** 트래커에 프레임을 넣을 때마다 그 프레임을 알린다(개발용 기록: 같은 입력으로 세기를 다시 돌려 보기 위해) */
+  onTrackerFrame?: (f: PoseFrame) => void;
 };
 
 export type SetPhase = 'waitingReady' | 'countdown' | 'active' | 'finished';
@@ -187,10 +189,10 @@ export class SetRunner {
     }
     if (ph === 'countdown') {
       // 카운트다운 중에도 트래커는 계속 돌린다(자세가 깨져도 진행, 반복은 start 기준점으로 걸러짐).
-      this.tr.push(f);
+      this.feedTracker(f);
       return out;
     }
-    const s = this.tr.push(f);
+    const s = this.feedTracker(f);
     if (this.hints.hint(f.t, s.diagnosis, this.ph === 'waitingReady')) out.push({ type: 'hint', diagnosis: s.diagnosis as Exclude<Diagnosis, 'ok'> });
     if (ph === 'waitingReady') this.checkReady(f, s, out);
     else this.onActiveFrame(f.t, s, out);
@@ -269,6 +271,11 @@ export class SetRunner {
   }
 
   // ---- 내부 ----
+
+  private feedTracker(f: PoseFrame): TrackerState {
+    this.cfg.onTrackerFrame?.(f);
+    return this.tr.push(f);
+  }
 
   /** 프레임과 상관없이 시각 t까지 시간에 따른 일을 처리한다. */
   private advance(t: number, out: SetEvent[]): void {

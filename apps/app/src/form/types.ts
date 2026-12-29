@@ -1,4 +1,5 @@
 import type { ExerciseId, FindingKind, FormFinding, KpFrame, RepItem, SetJudgement, SetNote, SquatRepMetrics, View } from '@wom/core';
+import type { TraceFrame } from './devTrace';
 
 export type SetKey = string; // `${sessionId}/${exerciseIndex}/${setIndex}`
 export const setKey = (sessionId: string, exerciseIndex: number, setIndex: number): SetKey =>
@@ -29,6 +30,8 @@ export type SetVideo = {
   mimeType: string;
   blob: Blob;
   boxes: { t: number; box: Box }[];
+  /** 개발판에서만: 이 세트에서 반복 세기에 넣은 모든 프레임(devTrace.ts). 꺼져 있으면 필드가 없다 */
+  devFrames?: TraceFrame[];
 };
 
 export type VideoClip = {

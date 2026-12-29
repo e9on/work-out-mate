@@ -1,5 +1,6 @@
 import type { PoseFrame } from '@wom/core';
 import type { MediaStore } from '../ports/mediaStore';
+import { DEV_TRACE_ENABLED, toTraceFrame, type TraceFrame } from './devTrace';
 import { setKey, type Box, type CaptureMeta, type SetKey } from './types';
 
 export interface Recorder {
@@ -15,6 +16,11 @@ export interface SetCapture {
   beginSet(exerciseIndex: number, setIndex: number): void;
   /** lite 관절점 → 정규화 사람 상자. 사람이 없으면 건너뛴다. epochT는 epoch ms */
   addFrame(f: PoseFrame, epochT: number): void;
+  /**
+   * 개발용 기록: 반복 세기에 넣은 프레임. 세트 시작(beginSet) 전의 준비·카운트다운 프레임도 오므로
+   * 어느 세트의 것인지 함께 받는다. 기록이 꺼져 있으면 아무것도 하지 않는다
+   */
+  addTraceFrame(f: PoseFrame, epochT: number, exerciseIndex: number, setIndex: number): void;
   /** 세트를 끝내고 저장한다. keep=false면 저장하지 않고 버린다. 저장된 key(없으면 null) */
   endSet(keep?: boolean): Promise<SetKey | null>;
 }
@@ -47,15 +53,29 @@ export function boxFromFrame(f: PoseFrame): Box | null {
   return [c(x1), c(y1), c(x2), c(y2)];
 }
 
-type Active = { exerciseIndex: number; setIndex: number; started: boolean; boxes: { t: number; box: Box }[] };
+type Active = { exerciseIndex: number; setIndex: number; started: boolean; boxes: { t: number; box: Box }[]; devFrames?: TraceFrame[] };
 
-export function createSetCapture(deps: { store: MediaStore; recorder: Recorder | null; onSaved: (key: SetKey) => void }): SetCapture {
-  const { store, recorder, onSaved } = deps;
+export function createSetCapture(deps: {
+  store: MediaStore;
+  recorder: Recorder | null;
+  onSaved: (key: SetKey) => void;
+  /** 개발용 관절 기록을 켤지. 기본은 DEV_TRACE_ENABLED(테스트에서 바꾼다) */
+  trace?: boolean;
+}): SetCapture {
+  const { store, recorder, onSaved, trace = DEV_TRACE_ENABLED } = deps;
   let session: { sessionId: string; routineId: string } | null = null;
   /** null이면 설정을 아직 읽는 중(또는 세션 시작 전) */
   let enabled: boolean | null = null;
   let ready: Promise<void> = Promise.resolve();
   let cur: Active | null = null;
+  /** 가장 최근에 프레임이 온 세트의 기록. 시작하지 않고 넘어간 세트의 것은 다음 세트 프레임이 오면 버려진다 */
+  let traced: { key: string; frames: TraceFrame[] } = { key: '', frames: [] };
+
+  const traceOf = (exerciseIndex: number, setIndex: number): TraceFrame[] => {
+    const key = `${exerciseIndex}/${setIndex}`;
+    if (traced.key !== key) traced = { key, frames: [] };
+    return traced.frames;
+  };
 
   const warn = (what: string, e: unknown) => console.warn(what, e);
 
@@ -108,6 +128,7 @@ export function createSetCapture(deps: { store: MediaStore; recorder: Recorder |
     beginSet(exerciseIndex, setIndex) {
       if (enabled === false) return;
       cur = { exerciseIndex, setIndex, started: false, boxes: [] };
+      if (trace) cur.devFrames = traceOf(exerciseIndex, setIndex);
       if (enabled === true) startRecording(cur);
     },
 
@@ -119,6 +140,11 @@ export function createSetCapture(deps: { store: MediaStore; recorder: Recorder |
       } catch (e) {
         warn('상자 계산 실패', e);
       }
+    },
+
+    addTraceFrame(f, epochT, exerciseIndex, setIndex) {
+      if (!trace || enabled === false) return;
+      traceOf(exerciseIndex, setIndex).push(toTraceFrame(f, epochT));
     },
 
     async endSet(keep = true) {
@@ -142,6 +168,7 @@ export function createSetCapture(deps: { store: MediaStore; recorder: Recorder |
           mimeType: rec.mimeType,
           blob: rec.blob,
           boxes: a.boxes,
+          ...(a.devFrames && { devFrames: a.devFrames }),
         });
         // 저장은 끝났으므로 후속 처리(분석 대기열 등)가 던져도 key를 돌려준다
         try {
