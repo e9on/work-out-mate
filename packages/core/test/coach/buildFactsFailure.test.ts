@@ -230,6 +230,11 @@ describe('덧붙임 ⑧ > ⑦ > ⑨', () => {
     const kept = conclude(three([fs({ setNo: 3, ...late('upperArmDrift', '위팔 움직임', 'shortened') })], [true, true, false]));
     expect(kept.결론).toContain('계획대로');
   });
+  test('하나도 못 한 마지막 세트에는 ⑦-2를 붙이지 않고 다음 순위(⑨)를 본다', () => {
+    const f = conclude(three([fs({ setNo: 3, done: 0, posture: 'none', restShort: true })], [true, true, false]));
+    expect(f.결론).not.toContain('계획대로');
+    expect(f.결론.endsWith('다음에는 쉬는 시간을 넉넉히 두시길 바랍니다')).toBe(true);
+  });
   test('⑦-1 맨몸 운동은 무게 말 없이', () => {
     const f = conclude(pushup({ repsPerSet: [9, 10], failedSets: [fs()], setsMetTarget: [false, true] }));
     expect(f.결론.endsWith('첫 세트부터 실패하면 이어 가는 세트의 횟수가 더 줄어드는 것이 보통입니다')).toBe(true);

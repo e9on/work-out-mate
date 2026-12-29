@@ -19,15 +19,18 @@ const cr = (id: string, hitIndexes: number[], o: Partial<CheckResult> = {}): Che
   id, tier: 'judge', value: null, hit: hitIndexes.length > 0, hitIndexes, judged: 10, total: 10, skipped: null, ...o,
 });
 
-/** 반복별 값(items). judgedReps의 반복만 항목마다 값이 있다(기본은 1~10회 모두 판정) */
-const items = (ids: string[], judgedReps: number[] = Array.from({ length: 10 }, (_, i) => i + 1)): RepItem[] =>
-  Array.from({ length: 10 }, (_, i) => ({
-    index: i + 1, bottomT: 0,
-    values: Object.fromEntries(ids.map((id) => [id, judgedReps.includes(i + 1) ? 1 : null])),
+const ALL_REPS = Array.from({ length: 10 }, (_, i) => i + 1);
+/** 반복별 값(items). 판정한 반복만 항목마다 값이 있다. judged가 배열이면 모든 항목에, 객체면 항목별로(없는 항목은 1~10회 모두 판정) */
+const items = (ids: string[], judged: number[] | Record<string, number[]> = ALL_REPS): RepItem[] => {
+  const repsOf = (id: string) => (Array.isArray(judged) ? judged : judged[id] ?? ALL_REPS);
+  return ALL_REPS.map((index) => ({
+    index, bottomT: 0,
+    values: Object.fromEntries(ids.map((id) => [id, repsOf(id).includes(index) ? 1 : null])),
     skipped: Object.fromEntries(ids.map((id) => [id, null])),
   }));
+};
 
-const analysis = (setIndex: number, exercise: string, checks: CheckResult[], judgedReps?: number[]): SetAnalysis => ({
+const analysis = (setIndex: number, exercise: string, checks: CheckResult[], judgedReps?: number[] | Record<string, number[]>): SetAnalysis => ({
   key: `s/0/${setIndex}`, sessionId: 's', status: 'done', reason: null, metrics: [], findings: [], notes: [], uncertain: [], frames: [],
   model: 'mediapipe-heavy-halpe26', analyzedAt: 0, judgement: { exercise, view: 'side', checks }, items: items(checks.map((c) => c.id), judgedReps),
 });
@@ -80,6 +83,21 @@ describe('실패 세트 자세(posture)', () => {
     // 창 3회 중 2회 판정이면 본다
     const b = [analysis(0, 'pushup', [cr('depth', [8, 9]), cr('bodyLine', [], { tier: 'guide' })], [1, 2, 3, 4, 5, 6, 8, 9])];
     expect(summarizeExercise(s, 0, b).failedSets?.[0]).toMatchObject({ posture: 'late' });
+  });
+  it('창에서 판정 못 한 항목도 앞 반복 절반 이상 걸렸으면 early', () => {
+    const s = session([set(0, 9, { exercise: 'pushup' })]);
+    const a = [analysis(0, 'pushup', [cr('depth', [1, 2, 3, 4]), cr('bodyLine', [], { tier: 'guide' })], { depth: [1, 2, 3, 4, 5, 6] })];
+    expect(summarizeExercise(s, 0, a).failedSets?.[0]).toMatchObject({ posture: 'early', postureCheck: { id: 'depth' } });
+  });
+  it('세트에서 판정된 항목이 창에서만 판정 부족이면 다른 항목이 깨끗해도 kept가 아니라 none', () => {
+    const s = session([set(0, 9, { exercise: 'pushup' })]);
+    const a = [analysis(0, 'pushup', [cr('depth', []), cr('bodyLine', [], { tier: 'guide' })], { depth: [1, 2, 3, 4, 5, 6, 9] })];
+    expect(summarizeExercise(s, 0, a).failedSets?.[0]).toMatchObject({ posture: 'none' });
+  });
+  it('그 각도에서 세트 내내 판정 못 하는 항목(judged 0)은 빼고 본다: 다른 항목이 깨끗하면 kept', () => {
+    const s = session([set(0, 9, { exercise: 'pushup' })]);
+    const a = [analysis(0, 'pushup', [cr('depth', [], { judged: 0 }), cr('bodyLine', [], { tier: 'guide' })], { depth: [] })];
+    expect(summarizeExercise(s, 0, a).failedSets?.[0]).toMatchObject({ posture: 'kept' });
   });
   it('마지막에 무너진 항목이 여럿이면 짧아지는 쪽(②-나)보다 늘어나는 쪽·정렬이 먼저', () => {
     const s = session([set(0, 9, { exercise: 'romanianDeadlift', equipment: 'barbell', weightKg: 60 })]);
