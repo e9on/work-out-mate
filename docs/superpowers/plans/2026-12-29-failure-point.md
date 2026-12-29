@@ -69,42 +69,11 @@
 
 ### Task 3: 코치 실패 결론과 피로 결론 빼기
 
-**Files:**
-- Modify: `packages/core/src/coach/types.ts`(KINDS, ExerciseSummary), `packages/core/src/coach/buildFacts.ts`, `packages/core/src/exercises/catalog/squat.ts`(안전 문구), `apps/app/src/coach/summarize.ts`, `apps/app/src/coach/coachModel.ts`(`COACH_RULES_VERSION` 5), `packages/core/src/coach/train/synth.ts`(새 kind를 만들지 않게)
-- Test: `packages/core/test/coach/buildFactsFailure.test.ts`, `packages/core/test/coachBranchesSnapshot.test.ts`, `apps/app/test/coachSummarize.test.ts`
-
-**Interfaces:**
-- Consumes: 세트 기록 `shortEnd`(Task 1b).
-- Produces: `ExerciseSummary.failedSets?: { setNo: number; side?: 'left' | 'right'; targetReps: number; done: number }[]` — `shortEnd === 'failure'`인 반복 세트만, `done`은 세트 기록 `count`, `setNo`는 루틴 세트 번호(1부터). 대상 아님: 버티기, `negative`, `nordicCurl`, 번갈아 방식. 실패 없는 블록·옛 기록은 필드 없음.
-- Produces: `KINDS`에 `'failure'`(`'fatigue'`는 옛 기록 호환으로 남기되 만들지 않는다).
-
-결론 규칙(`buildCoachFacts`):
-- 고를 세트: `targetReps − done`이 가장 큰 세트(같으면 앞 세트).
-- 사실 문장: 세트가 하나면 `목표 {t}회 중 {d}회를 하고 {d+1}번째 시도에서 실패했습니다`, 둘 이상이면 앞에 `{setNo}세트에서 `(한쪽 운동은 `{setNo}세트 왼쪽에서 `).
-- 위험 운동(안전 문구에 "실패 지점"이 든 운동·도구): `{사실 문장}. 혼자 할 때는 실패 지점까지 하지 마시길 바랍니다. 다음 운동은 한두 회 남기고 세트를 끝내시길 바랍니다`. 순서: 촬영 문제 바로 다음.
-- 그 밖, 모자람 1~2회: `{사실 문장}. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다`(맨몸이면 `다음 운동도 목표 횟수를 채워 보시길 바랍니다`).
-- 3회 이상, 무게 있음: `{사실 문장}. 무게가 무거웠던 것으로 보입니다. 다음 운동은 무게를 한 단계 내려 목표 횟수를 채워 보시길 바랍니다`.
-- 3회 이상, 맨몸: `{사실 문장}. 다음 운동은 목표 횟수를 줄여 보시길 바랍니다`.
-- 순서: 촬영 → 위험 운동 실패 → (무게 올림·무게 내림·판정 나빠짐·안내 나빠짐) → 실패 → 오늘 걸린 자세 항목 → 모두 좋아짐 → 이어 가기. 첫 기록도 실패가 있으면 실패 결론.
-- 실패보다 앞선 자세 결론이 나오면 그 결론 앞에 실패 사실 문장을 붙인다.
-- 피로 결론(`fatigueRule`)을 뺀다.
-- 바벨 스쿼트 안전 문구: `squat.ts`에 `safety: { note: '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.', onlyEquipment: 'barbell' }`.
-
-- [ ] **Step 1: `buildFactsFailure.test.ts` 쓰기** — 결론 문자열 그대로:
-  - `failure_short_1`: 덤벨 컬 10kg, 목표 10, done 9 → `목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다`
-  - `failure_short_4_weighted`: 목표 12, done 8 → `…무게가 무거웠던 것으로 보입니다. 다음 운동은 무게를 한 단계 내려 목표 횟수를 채워 보시길 바랍니다`
-  - `failure_short_4_bodyweight`: 푸시업 목표 12, done 8 → `…다음 운동은 목표 횟수를 줄여 보시길 바랍니다`
-  - `failure_unsafe_barbell_bench`: 바벨 벤치 실패 + 판정 항목 나빠짐 → kind 'failure', 안전 안내
-  - `failure_unsafe_barbell_squat` / 덤벨 스쿼트 → 안전 안내 / 일반 실패 결론
-  - `failure_after_posture`: 판정 나빠짐 + 실패(위험 운동 아님) → kind 'judgeWorse', 결론이 실패 사실 문장으로 시작
-  - `failure_multi_set`: 2세트 done 9/10, 3세트 done 7/10 → `3세트에서 목표 10회 중 7회를…`
-  - `no_failed_sets_unchanged`: failedSets 없음 → 지금 결과와 같다(피로 갈래 제외)
-  - `fatigue_not_produced`: 반복 속도 저하 항목이 걸린 요약 → kind가 'fatigue'가 아니다
-- [ ] **Step 2: app 요약 시험** — `shortEnd` 'failure'만 failedSets에 들어가고, 'stopped'·없음·버티기·네거티브·노르딕·번갈아는 빠진다. 한쪽 운동은 `side`.
-- [ ] **Step 3: 실패 확인 → 구현** — summarize의 `failedSets`, buildFacts 규칙, 안전 문구, synth가 'failure'를 만들지 않게, 규칙판 5.
-- [ ] **Step 4: 고정 입력 갱신** — `coachBranchesSnapshot.test.ts`에 갈래 넷을 더하고 `-u`로 고정. 실패 갈래 renderTemplate 문장을 보고서에 옮긴다(사용자 확인용).
-- [ ] **Step 5: 확인** — core·app 전체 시험·타입 검사·빌드 통과.
-- [ ] **Step 6: 커밋** — `feat: 실패 결론 넣고 피로 결론 빼기`
+2026-12-30 근거 보고서(`reports/실패 근처 자세 무너짐 근거.md`)와 사용자 승인으로 갈래를 넓혔다. 요구사항 전문은 `.superpowers/sdd/2026-12-29-failure-point/task-3-brief.md`.
+- 갈래: ① 위험 운동 안전 줄 덧붙임, ② 실패 직전 마지막 반복에서 자세 항목이 새로 걸림(덜 내려감·덜 올라감·정렬로 셋), ③ 자세 지킨 채 실패, ④ 앞 반복부터 자세 문제, ⑤ 자세 정보 없음. ②③⑤는 1~2회 / 3회 이상 모자람으로 권유가 갈린다.
+- 덧붙임(하나만): ⑧ 연속 실패 > ⑦ 첫 세트 실패·마지막 세트만 실패 > ⑨ 짧게 쉬고 실패.
+- 나중: ⑥ 속도로 본 실패(실패 기록이 쌓인 뒤 개인 기준), ⑩ 사람별 조정(컨디션 루틴과 함께).
+- 피로 결론을 빼고 `COACH_RULES_VERSION` 5.
 
 ### 보류: 영상으로 실패 판정
 
