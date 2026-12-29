@@ -152,6 +152,8 @@ describe('App', () => {
       const media = createMemoryMediaStore();
       const first = await renderApp({ storage: createMemoryStorage(), mediaStore: media });
       const dlg = await screen.findByRole('dialog', { name: '영상 저장 안내' });
+      // 처음 켤 때 안내 창에는 면책 한 줄이 함께 보인다
+      expect(within(dlg).getByText('자세 분석과 코치 말은 운동을 돕는 참고 정보이며 의료 조언이 아닙니다.')).toBeInTheDocument();
       fireEvent.click(within(dlg).getByRole('button', { name: '영상 없이 쓰기' }));
       await waitFor(async () => expect((await media.getSettings()).firstRunPrompted).toBe(true));
       const s = await media.getSettings();

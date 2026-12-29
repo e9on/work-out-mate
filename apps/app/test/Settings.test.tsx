@@ -29,6 +29,15 @@ describe('Settings 새 디자인', () => {
     expect(sw).toHaveAccessibleDescription(expect.stringContaining('데이터는 내가 직접 내보내기 전에는 폰 밖으로 나가지 않습니다.'));
   });
 
+  it('이용 안내(면책 문구)를 모두 보인다', async () => {
+    const store = createMemoryMediaStore();
+    render(<Settings mediaStore={store} />);
+    await screen.findByRole('switch', { name: '영상 저장' });
+    expect(screen.getByText('이용 안내')).toBeInTheDocument();
+    expect(screen.getByText('자세 분석과 코치 말은 운동을 돕는 참고 정보이며 의료 조언이 아닙니다.')).toBeInTheDocument();
+    expect(screen.getByText('운동 중 통증이나 어지러움이 있으면 바로 멈춰야 합니다.')).toBeInTheDocument();
+  });
+
   it('맨 아래에 앱 버전을 보인다', async () => {
     const store = createMemoryMediaStore();
     render(<Settings mediaStore={store} />);
