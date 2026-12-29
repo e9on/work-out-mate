@@ -23,6 +23,8 @@ type RepEngineConfig = {
   minRepMs: number;
   /** 신호 null이 이만큼 이어지면 진행 중 반복을 버림(ms) */
   pauseAfterMs: number;
+  /** 반환점부터 복귀까지 이보다 길면 세지 않는다(생략하면 꺼짐) */
+  maxBackMs?: number;
   /** 반복을 확정하는 시점. 기본 'return'. 'turn'이면 반환점에 닿는 프레임에서 확정 */
   countAt?: 'return' | 'turn';
 };
@@ -71,6 +73,7 @@ type Inner = 'calibrating' | 'rest' | 'out' | 'turned';
  *   반환점 확정(countAt 'turn') 뒤에는 그 프레임으로 무장하지 않는다.
  * - peak(rest 중 최고점)·valley(turned 중 최저점)를 추적해 전략의 선 계산에 넘긴다.
  * - 최소 시간: startT→endT가 minRepMs 미만이면 rest로 가되 세지 않는다.
+ * - 바닥 오래 머묾: maxBackMs가 있으면 turnT→endT가 그보다 길 때 rest로 가되 세지 않는다(엎드려 쉰 것).
  */
 export class RepEngine {
   private inner: Inner;
@@ -192,6 +195,7 @@ export class RepEngine {
   /** 최소 시간을 넘었으면 1회 확정하고 이벤트를 만든다. */
   private finish(endT: number): RepEvent | null {
     if (endT - this.startT < this.cfg.minRepMs) return null;
+    if (this.cfg.maxBackMs !== undefined && endT - this.turnT > this.cfg.maxBackMs) return null;
     this.n += 1;
     return {
       index: this.n,

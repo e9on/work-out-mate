@@ -89,7 +89,8 @@ class AdaptiveJudge implements AdaptiveStrategy {
   }
 
   completeLine(valley: number): number {
-    return valley + this.cfg.rebound;
+    const line = valley + this.cfg.rebound;
+    return this.cfg.minReturn === undefined ? line : Math.max(line, this.base! - this.cfg.minReturn);
   }
 
   abortLine(peak: number): number {

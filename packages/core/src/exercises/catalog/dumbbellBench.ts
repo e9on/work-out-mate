@@ -71,7 +71,8 @@ export const DUMBBELL_BENCH = defineExercise({
       barbell: { min: 30, max: 120, step: 2.5 },
     },
   },
-  camera: { lying: true, benchMap: true },
+  // 12/17 바벨 벤치: 폰이 바 끝 쪽 낮은 곳에 있으면 원판이 가까운 팔을 가려 관절을 놓쳤다(원판은 팔보다 카메라 쪽에 있다)
+  camera: { lying: true, benchMap: true, extraCheck: '원판이나 덤벨이 가까운 팔을 가리지 않게 휴대폰을 벤치보다 높이 두어 조금 내려다보게 하시길 바랍니다.' },
   tracker: {
     id: 'dumbbellBench', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: meanVisibleArms, ready: lyingReady,

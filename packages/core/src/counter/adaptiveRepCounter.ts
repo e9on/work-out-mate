@@ -24,6 +24,13 @@ export type AdaptiveConfig = {
    * 타임아웃으로 기본값이 잡히는 것을 막는다. 생략하면 꺼짐(지금까지와 같음).
    */
   pauseClockOutsideLimit?: boolean;
+  /**
+   * 복귀로 인정하려면 신호가 baseline에서 이만큼 안쪽까지 돌아와야 한다(valley + rebound와 둘 다 넘어야 함).
+   * 바닥에 엎드린 채 흔들리는 신호를 올라온 것으로 보지 않게 한다. 생략하면 꺼짐.
+   */
+  minReturn?: number;
+  /** 바닥(반환선) 도달부터 복귀까지 이보다 오래 걸리면 세지 않는다(엎드려 쉰 것). 생략하면 꺼짐 */
+  maxBackMs?: number;
   /** 반복 전체(startT→endT) 최소 시간(ms) */
   minRepMs: number;
   /** 신호 null이 이만큼 이어지면 진행 중 반복을 버림(ms) */
