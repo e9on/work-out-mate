@@ -6,6 +6,7 @@ import { FABRICATION_REASONS, fabricationReasons, isCameraConclusion, isFatigueC
 import { KINDS, coachTargets, makeInputRows, targetKey } from '../../src/coach/train/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ConclusionKind } from '../../src/coach/types';
+import { forCheck } from './templateCheck';
 
 // T3(2026-12-16): 지어낸 말을 거르는 검사. 예문은 파이썬 ml/llm_coach/tests/test_fabrication.py와 같은 파일을 읽는다.
 type Fixture = {
@@ -72,7 +73,7 @@ describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 
         for (const r of makeInputRows({ dists: {}, seed, split: 'train', targets: [{ target, n: 60 }] })) {
           n++;
           kinds.add(r.kind);
-          const got = fabricationReasons(r.facts, renderTemplate(r.facts));
+          const got = fabricationReasons(r.facts, forCheck(r.facts, renderTemplate(r.facts)));
           if (got.length > 0) bad.push(`${targetKey(target)} ${r.kind}: ${got.join(',')}`);
           // kind가 없는 학습 데이터는 결론 문구로 촬영·피로 결론을 가른다. 문구가 바뀌면 여기서 깨진다.
           const noKind = { ...r.facts, kind: undefined };

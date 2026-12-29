@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts, toSummaryCheck } from '../../src/coach/buildFacts';
-import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import type { ExerciseSummary } from '../../src/coach/types';
 import { EXERCISES, type ExerciseId } from '../../src/exercises/definitions';
@@ -18,6 +17,7 @@ import {
   INVERTED_ROW_SPEC, INCLINE_DUMBBELL_PRESS_SPEC, PREACHER_CURL_SPEC,
   HANGING_KNEE_RAISE_SPEC, SIDE_PLANK_SPEC, CALF_RAISE_SPEC, NORDIC_CURL_SPEC, GLUTE_BRIDGE_SPEC, ONE_ARM_LAT_PULLDOWN_SPEC,
 } from '../../src/form/specs';
+import { templateReasons } from './templateCheck';
 
 registerBuiltinSpecs();
 
@@ -88,8 +88,7 @@ function checkAllScenarios(spec: ExerciseSpec, w: number | null, eq?: Equipment,
     for (const [name, t, l] of scenarios) {
       const f = buildCoachFacts(t, l);
       const text = renderTemplate(f);
-      const r = checkAnswer(f, text);
-      expect({ reasons: r.reasons, text }, `${spec.id} ${eq ?? ''} ${variant ?? ''} ${c.id} ${name} ${f.kind}`).toEqual({ reasons: [], text });
+      expect({ reasons: templateReasons(f, text), text }, `${spec.id} ${eq ?? ''} ${variant ?? ''} ${c.id} ${name} ${f.kind}`).toEqual({ reasons: [], text });
     }
   }
 }

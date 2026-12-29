@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import {
   CAMERA_FACT, EVIDENCE, EVIDENCE_BY_CHECK, EVIDENCE_BY_CHECK_EQUIPMENT, EVIDENCE_BY_CHECK_SOURCES, EVIDENCE_BY_VARIANT, EVIDENCE_BY_VARIANT_SOURCES,
-  EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, FATIGUE_FACT, evidenceFor,
+  EVIDENCE_NO_CHECK, EVIDENCE_NO_CHECK_SOURCES, evidenceFor,
 } from '../../src/coach/evidence';
 import type { ConclusionKind, ExerciseSummary } from '../../src/coach/types';
 import { otherExerciseWords } from '../../src/coach/vocab';
@@ -82,7 +82,9 @@ describe('EVIDENCE_BY_CHECK — 운동별 항목 근거 표', () => {
   test('근거 문장에 다른 운동의 말이 없다', () => {
     for (const [ex, table] of allTables()) {
       for (const [id, v] of Object.entries(table)) {
-        expect(otherExerciseWords(ex as ExerciseId, v, ''), `${ex}.${id}`).toEqual([]);
+        // 해머 컬 아래 펴기는 따로 잰 연구가 없어 덤벨 컬 연구임을 문장에서 밝힌다(2026-12-29 확정 문장)
+        const borrowed = ex === 'hammerCurl' && id === 'bottomExtension' ? ['덤벨 컬'] : [];
+        expect(otherExerciseWords(ex as ExerciseId, v, ''), `${ex}.${id}`).toEqual(borrowed);
       }
     }
   });
@@ -132,7 +134,7 @@ describe('새 운동 6개 근거(2026-12-11)', () => {
 });
 
 describe('맨몸 작업 새 운동 8개·방식 근거(설계 6절)', () => {
-  const GROW = /키웠|커졌|늘었|두꺼워/;
+  const GROW = /키웠|커졌|늘었|두꺼워|더 컸습니다/;
   const textsOf = (ex: ExerciseId) => [...Object.values(EVIDENCE_BY_CHECK[ex]), ...(EVIDENCE_NO_CHECK[ex] ? [EVIDENCE_NO_CHECK[ex]!] : [])];
 
   test('근육을 키운다는 연구 문장은 네 운동(노르딕 컬·카프 레이즈·인클라인 덤벨 프레스·프리처 컬)에만 있다', () => {
@@ -249,8 +251,8 @@ describe('evidenceFor(kind, exercise, checkIds)', () => {
     expect(evidenceFor('guideWorse', 'plank', ['hipShift'])).toEqual([EVIDENCE_BY_CHECK.plank.hipShift]);
   });
 
-  test('kind 공통 근거: fatigue는 앱 사실, allBetter는 failure 선택일 때만 실패 가까이(T2 A12·C1)', () => {
-    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([FATIGUE_FACT]);
+  test('kind 공통 근거: fatigue에는 없고, allBetter는 failure 선택일 때만 실패 가까이(T2 A12·C1)', () => {
+    expect(evidenceFor('fatigue', 'pushup', ['fatigue'])).toEqual([]);
     expect(evidenceFor('allBetter', 'squat', ['depth'])).toEqual([EVIDENCE_BY_CHECK.squat.depth]);
     expect(evidenceFor('allBetter', 'squat', ['depth'], undefined, undefined, { failure: true })).toEqual([EVIDENCE_BY_CHECK.squat.depth, EVIDENCE.failure]);
   });

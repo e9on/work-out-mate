@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
-import { checkAnswer } from '../../src/coach/checkAnswer';
 import { COACH_EXERCISE_NAMES, coachExerciseLabel } from '../../src/coach/names';
 import { equipmentsOf, resolveEquipment, weightFieldLabel } from '../../src/exercises/equipment';
 import { coachUserMessage } from '../../src/coach/prompt';
@@ -14,6 +13,7 @@ import type { ExerciseId } from '../../src/exercises/definitions';
 import type { ExerciseSpec } from '../../src/form/spec';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
+import { templateReasons } from './templateCheck';
 
 registerBuiltinSpecs();
 const SPECS: ExerciseSpec[] = listSpecs();
@@ -259,8 +259,7 @@ describe('makeInputs', () => {
   test('모든 출력의 renderTemplate이 checkAnswer를 통과한다', () => {
     for (const r of [...train, ...evalRows]) {
       const text = renderTemplate(r.facts);
-      const res = checkAnswer(r.facts, text);
-      expect({ id: r.id, reasons: res.reasons, text }).toEqual({ id: r.id, reasons: [], text });
+      expect({ id: r.id, reasons: templateReasons(r.facts, text), text }).toEqual({ id: r.id, reasons: [], text });
     }
   });
 

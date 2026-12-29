@@ -201,9 +201,9 @@ export const D_CONDS: DCond[] = [
     ok: (f) => f.kind === 'stillHit' && f['좋아진 점'].some((s) => s.startsWith('버틴 시간') && s.endsWith('늘었습니다')) },
   { cond: 'hold_keepGoing', group: '버티기', label: '비슷함', targets: isHold, make: (t, g) => pair(t, g, 'keepGoing'), ok: (f) => f.kind === 'keepGoing' },
   // 한쪽 운동 3
-  { cond: 'unilateral_ratio', group: '한쪽 운동', label: '세트 수가 달라 "반복 비율" 문장이 나옴', targets: (t) => uni(t) && !isHold(t),
+  { cond: 'unilateral_ratio', group: '한쪽 운동', label: '세트 수가 달라 "A회 중 B회에서" 비율 문장이 나옴', targets: (t) => uni(t) && !isHold(t),
     make: (t, g) => pair(t, g, pickKind(g, ['judgeWorse', 'guideWorse', 'allBetter', 'stillHit'])),
-    ok: (f) => [...f['좋아진 점'], ...f['나빠진 점']].some((s) => s.includes('반복 비율이')) },
+    ok: (f) => [...f['좋아진 점'], ...f['나빠진 점']].some((s) => /회 중 \d+회에서 \d+회 중 \d+회로/.test(s)) },
   { cond: 'unilateral_judgeWorse', group: '한쪽 운동', label: '판정 항목 나빠짐', targets: (t) => uni(t) && hasJudge(t), make: (t, g) => pair(t, g, 'judgeWorse'),
     ok: (f) => f.kind === 'judgeWorse' },
   { cond: 'unilateral_allBetter', group: '한쪽 운동', label: '모두 좋아짐', targets: (t) => uni(t) && !isHold(t), make: (t, g) => pair(t, g, 'allBetter'),

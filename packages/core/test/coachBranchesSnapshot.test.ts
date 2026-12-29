@@ -92,7 +92,7 @@ const CASES: Case[] = [
   { name: 'camera-hold', today: { ...plank(), unjudged: { count: 2, total: 2 } }, last: null, kind: 'camera', has: ['2세트를 판정하지 못했습니다'] },
 
   // 2 first 4갈래
-  { name: 'first-fix', today: sq({ depth: 9 }), last: null, kind: 'first', has: ['첫 기록입니다. 덜 앉음 반복이 오늘 30회 중 9회 나왔습니다'] },
+  { name: 'first-fix', today: sq({ depth: 9 }), last: null, kind: 'first', has: ['첫 기록입니다. 충분히 앉지 못한 횟수가 오늘 30회 중 9회 나왔습니다'] },
   { name: 'first-anyHit-noFix', today: sq({ depth: 3 }), last: null, kind: 'first', has: ['같은 방식으로 기록을 이어 가시길'] },
   { name: 'first-posture', today: sq(), last: null, kind: 'first', has: ['같은 자세로 기록을 이어 가시길'] },
   { name: 'first-noPosture', today: sq({ checks: [] }), last: null, kind: 'first', has: ['첫 기록입니다. 다음 운동에서도 기록을 이어 가시길'] },
@@ -116,7 +116,7 @@ const CASES: Case[] = [
 
   // 무게 내림 weightDownBetter 3갈래(고칠 항목은 둘로 나눠 4줄)
   { name: 'weightDown-fromWorse', today: sq({ weightKg: 55, depth: 1, knee: 12 }), last: lastSq({ weightKg: 60, depth: 12, knee: 0 }), kind: 'weightDownBetter', has: ['무게를 60kg에서 55kg으로 내렸습니다', '무릎 모임'] },
-  { name: 'weightDown-fix', today: sq({ weightKg: 55, depth: 7 }), last: lastSq({ weightKg: 60, depth: 20 }), kind: 'weightDownBetter', has: ['반복이 줄었지만 오늘도 30회 중 7회 나왔습니다'] },
+  { name: 'weightDown-fix', today: sq({ weightKg: 55, depth: 7 }), last: lastSq({ weightKg: 60, depth: 20 }), kind: 'weightDownBetter', has: ['횟수가 줄었지만 오늘도 30회 중 7회 나왔습니다'] },
   { name: 'weightDown-anyHit', today: sq({ weightKg: 55, depth: 1 }), last: lastSq({ weightKg: 60, depth: 12 }), kind: 'weightDownBetter', has: ['내린 뒤 나빠진 항목은 없습니다'] },
   { name: 'weightDown-clean', today: sq({ weightKg: 55 }), last: lastSq({ weightKg: 60, depth: 12 }), kind: 'weightDownBetter', has: ['자세를 지키고 있습니다'] },
 
@@ -129,7 +129,7 @@ const CASES: Case[] = [
   { name: 'guideWorse-other', today: sq({ knee: 12 }), last: lastSq({ knee: 0 }), kind: 'guideWorse', has: ['무릎 모임'] },
 
   // 6 stillHit
-  { name: 'stillHit', today: sq({ depth: 9 }), last: lastSq({ depth: 9 }), kind: 'stillHit', has: ['덜 앉음 반복이 오늘 30회 중 9회 나왔습니다'] },
+  { name: 'stillHit', today: sq({ depth: 9 }), last: lastSq({ depth: 9 }), kind: 'stillHit', has: ['충분히 앉지 못한 횟수가 오늘 30회 중 9회 나왔습니다'] },
 
   // 7 fatigue 2갈래
   { name: 'fatigue-multiSet', today: pushup({ fatigue: [0.7, 1] }), last: pushup({ date: '12/03' }), kind: 'fatigue', has: ['세트 사이에 충분히 쉬고'] },

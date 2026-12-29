@@ -40,8 +40,8 @@ describe('무게 내림 결론', () => {
     const f = buildCoachFacts(today, last);
     expect(f.kind).toBe('weightDownBetter');
     // T2(A3): 좋아진 사실은 '좋아진 점'에 두고, 결론은 나빠진 항목의 할 일과 오늘 무게를 말한다
-    expect(f.결론).toBe('무게를 60kg에서 55kg으로 내렸습니다. 다음 운동은 55kg으로 무릎 모임을 줄이는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다');
-    expect(f['좋아진 점']).toEqual(['덜 앉음 반복이 6회에서 1회로 줄었습니다']);
+    expect(f.결론).toBe('무게를 60kg에서 55kg으로 내렸습니다. 다음 운동은 55kg으로 무릎 모임을 줄이는 데 집중하고, 무릎 모임 반복이 줄면 무게를 다시 올려 보시길 바랍니다');
+    expect(f['좋아진 점']).toEqual(['충분히 앉지 못한 횟수가 6회에서 1회로 줄었습니다']);
     expect(f.결론).not.toContain('자세를 지키고 있습니다');
   });
 
@@ -65,12 +65,12 @@ describe('버티기 운동은 세트 단위로 말한다', () => {
   test('hold_change_sentence', () => {
     const f = buildCoachFacts(plank({ hip: [0, 2] }), withDate(plank({ hip: [1, 2] })));
     // T2(B1): 0세트를 세지 않는다
-    expect(f['좋아진 점']).toContain('엉덩이 처짐이 지난번 1세트에서 나왔고 오늘은 나오지 않았습니다');
+    expect(f['좋아진 점']).toContain('엉덩이 높이가 흐트러진 세트가 지난번 1세트였고 오늘은 없었습니다');
   });
 
   test('hold_worse_sentence_fix', () => {
     const f = buildCoachFacts(plank({ hip: [2, 2] }), withDate(plank({ hip: [0, 2] })));
-    expect(f['나빠진 점']).toContain('엉덩이 처짐이 지난번에는 나오지 않았고 오늘은 2세트에서 나왔습니다');
+    expect(f['나빠진 점']).toContain('엉덩이 높이가 흐트러진 세트가 지난번에는 없었고 오늘은 2세트였습니다');
     expect(JSON.stringify(f)).not.toContain('반복');
   });
 
@@ -138,7 +138,7 @@ describe('무게 내림 결론의 좋아진 항목 문구', () => {
     });
     const f = buildCoachFacts(mk(55, 0, 2), withDate(mk(60, 1, 1)));
     expect(f.kind).toBe('weightDownBetter');
-    expect(f.결론).toBe('무게를 60kg에서 55kg으로 내렸습니다. 다음 운동은 55kg으로 무릎 모임을 줄이는 데 집중하고, 이 항목이 나아지면 무게를 다시 올려 보시길 바랍니다');
+    expect(f.결론).toBe('무게를 60kg에서 55kg으로 내렸습니다. 다음 운동은 55kg으로 무릎 모임을 줄이는 데 집중하고, 무릎 모임 반복이 줄면 무게를 다시 올려 보시길 바랍니다');
     expect(f['좋아진 점']).toEqual(['빠른 내림이 1초에서 2초로 바뀌어 기준 안으로 들어왔습니다']);
   });
 
@@ -148,7 +148,7 @@ describe('무게 내림 결론의 좋아진 항목 문구', () => {
       return { ...p, weightKg: kg, checks: p.checks.map((c) => ({ ...c, tier: 'judge' as const })) };
     };
     const f = buildCoachFacts(mk([0, 2], 20, 5), withDate(mk([2, 2], 40, 10)));
-    expect(f['좋아진 점']).toContain('엉덩이 처짐이 지난번 2세트에서 나왔고 오늘은 나오지 않았습니다');
+    expect(f['좋아진 점']).toContain('엉덩이 높이가 흐트러진 세트가 지난번 2세트였고 오늘은 없었습니다');
   });
 });
 
