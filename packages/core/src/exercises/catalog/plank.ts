@@ -21,7 +21,7 @@ export const PLANK = defineExercise({
       { text: '머리부터 발끝까지 일직선을 유지한 채 버티시길 바랍니다.', checks: ['hipShift'], refs: ['park2024', 'eimiller2025', 'chen2022'] },
       { text: '배꼽을 안쪽 위로 당긴 채 버티면 배 근육이 더 많이 쓰였습니다.', checks: [], refs: ['garciajaen2020'] },
       { text: '날개뼈를 모으고 골반을 뒤로 살짝 말아 버티면 옆구리 깊은 근육이 더 많이 쓰였습니다.', checks: [], refs: ['olivalozano2020'] },
-      { text: '30초 버티고 30초 쉬기를 여러 번 반복하는 훈련을 8주 동안 했을 때 허리 통증이 있는 사람의 배 깊은 근육이 두꺼워졌습니다.', checks: ['holdTime'], refs: ['kong2015'] },
+      { text: '한 번에 오래 버티기 어려우면 30초 버티고 30초 쉬기를 여러 번 반복하시길 바랍니다.', checks: ['holdTime'], refs: ['kong2015'] },
     ],
     mistakes: [
       { text: '엉덩이가 처져 허리가 꺾이거나 엉덩이가 들리면 일직선 기준에서 벗어난 것이므로 그 전에 쉬시길 바랍니다.', checks: ['hipShift'], refs: ['eimiller2025', 'park2024'] },

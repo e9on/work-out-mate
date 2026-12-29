@@ -77,7 +77,10 @@ export const PUSHUP = defineExercise({
   tracker: {
     id: 'pushup', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     signal: armAngle, ready: lyingReady,
-    adaptive: { restSide: 'high', depth: 40, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+    // minReturn·maxBackMs: 세트 처음에 엎드려 자세를 잡는 장면을 반복으로 세지 않게 한다(12/17 무릎 푸시업 세트).
+    // 엎드린 채 팔꿈치 값이 흔들려(바닥+30을 넘음) 올라온 것으로 보였고, 바닥에 4초 가까이 머물다 밀고 일어났다.
+    // 진짜 반복은 바닥에서 복귀까지 0.7~0.9초였다. 복귀선을 바닥선과 같게(baseline-40) 하고 3초를 넘으면 세지 않는다(임시)
+    adaptive: { restSide: 'high', depth: 40, rebound: 30, startDrop: 10, minReturn: 40, maxBackMs: 3000, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
   } as const satisfies ExerciseDef,
   // 방식별 정의 덮어쓰기(exerciseDefFor가 tracker 위에 얹는다).
   // 인클라인 푸시업은 손을 높은 곳에 짚어 몸통이 기울므로(lyingReady의 35°를 넘을 수 있음) 서 있지만 않으면,

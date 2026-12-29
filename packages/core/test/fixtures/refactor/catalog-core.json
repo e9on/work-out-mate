@@ -29,8 +29,10 @@
     "calibrateTol": 8,
     "defaultBaseline": 165,
     "depth": 40,
+    "maxBackMs": 3000,
     "minBaseline": 140,
     "minRepMs": 500,
+    "minReturn": 40,
     "pauseAfterMs": 1500,
     "rebound": 30,
     "restSide": "high",
@@ -1834,8 +1836,10 @@
      "calibrateTol": 8,
      "defaultBaseline": 165,
      "depth": 40,
+     "maxBackMs": 3000,
      "minBaseline": 140,
      "minRepMs": 500,
+     "minReturn": 40,
      "pauseAfterMs": 1500,
      "rebound": 30,
      "restSide": "high",
@@ -1856,8 +1860,10 @@
      "calibrateTol": 8,
      "defaultBaseline": 165,
      "depth": 40,
+     "maxBackMs": 3000,
      "minBaseline": 140,
      "minRepMs": 500,
+     "minReturn": 40,
      "pauseAfterMs": 1500,
      "rebound": 30,
      "restSide": "high",
@@ -1878,8 +1884,10 @@
      "calibrateTol": 8,
      "defaultBaseline": 165,
      "depth": 40,
+     "maxBackMs": 3000,
      "minBaseline": 140,
      "minRepMs": 500,
+     "minReturn": 40,
      "pauseAfterMs": 1500,
      "rebound": 30,
      "restSide": "high",
@@ -3812,7 +3820,7 @@
      "refs": [
       "kong2015"
      ],
-     "text": "30초 버티고 30초 쉬기를 여러 번 반복하는 훈련을 8주 동안 했을 때 허리 통증이 있는 사람의 배 깊은 근육이 두꺼워졌습니다."
+     "text": "한 번에 오래 버티기 어려우면 30초 버티고 30초 쉬기를 여러 번 반복하시길 바랍니다."
     }
    ],
    "setup": [

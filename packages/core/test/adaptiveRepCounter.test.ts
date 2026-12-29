@@ -466,3 +466,41 @@ describe('pauseClockOutsideLimit: 보정 상한 밖 프레임에서는 보정 �
     expect(c.calibrationSource).toBe('default');
   });
 });
+
+describe('AdaptiveRepCounter: 엎드려 쉰 것은 세지 않는다(minReturn·maxBackMs)', () => {
+  const PUSH: AdaptiveConfig = { ...CFG, minReturn: 40, maxBackMs: 3000 };
+  /** 준비 자세 160 → 바닥 70까지 내려가 엎드린 채 70~100을 흔들림 → 4초 뒤 160으로 밀고 일어남 */
+  const lieDown = (t0: number) => {
+    const s = new Seq(t0).ramp(160, 70, 600);
+    for (let i = 0; i < 6; i++) s.hold(70, 300).hold(100, 300);
+    return s.ramp(70, 160, 400).hold(160, 500);
+  };
+
+  it('엎드린 채 신호가 바닥+rebound(100)까지 흔들려도 복귀선(baseline-40=120) 아래면 끝나지 않고, 4초 머문 뒤 일어나도 세지 않는다', () => {
+    const c = new AdaptiveRepCounter(PUSH);
+    const s = new Seq().hold(160, 1000);
+    run(c, s.frames);
+    const ev = run(c, lieDown(s.t).frames);
+    expect(ev).toEqual([]);
+    expect(c.count).toBe(0);
+  });
+
+  it('같은 흔들림을 기본 설정은 1회로 센다(지금까지의 동작)', () => {
+    const c = new AdaptiveRepCounter(CFG);
+    const s = new Seq().hold(160, 1000);
+    run(c, s.frames);
+    run(c, lieDown(s.t).frames);
+    expect(c.count).toBeGreaterThanOrEqual(1);
+  });
+
+  it('엎드린 뒤 보통 반복 2회(바닥 1초 멈춤 포함)는 센다', () => {
+    const c = new AdaptiveRepCounter(PUSH);
+    const s = new Seq().hold(160, 1000);
+    run(c, s.frames);
+    const s2 = lieDown(s.t);
+    s2.ramp(160, 100, 1500).hold(100, 1000).ramp(100, 160, 800).hold(160, 300).rep(160, 100);
+    const ev = run(c, s2.frames);
+    expect(c.count).toBe(2);
+    expect(ev[0]!.backMs).toBeLessThan(3000);
+  });
+});
