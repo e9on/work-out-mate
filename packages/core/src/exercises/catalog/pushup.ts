@@ -16,7 +16,7 @@ export const PUSHUP = defineExercise({
   guide: {
     setup: [
       { text: '손은 어깨너비로 짚고 가운뎃손가락이 앞을 향하게 두시길 바랍니다.', checks: [], refs: ['intziegianni2026', 'kowalski2021'] },
-      { text: '배에 힘을 주어 머리부터 발뒤꿈치까지 일직선을 만든 채 시작하시길 바랍니다.', checks: ['bodyLine'], refs: ['intziegianni2026', 'kowalski2021'] },
+      { text: '배에 힘을 주어 머리부터 발뒤꿈치까지(무릎을 대면 무릎까지) 일직선을 만든 채 시작하시길 바랍니다.', checks: ['bodyLine'], refs: ['intziegianni2026', 'kowalski2021'] },
       { text: '일반 푸시업이 너무 힘들면 무릎을 대거나 손을 높은 곳에 짚어 부담을 줄여도 근육은 자랐습니다.', checks: ['knees'], refs: ['kikuchi2017'], only: { variant: ['standard'] } },
       { text: '손을 짚는 곳이 높을수록 쉬워지므로 자기 힘에 맞는 높이를 고르시길 바랍니다.', checks: [], refs: ['kowalski2021', 'kikuchi2017'], only: { variant: ['incline'] } },
     ],
@@ -44,7 +44,7 @@ export const PUSHUP = defineExercise({
       depth: '팔꿈치가 직각보다 더 굽을 때까지 가슴을 내리시길 바랍니다.',
       chestFloor: '가슴을 바닥 가까이까지 내리시길 바랍니다.',
       lockout: '올라올 때 팔을 끝까지 펴시길 바랍니다.',
-      bodyLine: '엉덩이가 처지거나 솟지 않게 머리부터 발끝까지 일직선을 유지하시길 바랍니다.',
+      bodyLine: '엉덩이가 처지거나 솟지 않게 머리부터 발끝까지(무릎을 댔다면 무릎까지) 일직선을 유지하시길 바랍니다.',
       descent: '1초 이상 걸려 천천히 내려가시길 바랍니다.',
       fatigue: FATIGUE_ADVICE,
     },

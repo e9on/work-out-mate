@@ -15,7 +15,8 @@ export const ROPE_PUSHDOWN_SPEC: ExerciseSpec = {
   defaultView: 'side',
   signal: { joints: ELBOW, restSide: 'low' },
   checks: [
-    { id: 'stretch', label: '덜 굽힘', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'gt', threshold: 100 },
+    // 덜 굽힘: 12/17 실제 세트에서 눈으로 충분히 굽힌 반복이 107~112°로 나와(100°면 4회 중 2회 헛경보) 115°로 올렸다(임시)
+    { id: 'stretch', label: '덜 굽힘', tier: 'guide', source: 'provisional', kind: 'angle', joints: ELBOW, at: 'top', op: 'gt', threshold: 115 },
     { id: 'upperArmForward', label: '위팔 앞으로 나옴', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 30, aggregate: 'perRep' },
     { id: 'torsoSwing', label: '몸통 반동', tier: 'guide', source: 'provisional', kind: 'custom', op: 'gt', threshold: 15, aggregate: 'perRep' },
     FATIGUE_CHECK,

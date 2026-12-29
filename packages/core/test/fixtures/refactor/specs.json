@@ -837,7 +837,7 @@
      ],
      "at": "bottom",
      "op": "lt",
-     "threshold": 80
+     "threshold": 75
     },
     {
      "id": "elbowBent",
@@ -1196,7 +1196,7 @@
      ],
      "at": "top",
      "op": "gt",
-     "threshold": 100
+     "threshold": 115
     },
     {
      "id": "upperArmForward",
@@ -3938,7 +3938,7 @@
      ],
      "at": "bottom",
      "op": "lt",
-     "threshold": 80
+     "threshold": 75
     },
     {
      "id": "elbowBent",
@@ -4962,7 +4962,7 @@
      ],
      "at": "top",
      "op": "gt",
-     "threshold": 100
+     "threshold": 115
     },
     {
      "id": "upperArmForward",
