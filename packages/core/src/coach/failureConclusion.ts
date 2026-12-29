@@ -13,7 +13,7 @@ import type { ExerciseSummary, FailedSet } from './types';
 
 /** 앱 기준: 목표보다 3회 이상 모자라면 무게(횟수)가 무거웠던 것으로 본다. */
 const SHORT_MANY = 3;
-/** 위험 운동 안내 중 안전 바를 말하는 것에만 "안전 바를 쓸 수 없는 날에는…"을 붙인다. */
+/** 위험 운동 안내가 안전 바를 말할 때만 "안전 바를 쓸 수 없는 날에는…"을 붙인다. */
 const SAFETY_BAR = '안전 바';
 const SIDE_NAME = { left: '왼쪽', right: '오른쪽' } as const;
 
@@ -23,7 +23,7 @@ export function summaryEquipment(s: Pick<ExerciseSummary, 'exercise' | 'equipmen
   return resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined }).equipment;
 }
 
-/** 실패 지점까지 하지 말라고 안내하는 운동·도구(바벨 벤치·바벨 스쿼트·오버헤드 트라이셉스 익스텐션)의 안내. 아니면 null. */
+/** 실패 지점까지 하지 말라고 안내하는 운동·도구(바벨 벤치·바벨 스쿼트)의 안내. 아니면 null. */
 function failureSafetyNote(s: ExerciseSummary): string | null {
   const eq = summaryEquipment(s);
   const note = eq && isExerciseId(s.exercise) ? safetyNote(s.exercise, eq) : null;

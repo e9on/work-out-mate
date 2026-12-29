@@ -181,6 +181,13 @@ describe('실패 결론 ① 위험 운동', () => {
     const { equipment: _e, ...old } = squat({ weightKg: 60 });
     expect(conclude(old).결론.startsWith(BENCH_U)).toBe(true);
   });
+  test('오버헤드 트라이셉스 익스텐션은 위험 운동이 아니다(안전 안내 없이 일반 실패 결론)', () => {
+    const f = conclude(curl({ exercise: 'overheadTricepsExtension', label: '덤벨 오버헤드 트라이셉스 익스텐션', equipment: 'dumbbell', weightKg: 12, checks: [] }));
+    expect(f.kind).toBe('failure');
+    expect(f.결론.startsWith(F1)).toBe(true);
+    expect(f.결론).not.toContain('실패 지점까지 하지');
+    expect(f.결론).not.toContain('안전 바');
+  });
   test('촬영 결론이 위험 운동 실패보다 먼저', () => {
     const f = buildCoachFacts(bench({ unjudged: { count: 20, total: 29 } }), before(bench()));
     expect(f.kind).toBe('camera');

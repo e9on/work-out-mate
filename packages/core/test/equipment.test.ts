@@ -81,7 +81,7 @@ describe('equipment: 도구 모델', () => {
     expect(weightFieldLabel('shoulderPress', 'dumbbell')).toBe('덤벨 합계(kg)');
     expect(weightFieldLabel('overheadPress', 'barbell')).toBe('무게(kg)');
     expect(weightFieldLabel('overheadTricepsExtension', 'dumbbell')).toBe('덤벨 무게(kg)');
-    expect(safetyNote('overheadTricepsExtension', 'dumbbell')).toBe('덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.');
+    expect(safetyNote('overheadTricepsExtension', 'dumbbell')).toBe('덤벨이 머리 뒤로 지나갑니다. 팔꿈치를 굽힐 때 덤벨을 천천히 내려야 합니다.');
     expect(safetyNote('shoulderPress', 'dumbbell')).toBeNull();
     expect(safetyNote('overheadPress', 'barbell')).toBeNull();
     for (const id of NEW_IDS) {

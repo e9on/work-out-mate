@@ -376,8 +376,8 @@ function cameraAdvice(s: ExerciseSummary): string {
 }
 
 /**
- * 앱이 "실패 지점까지 하지 않아야 합니다"라고 안내하는 운동·도구(바벨 벤치프레스, 오버헤드 트라이셉스 익스텐션)와
- * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7, 운동 파일의 coach.skipFailureAdvice). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
+ * 앱이 "실패 지점까지 하지 않아야 합니다"라고 안내하는 운동·도구(바벨 벤치프레스·바벨 스쿼트)와
+ * 운동 파일의 coach.skipFailureAdvice(노르딕 컬 A7, 오버헤드 트라이셉스 익스텐션). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
  */
 export function skipsFailureAdvice(exercise: ExerciseId, equipment: Equipment): boolean {
   if (ENTRY_BY_ID.get(exercise)?.coach.skipFailureAdvice) return true;

@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS } from '../src/form/types';
 afterEach(cleanup);
 
 const BENCH_NOTE = '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.';
-const TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.';
+const TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 팔꿈치를 굽힐 때 덤벨을 천천히 내려야 합니다.';
 
 const routineOf = (exercise: ExerciseId, equipment?: Equipment): Routine => ({
   id: 'r1', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
