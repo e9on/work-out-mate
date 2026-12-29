@@ -101,11 +101,12 @@ export type CoachNote = {
   exerciseIndex: number;
   factsKey: string;
   text: string;
+  /** 지금은 늘 'template'. 'llm'은 LLM으로 말하던 때(1.7.x까지) 저장된 옛 말이다(규칙 판이 바뀌어 문장 틀로 다시 만든다) */
   source: 'llm' | 'template';
-  reasons: string[]; // 템플릿으로 바꾼 사유(검사 사유, 'noModel', 'loadFailed', 'loadTimeout', 'timeout', 'error', 'checkError')
-  model: string | null; // llm이면 파일 이름, 아니면 null
+  reasons: string[]; // 비어 있거나 'factsError'(입력을 못 만듦). 옛 말에는 LLM 때의 사유가 남아 있을 수 있다
+  model: string | null; // 옛 llm 말이면 파일 이름, 아니면 null
   createdAt: number;
-  /** 다시 시도할 수 있는 템플릿(COACH_NOTE_RETRIES의 사유)을 다음 실행에서 다시 시도한 횟수. 없으면 0 */
+  /** LLM 때 다시 시도한 횟수(옛 말에만 있다, 지금은 쓰지 않는다) */
   retries?: number;
 };
 export const DEFAULT_SETTINGS: AppSettings = { videoEnabled: false, consent: null, guideSeen: 0 };

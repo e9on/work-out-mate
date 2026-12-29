@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Storage } from '../ports/storage';
 import type { MediaStore } from '../ports/mediaStore';
 import type { FormPoseModel } from '../ports/formPose';
@@ -7,8 +7,6 @@ import { createVideoFrameReader } from '../platform/videoFrameReader';
 import { createIdbMediaStore } from '../storage/idbMediaStore';
 import { createIdbStorage } from '../storage/idbStorage';
 import { createCoachQueue, type CoachQueue } from '../coach/coachQueue';
-import { COACH_MODEL_PATH } from '../coach/coachModel';
-import { createLlmEngine } from '../platform/llm';
 
 /** 분석 모델(MediaPipe Heavy)은 크니 첫 화면 번들에 넣지 않고, 분석이 처음 필요할 때 불러온다 */
 const loadFormModel = async (): Promise<FormPoseModel> => (await import('../platform/mediapipeHeavy')).createHeavyModel();
@@ -18,7 +16,6 @@ export type AppServices = {
   mediaStore: MediaStore;
   analysisQueue: AnalysisQueue;
   coachQueue: CoachQueue;
-  coachModelExists: () => Promise<boolean>;
 };
 
 /** 저장소·영상 저장소·분석 대기열·코치 대기열을 한 번 만들고(시험에서는 넘겨 받은 것을 쓴다), 앱을 켤 때 못 끝낸 일을 이어서 한다. */
@@ -33,19 +30,12 @@ export function useAppServices(injected: Partial<Pick<AppServices, 'storage' | '
   useEffect(() => {
     analysisQueue.resumePending().catch((e) => console.warn('분석 이어서 하기 실패', e));
   }, [analysisQueue]);
-  // 코치 대기열: 분석이 끝난 뒤 운동별 코치 말을 만든다(웹·시험처럼 엔진이 없으면 정해진 문장으로 저장된다)
+  // 코치 대기열: 분석이 끝난 뒤 운동별 코치 말을 문장 틀로 만든다
   const [coachQueue] = useState<CoachQueue>(
-    () => injected.coachQueue ?? createCoachQueue({ storage, store: mediaStore, analysis: analysisQueue, engine: () => createLlmEngine(), now: () => Date.now() }),
+    () => injected.coachQueue ?? createCoachQueue({ storage, store: mediaStore, analysis: analysisQueue, now: () => Date.now() }),
   );
   useEffect(() => {
     coachQueue.resumePending().catch((e) => console.warn('코치 말 이어서 만들기 실패', e));
   }, [coachQueue]);
-  const coachModelExists = useCallback(async () => {
-    try {
-      return await createLlmEngine().fileExists(COACH_MODEL_PATH);
-    } catch {
-      return false;
-    }
-  }, []);
-  return { storage, mediaStore, analysisQueue, coachQueue, coachModelExists };
+  return { storage, mediaStore, analysisQueue, coachQueue };
 }
