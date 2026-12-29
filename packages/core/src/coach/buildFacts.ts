@@ -6,7 +6,7 @@ import { CATALOG, ENTRY_BY_ID, type ExerciseEntry } from '../exercises/catalog';
 import { safetyNote } from '../exercises/equipment';
 import { resolveItem } from '../exercises/resolveItem';
 import { resolveVariant } from '../exercises/variant';
-import { eul, iga, ro } from '../josa';
+import { eul, eunneun, iga, ro } from '../josa';
 import { evidenceFor, type EvidenceOpts } from './evidence';
 import { coachHoldSubject, coachName, coachSubject, itemWords, type ItemWords } from './items';
 import { passes, isGraded, type Change } from './shared';
@@ -307,10 +307,14 @@ function hitFact(ex: string, f: Fix, hold: boolean): string {
     const v = `${fmtValue(c.value, c.unit)}${c.unit}`;
     return `${name}${iga(name)} 오늘 ${v}${ro(v)} 기준에 걸렸습니다`;
   }
-  const n = hold ? `${c.judged}세트 중 ${c.hit}세트였습니다` : `${c.judged}회 중 ${c.hit}회 나왔습니다`;
-  // 좋아진 항목은 '좋아진 점' 문장이 이미 이름과 바뀐 값을 말한다. 주어를 되풀이하지 않고, 비율만 줄고 횟수는 늘 수도 있어 "줄었지만"도 쓰지 않는다.
-  if (f.improved) return `오늘도 ${n}`;
   const sub = hold ? coachHoldSubject(ex, c) : coachSubject(ex, c);
+  // 좋아진 항목은 '좋아진 점' 문장이 이미 바뀐 값을 말한다. 비율만 줄고 횟수는 늘 수도 있어 "줄었지만"은 쓰지 않고,
+  // 그 문장과 떨어져 놓여도 어느 항목인지 알 수 있게 주어를 은/는으로 남긴다("…횟수는 오늘도 30회 중 12회였습니다").
+  if (f.improved) {
+    const n = hold ? `${c.judged}세트 중 ${c.hit}세트였습니다` : `${c.judged}회 중 ${c.hit}회였습니다`;
+    return `${sub}${eunneun(sub)} 오늘도 ${n}`;
+  }
+  const n = hold ? `${c.judged}세트 중 ${c.hit}세트였습니다` : `${c.judged}회 중 ${c.hit}회 나왔습니다`;
   return `${sub}${iga(sub)} 오늘 ${n}`;
 }
 

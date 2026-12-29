@@ -37,7 +37,7 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 할 일(반복을 더 천천히 하)만 바뀌었다. 줄 순서·kind·값은 그대로다.
 // 2026-12-28(fd391f1 → 8243896): 스쿼트 뒤꿈치 판정을 꺼서(Heavy 측면 영상 헛경보) 스쿼트 판정 항목에서 heel이 빠졌다.
 // 뒤꿈치 줄이 없어지고 뽑는 항목 수가 줄어 난수 순서도 밀린다.
-const HASH = 'c8c00fbd6e48c10f68fd4c5daabda3907eb27e94';
+const HASH = '8a29eb1863e33924256cd205f5de3374ebcd7574';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);

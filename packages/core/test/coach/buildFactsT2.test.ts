@@ -175,10 +175,10 @@ describe('2. stillHit: 오늘 몇 회 나왔는지를 사실로 넣고, 가장 �
     expect(f.결론).toContain('42회 중 13회');
   });
 
-  test('A8 좋아진 항목만 남아 있으면 "오늘도"로 그 항목의 남은 횟수를 말한다', () => {
+  test('A8 좋아진 항목만 남아 있으면 "…는 오늘도"로 그 항목의 남은 횟수를 말한다', () => {
     const f = buildCoachFacts(squat(10, 0), prev(squat(20, 0)));
     expect(f.kind).toBe('stillHit');
-    expect(f.결론).toContain('오늘도 30회 중 10회 나왔습니다');
+    expect(f.결론).toContain('충분히 앉지 못한 횟수는 오늘도 30회 중 10회였습니다');
   });
 
   test('A8 문턱: 30회 중 1회만 걸린 항목은 결론을 바꾸지 않는다(2회 이상이면서 20% 이상)', () => {
