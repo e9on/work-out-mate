@@ -11,6 +11,8 @@ export interface Recorder {
 }
 
 export interface SetCapture {
+  /** 개발용 관절 기록이 켜져 있다 */
+  readonly tracing: boolean;
   /** 설정을 읽어 녹화 메타를 저장한다. 끝나기 전에 beginSet이 와도 안전하다 */
   beginSession(s: { sessionId: string; routineId: string }): Promise<void>;
   beginSet(exerciseIndex: number, setIndex: number): void;
@@ -100,6 +102,8 @@ export function createSetCapture(deps: {
   };
 
   return {
+    tracing: trace,
+
     beginSession(s) {
       session = s;
       enabled = null;

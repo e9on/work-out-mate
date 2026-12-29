@@ -55,8 +55,10 @@ describe('devTrace', () => {
     expect((await saved()).devFrames!.map((f) => f.t)).toEqual([3]);
   });
 
-  it('trace_frame_size: 33점 프레임 하나의 JSON 길이가 2,000자 이하다', () => {
-    const json = JSON.stringify(toTraceFrame(buildPose({ t: 0, knee: 123, elbow: 77 }), 1_700_000_000_000));
-    expect(json.length).toBeLessThanOrEqual(2000);
+  it('trace_frame_size: 모든 값이 음수 4자리인 33점 프레임의 JSON 길이가 2,400자 이하다', () => {
+    const p = { x: -0.12344, y: -0.12344, z: -0.12344, visibility: -0.12344 };
+    const points = Array.from({ length: 33 }, () => p);
+    const json = JSON.stringify(toTraceFrame({ t: 0, image: points, world: points }, 1_700_000_000_000));
+    expect(json.length).toBeLessThanOrEqual(2400);
   });
 });

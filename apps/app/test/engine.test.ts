@@ -10,7 +10,8 @@ import { CameraError, type PoseSource } from '../src/ports/pose';
 import type { Speech } from '../src/ports/speech';
 import type { Storage } from '../src/ports/storage';
 import { createMemoryStorage } from '../src/storage/memoryStorage';
-import type { SetCapture } from '../src/form/setCapture';
+import { createSetCapture, type SetCapture } from '../src/form/setCapture';
+import { createMemoryMediaStore } from '../src/storage/memoryMediaStore';
 import { setKey } from '../src/form/types';
 
 const DT = 33;
@@ -732,6 +733,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
   function fakeCapture() {
     const log: string[] = [];
     const cap: SetCapture = {
+      tracing: false,
       beginSession: vi.fn(async (s) => {
         log.push(`session:${s.sessionId}:${s.routineId}`);
       }),
@@ -861,6 +863,31 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     e.dispose();
   });
 
+  /** 실제 SetCapture로 반복 0인 스쿼트 세트를 끝내고 저장된 영상 key를 돌려준다 */
+  async function endEmptySet(trace: boolean): Promise<string[]> {
+    const r = makeRig([sq(1, 5, 0)]);
+    const store = createMemoryMediaStore();
+    await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+    const recorder = { start: () => true, stop: async () => ({ blob: new Blob(), mimeType: 'video/webm', startedAt: 1 }) };
+    const e = new WorkoutEngine({ ...r.deps, capture: createSetCapture({ store, recorder, onSaved: () => undefined, trace }) });
+    r.attach(e);
+    await e.start(video());
+    await flush(); // 녹화 설정을 읽은 뒤에 세트가 시작되게 한다
+    r.frames([...hold(175, 1000), ...hold(175, 3500)], (ev) => ev.type === 'set' && ev.event.type === 'start');
+    e.endSet();
+    await flush();
+    e.dispose();
+    return store.listVideoKeys();
+  }
+
+  it('개발용 기록이 켜져 있으면 반복 0으로 끝난 세트도 저장한다(놓친 반복을 다시 돌려 보려고)', async () => {
+    expect(await endEmptySet(true)).toEqual([setKey('s1', 0, 0)]);
+  });
+
+  it('개발용 기록이 꺼져 있으면 반복 0으로 끝난 세트는 버린다', async () => {
+    expect(await endEmptySet(false)).toEqual([]);
+  });
+
   it('진행 중 세트에서 dispose하면 저장 없이 endSet(false)로 닫는다', async () => {
     const r = makeRig([sq(1, 5, 0)]);
     const { cap, log } = fakeCapture();
@@ -876,6 +903,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const r = makeRig([sq(1, 2, 0)]);
     const cap: SetCapture = {
+      tracing: false,
       beginSession: () => Promise.reject(new Error('a')),
       beginSet: () => {
         throw new Error('b');
@@ -1006,6 +1034,7 @@ describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
     const r = makeRig([curl(1, 2, 0)]);
     const log: string[] = [];
     const cap: SetCapture = {
+      tracing: false,
       beginSession: vi.fn(async () => undefined),
       beginSet: vi.fn((ex: number, set: number) => {
         log.push(`begin:${ex}:${set}`);
