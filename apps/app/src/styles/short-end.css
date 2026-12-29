@@ -1,0 +1,31 @@
+/* 목표 전에 끝난 세트 카드: 지친 상태에서 누르므로 버튼을 크게 */
+.short-end {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.short-end-title,
+.short-end-question {
+  margin: 0;
+}
+.short-end-question {
+  font-weight: 600;
+  word-break: keep-all;
+}
+.short-end-choices {
+  display: flex;
+  gap: 8px;
+}
+.short-end-choice {
+  flex: 1;
+  min-height: 64px;
+  padding: 0 8px;
+  font-size: 1.125rem;
+  word-break: keep-all;
+}
+.short-end-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}

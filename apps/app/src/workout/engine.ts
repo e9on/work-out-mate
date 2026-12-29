@@ -1,4 +1,4 @@
-import { EXERCISES, isExerciseId, normalizeWeightKg, resolveItem, RoutineRunner, registerBuiltinSpecs, routineSetWeightKg, specFor, stepWeightKg, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
+import { EXERCISES, isExerciseId, normalizeWeightKg, resolveItem, RoutineRunner, registerBuiltinSpecs, routineSetWeightKg, specFor, stepWeightKg, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type ShortEnd, type WorkoutSession } from '@wom/core';
 import { CameraError, type PoseSource } from '../ports/pose';
 import type { Speech } from '../ports/speech';
 import type { KeepAwake } from '../ports/keepAwake';
@@ -32,6 +32,8 @@ export type EngineView = RoutineSnapshot & {
   ended: WorkoutSession | null;
   /** 쉬는 시간(쪽 바꾸기 대기는 아님)이고 다음 세트 운동에 무게 칸이 있을 때 그 세트의 무게(kg). 그 밖에는 null */
   nextWeightKg: number | null;
+  /** 쉬는 시간(쪽 바꾸기 대기 포함)에 방금 끝난 세트가 목표 전에 끝났으면 그 기록 번호와 고른 값. 그 밖에는 null */
+  shortEndAsk: ReturnType<RoutineRunner['restShortEnd']>;
 };
 
 const captureWarn = (e: unknown): void => {
@@ -110,6 +112,7 @@ export class WorkoutEngine {
       cameraError: this.cameraError,
       ended: this.ended,
       nextWeightKg: this.nextWeightKg(),
+      shortEndAsk: this.runner.restShortEnd(),
     };
   }
 
@@ -119,6 +122,13 @@ export class WorkoutEngine {
     const w = this.nextWeightInfo();
     if (!w) return;
     this.weightOverrides.set(w.key, stepWeightKg(this.weightOverrides.get(w.key) ?? w.planned ?? 0, delta));
+    this.notify([]);
+  }
+
+  /** 목표 전에 끝난 세트에 사용자가 고른 것을 남기고 바로 저장한다. 대상이 아니면 아무 일도 없다 */
+  setShortEnd(logIndex: number, shortEnd: ShortEnd): void {
+    if (!this.canControl() || !this.runner.setShortEnd(logIndex, shortEnd)) return;
+    this.saveSoFar();
     this.notify([]);
   }
 
@@ -307,7 +317,7 @@ export class WorkoutEngine {
       if (end.sets.length > 0) this.save(end);
       this.teardown();
     } else if (saveMid) {
-      this.save(this.withWeights(this.runner.sessionSoFar(this.d.now())));
+      this.saveSoFar();
     }
     this.notify(evs);
     return this.saving;
@@ -419,6 +429,11 @@ export class WorkoutEngine {
         };
       }),
     };
+  }
+
+  /** 지금까지 기록된 세트를 중간 저장한다 */
+  private saveSoFar(): void {
+    this.save(this.withWeights(this.runner.sessionSoFar(this.d.now())));
   }
 
   private save(s: WorkoutSession): void {

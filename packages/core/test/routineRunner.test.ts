@@ -1496,3 +1496,58 @@ describe('RoutineRunner: 번갈아 방식', () => {
     expect(d.rr.sessionSoFar(d.t).sets[0]!.armReps![0]!.index).toBe(1);
   });
 });
+
+describe('RoutineRunner: 목표 전에 끝난 세트의 shortEnd', () => {
+  const noIdle = { idleEndMs: Infinity };
+  /** k회 하고 되돌림 시간이 지난 뒤 세트 끝 */
+  const shortSet = (d: Driver, ex: Ex, k: number) => {
+    const m = MOVES[ex];
+    d.frames(ex, [...hold(m.rest, 1000), ...reps(m.rest, m.bottom, k), ...hold(m.rest, 3000)]);
+    const evs = d.rr.endSet(d.t);
+    d.log.push(...evs.map((ev) => ({ t: d.t, ev })));
+    return evs;
+  };
+
+  it('쉬는 중 방금 끝난 세트를 restShortEnd가 알리고, setShortEnd 값이 sessionSoFar와 routineEnd 세션에 들어간다', () => {
+    const d = runner([sq(2, 5, 10)], undefined, noIdle);
+    expect(d.rr.restShortEnd()).toBeNull();
+    shortSet(d, 'squat', 2);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0 });
+    expect(d.rr.setShortEnd(0, 'stopped')).toBe(true);
+    expect(d.rr.setShortEnd(0, 'failure')).toBe(true);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, shortEnd: 'failure' });
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
+    d.tickUntilRestEnd();
+    expect(d.rr.restShortEnd()).toBeNull();
+    d.doSet('squat', 5);
+    expect(sessionOf(d.log).sets.map((x) => x.shortEnd)).toEqual(['failure', undefined]);
+    // 끝난 뒤의 복사본에도 남는다
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
+  });
+
+  it('목표에 도달한 세트와 없는 번호는 바꾸지 않는다', () => {
+    const d = runner([sq(2, 2, 10)], undefined, noIdle);
+    d.doSet('squat', 2);
+    expect(d.rr.restShortEnd()).toBeNull();
+    expect(d.rr.setShortEnd(0, 'failure')).toBe(false);
+    expect(d.rr.setShortEnd(5, 'failure')).toBe(false);
+    expect(d.rr.sessionSoFar(d.t).sets[0]).not.toHaveProperty('shortEnd');
+  });
+
+  it('반복 0이라 기록되지 않은 세트 뒤에는 앞 세트를 묻지 않는다', () => {
+    const d = runner([sq(3, 5, 10)], undefined, noIdle);
+    shortSet(d, 'squat', 2);
+    d.tickUntilRestEnd();
+    d.frames('squat', hold(175, 3000));
+    d.rr.endSet(d.t);
+    expect(d.rr.phase).toBe('rest');
+    expect(d.rr.restShortEnd()).toBeNull();
+  });
+
+  it('한쪽 운동은 쪽 전환 대기에서도 방금 끝난 왼쪽 세트를 알린다', () => {
+    const d = runner([curl(1, 3, 10)], undefined, noIdle);
+    shortSet(d, 'curl', 2);
+    expect(d.rr.snapshot(d.t).rest?.switchSide).toBe(true);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0 });
+  });
+});

@@ -129,7 +129,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, coach
 
   let content = null;
   if (view && engine) {
-    if (view.ended) content = <Summary session={view.ended} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} coachQueue={coachQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} reloadKey={player ? 1 : 0} />;
+    if (view.ended) content = <Summary session={view.ended} storage={storage} onHome={onHome} mediaStore={mediaStore} analysisQueue={analysisQueue} coachQueue={coachQueue} onPlay={(setKey, index) => setPlayer({ setKey, index })} reloadKey={player ? 1 : 0} />;
     else if (view.cameraError) content = <CameraErrorView kind={view.cameraError} onRetry={start} onHome={onHome} />;
     else if (view.phase === 'rest')
       content = (
@@ -141,6 +141,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, coach
           onResume={() => engine.resume()}
           onExtendRest={() => engine.extendRest(REST_EXTEND_MS)}
           onAdjustWeight={(d) => engine.adjustNextWeight(d)}
+          onShortEnd={(logIndex, shortEnd) => engine.setShortEnd(logIndex, shortEnd)}
         />
       );
     else

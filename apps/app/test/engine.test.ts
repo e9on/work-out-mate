@@ -1294,3 +1294,42 @@ describe('WorkoutEngine: 세트별 무게', () => {
     });
   });
 });
+
+describe('WorkoutEngine: 목표 전에 끝난 세트의 shortEnd', () => {
+  /** 2회만 하고 세트 끝 버튼 */
+  const shortSet = (r: ReturnType<typeof makeRig>, e: WorkoutEngine) => {
+    r.frames([...hold(175, 1000), ...hold(175, 3500), ...reps(2), ...hold(175, 3000)]);
+    e.endSet();
+  };
+
+  it('쉬는 시간 view가 방금 끝난 세트를 알리고, setShortEnd를 바로 저장한다', async () => {
+    const r = makeRig([sq(2, 5, 30)]);
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    expect(r.last.shortEndAsk).toBeNull();
+    shortSet(r, e);
+    expect(r.last.shortEndAsk).toEqual({ logIndex: 0 });
+    e.setShortEnd(0, 'failure');
+    expect(r.last.shortEndAsk).toEqual({ logIndex: 0, shortEnd: 'failure' });
+    await flush();
+    expect((await r.storage.getSession('s1'))!.sets[0]!.shortEnd).toBe('failure');
+    e.dispose();
+  });
+
+  it('대상이 아니면 저장하지 않는다', async () => {
+    const storage = createMemoryStorage();
+    const save = vi.spyOn(storage, 'saveSession');
+    const r = makeRig([sq(2, 2, 30)], { storage });
+    const e = new WorkoutEngine(r.deps);
+    r.attach(e);
+    await e.start(video());
+    r.doSet(2);
+    await flush();
+    save.mockClear();
+    e.setShortEnd(0, 'failure');
+    await flush();
+    expect(save).not.toHaveBeenCalled();
+    e.dispose();
+  });
+});
