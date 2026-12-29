@@ -1,5 +1,6 @@
 import type { ExerciseId } from '../exercises/definitions';
 import { CATALOG, type ExerciseEntry } from '../exercises/catalog';
+import { iga } from '../josa';
 import type { SummaryCheck } from './types';
 
 /**
@@ -31,8 +32,8 @@ const COMMON_ITEM_ACTIONS: Record<string, ItemWords> = {
   torsoSwing: { action: '몸통 반동 없이 들어 올리', terms: ['반동'] },
   stretch: { action: '팔꿈치를 더 깊이 굽히', terms: ['굽히'] },
   pullHeight: { action: '몸 쪽으로 끝까지 당기', terms: ['당기'] },
-  // 루마니안 데드리프트·데드리프트(바벨·덤벨 모두 '무게를'로 쓴다)
-  barDistance: { action: '무게를 다리에 붙여 움직이', terms: ['다리에 붙'] },
+  // 루마니안 데드리프트·데드리프트. '바를'로 쓰고, 덤벨 설정은 buildFacts의 wordsOf가 '덤벨을'로 바꾼다
+  barDistance: { action: '바를 다리에 붙여 움직이', terms: ['다리에 붙'] },
 };
 
 /** 키는 '<운동 id>.<항목 id>'(운동 파일의 coach.itemActions)와 항목 id(위 공통 키) 두 가지다. */
@@ -79,4 +80,83 @@ export function coachName(exercise: ExerciseId | string, c: Pick<SummaryCheck, '
 /** 항목의 할 일 구절과 핵심어. 표에 없으면 null(모든 운동 설정의 judge·guide 항목이 표에 있는지 시험이 확인한다). */
 export function itemWords(exercise: ExerciseId | string, id: string): ItemWords | null {
   return ITEM_ACTIONS[`${exercise}.${id}`] ?? ITEM_ACTIONS[id] ?? null;
+}
+
+/**
+ * 반복 운동 문장의 주어(2026-12-29 사람 말로 다듬기). "{주어}가 14회에서 1회로 줄었습니다", "{주어}가 오늘 39회 중 15회 나왔습니다"처럼 쓴다.
+ * 대부분 "~한 횟수"이고, 동작 자체를 세는 항목은 "팔꿈치 각도 변화", "내려갔을 때 반동 사용"처럼 쓴다.
+ * 버티기 운동(세트 단위)과 세트 평균 항목은 쓰지 않는다(coachName 그대로). 키는 `${운동 id}.${항목 id}`.
+ */
+const SUBJECTS: Record<string, Record<string, string>> = {
+  squat: { depth: '충분히 앉지 못한 횟수', heel: '뒤꿈치가 들린 횟수' },
+  pushup: {
+    depth: '충분히 내려가지 못한 횟수', chestFloor: '가슴이 바닥 가까이 내려가지 못한 횟수', lockout: '위에서 팔을 끝까지 펴지 못한 횟수',
+    bodyLine: '몸이 일직선을 벗어난 횟수', descent: '너무 빨리 내려간 횟수',
+  },
+  dumbbellBench: {
+    depth: '덤벨을 충분히 내리지 못한 횟수', bounce: '내려갔을 때 반동 사용', descent: '너무 빨리 내린 횟수',
+    lockout: '위에서 팔을 끝까지 펴지 못한 횟수', symmetry: '좌우 높이 차이',
+  },
+  pullup: {
+    hangExtension: '매달린 자세에서 팔을 끝까지 펴지 못한 횟수', topReach: '위에서 끝까지 당기지 못한 횟수',
+    topElbow: '위에서 팔꿈치를 충분히 굽히지 못한 횟수', lowering: '내려올 때 툭 떨어진 횟수', symmetry: '좌우 높이 차이',
+  },
+  negative: {
+    descent: '너무 빨리 내려온 횟수', endExtension: '끝까지 내려오지 않은 횟수', startHeight: '충분히 높은 곳에서 시작하지 못한 횟수',
+    endDrop: '마지막에 툭 떨어진 횟수',
+  },
+  lunge: { depth: '충분히 내려가지 못한 횟수', shortStep: '보폭이 짧았던 횟수', backKnee: '뒷무릎을 충분히 내리지 못한 횟수' },
+  dumbbellFly: { depth: '덤벨을 충분히 내리지 못한 횟수', elbowKeep: '팔꿈치 각도 변화', bounce: '내려갔을 때 반동 사용', symmetry: '좌우 높이 차이' },
+  lateralRaise: { height: '끝까지 올리지 못한 횟수', elbowBent: '팔꿈치를 굽혀 든 횟수', shrug: '어깨를 으쓱한 횟수', symmetry: '좌우 높이 차이' },
+  dumbbellCurl: {
+    bottomExtension: '아래에서 팔을 끝까지 펴지 못한 횟수', topFlexion: '위에서 팔꿈치를 충분히 굽히지 못한 횟수',
+    upperArmDrift: '위팔이 움직인 횟수', torsoSwing: '몸통 반동 사용', descent: '너무 빨리 내린 횟수',
+  },
+  hammerCurl: {
+    bottomExtension: '아래에서 팔을 끝까지 펴지 못한 횟수', topFlexion: '위에서 팔꿈치를 충분히 굽히지 못한 횟수',
+    upperArmDrift: '위팔이 움직인 횟수', torsoSwing: '몸통 반동 사용', descent: '너무 빨리 내린 횟수',
+  },
+  ropePushdown: { stretch: '위에서 팔꿈치를 충분히 굽히지 못한 횟수', upperArmForward: '위팔이 앞으로 나온 횟수', torsoSwing: '몸통 반동 사용' },
+  latPulldown: { topExtension: '위에서 팔을 끝까지 펴지 못한 횟수', behindNeck: '목 뒤로 당긴 횟수', torsoSwing: '몸통 반동 사용' },
+  tbarRow: { bottomExtension: '아래에서 팔을 끝까지 펴지 못한 횟수', pullHeight: '끝까지 당기지 못한 횟수', torsoChange: '몸통 각도 변화' },
+  romanianDeadlift: {
+    kneeBend: '무릎을 많이 굽힌 횟수', depth: '충분히 내리지 못한 횟수', barDistance: '바가 다리에서 떨어진 횟수',
+    descent: '너무 빨리 내린 횟수', lockout: '위에서 엉덩이를 끝까지 펴지 못한 횟수',
+  },
+  deadlift: { hipsFirst: '엉덩이가 먼저 솟은 횟수', barDistance: '바가 다리에서 떨어진 횟수', lockout: '위에서 엉덩이를 끝까지 펴지 못한 횟수' },
+  shoulderPress: { depth: '충분히 내리지 못한 횟수', lockout: '위에서 팔을 끝까지 펴지 못한 횟수', symmetry: '좌우 높이 차이' },
+  overheadPress: { lockout: '위에서 팔을 끝까지 펴지 못한 횟수', kneeDip: '무릎 반동 사용', descent: '너무 빨리 내린 횟수' },
+  overheadTricepsExtension: { stretch: '팔꿈치를 충분히 굽히지 못한 횟수', upperArmDrift: '위팔이 움직인 횟수' },
+  oneArmRow: { pullHeight: '끝까지 당기지 못한 횟수', torsoChange: '몸통이 들리거나 돌아간 횟수' },
+  bulgarianSplitSquat: { depth: '충분히 내려가지 못한 횟수', shortStep: '보폭이 짧았던 횟수', backKnee: '뒷무릎을 충분히 내리지 못한 횟수' },
+  hipThrust: { lockout: '엉덩이를 끝까지 올리지 못한 횟수', shinAngle: '정강이가 기울어진 횟수' },
+  invertedRow: { pullHeight: '끝까지 당기지 못한 횟수', bodyLine: '엉덩이 높이가 흐트러진 횟수' },
+  inclineDumbbellPress: { depth: '덤벨을 충분히 내리지 못한 횟수', descent: '너무 빨리 내린 횟수', lockout: '위에서 팔을 끝까지 펴지 못한 횟수' },
+  preacherCurl: { bottomExtension: '아래에서 팔을 끝까지 펴지 못한 횟수' },
+  hangingKneeRaise: { raiseHeight: '무릎을 충분히 올리지 못한 횟수', swing: '몸이 흔들린 횟수' },
+  nordicCurl: { hipBreak: '엉덩이가 꺾인 횟수' },
+  gluteBridge: { lockout: '엉덩이를 끝까지 올리지 못한 횟수' },
+  oneArmLatPulldown: { topExtension: '위에서 팔을 끝까지 펴지 못한 횟수', torsoSwing: '몸통 반동 사용' },
+};
+
+/** 반복 운동 문장의 주어. 표에 없으면 "{코치 이름} 반복"(시험용 설정 등). */
+export function coachSubject(exercise: ExerciseId | string, c: Pick<SummaryCheck, 'id' | 'label'>): string {
+  // 덤벨로 하면 설정 이름이 '덤벨이 몸에서 멂'이다
+  if (c.id === 'barDistance' && c.label.includes('덤벨')) return '덤벨이 다리에서 떨어진 횟수';
+  return SUBJECTS[exercise]?.[c.id] ?? `${coachName(exercise, c)} 반복`;
+}
+
+/** 버티기 운동(세트 단위) 문장의 주어. "{주어}가 지난번 1세트에서 오늘 0세트로 줄었습니다"처럼 쓴다. */
+const HOLD_SUBJECTS: Record<string, Record<string, string>> = {
+  plank: { hipShift: '엉덩이 높이가 흐트러진 세트', elbowUnder: '팔꿈치가 어깨 아래를 벗어난 세트' },
+  sidePlank: { hipLine: '엉덩이 높이가 흐트러진 세트' },
+  deadHang: { bentElbow: '팔을 굽힌 세트', sway: '몸이 흔들린 세트' },
+};
+
+/** 버티기 운동 문장의 주어. 표에 없으면 "{코치 이름}이 나온 세트". */
+export function coachHoldSubject(exercise: ExerciseId | string, c: Pick<SummaryCheck, 'id' | 'label'>): string {
+  const own = HOLD_SUBJECTS[exercise]?.[c.id];
+  if (own) return own;
+  const name = coachName(exercise, c);
+  return `${name}${iga(name)} 나온 세트`;
 }

@@ -2,6 +2,7 @@ import type { ExerciseId } from '../exercises/definitions';
 import { CATALOG } from '../exercises/catalog';
 import { exerciseLabel, isUnilateral, resolveEquipment } from '../exercises/equipment';
 import { resolveVariant, type Variant } from '../exercises/variant';
+import { eul } from '../josa';
 import { specFor, type Equipment, type Tier, type View } from '../form/spec';
 import { registerBuiltinSpecs } from '../form/specs';
 import { FORM_GUIDES } from './data';
@@ -89,13 +90,6 @@ export function guideViews(exercise: ExerciseId, equipment: Equipment, variant: 
   return usable.includes(spec.defaultView) ? [spec.defaultView, ...usable.filter((v) => v !== spec.defaultView)] : usable;
 }
 
-/** 목적격 조사: 받침이 있으면 "을", 없으면 "를" */
-function objectParticle(word: string): string {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  if (code < 0 || code > 11171) return '를';
-  return code % 28 === 0 ? '를' : '을';
-}
-
 function cameraSentences(exercise: ExerciseId, equipment: Equipment, variant: Variant, views: View[]): string[] {
   const spec = specFor(exercise, equipment, variant);
   const out: string[] = [];
@@ -109,7 +103,7 @@ function cameraSentences(exercise: ExerciseId, equipment: Equipment, variant: Va
       .map((c) => c!.label);
     if (labels.length > 0) {
       const joined = labels.join(', ');
-      out.push(`${VIEW_NAMES[v]}에서 찍으면 ${joined}${objectParticle(joined)} 봅니다.`);
+      out.push(`${VIEW_NAMES[v]}에서 찍으면 ${joined}${eul(joined)} 봅니다.`);
     }
   }
   if (isUnilateral(exercise, equipment, variant)) out.push(UNILATERAL_SENTENCES[exercise] ?? UNILATERAL_DEFAULT);

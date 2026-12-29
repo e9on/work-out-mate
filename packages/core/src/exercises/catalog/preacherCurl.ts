@@ -42,7 +42,7 @@ export const PREACHER_CURL = defineExercise({
     vocab: ['프리처', '앉'],
     evidence: {
       byCheck: {
-        bottomExtension: { text: '받침대에 위팔을 대고 팔이 펴진 쪽 절반 범위로만 한 팔이 굽혀진 쪽 절반만 한 팔보다 팔꿈치 가까운 쪽 이두가 더 커졌으므로, 아래에서 팔꿈치를 끝까지 펴는 것이 기준입니다', source: 'Pedrosa 2023, Zabaleta-Korta 2023(본문 일부)' },
+        bottomExtension: { text: '팔이 펴진 쪽 절반 범위로만 반복한 팔이 굽혀진 쪽 절반만 반복한 팔보다 팔꿈치 가까운 쪽 이두가 더 컸습니다', source: 'Pedrosa 2023, Zabaleta-Korta 2023(본문 일부)' },
       },
     },
     weightRanges: { dumbbell: { min: 4, max: 20, step: 2 } }, // 덤벨 하나(T4 수정 1회차: 최대 20kg)

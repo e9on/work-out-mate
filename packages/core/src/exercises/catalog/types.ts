@@ -129,8 +129,6 @@ export interface ExerciseEntry {
       readonly byVariant?: Partial<Record<Variant, { readonly note?: string; readonly checks?: Readonly<Record<string, string>>; readonly source?: string }>>;
       /** 기본이 아닌 도구로 바뀌는 근거(EVIDENCE_BY_CHECK_EQUIPMENT) */
       readonly byEquipment?: Partial<Record<Equipment, Readonly<Record<string, string>>>>;
-      /** 결론 문단 길이 채움 근거(template.ts EXTRA_EVIDENCE) */
-      readonly extra?: readonly string[];
     };
     /** 항목 id → 할 일 구절과 핵심어(ITEM_ACTIONS의 '<운동 id>.<항목 id>' 키). 없는 항목은 items.ts의 공통 키를 쓴다 */
     readonly itemActions?: Readonly<Record<string, { readonly action: string; readonly terms: readonly string[] }>>;

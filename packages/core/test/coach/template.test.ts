@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { coachName } from '../../src/coach/items';
-import { checkAnswer } from '../../src/coach/checkAnswer';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../../src/coach/types';
 import { loadEvalCases } from './evalCases';
+import { templateReasons } from './templateCheck';
 
 const per = (id: string, label: string, tier: SummaryCheck['tier'], hit: number, judged: number): SummaryCheck => ({
   id, label, tier, kind: 'perRep', hit, judged, value: null, unit: '',
@@ -93,13 +93,9 @@ const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk
  */
 function expectPasses(f: CoachFacts, oldTone = false) {
   const t = renderTemplate(f);
-  const r = checkAnswer(f, t);
-  const reasons = oldTone && f.결론.endsWith('십시오') ? r.reasons.filter((x) => x !== 'danakka') : r.reasons;
+  const all = templateReasons(f, t);
+  const reasons = oldTone && f.결론.endsWith('십시오') ? all.filter((x) => x !== 'danakka') : all;
   expect({ reasons, text: t }).toEqual({ reasons: [], text: t });
-  if (reasons.length === r.reasons.length) expect(r.ok).toBe(true);
-  const n = [...t].length;
-  expect(n).toBeGreaterThanOrEqual(120);
-  expect(n).toBeLessThanOrEqual(600);
 }
 
 describe('renderTemplate — kind 11개 × 운동 5개', () => {
@@ -151,7 +147,7 @@ describe('renderTemplate — 기타', () => {
   for (const c of loadEvalCases()) {
     test(`평가 세트 ${c.id}`, () => expectPasses(c.facts, true));
   }
-  test('세트·판정 항목이 없어도 120자 이상', () => {
+  test('세트·판정 항목이 없어도 검사를 통과한다', () => {
     for (const e of EXS) {
       const none: ExerciseSummary = { ...summary(e), repsPerSet: [], sides: undefined, heldSec: null, checks: [], unjudged: null, weightKg: null };
       for (const last of [null, { ...none, date: '12/03' }]) {
@@ -169,22 +165,23 @@ describe('renderTemplate — 기타', () => {
     const t = renderTemplate(buildCoachFacts(summary(EXS[3]!), null));
     expect(t).toContain('오늘 플랭크 기록은 2세트 버틴 시간 합 42초입니다.');
   });
-  describe('카메라 결론 경계(kind와 결론 글이 어긋날 때)', () => {
+  // 2026-12-29부터 길이 채우기 문장(촬영 안내·기록 쌓기)은 어느 결론에도 붙이지 않는다
+  describe('근거가 없는 사실에는 채움 문장을 붙이지 않는다(kind와 결론 글이 어긋나도)', () => {
     const base: CoachFacts = {
       운동: '바벨 스쿼트', 오늘: { 세트: '2세트 10·10회' }, 지난번: { 세트: '2세트 10·10회' }, '좋아진 점': [], '나빠진 점': [],
       결론: '지난번보다 판정하지 못했습니다.', 근거: [], kind: 'keepGoing', mustTerms: [], forbidden: [],
     };
     test('kind가 first인데 결론에 판정하지 못했다가 든 사실', () => {
-      expect(renderTemplate({ ...base, kind: 'first', 지난번: null })).toMatchInlineSnapshot(`"첫 기록입니다. 오늘은 바벨 스쿼트 2세트 10·10회를 했습니다. 평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 지난번보다 판정하지 못했습니다."`);
+      expect(renderTemplate({ ...base, kind: 'first', 지난번: null })).toMatchInlineSnapshot(`"첫 기록입니다. 오늘은 바벨 스쿼트 2세트 10·10회를 했습니다. 지난번보다 판정하지 못했습니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."`);
     });
     test('kind가 camera인 사실', () => {
-      expect(renderTemplate({ ...base, kind: 'camera', 결론: '촬영 위치를 옮겨 보시길 바랍니다.' })).toMatchInlineSnapshot(`"평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 촬영 위치를 옮겨 보시길 바랍니다."`);
+      expect(renderTemplate({ ...base, kind: 'camera', 결론: '촬영 위치를 옮겨 보시길 바랍니다.' })).toMatchInlineSnapshot(`"촬영 위치를 옮겨 보시길 바랍니다."`);
     });
     test('kind가 keepGoing인데 결론에 판정하지 못했다가 든 사실', () => {
-      expect(renderTemplate({ ...base, kind: 'keepGoing' })).toMatchInlineSnapshot(`"평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 지난번보다 판정하지 못했습니다."`);
+      expect(renderTemplate({ ...base, kind: 'keepGoing' })).toMatchInlineSnapshot(`"지난번보다 판정하지 못했습니다."`);
     });
     test('둘 다 아닌 사실', () => {
-      expect(renderTemplate({ ...base, kind: 'keepGoing', 결론: '지금 방식대로 이어 가시길 바랍니다.' })).toMatchInlineSnapshot(`"평행은 엉덩이 관절이 무릎 관절 높이와 같거나 낮은 자세입니다. 다음 운동도 같은 위치에서 촬영하면 지난번과 더 정확하게 비교할 수 있습니다. 기록을 꾸준히 쌓으면 자세가 어떻게 바뀌는지 더 잘 볼 수 있습니다. 지금 방식대로 이어 가시길 바랍니다."`);
+      expect(renderTemplate({ ...base, kind: 'keepGoing', 결론: '지금 방식대로 이어 가시길 바랍니다.' })).toMatchInlineSnapshot(`"지금 방식대로 이어 가시길 바랍니다."`);
     });
   });
 });

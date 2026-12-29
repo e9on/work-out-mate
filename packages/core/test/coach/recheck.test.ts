@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { COACH_SYSTEM, coachUserMessage } from '../../src/coach/prompt';
 import { recheckLines, recheckRow, recheckTarget } from '../../src/coach/train/recheck';
-import { FATIGUE_FACT, evidenceSentences } from '../../src/coach/evidence';
+import { CAMERA_FACT, evidenceSentences } from '../../src/coach/evidence';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
 import { makeInputs, type InputRow } from '../../src/coach/train/synth';
@@ -70,10 +70,10 @@ describe('recheckRow', () => {
   });
 
   test('kind_common_missing', () => {
-    // T2: 늘 붙는 공통 근거는 피로 결론의 앱 사실(FATIGUE_FACT)이다(모두 좋아짐의 '실패 가까이'는 조건부라 보지 않는다)
-    const r = clone(['squat', 'pushup', 'lunge', 'dumbbellCurl'].flatMap((id) => make(id, 200)).find((x) => x.kind === 'fatigue')!);
+    // 2026-12-29부터 늘 붙는 공통 근거는 촬영 권고의 앱 사실(CAMERA_FACT)뿐이다(피로 결론에는 근거를 붙이지 않는다)(모두 좋아짐의 '실패 가까이'는 조건부라 보지 않는다)
+    const r = clone(['squat', 'pushup', 'lunge', 'dumbbellCurl'].flatMap((id) => make(id, 200)).find((x) => x.kind === 'camera')!);
     expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual([]);
-    r.facts.근거 = r.facts.근거.filter((s) => s !== FATIGUE_FACT);
+    r.facts.근거 = r.facts.근거.filter((s) => s !== CAMERA_FACT);
     r.user = coachUserMessage(r.facts);
     expect(recheckRow(r, COACH_SYSTEM, COACH_SYSTEM)).toEqual(['evidence']);
   });

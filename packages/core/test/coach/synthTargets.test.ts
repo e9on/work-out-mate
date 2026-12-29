@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { checkAnswer } from '../../src/coach/checkAnswer';
 import { coachExerciseLabel } from '../../src/coach/names';
 import {
   KINDS, coachTargets, factsKey, factsKeysOf, makeInputRows, makeStillHitRows, overwriteEvalSetError, makeInputs, pickEvalCasesC, stillHitLead, targetKey, weightRange, type CoachTarget,
@@ -13,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { inV2CoachScope } from '../../src/exercises/equipment';
 import { listSpecs } from '../../src/form/spec';
 import { registerBuiltinSpecs } from '../../src/form/specs';
+import { templateReasons } from './templateCheck';
 
 registerBuiltinSpecs();
 /** 계획 2 범위 밖 28개(계획 3에서 새로 배운 이름). 평가 세트 C는 이 중에서 골랐다. */
@@ -37,7 +37,7 @@ const NEW_IN_V3 = () => coachTargets('all').filter((t) => !inV2CoachScope(t.exer
 // 할 일(반복을 더 천천히 하)만 바뀌었다. 줄 순서·kind·값은 그대로다.
 // 2026-12-28(fd391f1 → 8243896): 스쿼트 뒤꿈치 판정을 꺼서(Heavy 측면 영상 헛경보) 스쿼트 판정 항목에서 heel이 빠졌다.
 // 뒤꿈치 줄이 없어지고 뽑는 항목 수가 줄어 난수 순서도 밀린다.
-const HASH = '82438969c7157856b318693322b5376f99ff6a7a';
+const HASH = '8a29eb1863e33924256cd205f5de3374ebcd7574';
 
 const T = (exercise: CoachTarget['exercise'], equipment: CoachTarget['equipment'], variant: CoachTarget['variant']): CoachTarget => ({ exercise, equipment, variant });
 const keys = (which: 'trained' | 'untrained' | 'all') => coachTargets(which).map(targetKey);
@@ -157,8 +157,9 @@ describe('대상 모드 입력', () => {
       for (const r of rows) {
         if (seen.has(r.kind)) continue;
         seen.add(r.kind);
-        const res = checkAnswer(r.facts, renderTemplate(r.facts));
-        if (!res.ok) bad.push(`${r.target} ${r.kind}: ${JSON.stringify(res)}`);
+        const text = renderTemplate(r.facts);
+        const reasons = templateReasons(r.facts, text);
+        if (reasons.length > 0) bad.push(`${r.target} ${r.kind}: ${reasons.join(',')} ${text}`);
       }
       // T2(E4): 판정 항목이 없는 카프 레이즈는 촬영 결론이 빠져 첫 기록·이어 가기 두 가지다
       expect(seen.size, `${targetKey(target)} 결론 종류`).toBeGreaterThanOrEqual(target.exercise === 'calfRaise' ? 2 : 3);
@@ -220,7 +221,7 @@ describe('makeStillHitRows(stillHit 평가 입력)', () => {
       expect(f.kind, r.id).toBe('stillHit');
       expect(f).toEqual(r.facts);
       expect(exclude.has(factsKey(f)), r.id).toBe(false);
-      expect(checkAnswer(f, renderTemplate(f)).reasons, r.id).toEqual([]);
+      expect(templateReasons(f), r.id).toEqual([]);
     }
     expect(new Set(rows.map((r) => factsKey(r.facts))).size).toBe(20);
     expect(new Set(rows.map((r) => r.target)).size).toBe(20);

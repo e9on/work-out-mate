@@ -40,7 +40,7 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
     // T2(A8): 오늘 2회 이상·20% 이상 걸려야 고칠 항목으로 본다(42회 중 9회)
     const a = buildCoachFacts(sum({ depth: [9, 42] }), null);
     expect(a.kind).toBe('first');
-    expect(a.결론).toBe('첫 기록입니다. 덜 앉음 반복이 오늘 42회 중 9회 나왔습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다');
+    expect(a.결론).toBe('첫 기록입니다. 충분히 앉지 못한 횟수가 오늘 42회 중 9회 나왔습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다');
     expect(a.mustTerms).toEqual(['첫']);
     expect(a.forbidden).toEqual(['좋아졌', '나빠졌', '같은 자세', '지금 자세를 지키', '잘 적응', '무게를 더하', '무게를 올려 보']);
     // 문턱 아래(42회 중 5회)는 고칠 항목이 아니지만, 걸림이 남아 있으므로 자세 칭찬 대신 중립 권유(수정 1회차)
@@ -71,12 +71,12 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
     expect(f.kind).toBe('judgeWorse');
     expect(f.결론).toBe('다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다');
     expect(f.mustTerms).toEqual(itemWords('squat', 'heel')!.terms);
-    expect(f['나빠진 점']).toEqual(['뒤꿈치 들림 반복이 1회에서 8회로 늘었습니다']);
+    expect(f['나빠진 점']).toEqual(['뒤꿈치가 들린 횟수가 1회에서 8회로 늘었습니다']);
   });
   test('반복 수가 달라 횟수와 비율 방향이 어긋나면 비율로 쓴다', () => {
     // T2(A11): 걸린 횟수가 2회 이상 달라야 비교하므로 4회와 6회로 둔다
     const f = buildCoachFacts(sum({ depth: [4, 10] }), prev({ depth: [6, 30] }));
-    expect(f['나빠진 점']).toEqual(['덜 앉음 반복 비율이 30회 중 6회에서 10회 중 4회로 늘었습니다']);
+    expect(f['나빠진 점']).toEqual(['충분히 앉지 못한 비율이 30회 중 6회에서 10회 중 4회로 늘었습니다']);
   });
   test('guideWorse(set 항목): 빠른 내림이 기준에 걸림', () => {
     const f = buildCoachFacts(sum({ descent: [0.9, 1] }), prev({ descent: [1.9, 0] }));

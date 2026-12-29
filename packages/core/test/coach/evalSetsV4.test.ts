@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
-import { checkAnswer } from '../../src/coach/checkAnswer';
 import { D_CONDS, daysBefore, isNewExercise, keepWithHit, maxPerTarget } from '../../src/coach/train/evalSetD';
 import { KINDS, factsKey, factsKeysOf } from '../../src/coach/train/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ExerciseSummary } from '../../src/coach/types';
 import type { ExerciseId } from '../../src/exercises/definitions';
+import { templateReasons } from './templateCheck';
 
 /**
  * v4 평가 세트(coach-v4 T4) 고정 시험. 세트는 결과를 본 뒤 바꾸지 않는다.
@@ -35,19 +35,20 @@ describe('v4 평가 세트', () => {
     expect(new Set(all.map((x) => x.c.id)).size).toBe(100);
   });
 
-  test('지금 buildCoachFacts 결과와 같다(입력·must·forbidden·kind)', () => {
+  test('지금 buildCoachFacts 결과와 같다(kind·must·forbidden·운동·오늘·지난번)', () => {
     for (const { set, c } of all) {
       const p = pairOf.get(`${set}/${c.id}`);
       expect(p, c.id).toBeDefined();
       const f = buildCoachFacts(p!.today, p!.last);
       // 2026-12-23 의도한 바꿈: 스쿼트 빠른 내림이 반복 시간(내림+올림) 기준이 되어 이름과 할 일 문구만 바뀌었다.
-      // 세트 파일은 v4 평가 기록이라 고치지 않고, 그 두 문구만 옛 말로 되돌려 비교한다(다른 바뀜은 그대로 잡는다)
+      // 세트 파일은 v4 평가 기록이라 고치지 않고, 그 두 문구만 옛 말로 되돌려 비교한다(다른 바뀜은 그대로 잡는다).
+      // 2026-12-29 의도한 바꿈: 문장(좋아진·나빠진 점·결론·근거)을 사람 말로 다시 썼으므로 비교하지 않는다. 문장은 buildFacts 시험이 본다.
       const old = (s: unknown): unknown => (typeof s === 'string'
         ? s.replaceAll('평균 반복 시간', '평균 내려가는 시간').replaceAll('반복을 더 천천히 하는 데', '더 천천히 내려가는 데')
         : Array.isArray(s) ? s.map(old) : s && typeof s === 'object' ? Object.fromEntries(Object.entries(s).map(([k, v]) => [old(k) as string, old(v)])) : s);
-      expect({ ...c.input, kind: c.kind, must: c.must, forbidden: c.forbidden }, c.id).toEqual(old({
-        운동: f.운동, 오늘: f.오늘, 지난번: f.지난번, '좋아진 점': f['좋아진 점'], '나빠진 점': f['나빠진 점'], 결론: f.결론, 근거: f.근거,
-        kind: f.kind, must: f.mustTerms, forbidden: f.forbidden,
+      const { 운동, 오늘, 지난번 } = c.input;
+      expect({ 운동, 오늘, 지난번, kind: c.kind, must: c.must, forbidden: c.forbidden }, c.id).toEqual(old({
+        운동: f.운동, 오늘: f.오늘, 지난번: f.지난번, kind: f.kind, must: f.mustTerms, forbidden: f.forbidden,
       }));
       expect(c.exercise, c.id).toBe(p!.today.exercise);
     }
@@ -72,7 +73,7 @@ describe('v4 평가 세트', () => {
   test('결론을 옮긴 틀 답이 지금 검사를 통과한다(세트 자체가 검사와 부딪치지 않음)', () => {
     for (const { c } of all) {
       const f = asFacts(c);
-      expect(checkAnswer(f, renderTemplate(f)).reasons, c.id).toEqual([]);
+      expect(templateReasons(f), c.id).toEqual([]);
     }
   });
 
