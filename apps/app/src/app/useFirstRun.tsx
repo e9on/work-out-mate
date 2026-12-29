@@ -43,6 +43,7 @@ export function useFirstRun(mediaStore: MediaStore, atHome: boolean): ReactNode 
     firstRun && (
       <ConsentPrompt
         cancelLabel="영상 없이 쓰기"
+        firstRun
         onConfirm={(agreed) =>
           finishFirstRun((s) => ({ ...s, videoEnabled: true, consent: { agreed, version: CONSENT_VERSION, at: Date.now() }, firstRunPrompted: true }))
         }

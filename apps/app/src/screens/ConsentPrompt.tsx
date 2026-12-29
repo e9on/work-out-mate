@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useBackHandler } from '../platform/backButton';
 import { Sheet } from './Sheet';
+import { DISCLAIMER_LINES } from './disclaimer';
 
 export const CONSENT_VERSION = 'v2';
 export const CONSENT_TEXT = '자세 분석 AI를 개선하는 데 내 운동 데이터(관절 좌표, 영상 구간, 맞음/틀림 정답)를 학습 데이터로 쓰는 데 동의합니다.';
@@ -15,10 +16,12 @@ export type ConsentPromptProps = {
   onCancel: () => void;
   /** 취소 버튼 글자. 처음 켤 때 안내에서는 '영상 없이 쓰기' */
   cancelLabel?: string;
+  /** 처음 켤 때 안내면 면책 첫 줄을 함께 보인다 */
+  firstRun?: boolean;
 };
 
 /** 영상 저장을 처음 켤 때(앱을 처음 켤 때, 또는 설정에서 켤 때) 보이는 안내. 학습 데이터 동의는 영상 저장과 별도의 선택 항목이다 */
-export function ConsentPrompt({ onConfirm, onCancel, cancelLabel = '취소' }: ConsentPromptProps) {
+export function ConsentPrompt({ onConfirm, onCancel, cancelLabel = '취소', firstRun = false }: ConsentPromptProps) {
   const [agreed, setAgreed] = useState(false);
   useBackHandler(() => onCancel());
   return (
@@ -36,6 +39,7 @@ export function ConsentPrompt({ onConfirm, onCancel, cancelLabel = '취소' }: C
         </p>
       ))}
       <p className="label sheet-note">동의하지 않아도 영상 저장과 자세 분석은 쓸 수 있습니다.</p>
+      {firstRun && <p className="label sheet-note">{DISCLAIMER_LINES[0]}</p>}
       <div className="sheet-actions">
         <button type="button" className="btn btn-primary" onClick={() => onConfirm(agreed)}>
           확인

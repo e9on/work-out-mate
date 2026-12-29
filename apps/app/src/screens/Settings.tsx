@@ -4,6 +4,7 @@ import type { Storage } from '../ports/storage';
 import type { MediaStore } from '../ports/mediaStore';
 import { DEFAULT_SETTINGS, setKey, type AppSettings } from '../form/types';
 import { CONSENT_NOTES, CONSENT_TEXT, CONSENT_VERSION, ConsentPrompt } from './ConsentPrompt';
+import { DISCLAIMER_LINES } from './disclaimer';
 import { ConfirmDialog } from './ConfirmDialog';
 import { deleteVideosOf } from '../form/deleteVideos';
 import { resolveSettings } from '../form/settings';
@@ -215,6 +216,12 @@ export function Settings({ mediaStore, storage, onExport, devSlot, coachModelExi
           onCancel={() => setDialog(null)}
         />
       )}
+      <p className="label settings-group">이용 안내</p>
+      {DISCLAIMER_LINES.map((l) => (
+        <p key={l} className="label settings-note">
+          {l}
+        </p>
+      ))}
       {onNotices && (
         <button type="button" className="btn btn-ghost" onClick={onNotices}>
           오픈소스 라이선스
