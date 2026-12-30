@@ -737,6 +737,9 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
       beginSession: vi.fn(async (s) => {
         log.push(`session:${s.sessionId}:${s.routineId}`);
       }),
+      beginWaiting: vi.fn((ex: number, set: number) => {
+        log.push(`wait:${ex}:${set}`);
+      }),
       beginSet: vi.fn((ex: number, set: number) => {
         log.push(`begin:${ex}:${set}`);
       }),
@@ -814,7 +817,60 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     expect(startT).toBe(r.t + EPOCH);
     // 시작하고 20초 동안 반복이 없으면 준비로 돌아간다
     r.frames(hold(175, 21000), (ev) => ev.type === 'set' && ev.event.type === 'backToReady');
-    expect(vi.mocked(cap.resetTrace).mock.calls).toEqual([[0, 0]]);
+    expect(vi.mocked(cap.resetTrace).mock.calls.map((c) => c.slice(0, 2))).toEqual([[0, 0]]);
+    expect(vi.mocked(cap.resetTrace).mock.calls[0]![2]).toBe(r.t + EPOCH);
+    e.dispose();
+  });
+
+  it('개발용 기록이 켜져 있으면 준비 자세를 기다릴 때부터 열고, 시작하면 이어 가며, 끝나면 한 번 닫는다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const { cap, log } = fakeCapture(true);
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    r.attach(e);
+    await e.start(video());
+    expect(r.doSet(2)).toBe(true);
+    expect(noFrames(log)).toEqual(['session:s1:r1', 'wait:0:0', 'begin:0:0', 'end:true']);
+    e.dispose();
+  });
+
+  it('준비 자세를 못 잡고 건너뛰면 그 세트를 저장(endSet(true))으로 닫는다', async () => {
+    const r = makeRig([sq(1, 2, 0), sq(1, 2, 0)]);
+    const { cap, log } = fakeCapture(true);
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    r.attach(e);
+    await e.start(video());
+    r.frames(hold(90, 2000)); // 앉은 채로는 준비 자세가 잡히지 않는다
+    e.skipExercise();
+    r.frames(hold(90, 500));
+    expect(noFrames(log)).toEqual(['session:s1:r1', 'wait:0:0', 'end:true', 'wait:1:0']);
+    // 기다리는 동안의 프레임도 넘긴다
+    expect(vi.mocked(cap.addTraceFrame).mock.calls.filter((c) => c[2] === 0).length).toBe(hold(90, 2000).length);
+    e.dispose();
+  });
+
+  it('일시정지 중처럼 트래커에 넣지 않은 프레임은 fed=false로 넘긴다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const { cap } = fakeCapture(true);
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    r.attach(e);
+    await e.start(video());
+    r.frames(hold(90, 300));
+    e.pause();
+    r.frames(hold(90, 300));
+    const fed = vi.mocked(cap.addTraceFrame).mock.calls.map((c) => c[4]);
+    expect(fed).toContain(true);
+    expect(fed).toContain(false);
+    expect(fed.slice(-hold(90, 300).length).every((x) => x === false)).toBe(true);
+    e.dispose();
+  });
+
+  it('개발용 기록이 꺼져 있으면 기다리는 동안 열지 않는다', async () => {
+    const r = makeRig([sq(1, 2, 0)]);
+    const { cap } = fakeCapture();
+    const e = new WorkoutEngine({ ...r.deps, capture: cap });
+    await e.start(video());
+    r.frames(hold(90, 1000));
+    expect(cap.beginWaiting).not.toHaveBeenCalled();
     e.dispose();
   });
 
@@ -932,6 +988,9 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     const cap: SetCapture = {
       tracing: false,
       beginSession: () => Promise.reject(new Error('a')),
+      beginWaiting: () => {
+        throw new Error('g');
+      },
       beginSet: () => {
         throw new Error('b');
       },
@@ -1066,6 +1125,7 @@ describe('WorkoutEngine: 한쪽 운동 하위 세트(덤벨 컬)', () => {
     const cap: SetCapture = {
       tracing: false,
       beginSession: vi.fn(async () => undefined),
+      beginWaiting: vi.fn(),
       beginSet: vi.fn((ex: number, set: number) => {
         log.push(`begin:${ex}:${set}`);
       }),

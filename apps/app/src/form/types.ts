@@ -30,10 +30,14 @@ export type SetVideo = {
   mimeType: string;
   blob: Blob;
   boxes: { t: number; box: Box }[];
-  /** 개발판에서만: 이 세트의 마지막 트래커가 받은 프레임(devTrace.ts, 상한 있음). 꺼져 있으면 필드가 없다 */
+  /** 개발판에서만: 이 세트를 기다리는 동안부터 엔진에 들어온 모든 프레임(devTrace.ts, 상한 있음). 꺼져 있으면 필드가 없다 */
   devFrames?: TraceFrame[];
-  /** 개발판에서만: 세트 start 이벤트의 시각(epoch ms). 다시 돌릴 때 여기부터 센다 */
+  /** 개발판에서만: 세트 start 이벤트의 시각(epoch ms). 다시 돌릴 때 여기부터 센다. 시작하지 않은 세트는 없다 */
   devStartT?: number;
+  /** 개발판에서만: 트래커를 새로 만든 시각들(epoch ms). 다시 돌릴 때 이 시각 뒤 프레임부터 새 트래커에 넣는다 */
+  devResets?: number[];
+  /** 개발판에서만: 준비 자세를 못 잡아 세트가 시작되지 않은 채 넘어갔다(건너뛰기·그만하기). 분석하지 않는다 */
+  devNotStarted?: true;
 };
 
 export type VideoClip = {

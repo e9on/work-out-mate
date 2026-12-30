@@ -1,5 +1,5 @@
 import { Blob as NodeBlob } from 'node:buffer';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildPose } from '../../../packages/core/test/helpers/poseBuilder';
 import { MAX_TRACE_FRAMES, toTraceFrame } from '../src/form/devTrace';
 import { createSetCapture, type Recorder } from '../src/form/setCapture';
@@ -55,13 +55,75 @@ describe('devTrace', () => {
     expect((await saved()).devFrames!.map((f) => f.t)).toEqual([3]);
   });
 
-  it('트래커를 새로 만들면 그 세트의 기록을 비운다(세트 시작 뒤에도)', async () => {
+  it('트래커를 새로 만들어도 기록을 지우지 않고 그 시각을 devResets에 남긴다', async () => {
     const { cap, saved } = await setup(true);
     cap.addTraceFrame(frame(0), 1, 0, 0);
     cap.beginSet(0, 0, 100);
-    cap.resetTrace(0, 0);
+    cap.resetTrace(0, 0, 150);
     cap.addTraceFrame(frame(1), 2, 0, 0);
-    expect((await saved()).devFrames!.map((f) => f.t)).toEqual([2]);
+    const v = await saved();
+    expect(v.devFrames!.map((f) => f.t)).toEqual([1, 2]);
+    expect(v.devResets).toEqual([150]);
+  });
+
+  it('트래커를 새로 만든 적이 없으면 devResets가 없다', async () => {
+    const { cap, saved } = await setup(true);
+    cap.beginSet(0, 0, 100);
+    expect(await saved()).not.toHaveProperty('devResets');
+  });
+
+  it('트래커에 넣지 않은 프레임만 fed: false를 단다', async () => {
+    const { cap, saved } = await setup(true);
+    cap.beginSet(0, 0, 100);
+    cap.addTraceFrame(frame(0), 1, 0, 0);
+    cap.addTraceFrame(frame(1), 2, 0, 0, false);
+    const v = await saved();
+    expect(v.devFrames![0]).not.toHaveProperty('fed');
+    expect(v.devFrames![1]!.fed).toBe(false);
+  });
+
+  it('beginWaiting으로 연 세트가 시작되지 않고 끝나면 devNotStarted로 저장하고 분석으로 넘기지 않는다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+    const start = vi.fn(() => true);
+    const onSaved = vi.fn();
+    const cap = createSetCapture({ store, recorder: { ...recorder, start }, onSaved, trace: true });
+    await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
+    cap.beginWaiting(0, 0);
+    cap.addTraceFrame(frame(0), 1, 0, 0);
+    const key = await cap.endSet(true);
+    const v = (await store.getVideo(key!))!;
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(v.devNotStarted).toBe(true);
+    expect(v).not.toHaveProperty('devStartT');
+    expect(v.devFrames!.map((f) => f.t)).toEqual([1]);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('beginWaiting 뒤 같은 세트의 beginSet은 녹화를 새로 시작하지 않고 이어 간다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+    const start = vi.fn(() => true);
+    const onSaved = vi.fn();
+    const cap = createSetCapture({ store, recorder: { ...recorder, start }, onSaved, trace: true });
+    await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
+    cap.beginWaiting(0, 0);
+    cap.addTraceFrame(frame(0), 1, 0, 0);
+    cap.beginWaiting(0, 0);
+    cap.beginSet(0, 0, 100);
+    cap.addTraceFrame(frame(1), 2, 0, 0);
+    const v = (await store.getVideo((await cap.endSet(true))!))!;
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(v.devStartT).toBe(100);
+    expect(v).not.toHaveProperty('devNotStarted');
+    expect(v.devFrames!.map((f) => f.t)).toEqual([1, 2]);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('기록이 꺼져 있으면 beginWaiting은 아무것도 하지 않는다', async () => {
+    const { cap } = await setup(false);
+    cap.beginWaiting(0, 0);
+    expect(await cap.endSet(true)).toBeNull();
   });
 
   it('한 세트의 기록이 9,000장을 넘으면 앞에서부터 버린다', async () => {

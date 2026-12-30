@@ -15,17 +15,22 @@ export interface SetCapture {
   readonly tracing: boolean;
   /** 설정을 읽어 녹화 메타를 저장한다. 끝나기 전에 beginSet이 와도 안전하다 */
   beginSession(s: { sessionId: string; routineId: string }): Promise<void>;
-  /** startT는 세트 start 이벤트의 epoch ms */
+  /**
+   * 개발용 기록: 세트가 준비 자세를 기다리기 시작했다. 이때부터 녹화한다. 기록이 꺼져 있으면 아무것도 하지 않는다.
+   * 같은 세트의 beginSet이 오면 녹화를 이어 가고, beginSet 없이 endSet이 오면 devNotStarted로 저장한다
+   */
+  beginWaiting(exerciseIndex: number, setIndex: number): void;
+  /** startT는 세트 start 이벤트의 epoch ms. 같은 세트를 beginWaiting으로 열어 두었으면 녹화를 이어 간다 */
   beginSet(exerciseIndex: number, setIndex: number, startT: number): void;
   /** lite 관절점 → 정규화 사람 상자. 사람이 없으면 건너뛴다. epochT는 epoch ms */
   addFrame(f: PoseFrame, epochT: number): void;
   /**
-   * 개발용 기록: 반복 세기에 넣은 프레임. 세트 시작(beginSet) 전의 준비·카운트다운 프레임도 오므로
-   * 어느 세트의 것인지 함께 받는다. 기록이 꺼져 있으면 아무것도 하지 않는다
+   * 개발용 기록: 세트 중 엔진에 들어온 프레임. 세트 시작(beginSet) 전의 준비·카운트다운 프레임도 오므로
+   * 어느 세트의 것인지 함께 받는다. fed=false는 반복 세기 트래커에 넣지 않은 프레임. 기록이 꺼져 있으면 아무것도 하지 않는다
    */
-  addTraceFrame(f: PoseFrame, epochT: number, exerciseIndex: number, setIndex: number): void;
-  /** 개발용 기록: 세트의 트래커를 새로 만들었다. 그 세트에 지금까지 모은 프레임을 버린다 */
-  resetTrace(exerciseIndex: number, setIndex: number): void;
+  addTraceFrame(f: PoseFrame, epochT: number, exerciseIndex: number, setIndex: number, fed?: boolean): void;
+  /** 개발용 기록: 세트의 트래커를 새로 만들었다(epochT). 모은 프레임은 두고 그 시각을 남긴다 */
+  resetTrace(exerciseIndex: number, setIndex: number, epochT: number): void;
   /** 세트를 끝내고 저장한다. keep=false면 저장하지 않고 버린다. 저장된 key(없으면 null) */
   endSet(keep?: boolean): Promise<SetKey | null>;
 }
@@ -58,7 +63,18 @@ export function boxFromFrame(f: PoseFrame): Box | null {
   return [c(x1), c(y1), c(x2), c(y2)];
 }
 
-type Active = { exerciseIndex: number; setIndex: number; started: boolean; boxes: { t: number; box: Box }[]; devFrames?: TraceFrame[]; devStartT?: number };
+type Trace = { frames: TraceFrame[]; resets: number[] };
+type Active = {
+  exerciseIndex: number;
+  setIndex: number;
+  /** 녹화를 시작했다 */
+  started: boolean;
+  boxes: { t: number; box: Box }[];
+  /** beginWaiting으로 열었고 아직 beginSet이 오지 않았다 */
+  waiting?: boolean;
+  dev?: Trace;
+  devStartT?: number;
+};
 
 export function createSetCapture(deps: {
   store: MediaStore;
@@ -73,14 +89,16 @@ export function createSetCapture(deps: {
   let enabled: boolean | null = null;
   let ready: Promise<void> = Promise.resolve();
   let cur: Active | null = null;
-  /** 가장 최근에 프레임이 온 세트의 기록. 시작하지 않고 넘어간 세트의 것은 다음 세트 프레임이 오면 버려진다 */
-  let traced: { key: string; frames: TraceFrame[] } = { key: '', frames: [] };
+  /** 가장 최근에 프레임이 온 세트의 기록. 열리지 않고 넘어간 세트의 것은 다음 세트 프레임이 오면 버려진다 */
+  let traced: { key: string; trace: Trace } = { key: '', trace: { frames: [], resets: [] } };
 
-  const traceOf = (exerciseIndex: number, setIndex: number): TraceFrame[] => {
+  const traceOf = (exerciseIndex: number, setIndex: number): Trace => {
     const key = `${exerciseIndex}/${setIndex}`;
-    if (traced.key !== key) traced = { key, frames: [] };
-    return traced.frames;
+    if (traced.key !== key) traced = { key, trace: { frames: [], resets: [] } };
+    return traced.trace;
   };
+  const isCur = (exerciseIndex: number, setIndex: number): boolean =>
+    cur !== null && cur.exerciseIndex === exerciseIndex && cur.setIndex === setIndex;
 
   const warn = (what: string, e: unknown) => console.warn(what, e);
 
@@ -132,11 +150,23 @@ export function createSetCapture(deps: {
       return ready;
     },
 
+    beginWaiting(exerciseIndex, setIndex) {
+      if (!trace || enabled === false || isCur(exerciseIndex, setIndex)) return;
+      cur = { exerciseIndex, setIndex, started: false, boxes: [], waiting: true, dev: traceOf(exerciseIndex, setIndex) };
+      if (enabled === true) startRecording(cur);
+    },
+
     beginSet(exerciseIndex, setIndex, startT) {
       if (enabled === false) return;
+      if (cur?.waiting && isCur(exerciseIndex, setIndex)) {
+        // 기다리는 동안부터 녹화 중이다: 끊지 않고 이어 간다
+        cur.waiting = false;
+        cur.devStartT = startT;
+        return;
+      }
       cur = { exerciseIndex, setIndex, started: false, boxes: [] };
       if (trace) {
-        cur.devFrames = traceOf(exerciseIndex, setIndex);
+        cur.dev = traceOf(exerciseIndex, setIndex);
         cur.devStartT = startT;
       }
       if (enabled === true) startRecording(cur);
@@ -152,16 +182,17 @@ export function createSetCapture(deps: {
       }
     },
 
-    addTraceFrame(f, epochT, exerciseIndex, setIndex) {
+    addTraceFrame(f, epochT, exerciseIndex, setIndex, fed = true) {
       if (!trace || enabled === false) return;
-      const frames = traceOf(exerciseIndex, setIndex);
-      frames.push(toTraceFrame(f, epochT));
+      const { frames } = traceOf(exerciseIndex, setIndex);
+      frames.push(toTraceFrame(f, epochT, fed));
       if (frames.length > MAX_TRACE_FRAMES) frames.shift();
     },
 
-    resetTrace(exerciseIndex, setIndex) {
-      // 열린 세트의 devFrames와 같은 배열이라 그 자리에서 비운다
-      traceOf(exerciseIndex, setIndex).length = 0;
+    resetTrace(exerciseIndex, setIndex, epochT) {
+      if (!trace) return;
+      // 열린 세트의 dev와 같은 객체라 그 자리에 더한다
+      traceOf(exerciseIndex, setIndex).resets.push(epochT);
     },
 
     async endSet(keep = true) {
@@ -185,8 +216,15 @@ export function createSetCapture(deps: {
           mimeType: rec.mimeType,
           blob: rec.blob,
           boxes: a.boxes,
-          ...(a.devFrames && { devFrames: a.devFrames, devStartT: a.devStartT }),
+          ...(a.dev && {
+            devFrames: a.dev.frames,
+            ...(a.devStartT !== undefined && { devStartT: a.devStartT }),
+            ...(a.dev.resets.length > 0 && { devResets: a.dev.resets }),
+            ...(a.waiting && { devNotStarted: true as const }),
+          }),
         });
+        // 시작하지 않은 세트는 기록에 없어 분석하지 않는다
+        if (a.waiting) return key;
         // 저장은 끝났으므로 후속 처리(분석 대기열 등)가 던져도 key를 돌려준다
         try {
           onSaved(key);
