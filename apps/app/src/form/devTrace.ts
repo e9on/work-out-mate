@@ -12,7 +12,7 @@ export const DEV_TRACE_ENABLED: boolean = import.meta.env.DEV || import.meta.env
 /** [x, y, z, visibility] */
 type TracePoint = [number, number, number, number];
 /** fed=false: 반복 세기 트래커에 넣지 않은 프레임(준비 자세가 한 번 흐트러지기를 기다리는 중·일시정지 등). 넣은 프레임은 필드가 없다 */
-export type TraceFrame = { t: number; image: TracePoint[]; world: TracePoint[]; fed?: false };
+export type TraceFrame = { t: number; image: TracePoint[]; world: TracePoint[]; aspect?: number; fed?: false };
 
 /** 한 세트에 담는 프레임 상한(30fps 5분). 넘으면 앞에서부터 버린다 */
 export const MAX_TRACE_FRAMES = 9000;
@@ -23,5 +23,8 @@ const tracePoint = (p: Landmark): TracePoint => [round4(p.x), round4(p.y), round
 
 /** 저장 크기를 줄인 프레임. epochT는 epoch ms */
 export function toTraceFrame(f: PoseFrame, epochT: number, fed = true): TraceFrame {
-  return { t: epochT, image: f.image.map(tracePoint), world: f.world.map(tracePoint), ...(!fed && { fed: false as const }) };
+  return {
+    t: epochT, image: f.image.map(tracePoint), world: f.world.map(tracePoint),
+    ...(f.aspect !== undefined && { aspect: round4(f.aspect) }), ...(!fed && { fed: false as const }),
+  };
 }

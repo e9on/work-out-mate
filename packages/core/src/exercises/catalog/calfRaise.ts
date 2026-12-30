@@ -1,5 +1,5 @@
 // 운동 카탈로그 항목: calfRaise
-import { CALIBRATE, COMMON, IDLE_END_MS, L_CALF, R_CALF, betterSideAngle, uprightReady } from '../signals';
+import { CALIBRATE, COMMON, IDLE_END_MS, L_CALF, R_CALF, betterSideImageAngle, uprightReady } from '../signals';
 import { CALF_RAISE_SPEC } from '../../form/specs/calfRaise';
 import { defineExercise, type ExerciseDef } from './types';
 
@@ -44,9 +44,9 @@ export const CALF_RAISE = defineExercise({
   camera: { lowCoach: '낮은 곳에', lowApp: '낮게', extraCheck: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.' },
   tracker: {
     id: 'calfRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: (f) => betterSideAngle(f, L_CALF, R_CALF), ready: uprightReady,
-    // 맨몸 작업 새 운동(2026-12-12), 임시, 촬영으로 맞춤.
-    // 카프 레이즈: 발목 각(무릎-발목-발끝), 내린 ~110°(계단 턱 끝 ~90°) → 든 ~140°. 'low'라 minBaseline은 상한
-    adaptive: { restSide: 'low', depth: 20, rebound: 10, startDrop: 5, defaultBaseline: 110, minBaseline: 130, ...CALIBRATE, ...COMMON },
+    // 발목 각(무릎-발목-발끝)을 사진 위 2D로 센다. world 각도로는 오르내림이 13~16°뿐이라 0회였다(2026-12-30).
+    // 2026-12-30 촬영(계단 턱, 비스듬히 뒤) 2D: 내린 88~95° → 든 115~122°. 'low'라 minBaseline은 상한
+    signal: (f) => betterSideImageAngle(f, L_CALF, R_CALF), ready: uprightReady,
+    adaptive: { restSide: 'low', depth: 15, rebound: 8, startDrop: 5, defaultBaseline: 92, minBaseline: 105, ...CALIBRATE, ...COMMON },
   } as const satisfies ExerciseDef,
 });

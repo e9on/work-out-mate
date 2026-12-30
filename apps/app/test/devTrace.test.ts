@@ -173,4 +173,12 @@ describe('devTrace', () => {
     const json = JSON.stringify(toTraceFrame({ t: 0, image: points, world: points }, 1_700_000_000_000));
     expect(json.length).toBeLessThanOrEqual(2400);
   });
+
+  it('화면 비율(aspect)이 있으면 4자리로 남기고, 없으면 칸을 두지 않는다', () => {
+    const p = { x: 0.1, y: 0.2, z: 0, visibility: 1 };
+    const points = Array.from({ length: 33 }, () => p);
+    expect(toTraceFrame({ t: 0, image: points, world: points, aspect: 480 / 640 }, 1).aspect).toBe(0.75);
+    expect(toTraceFrame({ t: 0, image: points, world: points, aspect: 2 / 3 }, 1).aspect).toBe(0.6667);
+    expect(toTraceFrame({ t: 0, image: points, world: points }, 1)).not.toHaveProperty('aspect');
+  });
 });

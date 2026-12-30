@@ -1,5 +1,5 @@
-import type { PoseFrame } from '../types';
-import { LM } from '../types';
+import type { Landmark, PoseFrame } from '../types';
+import { DEFAULT_IMAGE_ASPECT, LM } from '../types';
 import { jointAngle } from '../pose/angles';
 import { visibleEnough } from '../pose/signal';
 import type { HoldConfig } from '../counter/holdTimer';
@@ -53,6 +53,31 @@ export function betterSideAngle(f: PoseFrame, left: Triple, right: Triple): numb
 }
 
 export const armAngle = (f: PoseFrame) => betterSideAngle(f, L_ARM, R_ARM);
+
+/**
+ * 사진 위 2D 각도(image 좌표, 가로는 aspect를 곱해 세로와 같은 단위로 맞춘다).
+ * 옆에서 찍는 운동은 이것이 실제에 가깝다: 2026-12-30 촬영에서 랫풀다운 다 편 팔을 world 각도는 146°,
+ * 2D는 171°(영상에서 잰 값 약 179°)로 읽었고, 다 당긴 팔은 world 71°, 2D 29°(영상 약 29°)였다.
+ * world 각도는 깊이(z) 추정 때문에 움직임 폭을 좁게 읽는다. 앞·비스듬히 찍는 운동(벤치·컬)은 2D가 크게 튀어 world를 쓴다.
+ */
+export function imageAngleOf(f: PoseFrame, [a, b, c]: Triple): number | null {
+  const pa = f.image[a], pb = f.image[b], pc = f.image[c];
+  if (!pa || !pb || !pc) return null;
+  const k = f.aspect ?? DEFAULT_IMAGE_ASPECT;
+  const flat = (p: Landmark): Landmark => ({ x: p.x * k, y: p.y, z: 0, visibility: p.visibility });
+  const v = jointAngle(flat(pa), flat(pb), flat(pc));
+  return Number.isFinite(v) ? v : null;
+}
+
+/** 좌우 중 평균 visibility가 높은 쪽의 사진 위 2D 각도. 그쪽이 안 보이면 null. */
+export function betterSideImageAngle(f: PoseFrame, left: Triple, right: Triple): number | null {
+  const side = meanVisibility(f, right) > meanVisibility(f, left) ? right : left;
+  if (!visibleEnough(f, side, MIN_VISIBILITY)) return null;
+  return imageAngleOf(f, side);
+}
+
+/** 옆에서 찍는 팔 운동(티바로우·랫풀다운·로프 푸시다운)의 반복 신호 */
+export const armImageAngle = (f: PoseFrame) => betterSideImageAngle(f, L_ARM, R_ARM);
 
 /** 팔 하나의 world 각도. 그 팔이 안 보이면 null(번갈아 컬이 팔마다 따로 본다). */
 export function armAngleOf(f: PoseFrame, side: SetSide): number | null {
@@ -154,6 +179,21 @@ export function sideHangHolding(f: PoseFrame): boolean | null {
   const a = angleOf(f, arm);
   if (a === null) return null;
   return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= DEAD_HANG_MIN_ELBOW;
+}
+
+/** 위로 뻗음(랫풀다운 시작 자세)으로 볼 사진 위 2D 팔꿈치 각도 하한. 2026-12-30 촬영: 다 뻗은 팔 2D 163~178° */
+const REACH_MIN_IMAGE_ELBOW = 155;
+
+/**
+ * 앉아서 위로 뻗음(랫풀다운 시작 자세): 보이는 쪽 손목이 코보다 위이고 그쪽 팔꿈치가 사진 위 2D로 155° 이상.
+ * sideHangHolding과 같지만 각도를 2D로 본다. world 각도로는 다 뻗은 팔도 138~148°로 읽혀 시작하지 못했다(2026-12-30).
+ */
+export function sideReachHolding(f: PoseFrame): boolean | null {
+  const arm = meanVisibility(f, R_ARM) > meanVisibility(f, L_ARM) ? R_ARM : L_ARM;
+  if (!visibleEnough(f, [LM.NOSE, ...arm], MIN_VISIBILITY)) return null;
+  const a = imageAngleOf(f, arm);
+  if (a === null) return null;
+  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= REACH_MIN_IMAGE_ELBOW;
 }
 
 export function deadHangHolding(f: PoseFrame): boolean | null {

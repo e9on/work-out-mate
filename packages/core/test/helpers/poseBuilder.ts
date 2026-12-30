@@ -86,7 +86,8 @@ export function buildPose(opts: PoseOpts): PoseFrame {
     // 주의: 엉덩이만 옮겼으므로 flat 프레임의 world 무릎 각도는 비현실적이다(팔 각도·몸통 방향 시험 전용).
     worldPts[23] = [0.9, 0.3]; worldPts[24] = [0.9, 0.31];
   }
-  return { t, image: make(imagePts), world: make(worldPts) };
+  // image 점을 world와 같은 정사각 좌표로 만들었으므로 화면 비율은 1이다(사진 위 2D 각도가 world x·y 각도와 같게)
+  return { t, image: make(imagePts), world: make(worldPts), aspect: 1 };
 }
 
 /** 각도 값 배열을 프레임 열로. key 각도만 values로 바꾸고 나머지는 extra를 따른다. */
@@ -138,5 +139,5 @@ export function buildSidePlank(t: number, sagDeg = 0, visibility = 1, opts: { kn
     // 정강이가 뒤로 접혀 발목·발이 무릎 뒤(world z)에 있다. 화면(image)에서는 무릎과 겹친다
     for (const j of [27, 28, 29, 30, 31, 32]) world[j] = { ...world[j]!, z: 0.3 };
   }
-  return { t, image: make(), world };
+  return { t, image: make(), world, aspect: 1 };
 }

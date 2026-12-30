@@ -285,12 +285,12 @@
    "kind": "reps",
    "mode": "fixed",
    "rep": {
-    "enter": 115,
-    "exit": 110,
+    "enter": 120,
+    "exit": 115,
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "low",
-    "turn": 140
+    "turn": 150
    },
    "signal": "[fn]",
    "start": "pose",
@@ -307,7 +307,7 @@
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "high",
-    "turn": 95
+    "turn": 80
    },
    "signal": "[fn]",
    "start": "pose",
@@ -320,11 +320,11 @@
    "mode": "fixed",
    "rep": {
     "enter": 140,
-    "exit": 155,
+    "exit": 150,
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "high",
-    "turn": 120
+    "turn": 110
    },
    "signal": "[fn]",
    "start": "pose",
@@ -561,12 +561,12 @@
     "calibrateMs": 700,
     "calibrateTimeoutMs": 3000,
     "calibrateTol": 8,
-    "defaultBaseline": 110,
-    "depth": 20,
-    "minBaseline": 130,
+    "defaultBaseline": 92,
+    "depth": 15,
+    "minBaseline": 105,
     "minRepMs": 500,
     "pauseAfterMs": 1500,
-    "rebound": 10,
+    "rebound": 8,
     "restSide": "low",
     "startDrop": 5
    },
@@ -761,12 +761,12 @@
      "calibrateMs": 700,
      "calibrateTimeoutMs": 3000,
      "calibrateTol": 8,
-     "defaultBaseline": 110,
-     "depth": 20,
-     "minBaseline": 130,
+     "defaultBaseline": 92,
+     "depth": 15,
+     "minBaseline": 105,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
-     "rebound": 10,
+     "rebound": 8,
      "restSide": "low",
      "startDrop": 5
     },
@@ -783,12 +783,12 @@
      "calibrateMs": 700,
      "calibrateTimeoutMs": 3000,
      "calibrateTol": 8,
-     "defaultBaseline": 110,
-     "depth": 20,
-     "minBaseline": 130,
+     "defaultBaseline": 92,
+     "depth": 15,
+     "minBaseline": 105,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
-     "rebound": 10,
+     "rebound": 8,
      "restSide": "low",
      "startDrop": 5
     },
@@ -1333,7 +1333,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 95
+     "turn": 80
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1350,7 +1350,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 95
+     "turn": 80
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1955,12 +1955,12 @@
     "kind": "reps",
     "mode": "fixed",
     "rep": {
-     "enter": 115,
-     "exit": 110,
+     "enter": 120,
+     "exit": 115,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "low",
-     "turn": 140
+     "turn": 150
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1972,12 +1972,12 @@
     "kind": "reps",
     "mode": "fixed",
     "rep": {
-     "enter": 115,
-     "exit": 110,
+     "enter": 120,
+     "exit": 115,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "low",
-     "turn": 140
+     "turn": 150
     },
     "signal": "[fn]",
     "start": "pose",
@@ -2108,11 +2108,11 @@
     "mode": "fixed",
     "rep": {
      "enter": 140,
-     "exit": 155,
+     "exit": 150,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 120
+     "turn": 110
     },
     "signal": "[fn]",
     "start": "pose",
@@ -2125,11 +2125,11 @@
     "mode": "fixed",
     "rep": {
      "enter": 140,
-     "exit": 155,
+     "exit": 150,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 120
+     "turn": 110
     },
     "signal": "[fn]",
     "start": "pose",

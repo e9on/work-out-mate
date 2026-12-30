@@ -632,8 +632,9 @@ describe('운동 11종 추가', () => {
     expect(def.startPose!(buildPose({ t: 0, elbow: 170, hidden: far }))).toBe(false);
   });
   // 실제 세트(2026-12-22): 팔꿈치를 80~95°까지 당겼는데 운동 중 3D 각도는 84~104°로 나와 105° 문턱을 자주 못 넘었다
-  it('tbarRow: 당김이 115°까지만 나와도 3회', () => {
-    expect(replay('tbarRow', seriesOf([...oneRep(170, 115), ...oneRep(170, 115), ...oneRep(170, 115)], T.elbow)).count).toBe(3);
+  // 2026-12-30 촬영 2D: 내려 편 팔 156~159°, 당김 68~85°. 편 팔이 155°대여도 센다
+  it('tbarRow: 편 팔 155°·당김 105°여도 3회', () => {
+    expect(replay('tbarRow', seriesOf([...oneRep(155, 105), ...oneRep(155, 105), ...oneRep(155, 105)], T.elbow)).count).toBe(3);
   });
   // 실제 세트(2026-12-22): 앉은 기구에 엉덩이가 가려져 몸통 판정이 안 나와 시작조차 못 했다
   it('latPulldown 시작 자세: 엉덩이가 가려져도 팔을 위로 뻗어 바를 잡으면 시작한다', () => {
@@ -681,7 +682,8 @@ describe('새 운동 ② 세기', () => {
   });
 
   it('카프 레이즈는 발목 신호로 5회를 센다', () => {
-    const vals = [...ready(110), ...Array.from({ length: 5 }, () => oneRep(110, 140)).flat()];
+    // 2026-12-30 촬영 2D: 내린 88~95° → 든 115~122°
+    const vals = [...ready(92), ...Array.from({ length: 5 }, () => oneRep(92, 120)).flat()];
     const r = replay('calfRaise', seriesOf(vals, T2.ankle));
     expect(r.count).toBe(5);
     expect(EXERCISES.calfRaise.start).toBe('calibrate');
