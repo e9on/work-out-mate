@@ -614,8 +614,10 @@ describe('WorkoutEngine: 진행', () => {
     expect(r.last.phase).toBe('set');
     expect(r.last.setIndex).toBe(1);
 
-    e.skipSet(); // 스쿼트 마지막 세트 → 푸시업(쉬는 시간 0초)
+    e.skipSet(); // 스쿼트 마지막 세트 → 푸시업 앞 쉬는 시간(0초로 둬도 5초)
     expect(skipSet).toHaveBeenCalledWith(r.t);
+    expect(r.last.phase).toBe('rest');
+    e.skipRest();
     expect(r.last.exerciseIndex).toBe(1);
 
     await e.stop();
@@ -841,6 +843,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     await e.start(video());
     r.frames(hold(90, 2000)); // 앉은 채로는 준비 자세가 잡히지 않는다
     e.skipSet();
+    r.advance(6000); // 0초로 둔 쉬는 시간도 5초 쉰다
     r.frames(hold(90, 500));
     expect(noFrames(log)).toEqual(['session:s1:r1', 'wait:0:0', 'end:true:noSet', 'wait:1:0']);
     // 기다리는 동안의 프레임도 넘긴다
@@ -898,6 +901,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     r.attach(e);
     await e.start(video());
     expect(r.doSet(2)).toBe(true);
+    r.advance(6000); // 0초로 둔 쉬는 시간도 5초 쉰다
     r.frames(hold(175, 1000));
     expect(noFrames(log)).toEqual(['session:s1:r1', 'wait:0:0', 'begin:0:0', 'end:true', 'wait:0:1']);
     e.dispose();
@@ -1096,7 +1100,7 @@ describe('WorkoutEngine: 세트 무게', () => {
     await flush();
     expect((await r.storage.getSession('s1'))!.sets[0]!.weightKg).toBe(40);
 
-    r.advance(1200);
+    r.advance(6000); // 0초로 둔 쉬는 시간도 5초 쉰다
     r.doSet(2);
     await flush();
     const s = (await r.storage.getSession('s1'))!;
@@ -1112,7 +1116,7 @@ describe('WorkoutEngine: 세트 무게', () => {
     await e.start(video());
     r.doSet(2);
     await flush();
-    r.advance(1200);
+    r.advance(6000); // 0초로 둔 쉬는 시간도 5초 쉰다
     r.doSet(2);
     await flush();
     const s = (await r.storage.getSession('s1'))!;

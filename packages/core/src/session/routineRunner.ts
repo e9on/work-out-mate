@@ -92,6 +92,9 @@ type Rest = {
 /** 쪽 전환 안내 기본 시간(초) */
 const SWITCH_SIDE_SEC = 5;
 
+/** 쉬는 시간을 0초(이하)로 둔 운동은 이만큼 쉰다. 세트가 실패 지점에서 끝났는지 물을 자리를 남긴다(2026-12-30) */
+export const ZERO_REST_SEC = 5;
+
 /** 남은 시간이 이 값 이하가 되면 nextUp을 낸다 */
 const NEXT_UP_MS = 20000;
 
@@ -506,7 +509,7 @@ export class RoutineRunner {
   }
 
   /**
-   * 세트가 시각 t에 끝났다. 다음 세트가 있으면 그 세트 운동의 restSec만큼 쉰다(0이면 바로 다음 세트).
+   * 세트가 시각 t에 끝났다. 다음 세트가 있으면 그 세트 운동의 restSec만큼 쉰다(0초 이하면 ZERO_REST_SEC).
    * 한쪽 운동의 왼쪽 하위 세트 뒤에는 쉬는 시간 대신 쪽 전환 대기(switchSide)를 둔다.
    */
   private afterSet(t: number, out: RoutineEvent[]): void {
@@ -520,11 +523,8 @@ export class RoutineRunner {
       return;
     }
     // 같은 운동이면 그 운동의, 다음 운동이면 다음 운동의 restSec(둘 다 next 운동의 restSec)
-    const restSec = this.routine.exercises[next.exerciseIndex]!.restSec;
-    if (!(restSec > 0)) {
-      this.startSet(next, out);
-      return;
-    }
+    const raw = this.routine.exercises[next.exerciseIndex]!.restSec;
+    const restSec = raw > 0 ? raw : ZERO_REST_SEC;
     const ms = restSec * 1000;
     this.ph = 'rest';
     this.rest = this.makeRest(t, ms, next, false);

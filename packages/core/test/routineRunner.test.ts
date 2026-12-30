@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoutineRunner, type RoutineEvent, type RoutineRunnerOptions } from '../src/session/routineRunner';
+import { RoutineRunner, ZERO_REST_SEC, type RoutineEvent, type RoutineRunnerOptions } from '../src/session/routineRunner';
 import type { Routine, RoutineExercise, WorkoutSession } from '../src/session/model';
 import type { SetConfig, SetEvent } from '../src/session/setRunner';
 import { LM, type PoseFrame } from '../src/types';
@@ -286,16 +286,18 @@ describe('RoutineRunner: 쉬는 시간 이벤트', () => {
     ]);
   });
 
-  it('restSec 0이면 restStart 없이 같은 호출에서 바로 다음 세트(waitingReady)', () => {
+  it('restSec 0이면 5초(ZERO_REST_SEC) 쉰다: 실패 질문을 물을 자리를 남긴다', () => {
     const d = runner([sq(2, 2, 0), pu(1, 2, 0)]);
     d.doSet('squat', 2);
-    expect(d.rr.phase).toBe('set');
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
     expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
     d.doSet('squat', 2);
+    d.tickUntilRestEnd();
     expect(d.calls.at(-1)!.evs.at(-1)).toEqual({ type: 'exerciseStart', exerciseIndex: 1, exercise: 'pushup' });
     d.doSet('pushup', 2);
-    expect(ofType(d.log, 'restStart')).toHaveLength(0);
-    expect(ofType(d.log, 'restEnd')).toHaveLength(0);
+    expect(ofType(d.log, 'restStart').map((x) => x.ev.seconds)).toEqual([ZERO_REST_SEC, ZERO_REST_SEC]);
+    expect(ofType(d.log, 'restEnd')).toHaveLength(2);
     const s = sessionOf(d.log);
     expect(s.sets).toHaveLength(3);
     expect(s.completed).toBe(true);
@@ -905,6 +907,7 @@ describe('RoutineRunner: 수정 1회차', () => {
     it('sets 2.5 → 2세트로 끝나고 completed true', () => {
       const d = runner([sq(2.5, 2, 0)]);
       d.doSet('squat', 2);
+      d.tickUntilRestEnd();
       d.doSet('squat', 2);
       expect(d.rr.phase).toBe('done');
       const s = sessionOf(d.log);
@@ -923,6 +926,7 @@ describe('RoutineRunner: 수정 1회차', () => {
   it('backToReady 뒤에도 같은 세트 번호를 유지한다', () => {
     const d = runner([sq(2, 2, 0)], undefined, { noStartMs: 2000 });
     d.doSet('squat', 2);
+    d.tickUntilRestEnd();
     expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
     // 두 번째 세트: 준비 자세 → start → 2초 동안 반복 없음 → backToReady
     d.frames('squat', hold(175, 4000), isSet('backToReady'));
