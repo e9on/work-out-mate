@@ -32,15 +32,25 @@ function norm(v: unknown): unknown {
 
 const IDS = EXERCISE_IDS;
 
+/**
+ * 사진 이름표는 2026-12-30에 동작대로 바꿨다(guideImages FRAME_LABELS, 시험은 guideImages.test). 고정 파일은 고치지 않으므로
+ * 여기서는 두 장짜리 이름표를 예전 위치 이름(시작·끝)으로 돌려 찍는다. 사진 경로·장 수는 그대로 비교한다.
+ */
+function guideImagesSnap(...args: Parameters<typeof guideImagesFor>) {
+  const g = guideImagesFor(...args);
+  const old = ['시작 자세', '끝 자세'];
+  return { ...g, frames: g.frames.map((f, i) => (g.frames.length === 2 ? { ...f, label: old[i]! } : f)) };
+}
+
 describe('2단계 정리 전 결과 고정(앱)', () => {
   test('catalog-app.json', async () => {
     const perExercise: Record<string, unknown> = {};
     for (const id of IDS as ExerciseId[]) {
       const bar = isBarExercise(id);
-      const guideImages: Record<string, unknown> = { '(도구 없음)': guideImagesFor(id) };
+      const guideImages: Record<string, unknown> = { '(도구 없음)': guideImagesSnap(id) };
       const combos: Record<string, unknown> = {};
       for (const eq of equipmentsOf(id)) {
-        guideImages[eq] = guideImagesFor(id, eq);
+        guideImages[eq] = guideImagesSnap(id, eq);
         for (const variant of variantsOf(id, eq)) {
           const item: RoutineExercise = { exercise: id, equipment: eq, variant, sets: 3, target: { kind: 'reps', reps: 10 }, restSec: 60 };
           combos[`${eq}/${variant}`] = {

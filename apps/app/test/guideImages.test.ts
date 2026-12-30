@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { equipmentsOf, formGuideFor, type Equipment } from '@wom/core';
+import { EXERCISES, equipmentsOf, formGuideFor, type Equipment } from '@wom/core';
 import { EXERCISE_IDS } from '../src/domain/validate';
 import { NO_PHOTO, guideImagesFor } from '../src/guide/guideImages';
 
@@ -26,8 +26,17 @@ describe('올바른 자세 사진 목록', () => {
     }
   });
 
-  it('반복 운동은 시작·끝 두 장, 버티기는 한 장이다', () => {
-    expect(guideImagesFor('squat').frames.map((f) => f.label)).toEqual(['시작 자세', '끝 자세']);
+  it('반복 운동은 두 장이고 이름표는 동작대로, 버티기는 한 장이다', () => {
+    expect(guideImagesFor('squat').frames.map((f) => f.label)).toEqual(['선 자세', '앉은 자세']);
+    expect(guideImagesFor('dumbbellBench').frames.map((f) => f.label)).toEqual(['팔을 편 자세', '가슴까지 내린 자세']);
+    expect(guideImagesFor('overheadTricepsExtension').frames.map((f) => f.label)).toEqual(['팔을 편 자세', '머리 뒤로 내린 자세']);
+    // 반복 운동은 모두 이름표가 있고 "시작·끝"이라는 말을 쓰지 않는다
+    for (const id of EXERCISE_IDS.filter((x) => EXERCISES[x]?.kind === 'reps')) {
+      const labels = guideImagesFor(id).frames.map((f) => f.label);
+      expect(labels, id).toHaveLength(2);
+      expect(labels.join(' '), id).not.toMatch(/시작 자세|끝 자세/);
+      for (const l of labels) expect(l, id).toMatch(/ 자세$/);
+    }
     for (const id of ['plank', 'deadHang', 'sidePlank'] as const) {
       expect(guideImagesFor(id).frames.map((f) => f.label), id).toEqual(['버티는 자세']);
     }

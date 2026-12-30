@@ -11,7 +11,7 @@ export type ExerciseThumbProps = {
 };
 
 /**
- * 운동 이름 옆의 작은 사진: "올바른 자세 보기" 생성 사진의 끝 자세(버티기는 그 한 장).
+ * 운동 이름 옆의 작은 사진: "올바른 자세 보기" 생성 사진의 둘째 장(방향이 바뀌는 자세, 버티기는 그 한 장).
  * 이름이 바로 옆에 글로 있으므로 화면 읽기에서는 건너뛴다. 사진이 없는 운동은 막대 그림으로 대신한다.
  */
 export function ExerciseThumb({ exercise, equipment, label, className }: ExerciseThumbProps) {

@@ -10,9 +10,9 @@ describe('올바른 자세 보기 화면', () => {
     expect(within(dlg).getByRole('heading', { level: 2 })).toHaveTextContent('바벨 스쿼트');
 
     const imgs = within(dlg).getAllByRole('img');
-    expect(imgs[0]).toHaveAttribute('alt', '바벨 스쿼트 시작 자세');
+    expect(imgs[0]).toHaveAttribute('alt', '바벨 스쿼트 선 자세');
     expect(imgs[0]).toHaveAttribute('src', '/guide/squat-barbell-start.webp');
-    expect(imgs[1]).toHaveAttribute('alt', '바벨 스쿼트 끝 자세');
+    expect(imgs[1]).toHaveAttribute('alt', '바벨 스쿼트 앉은 자세');
 
     const muscles = within(dlg).getByRole('region', { name: '쓰는 근육' });
     expect(muscles).toHaveTextContent('주로 쓰는 근육');
@@ -66,8 +66,8 @@ describe('올바른 자세 보기 화면', () => {
   });
   it('원암 랫풀다운은 시작·끝 사진을 보이고, 근육 근거가 없어 근육 칸은 숨긴다', () => {
     const { container } = render(<FormGuide exercise="oneArmLatPulldown" onClose={() => {}} />);
-    expect(screen.getByRole('img', { name: '원암 랫풀다운 시작 자세' })).toHaveAttribute('src', '/guide/oneArmLatPulldown-cable-start.webp');
-    expect(screen.getByRole('img', { name: '원암 랫풀다운 끝 자세' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '원암 랫풀다운 팔을 편 자세' })).toHaveAttribute('src', '/guide/oneArmLatPulldown-cable-start.webp');
+    expect(screen.getByRole('img', { name: '원암 랫풀다운 당긴 자세' })).toBeInTheDocument();
     expect(container.querySelector('svg.guide-figure')).toBeNull();
     expect(screen.queryByText('쓰는 근육')).toBeNull();
   });
