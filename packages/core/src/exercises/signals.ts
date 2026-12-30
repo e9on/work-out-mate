@@ -164,7 +164,8 @@ function torsoEndsWorld(f: PoseFrame): { sh: P3; hip: P3 } | null {
  * world는 미터 단위라 화면 비율에 영향받지 않는다. 기울기 = atan2(|dy|, hypot(dx, dz)).
  * 어깨나 엉덩이가 안 보이거나 값이 유한하지 않으면 null.
  */
-function torsoTiltFromHorizontal(f: PoseFrame): number | null {
+/** 몸통(어깨→엉덩이, world)이 수평에서 기운 각도. 0 = 수평. 안 보이면 null. */
+export function torsoTiltFromHorizontal(f: PoseFrame): number | null {
   const e = torsoEndsWorld(f);
   if (!e) return null;
   const dy = Math.abs(e.hip.y - e.sh.y), dh = Math.hypot(e.hip.x - e.sh.x, e.hip.z - e.sh.z);
