@@ -213,7 +213,7 @@ describe('App', () => {
       await renderApp({ storage, mediaStore: await settledMedia() });
       const nav = () => screen.queryByRole('navigation', { name: '주 메뉴' });
       const current = () => within(nav()!).getByRole('button', { current: 'page' });
-      expect(within(nav()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['홈', '기록', '설정']);
+      expect(within(nav()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['홈', '자세', '코치', '기록', '설정']);
       expect(current()).toHaveTextContent('홈');
       fireEvent.click(within(nav()!).getByRole('button', { name: '기록' }));
       await screen.findByRole('heading', { name: '기록' });
@@ -240,6 +240,32 @@ describe('App', () => {
       expect(await screen.findByRole('heading', { name: '설정' })).toBeInTheDocument();
       fireEvent.click(within(nav).getByRole('button', { name: '홈' }));
       expect(await screen.findByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
+    });
+
+    it('자세 탭에서 운동을 고르면 그 운동의 자세 화면이 열리고, 뒤로 가면 목록, 한 번 더 가면 홈으로 간다', async () => {
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settledMedia() });
+      const nav = () => screen.getByRole('navigation', { name: '주 메뉴' });
+      fireEvent.click(within(nav()).getByRole('button', { name: '자세' }));
+      expect(await screen.findByRole('heading', { name: '운동 자세' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^스쿼트$/ }));
+      expect(await screen.findByRole('heading', { level: 2, name: '바벨 스쿼트' })).toBeInTheDocument();
+      expect(within(nav()).getByRole('button', { current: 'page' })).toHaveTextContent('자세');
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      expect(await screen.findByRole('heading', { name: '운동 자세' })).toBeInTheDocument();
+      act(() => {
+        expect(dispatchBack()).toBe(true);
+      });
+      expect(await screen.findByRole('heading', { name: '오늘도 시작합니다' })).toBeInTheDocument();
+    });
+
+    it('코치 탭은 대화 화면이고 아직 준비 중이라 입력칸이 꺼져 있다', async () => {
+      await renderApp({ storage: createMemoryStorage(), mediaStore: await settledMedia() });
+      fireEvent.click(within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('button', { name: '코치' }));
+      expect(await screen.findByRole('heading', { name: '코치' })).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: '코치 대화' })).toHaveTextContent('컨디션으로 루틴 받기는 준비 중입니다.');
+      expect(screen.getByRole('textbox', { name: '코치에게 보낼 말' })).toBeDisabled();
     });
 
     it('설정에서 오픈소스 라이선스를 열고, 뒤로 가면 설정으로 돌아온다', async () => {

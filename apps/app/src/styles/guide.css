@@ -155,3 +155,30 @@
 .re-guide {
   color: var(--accent);
 }
+
+/* 아래 탭 "자세": 운동 목록과 운동 하나의 자세 화면(카메라 칸 없음) */
+.form-tab {
+  gap: 12px;
+  padding-top: 24px;
+}
+.form-tab-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+/* 탭 화면에서는 목록이 화면과 함께 스크롤한다(창 안처럼 높이를 자르지 않는다) */
+.form-tab .pick-list {
+  max-height: none;
+  overflow-y: visible;
+}
+.form-detail {
+  padding-top: 12px;
+  padding-bottom: 32px;
+  text-align: left;
+}
+.form-detail-top {
+  display: flex;
+}
+.form-chips {
+  margin-bottom: 10px;
+}
