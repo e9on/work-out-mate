@@ -46,7 +46,8 @@ export const CALF_RAISE = defineExercise({
     id: 'calfRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     // 발목 각(무릎-발목-발끝)을 사진 위 2D로 센다. world 각도로는 오르내림이 13~16°뿐이라 0회였다(2026-12-30).
     // 2026-12-30 촬영(계단 턱, 비스듬히 뒤) 2D: 내린 88~95° → 든 115~122°. 'low'라 minBaseline은 상한
+    // (평지·다른 각도에서 선 발목이 더 펴져 보일 수 있어 상한은 115°로 여유를 둔다)
     signal: (f) => betterSideImageAngle(f, L_CALF, R_CALF), ready: uprightReady,
-    adaptive: { restSide: 'low', depth: 15, rebound: 8, startDrop: 5, defaultBaseline: 92, minBaseline: 105, ...CALIBRATE, ...COMMON },
+    adaptive: { restSide: 'low', depth: 15, rebound: 8, startDrop: 5, defaultBaseline: 92, minBaseline: 115, ...CALIBRATE, ...COMMON },
   } as const satisfies ExerciseDef,
 });

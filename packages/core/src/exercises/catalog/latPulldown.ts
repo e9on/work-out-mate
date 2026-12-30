@@ -57,6 +57,6 @@ export const LAT_PULLDOWN = defineExercise({
     // 옆에서 찍으니 사진 위 2D 각도로 센다. world 각도로는 다 뻗은 팔도 138~148°라 시작 자세(150°)를 한 번도 못 잡았다(2026-12-30).
     // 2026-12-30 촬영 2D: 위로 뻗은 팔 163~178°, 가슴까지 당김 23~48°
     signal: armImageAngle, startPose: sideReachHolding,
-    rep: { restSide: 'high', enter: 140, turn: 80, exit: 155, ...COMMON },
+    rep: { restSide: 'high', enter: 140, turn: 90, exit: 155, ...COMMON },
   } as const satisfies ExerciseDef,
 });

@@ -170,31 +170,28 @@ export function uprightReady(f: PoseFrame): boolean | null {
 }
 
 /**
- * 측면 매달림(행잉 니 레이즈 시작 자세): 보이는 쪽(가시성 높은 쪽) 어깨·팔꿈치·손목과 코가 보이고,
- * 그쪽 손목이 코보다 위(image y가 작음)이고 그쪽 팔꿈치가 150° 이상. 측면에서는 먼 팔이 가려지므로 한쪽만 본다.
+ * 팔을 위로 뻗고 있음: 보이는 쪽(가시성 높은 쪽) 어깨·팔꿈치·손목과 코가 보이고, 그쪽 손목이 코보다 위(image y가 작음)이고
+ * 그쪽 팔꿈치가 minElbow 이상. 측면에서는 먼 팔이 가려지므로 한쪽만 본다. angle은 world(angleOf)나 사진 위 2D(imageAngleOf).
  */
-export function sideHangHolding(f: PoseFrame): boolean | null {
+function armUpHolding(f: PoseFrame, angle: (f: PoseFrame, t: Triple) => number | null, minElbow: number): boolean | null {
   const arm = meanVisibility(f, R_ARM) > meanVisibility(f, L_ARM) ? R_ARM : L_ARM;
   if (!visibleEnough(f, [LM.NOSE, ...arm], MIN_VISIBILITY)) return null;
-  const a = angleOf(f, arm);
+  const a = angle(f, arm);
   if (a === null) return null;
-  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= DEAD_HANG_MIN_ELBOW;
+  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= minElbow;
 }
+
+/** 측면 매달림(행잉 니 레이즈 시작 자세): 팔을 위로 뻗고 world 팔꿈치 150° 이상 */
+export const sideHangHolding = (f: PoseFrame) => armUpHolding(f, angleOf, DEAD_HANG_MIN_ELBOW);
 
 /** 위로 뻗음(랫풀다운 시작 자세)으로 볼 사진 위 2D 팔꿈치 각도 하한. 2026-12-30 촬영: 다 뻗은 팔 2D 163~178° */
 const REACH_MIN_IMAGE_ELBOW = 155;
 
 /**
- * 앉아서 위로 뻗음(랫풀다운 시작 자세): 보이는 쪽 손목이 코보다 위이고 그쪽 팔꿈치가 사진 위 2D로 155° 이상.
- * sideHangHolding과 같지만 각도를 2D로 본다. world 각도로는 다 뻗은 팔도 138~148°로 읽혀 시작하지 못했다(2026-12-30).
+ * 앉아서 위로 뻗음(랫풀다운 시작 자세): sideHangHolding과 같지만 팔꿈치를 사진 위 2D로 155° 이상 본다.
+ * world 각도로는 다 뻗은 팔도 138~148°로 읽혀 시작하지 못했다(2026-12-30).
  */
-export function sideReachHolding(f: PoseFrame): boolean | null {
-  const arm = meanVisibility(f, R_ARM) > meanVisibility(f, L_ARM) ? R_ARM : L_ARM;
-  if (!visibleEnough(f, [LM.NOSE, ...arm], MIN_VISIBILITY)) return null;
-  const a = imageAngleOf(f, arm);
-  if (a === null) return null;
-  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= REACH_MIN_IMAGE_ELBOW;
-}
+export const sideReachHolding = (f: PoseFrame) => armUpHolding(f, imageAngleOf, REACH_MIN_IMAGE_ELBOW);
 
 export function deadHangHolding(f: PoseFrame): boolean | null {
   const needed = [LM.NOSE, ...L_ARM, ...R_ARM];

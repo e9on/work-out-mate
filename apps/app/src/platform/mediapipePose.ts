@@ -55,7 +55,7 @@ function detect(l: PoseLandmarker, video: HTMLVideoElement, t: number): PoseFram
     visibility: p.visibility ?? 0,
   });
   // 화면 비율: 사진 위 2D 각도(옆에서 찍는 운동의 반복 신호)가 가로 좌표에 곱한다
-  const aspect = video.videoHeight > 0 ? video.videoWidth / video.videoHeight : undefined;
+  const aspect = video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : undefined;
   return { t, image: img.map(conv), world: wld.map(conv), ...(aspect !== undefined && { aspect }) };
 }
 

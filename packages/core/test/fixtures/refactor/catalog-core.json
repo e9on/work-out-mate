@@ -285,8 +285,8 @@
    "kind": "reps",
    "mode": "fixed",
    "rep": {
-    "enter": 120,
-    "exit": 115,
+    "enter": 125,
+    "exit": 120,
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "low",
@@ -307,7 +307,7 @@
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "high",
-    "turn": 80
+    "turn": 90
    },
    "signal": "[fn]",
    "start": "pose",
@@ -563,7 +563,7 @@
     "calibrateTol": 8,
     "defaultBaseline": 92,
     "depth": 15,
-    "minBaseline": 105,
+    "minBaseline": 115,
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "rebound": 8,
@@ -633,7 +633,7 @@
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "high",
-    "turn": 95
+    "turn": 90
    },
    "signal": "[fn]",
    "start": "pose",
@@ -763,7 +763,7 @@
      "calibrateTol": 8,
      "defaultBaseline": 92,
      "depth": 15,
-     "minBaseline": 105,
+     "minBaseline": 115,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "rebound": 8,
@@ -785,7 +785,7 @@
      "calibrateTol": 8,
      "defaultBaseline": 92,
      "depth": 15,
-     "minBaseline": 105,
+     "minBaseline": 115,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "rebound": 8,
@@ -1333,7 +1333,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 80
+     "turn": 90
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1350,7 +1350,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 80
+     "turn": 90
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1543,7 +1543,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 95
+     "turn": 90
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1560,7 +1560,7 @@
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "high",
-     "turn": 95
+     "turn": 90
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1955,8 +1955,8 @@
     "kind": "reps",
     "mode": "fixed",
     "rep": {
-     "enter": 120,
-     "exit": 115,
+     "enter": 125,
+     "exit": 120,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "low",
@@ -1972,8 +1972,8 @@
     "kind": "reps",
     "mode": "fixed",
     "rep": {
-     "enter": 120,
-     "exit": 115,
+     "enter": 125,
+     "exit": 120,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "low",

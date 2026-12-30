@@ -50,6 +50,6 @@ export const ROPE_PUSHDOWN = defineExercise({
     id: 'ropePushdown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     // 옆에서 찍으니 사진 위 2D 각도로 센다(2026-12-30). 아래 기준은 2D 값이다: 끝까지 편 팔 155~166°, 위로 돌아온 팔 66~111°
     signal: armImageAngle, startPose: uprightReady,
-    rep: { restSide: 'low', enter: 120, turn: 150, exit: 115, ...COMMON },
+    rep: { restSide: 'low', enter: 125, turn: 150, exit: 120, ...COMMON },
   } as const satisfies ExerciseDef,
 });
