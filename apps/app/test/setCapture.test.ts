@@ -58,7 +58,7 @@ describe('SetCapture', () => {
   it('beginSet→addFrame 3번→endSet이면 SetVideo가 저장되고 boxes 3개, key는 setKey', async () => {
     const { store, cap, onSaved } = await setup(on);
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 1);
+    cap.beginSet(0, 1, 0);
     for (let i = 0; i < 3; i++) cap.addFrame(frame(i), 5000 + i * 33);
     const key = await cap.endSet();
     expect(key).toBe(setKey('s1', 0, 1));
@@ -87,7 +87,7 @@ describe('SetCapture', () => {
   it('lite 관절점이 없는 프레임(visibility 0)은 boxes에 넣지 않는다', async () => {
     const { store, cap } = await setup(on);
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     cap.addFrame(frame(0), 1);
     cap.addFrame(frame(1, allHidden), 2);
     cap.addFrame(frame(2), 3);
@@ -98,7 +98,7 @@ describe('SetCapture', () => {
   it('videoEnabled=false면 녹화·저장을 하지 않고 endSet은 null', async () => {
     const { store, cap, recorder } = await setup({ ...on, videoEnabled: false });
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     cap.addFrame(frame(0), 1);
     expect(await cap.endSet()).toBeNull();
     expect((recorder as ReturnType<typeof fakeRecorder>).starts).toBe(0);
@@ -108,7 +108,7 @@ describe('SetCapture', () => {
   it('recorder.start()가 false면 저장하지 않고 endSet은 null, 예외 없음', async () => {
     const { store, cap } = await setup(on, fakeRecorder({ startOk: false }));
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     cap.addFrame(frame(0), 1);
     expect(await cap.endSet()).toBeNull();
     expect(await store.listVideoKeys()).toEqual([]);
@@ -119,7 +119,7 @@ describe('SetCapture', () => {
     for (const result of ['null', 'throw'] as const) {
       const { store, cap } = await setup(on, fakeRecorder({ result }));
       await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-      cap.beginSet(0, 0);
+      cap.beginSet(0, 0, 0);
       expect(await cap.endSet()).toBeNull();
       expect(await store.listVideoKeys()).toEqual([]);
     }
@@ -128,7 +128,7 @@ describe('SetCapture', () => {
   it('recorder가 null(MediaRecorder 미지원)이어도 예외 없이 null', async () => {
     const { cap } = await setup(on, null);
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     cap.addFrame(frame(0), 1);
     await expect(cap.endSet()).resolves.toBeNull();
   });
@@ -136,7 +136,7 @@ describe('SetCapture', () => {
   it('keep=false면 녹화를 멈추고 저장하지 않는다', async () => {
     const { store, cap, recorder } = await setup(on);
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     cap.addFrame(frame(0), 1);
     expect(await cap.endSet(false)).toBeNull();
     expect((recorder as ReturnType<typeof fakeRecorder>).stops).toBe(1);
@@ -155,7 +155,7 @@ describe('SetCapture', () => {
     const recorder = fakeRecorder();
     const cap = createSetCapture({ store, recorder, onSaved: () => undefined });
     const began = cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     cap.addFrame(frame(0), 1);
     expect(recorder.starts).toBe(0);
     release();
@@ -171,7 +171,7 @@ describe('SetCapture', () => {
     const recorder = fakeRecorder();
     const cap = createSetCapture({ store, recorder, onSaved: () => undefined });
     const began = cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     const ended = cap.endSet();
     release();
     await began;
@@ -185,7 +185,7 @@ describe('SetCapture', () => {
     const store: MediaStore = { ...base, getSettings: async () => Promise.reject(new Error('idb')) };
     const cap = createSetCapture({ store, recorder: fakeRecorder(), onSaved: () => undefined });
     await expect(cap.beginSession({ sessionId: 's1', routineId: 'r1' })).resolves.toBeUndefined();
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     expect(await cap.endSet()).toBeNull();
   });
 
@@ -197,7 +197,7 @@ describe('SetCapture', () => {
     const onSaved = vi.fn();
     const cap = createSetCapture({ store, recorder: fakeRecorder(), onSaved });
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     expect(await cap.endSet()).toBeNull();
     expect(onSaved).not.toHaveBeenCalled();
   });
@@ -214,11 +214,39 @@ describe('SetCapture', () => {
       },
     });
     await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
-    cap.beginSet(0, 0);
+    cap.beginSet(0, 0, 0);
     expect(await cap.endSet()).toBe(setKey('s1', 0, 0));
     expect(await base.getVideo(setKey('s1', 0, 0))).not.toBeNull();
     expect(warn).toHaveBeenCalled();
   });
+});
+
+describe('SetCapture: 같은 세트를 다시 시작', () => {
+  for (const trace of [false, true]) {
+    it(`같은 세트의 beginSet이 다시 오면 녹화를 끊지 않고 이어 가고 endSet에서 한 번 멈춘다(trace=${trace})`, async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+      let recording = false;
+      const start = vi.fn(() => {
+        if (recording) return false;
+        recording = true;
+        return true;
+      });
+      const stop = vi.fn(async () => {
+        recording = false;
+        return { blob: new Blob([new Uint8Array(4)]), mimeType: 'video/webm', startedAt: 1 };
+      });
+      const cap = createSetCapture({ store, recorder: { start, stop }, onSaved: () => undefined, trace });
+      await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
+      cap.beginSet(0, 0, 100);
+      cap.beginSet(0, 0, 200); // 반복 없이 준비로 돌아갔다가 다시 시작
+      expect(await cap.endSet(true)).toBe('s1/0/0');
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(recording).toBe(false);
+      if (trace) expect((await store.getVideo('s1/0/0'))!.devStartT).toBe(200);
+    });
+  }
 });
 
 describe('boxFromFrame', () => {

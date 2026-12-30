@@ -13,6 +13,9 @@ export type Target = { kind: 'reps'; reps: number } | { kind: 'seconds'; seconds
  */
 export type EndReason = 'target' | 'idle' | 'manual' | 'button' | 'released';
 
+/** 목표 전에 끝난 세트를 사용자가 고른 것: failure 실패 지점 도달 / stopped 그냥 그만둠 */
+export type ShortEnd = 'failure' | 'stopped';
+
 /**
  * 반복 하나의 시각. index는 1부터(세트 안 반복 번호), bottomT는 RepEvent.valleyT(실제 최저점 시각. 2026-11-25 전 기록은 반환선을 지난 시각 turnT). 시계는 쓰는 곳(SetResult·SetLog)을 따른다.
  * bottomSignal은 반복 카운터 신호 최저점(RepEvent.valley)이고, 스쿼트는 MediaPipe world 3D 무릎 각도다. 옛 기록엔 없을 수 있다.
@@ -40,6 +43,8 @@ export type SetResult = {
   /** finished 시각 */
   endT: number;
   endReason: EndReason;
+  /** 실패 질문 대상 세트(asksShortEnd)에 사용자가 남긴 것. 고르지 않았으면 없다 */
+  shortEnd?: ShortEnd;
   /** 반복별 시각(버티기 운동은 빈 배열). 되돌려진 반복은 빠져 count === reps.length. 옛 기록엔 없을 수 있다 */
   reps?: RepTiming[];
   /**
@@ -59,6 +64,19 @@ export type SetResult = {
   /** 한쪽 운동(isUnilateral)의 하위 세트 쪽. 다른 운동과 옛 기록에는 없다 */
   side?: SetSide;
 };
+
+/**
+ * 실패 지점에 도달했는지(shortEnd)를 물을 세트인가: 반복을 1회 이상 한 반복 목표 세트(목표를 채운 세트도 묻는다, 2026-12-30).
+ * 버티기는 묻지 않는다.
+ */
+export function asksShortEnd(r: SetResult): boolean {
+  return r.target.kind === 'reps' && r.count > 0;
+}
+
+/** 반복 목표를 채운 세트인가(실패 질문의 문구를 고를 때 쓴다) */
+export function metRepsTarget(r: SetResult): boolean {
+  return r.target.kind === 'reps' && r.count >= r.target.reps;
+}
 
 /** 무게 입력을 저장할 값으로 바꾼다. 0 이하·NaN·무한대·null·undefined는 undefined(저장 안 함). */
 export function normalizeWeightKg(v: number | null | undefined): number | undefined {

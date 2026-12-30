@@ -126,7 +126,7 @@ describe('phraseFor', () => {
   it('hint, backToReady', () => {
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notReady' }), ctx)).toBe('옆에서 찍으시길 바랍니다');
     expect(phraseFor(setEv({ type: 'hint', diagnosis: 'notVisible' }), ctx)).toBe('몸이 화면에 다 보이게 하시길 바랍니다');
-    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('준비 자세를 잡지 못해 기본값으로 셉니다');
+    expect(phraseFor(setEv({ type: 'hint', diagnosis: 'calibratedByDefault' }), ctx)).toBe('시작 자세를 잡지 못했습니다. 카운팅에 오류가 있을 수 있습니다');
     expect(phraseFor(setEv({ type: 'backToReady' }), ctx)).toBe('준비가 되면 다시 자세를 잡으시길 바랍니다');
   });
   it('nextUp: 루틴 항목의 운동이 다르면 그 항목의 도구를 쓰지 않는다', () => {

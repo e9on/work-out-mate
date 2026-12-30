@@ -30,6 +30,11 @@ export type AdaptiveStrategy = JudgeStrategy & {
 
 /** 보정 확정에 필요한 최소 표본 수(구간 안 유효 프레임) */
 const MIN_CALIBRATE_SAMPLES = 10;
+/**
+ * 보정 중 가림(null)이나 준비 자세 아님이 이보다 짧으면 타임아웃 시계와 관측 최고점은 이어 간다(멈춰 있는 구간만 다시 모은다).
+ * 손목이 덤벨에 잠깐 가리는 것만으로 3초 시계가 처음부터 다시 돌지 않게 한다(2026-12-30).
+ */
+export const CALIBRATE_GAP_MS = 500;
 
 /**
  * 준비 자세 기준 판정. 처음에 준비 자세(신호가 잠시 안정된 값)를 baseline으로 잡고,
@@ -52,6 +57,8 @@ class AdaptiveJudge implements AdaptiveStrategy {
   private obsBest: number | null = null;
   /** pauseClockOutsideLimit일 때 상한 밖 프레임이 시작된 시각(시계가 멈춘 시각). 상한 안이면 null */
   private pausedAt: number | null = null;
+  /** 보정 중 가림·준비 자세 아님이 시작된 시각. 유효 신호면 null */
+  private gapFrom: number | null = null;
   private source: CalibrationSource | null = null;
 
   constructor(private readonly cfg: AdaptiveConfig) {
@@ -103,13 +110,17 @@ class AdaptiveJudge implements AdaptiveStrategy {
 
   /**
    * ready가 true인 유효 프레임만 보정 구간에 쌓는다. 가림(null)이나 ready false·null이면 구간을 비운다
-   * (가림 앞뒤를 이어 붙여 확정하지 않음).
+   * (가림 앞뒤를 이어 붙여 확정하지 않음). 그런 장면이 CALIBRATE_GAP_MS 안에 끝나면 타임아웃 시계와 관측 최고점은 남기고,
+   * 그보다 길면 이것들도 비운다.
    */
   calibrate(t: number, s: number | null, ready: boolean | null): void {
     if (s === null || ready !== true) {
-      this.clearCalibration();
+      this.win = [];
+      if (this.gapFrom === null) this.gapFrom = t;
+      else if (t - this.gapFrom > CALIBRATE_GAP_MS) this.clearCalibration();
       return;
     }
+    this.gapFrom = null;
     const { calibrateMs, calibrateTol, calibrateTimeoutMs, defaultBaseline, minBaseline } = this.cfg;
     if (this.cfg.pauseClockOutsideLimit) {
       if (s < this.k * minBaseline) {
@@ -168,5 +179,6 @@ class AdaptiveJudge implements AdaptiveStrategy {
     this.calibrateFromT = null;
     this.obsBest = null;
     this.pausedAt = null;
+    this.gapFrom = null;
   }
 }

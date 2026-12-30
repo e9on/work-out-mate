@@ -370,15 +370,12 @@ describe('4. 운동·도구에 맞는 권고', () => {
 describe('5. 피로 결론', () => {
   const fat = (d: number, v: number, hit: 0 | 1) => S('pushup', '푸시업', [per('depth', '덜 내려감', 'judge', d, 8), setc('fatigue', '반복 속도 저하', 'info', v, hit, '배', 8)], { repsPerSet: [8], equipment: 'bodyweight' });
 
-  test('A12 근거에 "실패 가까이"를 붙이지 않고(결론과 반대 방향), 멈추라고 하지 않는다', () => {
+  test('2026-12-30부터 반복 속도 저하만으로는 피로 결론을 내지 않는다(실패 결론이 대신한다)', () => {
     const f = buildCoachFacts(fat(0, 1.6, 1), prev(fat(0, 1.1, 0)));
-    expect(f.kind).toBe('fatigue');
-    expect(f.근거.join(' ')).not.toContain('실패');
-    expect(f.결론).not.toContain('멈추');
-    expect(f.결론).not.toContain('마지막 세트');
-    expect(f.mustTerms).toContain('피로');
+    expect(f.kind).toBe('keepGoing');
+    expect(f.결론).not.toContain('피로');
+    expect(f.오늘['반복 속도 저하']).toBe('1.6배');
     selfOk(f);
-    expect(renderTemplate(f)).not.toContain('실패');
   });
 
   test('B4 반복 속도 저하는 걸렸을 때만 기록에 싣는다(0.7배를 "저하"로 옮기지 않게)', () => {
@@ -505,7 +502,7 @@ describe('수정 1회차', () => {
     expect(down.kind).toBe('weightDownBetter');
     expect(down.결론).toBe('무게를 60kg에서 50kg으로 내린 뒤 나빠진 항목은 없습니다. 이 무게로 두 번 더 기록한 뒤 무게를 다시 올려 보시길 바랍니다');
     const fat = buildCoachFacts(pushup(1, 0, { checks: [...pushup(1, 0).checks, setc('fatigue', '반복 속도 저하', 'info', 1.6, 1, '배', 20)] }), prev(pushup(1, 0)));
-    expect(fat.kind).toBe('fatigue');
+    expect(fat.kind).toBe('keepGoing');
     for (const f of [first, keep, up, down, fat]) {
       noPosturePraise(f.결론);
       expect(f.forbidden, f.kind).toEqual(expect.arrayContaining(['같은 자세', '지금 자세를', '자세를 지키']));

@@ -1,5 +1,5 @@
 // 운동 카탈로그 항목: tbarRow
-import { COMMON, IDLE_END_MS, armAngle, bentReady } from '../signals';
+import { COMMON, IDLE_END_MS, armImageAngle, bentReady } from '../signals';
 import { TBAR_ROW_SPEC } from '../../form/specs/tbarRow';
 import { defineExercise, type ExerciseDef } from './types';
 
@@ -44,8 +44,9 @@ export const TBAR_ROW = defineExercise({
   },
   tracker: {
     id: 'tbarRow', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
-    signal: armAngle, startPose: bentReady,
-    // 촬영(2026-12-22): 아래 편 160° 넘게 → 당김 80~95°인데, 운동 중 3D 각도는 84~104°로 나와 105°는 자주 못 넘었다
-    rep: { restSide: 'high', enter: 140, turn: 120, exit: 155, ...COMMON },
+    // 옆에서 찍으니 사진 위 2D 각도로 센다(armImageAngle 설명 참고). world 각도로는 편 팔이 142~152°라 155°를 못 넘어 0회였다(2026-12-30).
+    // 2026-12-30 촬영 2D: 내려 편 팔 156~159°, 당김 68~85°
+    signal: armImageAngle, startPose: bentReady,
+    rep: { restSide: 'high', enter: 140, turn: 110, exit: 150, ...COMMON },
   } as const satisfies ExerciseDef,
 });

@@ -17,6 +17,10 @@ describe('routineRows', () => {
     expect(newRow('squat')).toEqual({ exercise: 'squat', equipment: 'barbell', variant: 'standard', sets: '3', value: '10', restSec: '60', weights: ['', '', ''] });
     expect(isHold('plank')).toBe(true);
     expect(newRow('plank').value).toBe('30');
+    // 덤벨 컬은 번갈아로 시작한다
+    expect(newRow('dumbbellCurl')).toMatchObject({ equipment: 'dumbbell', variant: 'alternating' });
+    expect(changeExercise(newRow('squat'), 'dumbbellCurl').variant).toBe('alternating');
+    expect(changeEquipment(newRow('dumbbellCurl'), 'barbell').variant).toBe('standard');
     expect(newRow('plank').equipment).toBe('bodyweight');
   });
 

@@ -79,7 +79,7 @@ function setPhrase(e: SetEvent, exerciseIndex: number, ctx: Ctx): string | null 
         case 'notVisible':
           return '몸이 화면에 다 보이게 하시길 바랍니다';
         case 'calibratedByDefault':
-          return '준비 자세를 잡지 못해 기본값으로 셉니다';
+          return '시작 자세를 잡지 못했습니다. 카운팅에 오류가 있을 수 있습니다';
         default: {
           const _never: never = e.diagnosis;
           return _never;

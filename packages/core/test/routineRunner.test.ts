@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoutineRunner, type RoutineEvent, type RoutineRunnerOptions } from '../src/session/routineRunner';
+import { RoutineRunner, ZERO_REST_SEC, type RoutineEvent, type RoutineRunnerOptions } from '../src/session/routineRunner';
 import type { Routine, RoutineExercise, WorkoutSession } from '../src/session/model';
 import type { SetConfig, SetEvent } from '../src/session/setRunner';
 import { LM, type PoseFrame } from '../src/types';
@@ -52,6 +52,9 @@ class Driver {
   }
   skip(): RoutineEvent[] {
     return this.record(this.t, this.rr.skipExercise(this.t));
+  }
+  skipSet(): RoutineEvent[] {
+    return this.record(this.t, this.rr.skipSet(this.t));
   }
   stop(): RoutineEvent[] {
     return this.record(this.t, this.rr.stop(this.t));
@@ -283,16 +286,18 @@ describe('RoutineRunner: 쉬는 시간 이벤트', () => {
     ]);
   });
 
-  it('restSec 0이면 restStart 없이 같은 호출에서 바로 다음 세트(waitingReady)', () => {
+  it('restSec 0이면 5초(ZERO_REST_SEC) 쉰다: 실패 질문을 물을 자리를 남긴다', () => {
     const d = runner([sq(2, 2, 0), pu(1, 2, 0)]);
     d.doSet('squat', 2);
-    expect(d.rr.phase).toBe('set');
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
     expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
     d.doSet('squat', 2);
+    d.tickUntilRestEnd();
     expect(d.calls.at(-1)!.evs.at(-1)).toEqual({ type: 'exerciseStart', exerciseIndex: 1, exercise: 'pushup' });
     d.doSet('pushup', 2);
-    expect(ofType(d.log, 'restStart')).toHaveLength(0);
-    expect(ofType(d.log, 'restEnd')).toHaveLength(0);
+    expect(ofType(d.log, 'restStart').map((x) => x.ev.seconds)).toEqual([ZERO_REST_SEC, ZERO_REST_SEC]);
+    expect(ofType(d.log, 'restEnd')).toHaveLength(2);
     const s = sessionOf(d.log);
     expect(s.sets).toHaveLength(3);
     expect(s.completed).toBe(true);
@@ -425,6 +430,61 @@ describe('RoutineRunner: 건너뛰기', () => {
       ['pushup', 1, 'manual'],
     ]);
     expect(d.rr.phase).toBe('done');
+  });
+});
+
+describe('RoutineRunner: 세트 하나 건너뛰기 skipSet', () => {
+  it('준비 자세 대기 중 skipSet은 그 세트만 기록 없이 넘기고, 쉬는 시간 뒤 같은 운동의 다음 세트로 간다', () => {
+    const d = runner([sq(3, 2, 10), pu(1, 2, 10)]);
+    d.frames('squat', hold(175, 500));
+    const evs = d.skipSet();
+    expect(evs.map((e) => (e.type === 'set' ? `set:${e.event.type}` : e.type))).toEqual(['restStart', 'nextUp']);
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    expect(d.rr.phase).toBe('set');
+    expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
+    expect(ofType(d.log, 'exerciseStart').map((x) => x.ev.exercise)).toEqual(['squat']);
+  });
+
+  it('반복이 있는 세트는 manual로 기록하고 쉬는 시간으로 간다. 끝까지 해도 completed false', () => {
+    const d = runner([sq(2, 3, 10)]);
+    d.frames('squat', [...hold(175, 1000), ...reps(175, 90, 1), ...hold(175, 2000)]);
+    d.skipSet();
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    d.doSet('squat', 3);
+    const s = sessionOf(d.log);
+    expect(s.completed).toBe(false);
+    expect(s.sets.map((x) => [x.setIndex, x.count, x.endReason])).toEqual([
+      [0, 1, 'manual'],
+      [1, 3, 'target'],
+    ]);
+  });
+
+  it('운동의 마지막 세트에서 skipSet은 쉬는 시간 뒤 다음 운동으로 간다', () => {
+    const d = runner([sq(1, 2, 10), pu(1, 2, 10)]);
+    d.frames('squat', hold(175, 500));
+    d.skipSet();
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    expect(d.rr.current).toEqual({ exerciseIndex: 1, setIndex: 0 });
+    expect(ofType(d.log, 'exerciseStart').map((x) => x.ev.exercise)).toEqual(['squat', 'pushup']);
+  });
+
+  it('루틴의 마지막 세트에서 skipSet은 루틴을 끝낸다(completed false)', () => {
+    const d = runner([sq(1, 2, 10)]);
+    d.frames('squat', hold(175, 500));
+    d.skipSet();
+    expect(d.rr.phase).toBe('done');
+    expect(sessionOf(d.log).completed).toBe(false);
+  });
+
+  it('쉬는 시간 중 skipSet은 아무것도 하지 않는다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    expect(d.rr.phase).toBe('rest');
+    expect(d.skipSet()).toEqual([]);
+    expect(d.rr.phase).toBe('rest');
   });
 });
 
@@ -847,6 +907,7 @@ describe('RoutineRunner: 수정 1회차', () => {
     it('sets 2.5 → 2세트로 끝나고 completed true', () => {
       const d = runner([sq(2.5, 2, 0)]);
       d.doSet('squat', 2);
+      d.tickUntilRestEnd();
       d.doSet('squat', 2);
       expect(d.rr.phase).toBe('done');
       const s = sessionOf(d.log);
@@ -865,6 +926,7 @@ describe('RoutineRunner: 수정 1회차', () => {
   it('backToReady 뒤에도 같은 세트 번호를 유지한다', () => {
     const d = runner([sq(2, 2, 0)], undefined, { noStartMs: 2000 });
     d.doSet('squat', 2);
+    d.tickUntilRestEnd();
     expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
     // 두 번째 세트: 준비 자세 → start → 2초 동안 반복 없음 → backToReady
     d.frames('squat', hold(175, 4000), isSet('backToReady'));
@@ -1494,5 +1556,60 @@ describe('RoutineRunner: 번갈아 방식', () => {
     expect(arm).toEqual(raw.map((x) => ({ ...x, startT: E + x.startT, bottomT: E + x.bottomT, endT: E + x.endT })));
     arm[0]!.index = 99;
     expect(d.rr.sessionSoFar(d.t).sets[0]!.armReps![0]!.index).toBe(1);
+  });
+});
+
+describe('RoutineRunner: 목표 전에 끝난 세트의 shortEnd', () => {
+  const noIdle = { idleEndMs: Infinity };
+  /** k회 하고 되돌림 시간이 지난 뒤 세트 끝 */
+  const shortSet = (d: Driver, ex: Ex, k: number) => {
+    const m = MOVES[ex];
+    d.frames(ex, [...hold(m.rest, 1000), ...reps(m.rest, m.bottom, k), ...hold(m.rest, 3000)]);
+    const evs = d.rr.endSet(d.t);
+    d.log.push(...evs.map((ev) => ({ t: d.t, ev })));
+    return evs;
+  };
+
+  it('쉬는 중 방금 끝난 세트를 restShortEnd가 알리고, setShortEnd 값이 sessionSoFar와 routineEnd 세션에 들어간다', () => {
+    const d = runner([sq(2, 5, 10)], undefined, noIdle);
+    expect(d.rr.restShortEnd()).toBeNull();
+    shortSet(d, 'squat', 2);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: false });
+    expect(d.rr.setShortEnd(0, 'stopped')).toBe(true);
+    expect(d.rr.setShortEnd(0, 'failure')).toBe(true);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: false, shortEnd: 'failure' });
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
+    d.tickUntilRestEnd();
+    expect(d.rr.restShortEnd()).toBeNull();
+    d.doSet('squat', 5);
+    expect(sessionOf(d.log).sets.map((x) => x.shortEnd)).toEqual(['failure', undefined]);
+    // 끝난 뒤의 복사본에도 남는다
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
+  });
+
+  it('목표를 채운 세트도 실패 지점 도달 여부를 묻고(metTarget true), 없는 번호는 바꾸지 않는다', () => {
+    const d = runner([sq(2, 2, 10)], undefined, noIdle);
+    d.doSet('squat', 2);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: true });
+    expect(d.rr.setShortEnd(5, 'failure')).toBe(false);
+    expect(d.rr.setShortEnd(0, 'failure')).toBe(true);
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
+  });
+
+  it('반복 0이라 기록되지 않은 세트 뒤에는 앞 세트를 묻지 않는다', () => {
+    const d = runner([sq(3, 5, 10)], undefined, noIdle);
+    shortSet(d, 'squat', 2);
+    d.tickUntilRestEnd();
+    d.frames('squat', hold(175, 3000));
+    d.rr.endSet(d.t);
+    expect(d.rr.phase).toBe('rest');
+    expect(d.rr.restShortEnd()).toBeNull();
+  });
+
+  it('한쪽 운동은 쪽 전환 대기에서도 방금 끝난 왼쪽 세트를 알린다', () => {
+    const d = runner([curl(1, 3, 10)], undefined, noIdle);
+    shortSet(d, 'curl', 2);
+    expect(d.rr.snapshot(d.t).rest?.switchSide).toBe(true);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: false });
   });
 });

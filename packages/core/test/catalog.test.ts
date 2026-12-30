@@ -117,13 +117,14 @@ describe('운동 카탈로그', () => {
 });
 
 describe('운동 카탈로그 — 코치 표(Task 7)', () => {
-  test('실패 지점 권유를 끄는 운동·도구는 nordicCurl·overheadTricepsExtension 전부와 dumbbellBench+barbell뿐이다', () => {
+  test('실패 지점 권유를 끄는 운동·도구는 nordicCurl·overheadTricepsExtension 전부와 dumbbellBench+barbell·squat+barbell뿐이다', () => {
     const skipped: string[] = [];
     for (const e of CATALOG) for (const eq of equipmentsOf(e.id)) if (skipsFailureAdvice(e.id, eq)) skipped.push(`${e.id}+${eq}`);
     const whole = CATALOG.map((e) => e.id).filter((id) => equipmentsOf(id).every((eq) => skipsFailureAdvice(id, eq)));
     expect(whole).toEqual(['overheadTricepsExtension', 'nordicCurl']);
-    expect(skipped.filter((s) => !whole.some((id) => s.startsWith(`${id}+`)))).toEqual(['dumbbellBench+barbell']);
+    expect(skipped.filter((s) => !whole.some((id) => s.startsWith(`${id}+`)))).toEqual(['squat+barbell', 'dumbbellBench+barbell']);
     expect(skipsFailureAdvice('dumbbellBench', 'dumbbell')).toBe(false);
+    expect(skipsFailureAdvice('squat', 'dumbbell')).toBe(false);
   });
 
   test('EXERCISE_NAME_KEYS에 모든 운동 id가 한 번 이상 나온다', () => {

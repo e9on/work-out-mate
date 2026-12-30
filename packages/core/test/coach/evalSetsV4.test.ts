@@ -36,7 +36,8 @@ describe('v4 평가 세트', () => {
   });
 
   test('지금 buildCoachFacts 결과와 같다(kind·must·forbidden·운동·오늘·지난번)', () => {
-    for (const { set, c } of all) {
+    // 2026-12-30 의도한 바꿈: 피로 결론을 뺐으므로 피로 줄은 비교하지 않는다.
+    for (const { set, c } of all.filter((x) => x.c.kind !== 'fatigue')) {
       const p = pairOf.get(`${set}/${c.id}`);
       expect(p, c.id).toBeDefined();
       const f = buildCoachFacts(p!.today, p!.last);
@@ -78,16 +79,20 @@ describe('v4 평가 세트', () => {
   });
 
   test('A4·B4·C4는 세트마다 결론 11종이 다 있고 대상이 겹치지 않으며, 중립 권유가 들어 있다', () => {
+    // 세트는 실패 결론(2026-12-30)보다 먼저 만들었다
+    const v4Kinds = new Set(KINDS.filter((k) => k !== 'failure'));
     for (const k of ['v4a', 'v4b', 'v4c'] as const) {
-      expect(new Set(sets[k].map((c) => c.kind)), k).toEqual(new Set(KINDS));
+      expect(new Set(sets[k].map((c) => c.kind)), k).toEqual(v4Kinds);
       expect(new Set(sets[k].map((c) => `${c.exercise}/${c.input.운동}`)).size, k).toBe(20);
       expect(sets[k].some((c) => /같은 방식으로|지금처럼 기록을/.test(c.input.결론)), k).toBe(true);
     }
   });
 
   test('D는 제안 조건 40개를 순서대로 채우고, 조건 판정이 지금도 참이며, 새 운동이 절반쯤이다', () => {
-    expect(sets.v4d.map((c) => c.cond)).toEqual(D_CONDS.map((d) => d.cond));
-    for (const [i, c] of sets.v4d.entries()) {
+    // 2026-12-30 피로 결론을 빼며 피로 조건 2개(bodyweight_fatigue·weighted_fatigue)를 D_CONDS에서 뺐다. 세트 파일은 그대로 둔다.
+    const kept = sets.v4d.filter((c) => !String(c.cond).endsWith('_fatigue'));
+    expect(kept.map((c) => c.cond)).toEqual(D_CONDS.map((d) => d.cond));
+    for (const [i, c] of kept.entries()) {
       const p = pairOf.get(`v4d/${c.id}`)!;
       const dc = D_CONDS[i]!;
       expect(c.group, c.id).toBe(dc.group);

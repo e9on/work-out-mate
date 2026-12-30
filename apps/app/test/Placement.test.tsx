@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS } from '../src/form/types';
 afterEach(cleanup);
 
 const BENCH_NOTE = '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.';
-const TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.';
+const TRICEPS_NOTE = '덤벨이 머리 뒤로 지나갑니다. 팔꿈치를 굽힐 때 덤벨을 천천히 내려야 합니다.';
 
 const routineOf = (exercise: ExerciseId, equipment?: Equipment): Routine => ({
   id: 'r1', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
@@ -18,7 +18,7 @@ const routineOf = (exercise: ExerciseId, equipment?: Equipment): Routine => ({
 const waiting: EngineView = {
   phase: 'set', paused: false, exerciseIndex: 0, setIndex: 0,
   set: { setPhase: 'waitingReady', tracker: {} as never, count: 0, heldMs: 0, waitingForBreak: false, countdownRemainingMs: null },
-  rest: null, lastEvents: [], cameraError: null, ended: null, nextWeightKg: null,
+  rest: null, lastEvents: [], cameraError: null, ended: null, nextWeightKg: null, shortEndAsk: null,
 };
 const settle = () => act(async () => { await new Promise((res) => setTimeout(res, 0)); });
 
@@ -131,7 +131,7 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     render(<Placement view={waiting} routine={routineOf('calfRaise')} />);
     expect(screen.queryByRole('note', { name: '안전 안내' })).toBeNull();
     expect(screen.getByText('옆에서 낮게 두시길 바랍니다')).toBeInTheDocument();
-    expect(screen.getByText('계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.')).toBeInTheDocument();
+    expect(screen.getByText('휴대폰을 조금 멀리 두어 머리와 발뒤꿈치가 함께 화면에 들어오게 하시길 바랍니다. 계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('행잉 니 레이즈는 철봉 안내와 함께 옆에서 찍게 안내한다', () => {
@@ -178,6 +178,11 @@ describe('2026-12-11 맨몸 운동 8개의 안내', () => {
     const items = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
     expect(items.filter((t) => t.includes('일하는 팔'))).toHaveLength(1);
     expect(items.some((t) => t.includes('서시길 바랍니다'))).toBe(false);
+  });
+
+  it('인클라인 덤벨 프레스는 휴대폰을 멀리 두게 안내한다', () => {
+    render(<Placement view={waiting} routine={routineOf('inclineDumbbellPress')} />);
+    expect(screen.getByText('휴대폰을 벤치에서 멀리 두어 팔을 다 폈을 때 덤벨까지 화면에 들어오게 하시길 바랍니다.')).toBeInTheDocument();
   });
 
   it('나머지 새 운동은 옆에서 찍는다', () => {

@@ -1,5 +1,5 @@
-import type { PoseFrame } from '../types';
-import { LM } from '../types';
+import type { Landmark, PoseFrame } from '../types';
+import { DEFAULT_IMAGE_ASPECT, LM } from '../types';
 import { jointAngle } from '../pose/angles';
 import { visibleEnough } from '../pose/signal';
 import type { HoldConfig } from '../counter/holdTimer';
@@ -54,10 +54,44 @@ export function betterSideAngle(f: PoseFrame, left: Triple, right: Triple): numb
 
 export const armAngle = (f: PoseFrame) => betterSideAngle(f, L_ARM, R_ARM);
 
+/**
+ * 사진 위 2D 각도(image 좌표, 가로는 aspect를 곱해 세로와 같은 단위로 맞춘다).
+ * 옆에서 찍는 운동은 이것이 실제에 가깝다: 2026-12-30 촬영에서 랫풀다운 다 편 팔을 world 각도는 146°,
+ * 2D는 171°(영상에서 잰 값 약 179°)로 읽었고, 다 당긴 팔은 world 71°, 2D 29°(영상 약 29°)였다.
+ * world 각도는 깊이(z) 추정 때문에 움직임 폭을 좁게 읽는다. 앞·비스듬히 찍는 운동(벤치·컬)은 2D가 크게 튀어 world를 쓴다.
+ */
+export function imageAngleOf(f: PoseFrame, [a, b, c]: Triple): number | null {
+  const pa = f.image[a], pb = f.image[b], pc = f.image[c];
+  if (!pa || !pb || !pc) return null;
+  const k = f.aspect ?? DEFAULT_IMAGE_ASPECT;
+  const flat = (p: Landmark): Landmark => ({ x: p.x * k, y: p.y, z: 0, visibility: p.visibility });
+  const v = jointAngle(flat(pa), flat(pb), flat(pc));
+  return Number.isFinite(v) ? v : null;
+}
+
+/** 좌우 중 평균 visibility가 높은 쪽의 사진 위 2D 각도. 그쪽이 안 보이면 null. */
+export function betterSideImageAngle(f: PoseFrame, left: Triple, right: Triple): number | null {
+  const side = meanVisibility(f, right) > meanVisibility(f, left) ? right : left;
+  if (!visibleEnough(f, side, MIN_VISIBILITY)) return null;
+  return imageAngleOf(f, side);
+}
+
+/** 옆에서 찍는 팔 운동(티바로우·랫풀다운·로프 푸시다운)의 반복 신호 */
+export const armImageAngle = (f: PoseFrame) => betterSideImageAngle(f, L_ARM, R_ARM);
+
 /** 팔 하나의 world 각도. 그 팔이 안 보이면 null(번갈아 컬이 팔마다 따로 본다). */
 export function armAngleOf(f: PoseFrame, side: SetSide): number | null {
   const arm = side === 'left' ? L_ARM : R_ARM;
   return visibleEnough(f, arm, MIN_VISIBILITY) ? angleOf(f, arm) : null;
+}
+
+/**
+ * 한쪽 팔꿈치의 사진 위 2D 각도(번갈아 추적기). 정면에서 찍는 컬은 팔이 화면과 나란히 움직여 2D가 3D보다 정확하다.
+ * 그 팔이 안 보이면 null.
+ */
+export function armImageAngleOf(f: PoseFrame, side: SetSide): number | null {
+  const arm = side === 'left' ? L_ARM : R_ARM;
+  return visibleEnough(f, arm, MIN_VISIBILITY) ? imageAngleOf(f, arm) : null;
 }
 
 // 엉덩이 각(어깨-엉덩이-무릎), 팔 벌림(엉덩이-어깨-팔꿈치), 플라이 벌림(반대쪽 어깨-어깨-팔꿈치)
@@ -72,6 +106,22 @@ export const L_CALF: Triple = [LM.L_KNEE, LM.L_ANKLE, LM.L_FOOT_INDEX];
 export const R_CALF: Triple = [LM.R_KNEE, LM.R_ANKLE, LM.R_FOOT_INDEX];
 const L_BODY: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_ANKLE];
 const R_BODY: Triple = [LM.R_SHOULDER, LM.R_HIP, LM.R_ANKLE];
+
+/**
+ * 누워서 미는 운동(벤치프레스)의 팔 뻗음: 손목이 어깨보다 위로 올라간 높이를 팔 길이(어깨→팔꿈치→손목, 사진 위)로 나눈 값 ×100.
+ * 팔을 위로 다 펴면 약 100, 덤벨이 가슴 옆에 오면 0 근처나 그 아래다. 어깨·손목이 더 잘 보이는 쪽 한 팔을 본다.
+ * 팔꿈치 각도는 바닥에서 덤벨이 팔꿈치를 가려 점이 튀어(2026-12-30 촬영, 바닥에서 60°→148°→60°) 한 번을 두 번으로 세거나 놓쳤다.
+ * 손목은 덤벨과 같이 움직여 잘 잡히고, 팔 길이로 나눠 카메라 거리와 상관없다.
+ */
+export function pressLift(f: PoseFrame): number | null {
+  const arm = vis(f, LM.R_SHOULDER) + vis(f, LM.R_WRIST) > vis(f, LM.L_SHOULDER) + vis(f, LM.L_WRIST) ? R_ARM : L_ARM;
+  const [s, e, w] = arm.map((i) => f.image[i]);
+  if (!s || !e || !w || Math.min(s.visibility ?? 0, w.visibility ?? 0) < MIN_VISIBILITY) return null;
+  const k = f.aspect ?? DEFAULT_IMAGE_ASPECT;
+  const len = Math.hypot((s.x - e.x) * k, s.y - e.y) + Math.hypot((e.x - w.x) * k, e.y - w.y);
+  if (!(len > 0)) return null;
+  return ((s.y - w.y) / len) * 100;
+}
 
 /** 양팔 평균. 한쪽만 보이면 그쪽, 둘 다 안 보이면 null. */
 export function meanVisibleArms(f: PoseFrame): number | null {
@@ -123,7 +173,8 @@ function torsoEndsWorld(f: PoseFrame): { sh: P3; hip: P3 } | null {
  * world는 미터 단위라 화면 비율에 영향받지 않는다. 기울기 = atan2(|dy|, hypot(dx, dz)).
  * 어깨나 엉덩이가 안 보이거나 값이 유한하지 않으면 null.
  */
-function torsoTiltFromHorizontal(f: PoseFrame): number | null {
+/** 몸통(어깨→엉덩이, world)이 수평에서 기운 각도. 0 = 수평. 안 보이면 null. */
+export function torsoTiltFromHorizontal(f: PoseFrame): number | null {
   const e = torsoEndsWorld(f);
   if (!e) return null;
   const dy = Math.abs(e.hip.y - e.sh.y), dh = Math.hypot(e.hip.x - e.sh.x, e.hip.z - e.sh.z);
@@ -138,6 +189,30 @@ export function lyingReady(f: PoseFrame): boolean | null {
   return a === null ? null : a <= READY_TORSO_TOL_DEG;
 }
 
+/**
+ * 엎드림(푸시업)으로 볼 어깨→무릎 선의 수평 기울기 상한(world). 무릎 대고 하는 푸시업도 들어오게 넉넉히.
+ * 영상으로 맞춤: 실제 푸시업은 90%가 37~55° 이하(앞·비스듬히 찍은 12/16·12/17은 최대 48~55°), 허리 숙임은 중앙값 54°.
+ * 45°면 12/16 푸시업이 보정을 늦게 끝내 반복을 놓쳤고, 60°면 12/30 허리 숙임에서 세트가 다시 시작됐다.
+ */
+const PRONE_MAX_KNEE_LINE_DEG = 55;
+
+/**
+ * 엎드림(푸시업): 몸통이 수평에서 35° 이내이고, 어깨→무릎 선도 수평에서 45° 이내(world, 몸통 판정과 같은 방식).
+ * 몸통만 보면 서서 허리를 숙인 자세도 들어온다(2026-12-30 촬영: 손잡이를 집으려 숙였을 때 세트가 시작되어
+ * 걸어 다니는 팔 움직임을 반복으로 셌다). 숙인 자세는 무릎이 어깨 한참 아래에 있어 어깨→무릎 선이 서 있다.
+ */
+export function proneReady(f: PoseFrame): boolean | null {
+  const lying = lyingReady(f);
+  if (lying !== true) return lying;
+  const side = vis(f, LM.R_SHOULDER) + vis(f, LM.R_KNEE) > vis(f, LM.L_SHOULDER) + vis(f, LM.L_KNEE)
+    ? ([LM.R_SHOULDER, LM.R_KNEE] as const) : ([LM.L_SHOULDER, LM.L_KNEE] as const);
+  if (!visibleEnough(f, side, MIN_VISIBILITY)) return null;
+  const sh = f.world[side[0]], kn = f.world[side[1]];
+  if (!sh || !kn) return null;
+  const tilt = (Math.atan2(Math.abs(kn.y - sh.y), Math.hypot(kn.x - sh.x, kn.z - sh.z)) * 180) / Math.PI;
+  return Number.isFinite(tilt) ? tilt <= PRONE_MAX_KNEE_LINE_DEG : null;
+}
+
 /** 서 있음(스쿼트): 몸통이 수직에서 35° 이내 */
 export function uprightReady(f: PoseFrame): boolean | null {
   const a = torsoTiltFromHorizontal(f);
@@ -145,16 +220,28 @@ export function uprightReady(f: PoseFrame): boolean | null {
 }
 
 /**
- * 측면 매달림(행잉 니 레이즈 시작 자세): 보이는 쪽(가시성 높은 쪽) 어깨·팔꿈치·손목과 코가 보이고,
- * 그쪽 손목이 코보다 위(image y가 작음)이고 그쪽 팔꿈치가 150° 이상. 측면에서는 먼 팔이 가려지므로 한쪽만 본다.
+ * 팔을 위로 뻗고 있음: 보이는 쪽(가시성 높은 쪽) 어깨·팔꿈치·손목과 코가 보이고, 그쪽 손목이 코보다 위(image y가 작음)이고
+ * 그쪽 팔꿈치가 minElbow 이상. 측면에서는 먼 팔이 가려지므로 한쪽만 본다. angle은 world(angleOf)나 사진 위 2D(imageAngleOf).
  */
-export function sideHangHolding(f: PoseFrame): boolean | null {
+function armUpHolding(f: PoseFrame, angle: (f: PoseFrame, t: Triple) => number | null, minElbow: number): boolean | null {
   const arm = meanVisibility(f, R_ARM) > meanVisibility(f, L_ARM) ? R_ARM : L_ARM;
   if (!visibleEnough(f, [LM.NOSE, ...arm], MIN_VISIBILITY)) return null;
-  const a = angleOf(f, arm);
+  const a = angle(f, arm);
   if (a === null) return null;
-  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= DEAD_HANG_MIN_ELBOW;
+  return f.image[arm[2]]!.y < f.image[LM.NOSE]!.y && a >= minElbow;
 }
+
+/** 측면 매달림(행잉 니 레이즈 시작 자세): 팔을 위로 뻗고 world 팔꿈치 150° 이상 */
+export const sideHangHolding = (f: PoseFrame) => armUpHolding(f, angleOf, DEAD_HANG_MIN_ELBOW);
+
+/** 위로 뻗음(랫풀다운 시작 자세)으로 볼 사진 위 2D 팔꿈치 각도 하한. 2026-12-30 촬영: 다 뻗은 팔 2D 163~178° */
+const REACH_MIN_IMAGE_ELBOW = 155;
+
+/**
+ * 앉아서 위로 뻗음(랫풀다운 시작 자세): sideHangHolding과 같지만 팔꿈치를 사진 위 2D로 155° 이상 본다.
+ * world 각도로는 다 뻗은 팔도 138~148°로 읽혀 시작하지 못했다(2026-12-30).
+ */
+export const sideReachHolding = (f: PoseFrame) => armUpHolding(f, imageAngleOf, REACH_MIN_IMAGE_ELBOW);
 
 export function deadHangHolding(f: PoseFrame): boolean | null {
   const needed = [LM.NOSE, ...L_ARM, ...R_ARM];

@@ -5,7 +5,7 @@ import type { VideoFrameReader } from '../ports/videoFrameReader';
 import type { Storage } from '../ports/storage';
 import { repsForSet } from './setReps';
 import { setEquipment, setVariant } from './setEquipment';
-import { FORM_MODEL, sessionIdOfKey, setKey, type Box, type SetAnalysis, type SetKey, type SetVideo } from './types';
+import { FORM_MODEL, isDevOnlyKey, sessionIdOfKey, setKey, type Box, type SetAnalysis, type SetKey, type SetVideo } from './types';
 
 export type AnalysisQueue = {
   enqueue(key: SetKey): void;
@@ -445,7 +445,7 @@ export function createAnalysisQueue(deps: AnalysisQueueDeps): AnalysisQueue {
     },
     async resumePending() {
       for (const key of await store.listVideoKeys()) {
-        if (known.has(key)) continue;
+        if (known.has(key) || isDevOnlyKey(key)) continue;
         if (needsAnalysis(await store.getAnalysis(key))) enqueue(key);
       }
     },

@@ -12,6 +12,7 @@ export const SQUAT = defineExercise({
   labelByEquipment: { dumbbell: '고블릿 스쿼트', bodyweight: '맨몸 스쿼트' },
   equipment: ['barbell', 'dumbbell', 'bodyweight'],
   legacyEquipment: { withWeight: 'barbell', withoutWeight: 'bodyweight' },
+  safety: { note: '안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.', onlyEquipment: 'barbell' },
   singleDumbbell: true,
   coachV2: true,
   guide: {

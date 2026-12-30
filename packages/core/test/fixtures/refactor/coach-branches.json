@@ -2437,7 +2437,7 @@
   "template": "충분히 앉지 못한 횟수가 오늘 30회 중 9회 나왔습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 더 깊이 앉는 데 집중하시길 바랍니다."
  },
  {
-  "name": "fatigue-multiSet",
+  "name": "fatigueInfo-keepGoing",
   "today": {
    "exercise": "pushup",
    "label": "푸시업",
@@ -2549,141 +2549,20 @@
    },
    "좋아진 점": [],
    "나빠진 점": [],
-   "결론": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 다음 운동은 세트 사이에 충분히 쉬고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다",
-   "근거": [],
-   "kind": "fatigue",
+   "결론": "지난번과 비슷하게 운동했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다",
+   "근거": [
+    "효과가 확인된 푸시업 연구는 모두 가슴을 바닥 가까이까지 내렸습니다"
+   ],
+   "kind": "keepGoing",
    "mustTerms": [
-    "피로"
+    "이어 가"
    ],
    "forbidden": [
-    "멈추"
+    "무게를 더하",
+    "줄이는 데 집중"
    ]
   },
-  "template": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 다음 운동은 세트 사이에 충분히 쉬고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다."
- },
- {
-  "name": "fatigue-oneSet",
-  "today": {
-   "exercise": "pushup",
-   "label": "푸시업",
-   "date": "12/10",
-   "weightKg": null,
-   "repsPerSet": [
-    20
-   ],
-   "heldSec": null,
-   "checks": [
-    {
-     "id": "depth",
-     "label": "덜 내려감",
-     "tier": "judge",
-     "kind": "perRep",
-     "hit": 0,
-     "judged": 20,
-     "value": null,
-     "unit": ""
-    },
-    {
-     "id": "bodyLine",
-     "label": "몸 일직선",
-     "tier": "guide",
-     "kind": "perRep",
-     "hit": 0,
-     "judged": 20,
-     "value": null,
-     "unit": ""
-    },
-    {
-     "id": "fatigue",
-     "label": "반복 속도 저하",
-     "tier": "info",
-     "kind": "set",
-     "hit": 1,
-     "judged": 10,
-     "value": 0.7,
-     "unit": "배"
-    }
-   ],
-   "unjudged": {
-    "count": 0,
-    "total": 20
-   }
-  },
-  "last": {
-   "exercise": "pushup",
-   "label": "푸시업",
-   "date": "12/03",
-   "weightKg": null,
-   "repsPerSet": [
-    10,
-    10
-   ],
-   "heldSec": null,
-   "checks": [
-    {
-     "id": "depth",
-     "label": "덜 내려감",
-     "tier": "judge",
-     "kind": "perRep",
-     "hit": 0,
-     "judged": 20,
-     "value": null,
-     "unit": ""
-    },
-    {
-     "id": "bodyLine",
-     "label": "몸 일직선",
-     "tier": "guide",
-     "kind": "perRep",
-     "hit": 0,
-     "judged": 20,
-     "value": null,
-     "unit": ""
-    },
-    {
-     "id": "fatigue",
-     "label": "반복 속도 저하",
-     "tier": "info",
-     "kind": "set",
-     "hit": 0,
-     "judged": 10,
-     "value": 1.1,
-     "unit": "배"
-    }
-   ],
-   "unjudged": {
-    "count": 0,
-    "total": 20
-   }
-  },
-  "facts": {
-   "운동": "푸시업",
-   "오늘": {
-    "날짜": "12/10",
-    "세트": "1세트 20회",
-    "덜 내려감": "20회 중 0회",
-    "몸 일직선 무너짐": "20회 중 0회",
-    "반복 속도 저하": "0.7배"
-   },
-   "지난번": {
-    "날짜": "12/03",
-    "세트": "2세트 10·10회",
-    "덜 내려감": "20회 중 0회",
-    "몸 일직선 무너짐": "20회 중 0회"
-   },
-   "좋아진 점": [],
-   "나빠진 점": [],
-   "결론": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 다음 운동은 충분히 쉰 뒤 시작하고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다",
-   "근거": [],
-   "kind": "fatigue",
-   "mustTerms": [
-    "피로"
-   ],
-   "forbidden": [
-    "멈추"
-   ]
-  },
-  "template": "세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. 다음 운동은 충분히 쉰 뒤 시작하고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다."
+  "template": "지난번과 비슷하게 운동했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다."
  },
  {
   "name": "allBetter-hold",
@@ -3083,6 +2962,119 @@
   "name": "allBetter-weight",
   "today": {
    "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell"
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell"
+  },
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 12회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [
+    "충분히 앉지 못한 횟수가 12회에서 0회로 줄었습니다"
+   ],
+   "나빠진 점": [],
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다",
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "allBetter",
+   "mustTerms": [
+    "좋아"
+   ],
+   "forbidden": []
+  },
+  "template": "충분히 앉지 못한 횟수가 12회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다."
+ },
+ {
+  "name": "allBetter-weight-noFail",
+  "today": {
+   "exercise": "squat",
    "label": "바벨 스쿼트",
    "date": "12/10",
    "weightKg": 60,
@@ -3177,10 +3169,9 @@
     "충분히 앉지 못한 횟수가 12회에서 0회로 줄었습니다"
    ],
    "나빠진 점": [],
-   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다",
+   "결론": "나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 조금 올리거나 횟수를 한두 번 늘려 보시길 바랍니다",
    "근거": [
-    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다",
-    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
    ],
    "kind": "allBetter",
    "mustTerms": [
@@ -3188,7 +3179,7 @@
    ],
    "forbidden": []
   },
-  "template": "충분히 앉지 못한 횟수가 12회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다."
+  "template": "충분히 앉지 못한 횟수가 12회에서 0회로 줄었습니다. 나빠진 항목 없이 좋아졌습니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 무게를 조금 올리거나 횟수를 한두 번 늘려 보시길 바랍니다."
  },
  {
   "name": "keepGoing-noComparable",
@@ -4050,5 +4041,1376 @@
    ]
   },
   "template": "오늘은 3세트 5·5·5회를 했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다."
+ },
+ {
+  "name": "failure-kept",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell"
+  },
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·9회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다",
+   "근거": [
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다."
+ },
+ {
+  "name": "failure-kept-short3",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    7
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 7,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·7회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 7회를 하고 8번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 무게가 무거웠던 것으로 보입니다. 다음 운동은 무게를 한 단계 내려 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다",
+   "근거": [
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 고블릿 스쿼트 3세트 10·10·7회를 했습니다. 목표 10회 중 7회를 하고 8번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 무게가 무거웠던 것으로 보입니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동은 무게를 한 단계 내려 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-none-bodyweight",
+  "today": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   },
+   "failedSets": [
+    {
+     "setNo": 2,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "none",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    false
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "푸시업",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 10·9회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다",
+   "근거": [],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 푸시업 2세트 10·9회를 했습니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-late-lengthened",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "late",
+     "restShort": false,
+     "postureCheck": {
+      "id": "depth",
+      "label": "덜 앉음",
+      "collapse": "lengthened",
+      "hitInWindow": 2,
+      "window": 3
+     }
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell"
+  },
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·9회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 충분히 앉지 못한 반복이 마지막 3회 중 2회 나와 그 반복부터 실패 지점으로 봅니다. 다음에는 그 자세가 나오기 시작하면 세트를 끝내시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리",
+    "마지막까지 자세를 지켰"
+   ]
+  },
+  "template": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 충분히 앉지 못한 반복이 마지막 3회 중 2회 나와 그 반복부터 실패 지점으로 봅니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음에는 그 자세가 나오기 시작하면 세트를 끝내시길 바랍니다."
+ },
+ {
+  "name": "failure-late-shortened",
+  "today": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   },
+   "failedSets": [
+    {
+     "setNo": 2,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "late",
+     "restShort": false,
+     "postureCheck": {
+      "id": "lockout",
+      "label": "덜 폄",
+      "collapse": "shortened",
+      "hitInWindow": 2,
+      "window": 3
+     }
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    false
+   ]
+  },
+  "last": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/03",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   }
+  },
+  "facts": {
+   "운동": "푸시업",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 10·9회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "세트": "2세트 10·10회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 위에서 팔을 끝까지 펴지 못한 반복이 마지막 3회 중 2회 나왔지만 근육이 늘어나는 구간은 지켰습니다. 다음 운동도 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다",
+   "근거": [],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 위에서 팔을 끝까지 펴지 못한 반복이 마지막 3회 중 2회 나왔지만 근육이 늘어나는 구간은 지켰습니다. 다음 운동도 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다."
+ },
+ {
+  "name": "failure-late-alignment-short3",
+  "today": {
+   "exercise": "pushup",
+   "label": "푸시업",
+   "date": "12/10",
+   "weightKg": null,
+   "repsPerSet": [
+    10,
+    7
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 내려감",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "bodyLine",
+     "label": "몸 일직선",
+     "tier": "guide",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 20,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "fatigue",
+     "label": "반복 속도 저하",
+     "tier": "info",
+     "kind": "set",
+     "hit": 0,
+     "judged": 10,
+     "value": 1.1,
+     "unit": "배"
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 20
+   },
+   "failedSets": [
+    {
+     "setNo": 2,
+     "targetReps": 10,
+     "done": 7,
+     "posture": "late",
+     "restShort": false,
+     "postureCheck": {
+      "id": "bodyLine",
+      "label": "몸 일직선",
+      "collapse": "alignment",
+      "hitInWindow": 2,
+      "window": 3
+     }
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    false
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "푸시업",
+   "오늘": {
+    "날짜": "12/10",
+    "세트": "2세트 10·7회",
+    "덜 내려감": "20회 중 0회",
+    "몸 일직선 무너짐": "20회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 7회를 하고 8번째 시도에서 실패했습니다. 몸이 일직선을 벗어난 반복이 마지막 3회 중 2회 나왔습니다. 지친 끝에 흔히 나오는 변화입니다. 다음 운동은 목표 횟수를 줄여 끝까지 같은 자세로 하시길 바랍니다",
+   "근거": [
+    "머리부터 발뒤꿈치까지 일직선을 유지하는 것이 연구의 표준 자세입니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리",
+    "마지막까지 자세를 지켰"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 푸시업 2세트 10·7회를 했습니다. 목표 10회 중 7회를 하고 8번째 시도에서 실패했습니다. 몸이 일직선을 벗어난 반복이 마지막 3회 중 2회 나왔습니다. 지친 끝에 흔히 나오는 변화입니다. 머리부터 발뒤꿈치까지 일직선을 유지하는 것이 연구의 표준 자세입니다. 다음 운동은 목표 횟수를 줄여 끝까지 같은 자세로 하시길 바랍니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-early-weight",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "early",
+     "restShort": false,
+     "postureCheck": {
+      "id": "depth",
+      "label": "덜 앉음",
+      "collapse": "lengthened",
+      "hitInWindow": 2,
+      "window": 3
+     }
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·9회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 앞 반복부터 충분히 앉지 못한 반복이 나왔습니다. 실패 지점보다 자세를 먼저 맞추는 것이 중요합니다. 다음 운동은 무게를 한 단계 내려 자세를 지키시길 바랍니다",
+   "근거": [
+    "평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리",
+    "마지막까지 자세를 지켰"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 고블릿 스쿼트 3세트 10·10·9회를 했습니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 앞 반복부터 충분히 앉지 못한 반복이 나왔습니다. 실패 지점보다 자세를 먼저 맞추는 것이 중요합니다. 평행보다 깊게 앉을수록 둔근·내전근이 더 컸습니다. 다음 운동은 무게를 한 단계 내려 자세를 지키시길 바랍니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-risky-barbellSquat",
+  "today": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "바벨 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   }
+  },
+  "facts": {
+   "운동": "바벨 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·9회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 12회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 안전 바를 쓸 수 없는 날에는 마지막 세트도 실패 직전에 멈추시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다",
+   "근거": [],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 안전 바를 쓸 수 없는 날에는 마지막 세트도 실패 직전에 멈추시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다."
+ },
+ {
+  "name": "failure-before-judgeWorse",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 12,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/03",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell"
+  },
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·9회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 12회"
+   },
+   "지난번": {
+    "날짜": "12/03",
+    "무게": "60kg",
+    "세트": "3세트 10·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "좋아진 점": [],
+   "나빠진 점": [
+    "뒤꿈치가 들린 횟수가 0회에서 12회로 늘었습니다"
+   ],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다",
+   "근거": [
+    "뒤꿈치를 바닥에 붙이고 발 전체로 누르는 것이 바른 스쿼트 기준입니다"
+   ],
+   "kind": "judgeWorse",
+   "mustTerms": [
+    "뒤꿈치"
+   ],
+   "forbidden": [
+    "같은 자세",
+    "지금 자세를 지키",
+    "잘 적응",
+    "무게를 더하",
+    "무게를 올려 보"
+   ]
+  },
+  "template": "뒤꿈치가 들린 횟수가 0회에서 12회로 늘었습니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 다음 운동은 뒤꿈치를 바닥에 붙이는 데 집중하시길 바랍니다."
+ },
+ {
+  "name": "failure-x8-run",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    9,
+    8
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 2,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": false
+    },
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 8,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    false,
+    false
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·9·8회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "3세트에서 목표 10회 중 8회를 하고 9번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다",
+   "근거": [
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 고블릿 스쿼트 3세트 10·9·8회를 했습니다. 3세트에서 목표 10회 중 8회를 하고 9번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 2세트부터 3세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-x7-firstSet",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    9,
+    10,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 1,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    false,
+    true,
+    true
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 9·10·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 첫 세트부터 실패하면 같은 무게로 이어 갈 때 다음 세트 횟수가 더 줄어드는 것이 보통입니다",
+   "근거": [
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 고블릿 스쿼트 3세트 9·10·10회를 했습니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 첫 세트부터 실패하면 같은 무게로 이어 갈 때 다음 세트 횟수가 더 줄어드는 것이 보통입니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-x7-lastSet",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    10,
+    9
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 3,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": false
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    true,
+    false
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·10·9회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다",
+   "근거": [
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 고블릿 스쿼트 3세트 10·10·9회를 했습니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 앞 세트는 목표를 채우고 마지막 세트에서 실패했으니 계획대로 끝까지 한 운동입니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
+ },
+ {
+  "name": "failure-x9-restShort",
+  "today": {
+   "exercise": "squat",
+   "label": "고블릿 스쿼트",
+   "date": "12/10",
+   "weightKg": 60,
+   "repsPerSet": [
+    10,
+    9,
+    10
+   ],
+   "heldSec": null,
+   "checks": [
+    {
+     "id": "depth",
+     "label": "덜 앉음",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    },
+    {
+     "id": "heel",
+     "label": "뒤꿈치 들림",
+     "tier": "judge",
+     "kind": "perRep",
+     "hit": 0,
+     "judged": 30,
+     "value": null,
+     "unit": ""
+    }
+   ],
+   "unjudged": {
+    "count": 0,
+    "total": 30
+   },
+   "equipment": "dumbbell",
+   "failedSets": [
+    {
+     "setNo": 2,
+     "targetReps": 10,
+     "done": 9,
+     "posture": "kept",
+     "restShort": true
+    }
+   ],
+   "setsMetTarget": [
+    true,
+    false,
+    true
+   ]
+  },
+  "last": null,
+  "facts": {
+   "운동": "고블릿 스쿼트",
+   "오늘": {
+    "날짜": "12/10",
+    "무게": "60kg",
+    "세트": "3세트 10·9·10회",
+    "덜 앉음": "30회 중 0회",
+    "뒤꿈치 들림": "30회 중 0회"
+   },
+   "지난번": null,
+   "좋아진 점": [],
+   "나빠진 점": [],
+   "결론": "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 이 세트 앞의 쉬는 시간이 다른 세트보다 짧았습니다. 다음에는 쉬는 시간을 넉넉히 두시길 바랍니다",
+   "근거": [
+    "실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다"
+   ],
+   "kind": "failure",
+   "mustTerms": [
+    "실패"
+   ],
+   "forbidden": [
+    "무게를 더하",
+    "무게를 올려 보",
+    "무게를 더 올리"
+   ]
+  },
+  "template": "첫 기록입니다. 오늘은 고블릿 스쿼트 3세트 10·9·10회를 했습니다. 목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다. 마지막까지 자세를 지켰습니다. 실패 근처까지 간 세트라 근육에 주는 자극은 충분합니다. 실패 가까이까지 하면 가벼운 무게로도 근육이 커졌습니다. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다. 이 세트 앞의 쉬는 시간이 다른 세트보다 짧았습니다. 다음에는 쉬는 시간을 넉넉히 두시길 바랍니다. 다음 기록부터는 지난번 기록과 비교해 알려 드리겠습니다."
  }
 ]

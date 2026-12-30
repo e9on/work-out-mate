@@ -291,6 +291,23 @@ describe('분석 대기열', () => {
     expect((await store.getAnalysis(done))!.analyzedAt).toBe(1);
   });
 
+  it('resumePending은 세트 기록 없는 개발용 영상(dev: key)을 건너뛴다', async () => {
+    const { store, reader, queue } = await setup();
+    const v = video('s1', 0, 0);
+    await store.putVideo({ ...v, key: `dev:${v.key}`, devNoSet: true });
+    await queue.resumePending();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(reader.opened).toBe(0);
+    expect(queue.isIdle()).toBe(true);
+  });
+
+  it('sessionAnalysisMissing은 개발용 영상(dev: key)을 세지 않는다', async () => {
+    const { store } = await setup();
+    const v = video('s1', 0, 0);
+    await store.putVideo({ ...v, key: `dev:${v.key}`, devNoSet: true });
+    expect(await sessionAnalysisMissing(store, 's1')).toBe(false);
+  });
+
   it('boxes가 빈 구간 프레임은 kps null로 넘어가고 estimate도 부르지 않는다', async () => {
     const { store, storage, model, queue } = await setup();
     await storage.saveSession(session('s1', [log(0, 0)]));

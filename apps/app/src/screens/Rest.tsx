@@ -1,10 +1,11 @@
 import { REST_EXTEND_MS, REST_MAX_MS, type EngineView } from '../workout/engine';
-import { weightFieldLabel, type Routine } from '@wom/core';
+import { weightFieldLabel, type Routine, type ShortEnd } from '@wom/core';
 import { itemEquipment, exerciseName, setTitle, targetText, itemVariant } from '../domain/format';
 import { sideFacing } from '../domain/phrases';
 import { useState } from 'react';
 import { ExerciseFigure } from './ExerciseFigure';
 import { FormGuide } from './FormGuide';
+import { ShortEndCard } from './ShortEndCard';
 import { guideImagesFor } from '../guide/guideImages';
 
 export type RestProps = {
@@ -17,6 +18,8 @@ export type RestProps = {
   onExtendRest: () => void;
   /** 다음 세트 무게를 ±5kg 바꾼다(운동 중 바꾼 값은 그 세트에만 적용) */
   onAdjustWeight: (delta: 1 | -1) => void;
+  /** 목표 전에 끝난 방금 세트(view.shortEndAsk)를 어떻게 끝냈는지 남긴다 */
+  onShortEnd: (logIndex: number, shortEnd: ShortEnd) => void;
 };
 
 const RADIUS = 88;
@@ -24,9 +27,11 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
+ * 방금 세트가 실패 질문 대상이면 위에 실패 지점에서 끝났는지 묻는 카드,
  * 다음 세트와 그 운동의 사진(시작·끝, 못 읽으면 막대 그림)과 "올바른 자세 보기", 바로 시작, +30초(남은 시간 10분까지), 일시정지.
  */
-export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest, onAdjustWeight }: RestProps) {
+export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest, onAdjustWeight, onShortEnd }: RestProps) {
+  const ask = view.shortEndAsk;
   const rest = view.rest;
   const sec = rest ? Math.max(0, Math.ceil(rest.remainingMs / 1000)) : 0;
   const ratio = rest && rest.totalMs > 0 ? Math.min(1, Math.max(0, rest.remainingMs / rest.totalMs)) : 0;
@@ -45,6 +50,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
   return (
     <section className="rest screen" aria-label={switching ? '반대쪽으로 바꾸기' : '쉬는 시간'}>
       <p className="label rest-label">{view.paused ? '일시정지' : switching ? '반대쪽' : '쉬는 시간'}</p>
+      {ask && <ShortEndCard metTarget={ask.metTarget} value={ask.shortEnd} onChoose={(v) => onShortEnd(ask.logIndex, v)} />}
       {switching && (
         <div className="rest-switch">
           <p className="rest-switch-title">반대쪽으로 바꾸시길 바랍니다</p>
