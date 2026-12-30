@@ -1002,7 +1002,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     expect(noFrames(log)).toContain('begin:0:0');
     e.endSet();
     await flush();
-    expect(noFrames(log).filter((l) => l.startsWith('end'))).toEqual(['end:false']);
+    expect(noFrames(log).filter((l) => l.startsWith('end'))).toEqual(['end:false:noSet']);
     e.dispose();
   });
 
