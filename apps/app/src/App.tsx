@@ -7,6 +7,8 @@ import { TabBar } from './screens/TabBar';
 import { Splash } from './screens/Splash';
 import { RoutineEdit } from './screens/RoutineEdit';
 import { History } from './screens/History';
+import { FormDetail, FormTab } from './screens/FormTab';
+import { Coach } from './screens/Coach';
 import { SessionDetail } from './screens/SessionDetail';
 import { Settings } from './screens/Settings';
 import { OssNotices } from './screens/OssNotices';
@@ -71,6 +73,12 @@ export function App({ workoutDeps, splashMinMs = SPLASH_MIN_MS, ...injected }: A
       return <OssNotices onBack={goBack} />;
     case 'llmProbe':
       return LLM_PROBE_ENABLED ? <LlmProbe onBack={goBack} /> : null;
+    case 'form':
+      return withTabs(<FormTab onOpen={(exercise) => setScreen({ kind: 'formDetail', exercise })} />);
+    case 'formDetail':
+      return withTabs(<FormDetail key={screen.exercise} exercise={screen.exercise} onBack={goBack} />);
+    case 'coach':
+      return withTabs(<Coach />);
     case 'history':
       return withTabs(<History storage={storage} onOpen={(sessionId) => setScreen({ kind: 'detail', sessionId })} />);
     case 'detail':

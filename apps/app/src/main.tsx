@@ -14,6 +14,7 @@ import './styles/rest.css';
 import './styles/short-end.css';
 import './styles/figure.css';
 import './styles/guide.css';
+import './styles/coach.css';
 import './styles/summary.css';
 import './styles/session-detail.css';
 import './styles/form.css';

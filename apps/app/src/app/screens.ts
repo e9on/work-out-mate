@@ -1,4 +1,4 @@
-import type { Routine } from '@wom/core';
+import type { ExerciseId, Routine } from '@wom/core';
 import type { SetKey } from '../form/types';
 import type { Tab } from '../screens/TabBar';
 
@@ -6,6 +6,12 @@ import type { Tab } from '../screens/TabBar';
 export type Screen =
   | { kind: 'home' }
   | { kind: 'edit'; routine?: Routine }
+  /** 아래 탭 "자세": 운동 종류 목록 */
+  | { kind: 'form' }
+  /** 자세 탭에서 고른 운동의 자세 안내 */
+  | { kind: 'formDetail'; exercise: ExerciseId }
+  /** 아래 탭 "코치": 대화 화면 */
+  | { kind: 'coach' }
   | { kind: 'history' }
   | { kind: 'settings' }
   | { kind: 'detail'; sessionId: string }
@@ -19,6 +25,9 @@ export type Screen =
 /** 아래 탭 바가 붙는 화면의 탭. null이면 탭 바를 붙이지 않는다. */
 export const SCREEN_TABS: Record<Screen['kind'], Tab | null> = {
   home: 'home',
+  form: 'form',
+  formDetail: 'form',
+  coach: 'coach',
   history: 'history',
   settings: 'settings',
   edit: null,
@@ -38,6 +47,9 @@ type Back = Screen | 'exit' | 'stay';
  */
 const BACK: { [K in Screen['kind']]: (s: Extract<Screen, { kind: K }>) => Back } = {
   home: () => 'exit',
+  form: () => ({ kind: 'home' }),
+  formDetail: () => ({ kind: 'form' }),
+  coach: () => ({ kind: 'home' }),
   edit: () => ({ kind: 'home' }),
   history: () => ({ kind: 'home' }),
   settings: () => ({ kind: 'home' }),

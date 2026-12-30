@@ -5,7 +5,7 @@ import { ExerciseThumb } from './ExerciseThumb';
 import { useEffect, useRef, useState } from 'react';
 import type { Equipment, ExerciseId, Routine, Variant } from '@wom/core';
 import type { Storage } from '../ports/storage';
-import { changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, setRowWeight, showsWeight, stepRowWeight, toRows, toolsOf, variantsFor, weightLabel, withSets, type Row } from '../domain/routineRows';
+import { EQUIPMENT_NAMES, VARIANT_NAMES, changeEquipment, changeExercise, isHold, moveRow, newRow, rowsToExercises, setRowWeight, showsWeight, stepRowWeight, toRows, toolsOf, variantsFor, weightLabel, withSets, type Row } from '../domain/routineRows';
 import { EXERCISE_NAMES, newRoutine, validateRoutine } from '../domain/validate';
 import { retryText } from '../domain/messages';
 
@@ -16,12 +16,6 @@ export type RoutineEditProps = {
   now?: () => number;
   makeId?: () => string;
 };
-
-/** 도구 선택칸에 보이는 이름 */
-const EQUIPMENT_NAMES: Record<Equipment, string> = { barbell: '바벨', dumbbell: '덤벨', bodyweight: '맨몸', cable: '케이블' };
-
-/** 방식 선택칸에 보이는 이름 */
-const VARIANT_NAMES: Record<Variant, string> = { standard: '기본', incline: '인클라인', overhand: '오버그립', chinup: '친업', alternating: '번갈아' };
 
 export function RoutineEdit({ storage, routine, onDone, now = Date.now, makeId = () => crypto.randomUUID() }: RoutineEditProps) {
   const [name, setName] = useState(routine?.name ?? '');

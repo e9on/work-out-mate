@@ -1,7 +1,9 @@
-export type Tab = 'home' | 'history' | 'settings';
+export type Tab = 'home' | 'form' | 'coach' | 'history' | 'settings';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'home', label: '홈' },
+  { id: 'form', label: '자세' },
+  { id: 'coach', label: '코치' },
   { id: 'history', label: '기록' },
   { id: 'settings', label: '설정' },
 ];

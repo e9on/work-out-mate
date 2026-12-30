@@ -28,7 +28,49 @@ export const NO_MUSCLE_MAP: ReadonlySet<ExerciseId> = new Set(Object.keys(MUSCLE
  */
 export const NO_PHOTO: ReadonlySet<ExerciseId> = new Set<ExerciseId>([]);
 
+/**
+ * 반복 운동 사진 두 장의 이름표: [반복을 시작하는 자세(start), 방향이 바뀌는 자세(end)].
+ * "시작·끝"이라고 하면 벤치프레스·푸시업·스쿼트처럼 내려갔다 오는 운동에서 뒤바뀐 느낌이 나서 동작대로 부른다(2026-12-30).
+ * 사진을 다시 만들면 이름표가 사진과 맞는지 함께 본다.
+ */
+export const FRAME_LABELS: Record<Exclude<ExerciseId, 'plank' | 'deadHang' | 'sidePlank'>, readonly [string, string]> = {
+  squat: ['선 자세', '앉은 자세'],
+  bulgarianSplitSquat: ['선 자세', '내려간 자세'],
+  lunge: ['선 자세', '내려간 자세'],
+  calfRaise: ['뒤꿈치를 내린 자세', '뒤꿈치를 든 자세'],
+  deadlift: ['바를 잡은 자세', '일어선 자세'],
+  romanianDeadlift: ['선 자세', '숙인 자세'],
+  gluteBridge: ['누운 자세', '엉덩이를 든 자세'],
+  hipThrust: ['엉덩이를 내린 자세', '엉덩이를 든 자세'],
+  nordicCurl: ['무릎 꿇은 자세', '앞으로 내려간 자세'],
+  dumbbellBench: ['팔을 편 자세', '가슴까지 내린 자세'],
+  inclineDumbbellPress: ['팔을 편 자세', '가슴까지 내린 자세'],
+  dumbbellFly: ['팔을 모은 자세', '팔을 벌린 자세'],
+  pushup: ['팔을 편 자세', '가슴까지 내린 자세'],
+  overheadPress: ['어깨에 둔 자세', '밀어 올린 자세'],
+  shoulderPress: ['어깨에 둔 자세', '밀어 올린 자세'],
+  lateralRaise: ['팔을 내린 자세', '팔을 든 자세'],
+  dumbbellCurl: ['팔을 편 자세', '들어 올린 자세'],
+  hammerCurl: ['팔을 편 자세', '들어 올린 자세'],
+  preacherCurl: ['팔을 편 자세', '들어 올린 자세'],
+  overheadTricepsExtension: ['팔을 편 자세', '머리 뒤로 내린 자세'],
+  ropePushdown: ['팔을 굽힌 자세', '팔을 편 자세'],
+  pullup: ['매달린 자세', '당겨 올린 자세'],
+  negative: ['올라간 자세', '내려온 자세'],
+  invertedRow: ['매달린 자세', '당긴 자세'],
+  latPulldown: ['팔을 편 자세', '당긴 자세'],
+  oneArmLatPulldown: ['팔을 편 자세', '당긴 자세'],
+  oneArmRow: ['팔을 편 자세', '당긴 자세'],
+  tbarRow: ['팔을 편 자세', '당긴 자세'],
+  hangingKneeRaise: ['매달린 자세', '무릎을 든 자세'],
+};
+
 const file = (name: string) => `/guide/${name}.webp`;
+
+/** 반복 운동 사진 두 장의 이름표(표에 없는 운동은 시작·끝) */
+function frameLabels(exercise: ExerciseId): readonly [string, string] {
+  return (FRAME_LABELS as Partial<Record<ExerciseId, readonly [string, string]>>)[exercise] ?? ['시작 자세', '끝 자세'];
+}
 
 export function guideImagesFor(exercise: ExerciseId, equipment?: Equipment): GuideImages {
   const base = resolveEquipment(exercise, undefined, undefined);
@@ -39,8 +81,8 @@ export function guideImagesFor(exercise: ExerciseId, equipment?: Equipment): Gui
     : EXERCISES[exercise]?.kind === 'hold'
       ? [{ src: file(`${stem}-hold`), label: '버티는 자세' }]
       : [
-          { src: file(`${stem}-start`), label: '시작 자세' },
-          { src: file(`${stem}-end`), label: '끝 자세' },
+          { src: file(`${stem}-start`), label: frameLabels(exercise)[0] },
+          { src: file(`${stem}-end`), label: frameLabels(exercise)[1] },
         ];
   const muscles = NO_MUSCLE_MAP.has(exercise)
     ? null
