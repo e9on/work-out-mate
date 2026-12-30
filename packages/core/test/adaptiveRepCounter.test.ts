@@ -410,12 +410,21 @@ describe('보정 출처(calibrationSource)와 타임아웃 관측 최고점', ()
     expect(c.calibrationSource).toBe('observed');
   });
 
-  it('가림으로 구간이 비워지면 그 앞의 관측값은 버린다', () => {
+  it('가림이 0.5초(CALIBRATE_GAP_MS)보다 길면 그 앞의 관측값과 시계를 버린다', () => {
+    const c = new AdaptiveRepCounter(CFG);
+    run(c, new Seq().hold(175, 200).hold(null, 700).frames);
+    const t0 = 900;
+    run(c, moving(150, 110, 3300, t0).frames);
+    expect(c.baseline).toBe(150);
+  });
+
+  it('0.5초 안의 짧은 가림은 관측값과 시계를 이어 간다(손목이 잠깐 가려도 3초 시계가 다시 돌지 않는다)', () => {
     const c = new AdaptiveRepCounter(CFG);
     run(c, new Seq().hold(175, 200).hold(null, 100).frames);
     const t0 = 300;
-    run(c, moving(150, 110, 3300, t0).frames);
-    expect(c.baseline).toBe(150);
+    run(c, moving(150, 110, 2900, t0).frames);
+    expect(c.calibrationSource).toBe('observed');
+    expect(c.baseline).toBe(175);
   });
 
   it('reset하면 출처도 null', () => {
