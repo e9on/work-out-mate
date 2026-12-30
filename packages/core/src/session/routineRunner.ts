@@ -230,6 +230,23 @@ export class RoutineRunner {
   }
 
   /**
+   * 지금 세트 하나만 건너뛴다. 세트를 끝낸 것처럼 쉬는 시간(한쪽 운동의 왼쪽이면 쪽 전환 대기, 마지막 세트면 routineEnd)으로 간다.
+   * 반복이 있을 때만(count>0 또는 heldMs>0) 그만하기로 끝내 기록한다. 건너뛴 세트가 있으니 completed는 false.
+   * 세트 중이 아니면(쉬는 시간·끝) []. 일시정지 중이면 일시정지를 풀고 진행한다.
+   */
+  skipSet(t: number): RoutineEvent[] {
+    if (this.ph !== 'set') return [];
+    const out = this.takePending();
+    const now = Math.max(t, this.lastT);
+    this.interrupted = true;
+    this.stopSet(t, out);
+    this.pausedAt = null;
+    this.lastT = now;
+    this.afterSet(now, out);
+    return out;
+  }
+
+  /**
    * 쉬는 시간(쪽 전환 대기 포함)을 바로 끝내고 다음 세트(waitingReady)로 간다. 쉬는 시간이 끝났을 때와 같은 경로라
    * restEnd 뒤 운동이 바뀌면 exerciseStart를 낸다. completed에는 영향이 없다. 쉬는 시간이 아니면 [].
    * 일시정지 중이면 일시정지를 풀고 진행한다.

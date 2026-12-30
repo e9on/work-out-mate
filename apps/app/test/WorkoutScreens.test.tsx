@@ -200,7 +200,7 @@ describe('Workout 화면', () => {
     expect(cb.onEndSet).toHaveBeenCalledTimes(1);
   });
 
-  it('건너뛰기는 skipExercise를 부른다', () => {
+  it('건너뛰기는 onSkip(세트 하나 건너뛰기)을 부른다', () => {
     const { cb } = renderWorkout(view());
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }));
     expect(cb.onSkip).toHaveBeenCalledTimes(1);

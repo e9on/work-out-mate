@@ -328,13 +328,13 @@ describe('WorkoutEngine: 저장', () => {
   });
 
   it('반복 0으로 끝난 세트로 루틴이 끝나면(기록된 세트 0개) 중간 저장도 최종 저장도 하지 않는다', async () => {
-    const r = makeRig([sq(2, 2, 30)]);
+    const r = makeRig([sq(1, 2, 30)]);
     const save = vi.spyOn(r.storage, 'saveSession');
     const e = new WorkoutEngine(r.deps);
     r.attach(e);
     await e.start(video());
     r.frames(hold(175, 500));
-    e.skipExercise(); // 반복 0인 세트 → routineEnd(다음 운동 없음)
+    e.skipSet(); // 반복 0인 마지막 세트 → routineEnd
     await flush();
     expect(save).not.toHaveBeenCalled();
     // Summary용 ended는 그대로 설정한다
@@ -494,7 +494,7 @@ describe('WorkoutEngine: 카메라 오류', () => {
 
   it.each([
     ['stop', (e: WorkoutEngine) => e.stop()],
-    ['마지막 운동의 skipExercise', (e: WorkoutEngine) => e.skipExercise()],
+    ['마지막 세트의 skipSet', (e: WorkoutEngine) => e.skipSet()],
   ])('start가 끝나기 전에 %s로 루틴이 끝나면, start가 끝난 뒤 카메라·화면 켜짐을 정리하고 루프를 시작하지 않는다', async (_n, end) => {
     const r = makeRig([sq(1, 2, 0)]);
     const e = new WorkoutEngine(r.deps);
@@ -598,9 +598,9 @@ describe('WorkoutEngine: 진행', () => {
     expect(r.last.setIndex).toBe(1);
   });
 
-  it('skipRest·skipExercise·stop이 RoutineRunner의 같은 메서드를 부르고, stop은 저장이 끝날 때까지 기다린다', async () => {
+  it('skipRest·skipSet·stop이 RoutineRunner의 같은 메서드를 부르고, stop은 저장이 끝날 때까지 기다린다', async () => {
     const skipRest = vi.spyOn(RoutineRunner.prototype, 'skipRest');
-    const skipExercise = vi.spyOn(RoutineRunner.prototype, 'skipExercise');
+    const skipSet = vi.spyOn(RoutineRunner.prototype, 'skipSet');
     const stop = vi.spyOn(RoutineRunner.prototype, 'stop');
     const r = makeRig([sq(2, 2, 30), pu(1, 2, 0)]);
     const e = new WorkoutEngine(r.deps);
@@ -614,8 +614,8 @@ describe('WorkoutEngine: 진행', () => {
     expect(r.last.phase).toBe('set');
     expect(r.last.setIndex).toBe(1);
 
-    e.skipExercise();
-    expect(skipExercise).toHaveBeenCalledWith(r.t);
+    e.skipSet(); // 스쿼트 마지막 세트 → 푸시업(쉬는 시간 0초)
+    expect(skipSet).toHaveBeenCalledWith(r.t);
     expect(r.last.exerciseIndex).toBe(1);
 
     await e.stop();
@@ -840,7 +840,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     r.attach(e);
     await e.start(video());
     r.frames(hold(90, 2000)); // 앉은 채로는 준비 자세가 잡히지 않는다
-    e.skipExercise();
+    e.skipSet();
     r.frames(hold(90, 500));
     expect(noFrames(log)).toEqual(['session:s1:r1', 'wait:0:0', 'end:true:noSet', 'wait:1:0']);
     // 기다리는 동안의 프레임도 넘긴다
@@ -886,7 +886,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     await e.start(video());
     r.frames([...hold(175, 1000), ...hold(175, 3500)], (ev) => ev.type === 'set' && ev.event.type === 'start');
     r.frames(hold(175, 21000), (ev) => ev.type === 'set' && ev.event.type === 'backToReady');
-    e.skipExercise();
+    e.skipSet();
     expect(noFrames(log)).toEqual(['session:s1:r1', 'wait:0:0', 'begin:0:0', 'end:true:noSet']);
     e.dispose();
   });
@@ -986,7 +986,7 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
     hang(500, false);
     hang(3000, true);
     expect(noFrames(log)).toContain('begin:0:0');
-    e.skipExercise();
+    e.skipSet();
     await flush();
     expect(noFrames(log).filter((l) => l.startsWith('end'))).toEqual(['end:true']);
     e.dispose();

@@ -53,6 +53,9 @@ class Driver {
   skip(): RoutineEvent[] {
     return this.record(this.t, this.rr.skipExercise(this.t));
   }
+  skipSet(): RoutineEvent[] {
+    return this.record(this.t, this.rr.skipSet(this.t));
+  }
   stop(): RoutineEvent[] {
     return this.record(this.t, this.rr.stop(this.t));
   }
@@ -425,6 +428,61 @@ describe('RoutineRunner: 건너뛰기', () => {
       ['pushup', 1, 'manual'],
     ]);
     expect(d.rr.phase).toBe('done');
+  });
+});
+
+describe('RoutineRunner: 세트 하나 건너뛰기 skipSet', () => {
+  it('준비 자세 대기 중 skipSet은 그 세트만 기록 없이 넘기고, 쉬는 시간 뒤 같은 운동의 다음 세트로 간다', () => {
+    const d = runner([sq(3, 2, 10), pu(1, 2, 10)]);
+    d.frames('squat', hold(175, 500));
+    const evs = d.skipSet();
+    expect(evs.map((e) => (e.type === 'set' ? `set:${e.event.type}` : e.type))).toEqual(['restStart', 'nextUp']);
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    expect(d.rr.phase).toBe('set');
+    expect(d.rr.current).toEqual({ exerciseIndex: 0, setIndex: 1 });
+    expect(ofType(d.log, 'exerciseStart').map((x) => x.ev.exercise)).toEqual(['squat']);
+  });
+
+  it('반복이 있는 세트는 manual로 기록하고 쉬는 시간으로 간다. 끝까지 해도 completed false', () => {
+    const d = runner([sq(2, 3, 10)]);
+    d.frames('squat', [...hold(175, 1000), ...reps(175, 90, 1), ...hold(175, 2000)]);
+    d.skipSet();
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    d.doSet('squat', 3);
+    const s = sessionOf(d.log);
+    expect(s.completed).toBe(false);
+    expect(s.sets.map((x) => [x.setIndex, x.count, x.endReason])).toEqual([
+      [0, 1, 'manual'],
+      [1, 3, 'target'],
+    ]);
+  });
+
+  it('운동의 마지막 세트에서 skipSet은 쉬는 시간 뒤 다음 운동으로 간다', () => {
+    const d = runner([sq(1, 2, 10), pu(1, 2, 10)]);
+    d.frames('squat', hold(175, 500));
+    d.skipSet();
+    expect(d.rr.phase).toBe('rest');
+    d.tickUntilRestEnd();
+    expect(d.rr.current).toEqual({ exerciseIndex: 1, setIndex: 0 });
+    expect(ofType(d.log, 'exerciseStart').map((x) => x.ev.exercise)).toEqual(['squat', 'pushup']);
+  });
+
+  it('루틴의 마지막 세트에서 skipSet은 루틴을 끝낸다(completed false)', () => {
+    const d = runner([sq(1, 2, 10)]);
+    d.frames('squat', hold(175, 500));
+    d.skipSet();
+    expect(d.rr.phase).toBe('done');
+    expect(sessionOf(d.log).completed).toBe(false);
+  });
+
+  it('쉬는 시간 중 skipSet은 아무것도 하지 않는다', () => {
+    const d = runner([sq(2, 2, 30)]);
+    d.doSet('squat', 2);
+    expect(d.rr.phase).toBe('rest');
+    expect(d.skipSet()).toEqual([]);
+    expect(d.rr.phase).toBe('rest');
   });
 });
 

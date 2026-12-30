@@ -194,7 +194,7 @@ export class WorkoutEngine {
     }
     this.starting = false;
     if (this.gone()) {
-      // start를 기다리는 동안 dispose되거나 루틴이 끝났다(stop·마지막 skipExercise): 켜 둔 것을 끄고 루프는 시작하지 않는다.
+      // start를 기다리는 동안 dispose되거나 루틴이 끝났다(stop·마지막 skipSet): 켜 둔 것을 끄고 루프는 시작하지 않는다.
       this.d.pose.stop();
       void this.safeOff();
       return;
@@ -247,9 +247,10 @@ export class WorkoutEngine {
     void this.handle(this.runner.endSet(this.d.now()));
   }
 
-  skipExercise(): void {
+  /** 건너뛰기 버튼: 지금 세트 하나만 넘기고 쉬는 시간(마지막 세트면 루틴 끝)으로 간다 */
+  skipSet(): void {
     if (!this.canControl()) return;
-    void this.handle(this.runner.skipExercise(this.d.now()));
+    void this.handle(this.runner.skipSet(this.d.now()));
   }
 
   /** 루틴을 그만한다. routineEnd를 처리하고 저장이 끝날 때까지 기다린다 */

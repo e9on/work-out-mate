@@ -153,7 +153,7 @@ export function WorkoutFlow({ routine, storage, mediaStore, analysisQueue, coach
           getVideo={getVideo}
           onPause={() => engine.pause()}
           onResume={() => engine.resume()}
-          onSkip={() => engine.skipExercise()}
+          onSkip={() => engine.skipSet()}
           onEndSet={() => engine.endSet()}
           onStop={() => void engine.stop()}
           mediaStore={mediaStore}
