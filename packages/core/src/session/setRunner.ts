@@ -1,4 +1,5 @@
 import type { PoseFrame } from '../types';
+import { ApproachGuard } from './approachGuard';
 import type { RepEvent } from '../counter/repCounter';
 import { restSign } from '../counter/repEngine';
 import {
@@ -78,6 +79,8 @@ export class SetRunner {
   private readonly countdownMs: number;
   private readonly noStartMs: number;
   private readonly undoMs: number;
+  /** 세트를 마치고 폰으로 걸어오는 동작을 반복으로 세지 않게 거른다 */
+  private readonly approach = new ApproachGuard();
   private readonly idleEndMs: number;
 
   private tr: Tracker;
@@ -200,6 +203,7 @@ export class SetRunner {
       return out;
     }
     const s = this.feedTracker(f);
+    this.approach.onFrame(f);
     if (this.hints.hint(f.t, s.diagnosis, this.ph === 'waitingReady')) out.push({ type: 'hint', diagnosis: s.diagnosis as Exclude<Diagnosis, 'ok'> });
     if (ph === 'waitingReady') this.checkReady(f, s, out);
     else this.onActiveFrame(f.t, s, out);
@@ -366,6 +370,7 @@ export class SetRunner {
     this.tr.discardPending?.();
     this.prevArmRepCount = s.kind === 'reps' ? s.armRepCount ?? 0 : 0;
     this.prevRep = s.kind === 'reps' ? s.lastRep : null;
+    this.approach.reset();
     this.reps = [];
     this.armReps = [];
     this.holdSecs = 0;
@@ -385,6 +390,8 @@ export class SetRunner {
       }
       if (!s.lastRep || s.lastRep === this.prevRep) return;
       this.prevRep = s.lastRep;
+      // 카메라로 다가오며 센 반복(세트 끝에 폰으로 걸어옴)은 버린다
+      if (!this.approach.acceptRep()) return;
       this.reps.push(s.lastRep);
       if (s.lastArmPair) {
         const idx = this.reps.length;
