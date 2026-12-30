@@ -82,7 +82,7 @@ describe('devTrace', () => {
     expect(v.devFrames![1]!.fed).toBe(false);
   });
 
-  it('beginWaiting으로 연 세트가 시작되지 않고 끝나면 devNotStarted로 저장하고 분석으로 넘기지 않는다', async () => {
+  it('beginWaiting으로 연 세트가 시작되지 않고 끝나면 dev: key와 devNoSet으로 저장하고 분석으로 넘기지 않는다', async () => {
     const store = createMemoryMediaStore();
     await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
     const start = vi.fn(() => true);
@@ -92,9 +92,10 @@ describe('devTrace', () => {
     cap.beginWaiting(0, 0);
     cap.addTraceFrame(frame(0), 1, 0, 0);
     const key = await cap.endSet(true);
+    expect(key).toBe('dev:s1/0/0');
     const v = (await store.getVideo(key!))!;
     expect(start).toHaveBeenCalledTimes(1);
-    expect(v.devNotStarted).toBe(true);
+    expect(v.devNoSet).toBe(true);
     expect(v).not.toHaveProperty('devStartT');
     expect(v.devFrames!.map((f) => f.t)).toEqual([1]);
     expect(onSaved).not.toHaveBeenCalled();
@@ -115,9 +116,29 @@ describe('devTrace', () => {
     const v = (await store.getVideo((await cap.endSet(true))!))!;
     expect(start).toHaveBeenCalledTimes(1);
     expect(v.devStartT).toBe(100);
-    expect(v).not.toHaveProperty('devNotStarted');
+    expect(v).not.toHaveProperty('devNoSet');
+    expect(v.key).toBe('s1/0/0');
     expect(v.devFrames!.map((f) => f.t)).toEqual([1, 2]);
     expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('시작했던 세트도 noSet으로 닫으면(준비로 돌아간 채 넘어감) dev: key로 저장하고 분석으로 넘기지 않는다', async () => {
+    const store = createMemoryMediaStore();
+    await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+    const onSaved = vi.fn();
+    const cap = createSetCapture({ store, recorder, onSaved, trace: true });
+    await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
+    cap.beginSet(0, 0, 100);
+    const key = await cap.endSet(true, { noSet: true });
+    expect(key).toBe('dev:s1/0/0');
+    expect((await store.getVideo(key!))!.devNoSet).toBe(true);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('기록이 꺼져 있으면 noSet으로 닫은 세트는 저장하지 않는다', async () => {
+    const { cap } = await setup(false);
+    cap.beginSet(0, 0, 100);
+    expect(await cap.endSet(true, { noSet: true })).toBeNull();
   });
 
   it('기록이 꺼져 있으면 beginWaiting은 아무것도 하지 않는다', async () => {

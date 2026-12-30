@@ -391,7 +391,7 @@ export class WorkoutEngine {
     const key = `${at.exerciseIndex}/${at.setIndex}`;
     if (this.captureOpenKey === key) return at;
     if (!this.recordable(at.exerciseIndex)) return null;
-    this.closeCaptureSet(true);
+    this.closeCaptureSet(true, true);
     this.captureOpenKey = key;
     try {
       this.d.capture?.beginWaiting(at.exerciseIndex, at.setIndex);
@@ -409,7 +409,7 @@ export class WorkoutEngine {
     if (this.captureOpenKey === null) return;
     const { exerciseIndex, setIndex } = this.runner.current;
     if (this.runner.phase === 'set' && this.captureOpenKey === `${exerciseIndex}/${setIndex}`) return;
-    this.closeCaptureSet(this.d.capture?.tracing === true);
+    this.closeCaptureSet(this.d.capture?.tracing === true, true);
   }
 
   private captureEvent(e: RoutineEvent): void {
@@ -420,7 +420,7 @@ export class WorkoutEngine {
       if (!this.recordable(e.exerciseIndex)) return;
       const key = `${e.exerciseIndex}/${e.setIndex}`;
       // 같은 세트를 기다리는 동안부터 열어 두었으면(개발용 관절 기록) 닫지 않고 이어 간다
-      if (this.captureOpenKey !== key) this.closeCaptureSet(false);
+      if (this.captureOpenKey !== key) this.closeCaptureSet(c.tracing, true);
       this.captureOpenKey = key;
       try {
         c.beginSet(e.exerciseIndex, e.setIndex, this.runner.setStartT + this.d.epochOffset);
@@ -435,12 +435,12 @@ export class WorkoutEngine {
     }
   }
 
-  /** 열린 세트를 닫는다. keep=false면 저장하지 않는다 */
-  private closeCaptureSet(keep: boolean): void {
+  /** 열린 세트를 닫는다. keep=false면 저장하지 않는다. noSet: 세트가 기록 없이 넘어갔다(finished 없이 닫음) */
+  private closeCaptureSet(keep: boolean, noSet = false): void {
     if (this.captureOpenKey === null) return;
     this.captureOpenKey = null;
     try {
-      void this.d.capture?.endSet(keep).catch(captureWarn);
+      void this.d.capture?.endSet(keep, noSet ? { noSet } : undefined).catch(captureWarn);
     } catch (e) {
       captureWarn(e);
     }

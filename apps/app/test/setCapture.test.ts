@@ -221,6 +221,34 @@ describe('SetCapture', () => {
   });
 });
 
+describe('SetCapture: 같은 세트를 다시 시작', () => {
+  for (const trace of [false, true]) {
+    it(`같은 세트의 beginSet이 다시 오면 녹화를 끊지 않고 이어 가고 endSet에서 한 번 멈춘다(trace=${trace})`, async () => {
+      const store = createMemoryMediaStore();
+      await store.putSettings({ videoEnabled: true, consent: { agreed: true, version: 'v1', at: 1 }, guideSeen: 0 });
+      let recording = false;
+      const start = vi.fn(() => {
+        if (recording) return false;
+        recording = true;
+        return true;
+      });
+      const stop = vi.fn(async () => {
+        recording = false;
+        return { blob: new Blob([new Uint8Array(4)]), mimeType: 'video/webm', startedAt: 1 };
+      });
+      const cap = createSetCapture({ store, recorder: { start, stop }, onSaved: () => undefined, trace });
+      await cap.beginSession({ sessionId: 's1', routineId: 'r1' });
+      cap.beginSet(0, 0, 100);
+      cap.beginSet(0, 0, 200); // 반복 없이 준비로 돌아갔다가 다시 시작
+      expect(await cap.endSet(true)).toBe('s1/0/0');
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(recording).toBe(false);
+      if (trace) expect((await store.getVideo('s1/0/0'))!.devStartT).toBe(200);
+    });
+  }
+});
+
 describe('boxFromFrame', () => {
   const lm = (x: number, y: number, visibility = 1) => ({ x, y, z: 0, visibility });
   it('보이는 관절점의 최소/최대 상자를 그대로 쓴다(설계 4.2: 더 넓히지 않음)', () => {

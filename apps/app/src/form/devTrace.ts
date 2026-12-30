@@ -2,7 +2,7 @@
  * 개발판 전용 "운동 중 관절 기록". 폰에서만 반복을 놓치는 원인을 찾으려고, 반복 세기 트래커에 넣은
  * 프레임(MediaPipe lite)을 세트 영상과 함께 저장한다. 같은 입력으로 세기를 PC에서 다시 돌려 볼 수 있다.
  * 개발 빌드(import.meta.env.DEV)나 npm run build:devtrace(.env.devtrace의 VITE_DEV_TRACE=1)에서만 켠다.
- * 켜져 있으면 준비 자세를 기다리는 동안부터 녹화하고, 준비 자세를 못 잡고 넘어간 세트도 저장한다(devNotStarted).
+ * 켜져 있으면 준비 자세를 기다리는 동안부터 녹화하고, 준비 자세를 못 잡고 넘어간 세트도 저장한다(devNoSet, key 앞 'dev:').
  * 트래커를 새로 만들어도 기록을 지우지 않고 그 시각을 devResets에 남긴다(PC에서 시작 판정을 그대로 다시 돌리려고).
  */
 import type { Landmark, PoseFrame } from '@wom/core';
