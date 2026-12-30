@@ -30,7 +30,15 @@ export const variantsFor = (id: ExerciseId, eq?: Equipment): readonly Variant[] 
 export const showsWeight = (r: Row) => showsWeightField({ hold: isHold(r.exercise), exercise: r.exercise, equipment: r.equipment, keepsLegacy: r.legacyWeight === true });
 /** 무게 칸 이름: 도구에 따라 '무게(kg)'·'덤벨 합계(kg)'·'덤벨 무게(kg)' */
 export const weightLabel = (r: Row) => (isExerciseId(r.exercise) ? weightFieldLabel(r.exercise, r.equipment) : null) ?? '무게(kg)';
-export const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, variant: variantsFor(id)[0]!, sets: '3', value: defaultValue(id), restSec: '60', weights: ['', '', ''] });
+/** 새로 고른 운동의 기본 방식이 방식 목록 첫째와 다른 운동. 덤벨 컬은 번갈아로 시작한다(2026-12-30 사용자 결정) */
+const NEW_ROW_VARIANT: Partial<Record<ExerciseId, Variant>> = { dumbbellCurl: 'alternating' };
+/** 운동을 새로 고를 때의 방식: NEW_ROW_VARIANT가 그 도구로 할 수 있는 방식이면 그것, 아니면 목록의 첫째 */
+const newVariant = (id: ExerciseId, eq: Equipment): Variant => {
+  const list = variantsFor(id, eq);
+  const v = NEW_ROW_VARIANT[id];
+  return v !== undefined && list.includes(v) ? v : list[0]!;
+};
+export const newRow = (id: ExerciseId): Row => ({ exercise: id, equipment: toolsOf(id)[0]!, variant: newVariant(id, toolsOf(id)[0]!), sets: '3', value: defaultValue(id), restSec: '60', weights: ['', '', ''] });
 
 /** 빈칸은 NaN이 되어 검증에서 걸린다. */
 export const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
@@ -71,7 +79,7 @@ export function moveRow(rs: Row[], i: number, d: -1 | 1): Row[] {
 /** 운동을 바꾼다. 도구는 그 운동의 기본 도구로 돌아가고, 기본이 맨몸이면 무게를 지운다. */
 export function changeExercise(r: Row, id: ExerciseId): Row {
   const equipment = toolsOf(id)[0]!;
-  const next: Row = { ...r, exercise: id, equipment, variant: variantsFor(id)[0]!, legacyWeight: false };
+  const next: Row = { ...r, exercise: id, equipment, variant: newVariant(id, equipment), legacyWeight: false };
   if (choseBodyweight(next.exercise, next.equipment)) next.weights = next.weights.map(() => '');
   // 반복형 ↔ 매달리기로 바뀌면 목표 종류가 달라지므로 기본값으로 되돌린다.
   return isHold(r.exercise) === isHold(id) ? next : { ...next, value: defaultValue(id) };
