@@ -5,4 +5,4 @@ export { EXERCISES, isExerciseId, exerciseDefFor } from './catalog';
 export type {
   ExerciseId, StartMode, ExerciseDef, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef,
 } from './catalog';
-export { EMA_ALPHA, armAngleOf } from './signals';
+export { EMA_ALPHA, armAngleOf, armImageAngleOf } from './signals';

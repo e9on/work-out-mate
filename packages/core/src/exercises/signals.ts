@@ -85,6 +85,15 @@ export function armAngleOf(f: PoseFrame, side: SetSide): number | null {
   return visibleEnough(f, arm, MIN_VISIBILITY) ? angleOf(f, arm) : null;
 }
 
+/**
+ * 한쪽 팔꿈치의 사진 위 2D 각도(번갈아 추적기). 정면에서 찍는 컬은 팔이 화면과 나란히 움직여 2D가 3D보다 정확하다.
+ * 그 팔이 안 보이면 null.
+ */
+export function armImageAngleOf(f: PoseFrame, side: SetSide): number | null {
+  const arm = side === 'left' ? L_ARM : R_ARM;
+  return visibleEnough(f, arm, MIN_VISIBILITY) ? imageAngleOf(f, arm) : null;
+}
+
 // 엉덩이 각(어깨-엉덩이-무릎), 팔 벌림(엉덩이-어깨-팔꿈치), 플라이 벌림(반대쪽 어깨-어깨-팔꿈치)
 export const L_HIPANGLE: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_KNEE];
 export const R_HIPANGLE: Triple = [LM.R_SHOULDER, LM.R_HIP, LM.R_KNEE];

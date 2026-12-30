@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { armImageAngleOf } from '../src/exercises/signals';
 import { replay, createTracker } from '../src/exercises/runner';
 import { armFrames as frames, frame, DT } from './helpers/armFrames';
 import { buildPose } from './helpers/poseBuilder';
@@ -68,8 +69,10 @@ describe('번갈아 추적기', () => {
       const s = feed(calib(160, 175)).s();
       expect(s.phase).toBe('rest');
       expect(s.diagnosis).toBe('ok');
-      expect(s.baseline).toBeCloseTo(160, 0);
-      expect(feed(calib(175, 160)).s().baseline).toBeCloseTo(160, 0);
+      // 번갈아 추적기는 사진 위 2D 각도를 쓴다(합성 몸은 사진 비율 때문에 3D 160°가 2D로 몇 도 다르다)
+      const bent = armImageAngleOf(frame(0, 160, 160), 'left')!;
+      expect(s.baseline).toBeCloseTo(bent, 0);
+      expect(feed(calib(175, 160)).s().baseline).toBeCloseTo(bent, 0);
     });
 
     it('한 팔만 보정을 마쳤으면 baseline은 null', () => {

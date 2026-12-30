@@ -5,7 +5,7 @@ import { AdaptiveRepCounter } from '../counter/adaptiveRepCounter';
 import { HoldTimer } from '../counter/holdTimer';
 import { AlternatingPairer } from '../counter/alternatingPairer';
 import type { SetSide } from '../session/model';
-import { EMA_ALPHA, EXERCISES, armAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
+import { EMA_ALPHA, EXERCISES, armImageAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
 import { isAlternatingTracker, type Variant } from './variant';
 
 export { EXERCISES, exerciseDefFor };
@@ -158,7 +158,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
       const ready = needReady ? def.ready(f) : true;
       let anyNull = false;
       for (const a of arms) {
-        const raw = armAngleOf(f, a.side);
+        const raw = armImageAngleOf(f, a.side);
         const safe = raw !== null && Number.isFinite(raw) ? raw : null;
         if (safe === null) anyNull = true;
         const ev = a.counter.update(f.t, a.ema.next(safe), a.counter.calibrated ? true : ready);
