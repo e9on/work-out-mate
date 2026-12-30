@@ -85,7 +85,7 @@ export function createTracker(id: ExerciseId, variant?: Variant): Tracker {
   const diagnose = (): Diagnosis => {
     if (seen !== 'visible') return seen;
     const src = adaptive?.calibrationSource;
-    return src === 'default' || src === 'observed' ? 'calibratedByDefault' : 'ok';
+    return src === 'default' ? 'calibratedByDefault' : 'ok';
   };
   const state = (): RepTrackerState => ({
     kind: 'reps',
@@ -136,7 +136,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
   };
   const diagnose = (): Diagnosis => {
     if (seen !== 'visible') return seen;
-    return arms.some((a) => a.counter.calibrationSource === 'default' || a.counter.calibrationSource === 'observed')
+    return arms.some((a) => a.counter.calibrationSource === 'default')
       ? 'calibratedByDefault'
       : 'ok';
   };

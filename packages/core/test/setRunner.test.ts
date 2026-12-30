@@ -462,10 +462,10 @@ describe('SetRunner: hint', () => {
   });
 
   it('calibratedByDefault hint는 세트당 한 번: 기본값 보정 뒤 active 30초 동안 정확히 1번', () => {
-    // 무릎이 140·180을 오가(EMA 뒤 폭 약 13°) 안정 구간을 못 잡음 → 보정 타임아웃(3초) 뒤 관측 최고점으로 보정(진단 calibratedByDefault).
+    // 무릎이 100·140을 오가 안정 구간을 못 잡고 기준 하한(150°)에도 못 미침 → 보정 타임아웃(3초) 뒤 기본값으로 보정(진단 calibratedByDefault).
     const r = squat({ kind: 'reps', reps: 10 }, { noStartMs: 60000 });
     const c = new Clock();
-    const wobble = Array.from({ length: 110 }, (_, i) => (i % 2 ? 140 : 180));
+    const wobble = Array.from({ length: 110 }, (_, i) => (i % 2 ? 100 : 140));
     const out = feed(r, c.frames([...wobble, ...hold(175, 4000)], 'knee'), [], (e) => e.type === 'start');
     const startT = first(out, 'start')!.t;
     expect(r.tracker.diagnosis).toBe('calibratedByDefault');

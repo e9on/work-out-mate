@@ -112,8 +112,8 @@ describe('번갈아 추적기', () => {
     });
 
     it('한 팔만 기본값으로 보정되면 calibratedByDefault', () => {
-      // 왼팔은 안정, 오른팔은 보정 시간(3초) 내내 흔들려 타임아웃 때 기본값/관측값으로 잡힌다.
-      const rows: [number, number][] = Array.from({ length: 140 }, (_, i) => [170, i % 2 ? 175 : 145]);
+      // 왼팔은 안정, 오른팔은 보정 시간(3초) 내내 기준 하한(140°) 아래에서 흔들려 타임아웃 때 기본값으로 잡힌다.
+      const rows: [number, number][] = Array.from({ length: 140 }, (_, i) => [170, i % 2 ? 125 : 95]);
       const s = feed(rows).s();
       expect(s.phase).not.toBe('calibrating');
       expect(s.diagnosis).toBe('calibratedByDefault');

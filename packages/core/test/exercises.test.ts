@@ -484,8 +484,17 @@ describe('TrackerState 판별 유니온과 진단(#4, #2)', () => {
     expect(s.diagnosis).toBe('ok');
   });
 
-  it('3초 타임아웃으로 보정되면 calibratedByDefault', () => {
+  it('3초 타임아웃 때 본 최고점이 준비 자세다우면(관측값 보정) ok', () => {
     const wobble = Array.from({ length: 140 }, (_, i) => (Math.floor(i / 6) % 2 === 0 ? 170 : 120));
+    const tr = createTracker('pushup');
+    let s = tr.state();
+    for (const f of series(wobble, 'elbow', 33, FLAT)) s = tr.push(f);
+    expect(s.kind === 'reps' && s.phase !== 'calibrating').toBe(true);
+    expect(s.diagnosis).toBe('ok');
+  });
+
+  it('3초 타임아웃 때 본 값이 모두 기준 하한(140°) 아래면 기본값 보정이라 calibratedByDefault', () => {
+    const wobble = Array.from({ length: 140 }, (_, i) => (Math.floor(i / 6) % 2 === 0 ? 130 : 100));
     const tr = createTracker('pushup');
     let s = tr.state();
     for (const f of series(wobble, 'elbow', 33, FLAT)) s = tr.push(f);
