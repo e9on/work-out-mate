@@ -81,6 +81,11 @@ class AdaptiveJudge implements AdaptiveStrategy {
     return this.base !== null;
   }
 
+  /** 'observed'(타임아웃 때 본 최고점)만 넘긴다. 'measured'는 지금 그 자리에 있고, 'default'는 맨 위를 본 적이 없다 */
+  carriedPeak(): number | null {
+    return this.source === 'observed' ? this.base : null;
+  }
+
   reset(): void {
     this.base = null;
     this.source = null;
