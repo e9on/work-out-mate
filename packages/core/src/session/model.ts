@@ -43,7 +43,7 @@ export type SetResult = {
   /** finished 시각 */
   endT: number;
   endReason: EndReason;
-  /** 목표 전에 끝난 반복 세트(asksShortEnd)에 사용자가 남긴 것. 고르지 않았으면 없다 */
+  /** 실패 질문 대상 세트(asksShortEnd)에 사용자가 남긴 것. 고르지 않았으면 없다 */
   shortEnd?: ShortEnd;
   /** 반복별 시각(버티기 운동은 빈 배열). 되돌려진 반복은 빠져 count === reps.length. 옛 기록엔 없을 수 있다 */
   reps?: RepTiming[];
@@ -65,9 +65,17 @@ export type SetResult = {
   side?: SetSide;
 };
 
-/** 목표 전에 끝나 실패 여부(shortEnd)를 물을 세트인가: 반복 목표에 못 미친 세트만(버티기는 묻지 않는다) */
+/**
+ * 실패 지점에 도달했는지(shortEnd)를 물을 세트인가: 반복을 1회 이상 한 반복 목표 세트(목표를 채운 세트도 묻는다, 2026-12-30).
+ * 버티기는 묻지 않는다.
+ */
 export function asksShortEnd(r: SetResult): boolean {
-  return r.target.kind === 'reps' && r.count < r.target.reps;
+  return r.target.kind === 'reps' && r.count > 0;
+}
+
+/** 반복 목표를 채운 세트인가(실패 질문의 문구를 고를 때 쓴다) */
+export function metRepsTarget(r: SetResult): boolean {
+  return r.target.kind === 'reps' && r.count >= r.target.reps;
 }
 
 /** 무게 입력을 저장할 값으로 바꾼다. 0 이하·NaN·무한대·null·undefined는 undefined(저장 안 함). */

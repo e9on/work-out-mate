@@ -220,6 +220,15 @@ describe('덧붙임 ⑧ > ⑦ > ⑨', () => {
     const f = conclude(three([fs({ setNo: 2 }), fs({ setNo: 3 })], [true, false, false]));
     expect(f.결론.startsWith('2세트에서 목표 10회 중 9회')).toBe(true);
   });
+  test('목표를 채우고 실패 지점에 도달한 세트: 사실 문장은 "모두 채우며", 권유는 같은 무게 그대로', () => {
+    const f = conclude(curl({ repsPerSet: [10], failedSets: [fs({ done: 10 })], setsMetTarget: [true] }));
+    expect(f.결론).toBe(`목표 10회를 모두 채우며 실패 지점까지 갔습니다. ${KEPT}. 다음 운동도 같은 무게로 목표 횟수를 채워 보시길 바랍니다`);
+  });
+  test('목표를 채운 세트끼리 연달아 실패해도 "횟수가 준 것" 덧붙임은 하지 않는다', () => {
+    const f = conclude(three([fs({ setNo: 1, done: 10 }), fs({ setNo: 2, done: 10 })], [true, true, true]));
+    expect(f.결론.startsWith('1세트에서 목표 10회를 모두 채우며 실패 지점까지 갔습니다')).toBe(true);
+    expect(f.결론).not.toContain('연달아');
+  });
   test('⑦-1 첫 세트 실패 뒤에 세트가 더 있음', () => {
     const f = conclude(three([fs({ setNo: 1 })], [false, true, true]));
     expect(f.결론.endsWith('첫 세트부터 실패하면 같은 무게로 이어 갈 때 다음 세트 횟수가 더 줄어드는 것이 보통입니다')).toBe(true);

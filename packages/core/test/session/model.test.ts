@@ -52,10 +52,11 @@ describe('normalizeWeightKg', () => {
 });
 
 describe('asksShortEnd', () => {
-  test('반복 목표에 못 미친 세트만 묻는다', () => {
+  test('반복을 1회 이상 한 반복 목표 세트는 목표를 채웠어도 묻는다', () => {
     expect(asksShortEnd({ ...base, count: 9 })).toBe(true);
-    expect(asksShortEnd(base)).toBe(false);
-    expect(asksShortEnd({ ...base, count: 11 })).toBe(false);
+    expect(asksShortEnd(base)).toBe(true);
+    expect(asksShortEnd({ ...base, count: 11 })).toBe(true);
+    expect(asksShortEnd({ ...base, count: 0 })).toBe(false);
     expect(asksShortEnd({ ...base, target: { kind: 'seconds', seconds: 30 }, count: 0, heldMs: 5000 })).toBe(false);
   });
 

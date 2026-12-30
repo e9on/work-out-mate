@@ -31,6 +31,8 @@ function failureSafetyNote(s: ExerciseSummary): string | null {
 }
 
 const shortOf = (f: FailedSet) => f.targetReps - f.done;
+/** 목표를 채우고(마지막 반복에서) 실패 지점에 도달한 세트 */
+const metTarget = (f: FailedSet) => shortOf(f) <= 0;
 
 /** 기준 세트: 가장 많이 모자란 세트(같으면 앞 세트). */
 function referenceSet(sets: FailedSet[]): FailedSet {
@@ -38,11 +40,12 @@ function referenceSet(sets: FailedSet[]): FailedSet {
 }
 
 /**
- * F: "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다"(하나도 못 했으면 "목표 10회 중 첫 시도에서 실패했습니다").
+ * F: "목표 10회 중 9회를 하고 10번째 시도에서 실패했습니다", 목표를 채운 세트는 "목표 10회를 모두 채우며 실패 지점까지 갔습니다"(하나도 못 했으면 "목표 10회 중 첫 시도에서 실패했습니다").
  * 실패 세트가 둘 이상이면 앞에 "2세트에서 "(한쪽 운동은 "2세트 왼쪽에서 ").
  */
 function factSentence(ref: FailedSet, many: boolean): string {
   const where = many ? `${ref.setNo}세트${ref.side ? ` ${SIDE_NAME[ref.side]}` : ''}에서 ` : '';
+  if (metTarget(ref)) return `${where}목표 ${ref.targetReps}회를 모두 채우며 실패 지점까지 갔습니다`;
   const what = ref.done > 0 ? `${ref.done}회를 하고 ${ref.done + 1}번째 시도에서` : '첫 시도에서';
   return `${where}목표 ${ref.targetReps}회 중 ${what} 실패했습니다`;
 }
@@ -121,7 +124,8 @@ function longestRun(sets: FailedSet[]): { side?: FailedSet['side']; from: number
  * ⑦-2 "계획대로 끝까지 한 운동"은 자세를 지킨 갈래(②-나·③·⑤)이고 1회 이상 했을 때만 쓴다(plannedEnd).
  */
 function extraSentence(sets: FailedSet[], met: boolean[], ref: FailedSet, weighted: boolean, plannedEnd: boolean): string | null {
-  const run = longestRun(sets);
+  // "횟수가 준 것"은 목표에 못 미친 세트끼리만 말한다(목표를 채우고 실패한 세트는 횟수가 줄지 않았다)
+  const run = longestRun(sets.filter((f) => !metTarget(f)));
   if (run) {
     const who = run.side ? `${SIDE_NAME[run.side]}은 ` : '';
     return `${who}${run.from}세트부터 ${run.to}세트까지 연달아 실패했습니다. 횟수가 준 것은 쌓인 피로 때문으로 보입니다`;

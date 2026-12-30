@@ -1,4 +1,4 @@
-import type { EndReason, SetLog, ShortEnd } from '@wom/core';
+import { metRepsTarget, type EndReason, type SetLog, type ShortEnd } from '@wom/core';
 import { setTitle } from '../domain/format';
 
 const END_REASON: Record<EndReason, string> = {
@@ -9,8 +9,9 @@ const END_REASON: Record<EndReason, string> = {
   released: '손 놓음',
 };
 
-/** 목표 전에 끝난 세트에 사용자가 남긴 것. 있으면 끝난 이유 대신 보인다 */
+/** 실패 질문에 사용자가 남긴 것. 있으면 끝난 이유 대신 보인다(목표를 채운 세트의 'stopped'는 여유가 있었다는 뜻) */
 const SHORT_END: Record<ShortEnd, string> = { failure: '실패 지점', stopped: '그냥 그만둠' };
+const MET_END: Record<ShortEnd, string> = { failure: '실패 지점', stopped: '여유 있음' };
 
 /** 실제/목표 숫자. 횟수 세트는 "8/10회", 초 세트는 "22초/30초" */
 function progress(l: SetLog): { text: string; met: boolean } {
@@ -41,7 +42,7 @@ export function SetTable({ sets }: { sets: SetLog[] }) {
         const sub = [
           l.weightKg === undefined ? null : `${l.weightKg}kg`,
           l.restTakenMs === null ? null : `쉰 시간 ${Math.round(l.restTakenMs / 1000)}초`,
-          l.shortEnd ? SHORT_END[l.shortEnd] : END_REASON[l.endReason],
+          l.shortEnd ? (metRepsTarget(l) ? MET_END : SHORT_END)[l.shortEnd] : END_REASON[l.endReason],
         ]
           .filter(Boolean)
           .join(' · ');

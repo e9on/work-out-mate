@@ -2,7 +2,7 @@ import type { PoseFrame } from '../types';
 import type { ExerciseId, TrackerState } from '../exercises/runner';
 import { resolveItem } from '../exercises/resolveItem';
 import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
-import { asksShortEnd, cloneSetResult, type Routine, type SetLog, type SetResult, type SetSide, type ShortEnd, type Target, type WorkoutSession } from './model';
+import { asksShortEnd, cloneSetResult, metRepsTarget, type Routine, type SetLog, type SetResult, type SetSide, type ShortEnd, type Target, type WorkoutSession } from './model';
 
 /** 쉬는 시간 알림 규칙: 정수 초(올림) 중 10의 배수와 5·4·3·2·1만 restTick으로 낸다 */
 export function shouldTickRest(sec: number): boolean {
@@ -358,12 +358,12 @@ export class RoutineRunner {
    * 쉬는 시간(쪽 전환 대기 포함)에 방금 끝난 세트가 실패 여부를 물을 세트면 그 기록 번호(sets 안 위치)와 고른 값.
    * 그 밖(쉬는 시간이 아니거나, 방금 끝난 세트가 기록되지 않았거나, 대상이 아니면)에는 null
    */
-  restShortEnd(): { logIndex: number; shortEnd?: ShortEnd } | null {
+  restShortEnd(): { logIndex: number; metTarget: boolean; shortEnd?: ShortEnd } | null {
     if (this.ph !== 'rest') return null;
     const logIndex = this.logs.length - 1;
     const log = this.logs[logIndex];
     if (!log || log.exerciseIndex !== this.pos.exerciseIndex || log.setIndex !== this.pos.setIndex || !asksShortEnd(log)) return null;
-    return { logIndex, ...(log.shortEnd ? { shortEnd: log.shortEnd } : {}) };
+    return { logIndex, metTarget: metRepsTarget(log), ...(log.shortEnd ? { shortEnd: log.shortEnd } : {}) };
   }
 
   /** logIndex번째 기록 세트에 실패 여부를 남긴다. 대상(asksShortEnd)이 아니면 아무것도 하지 않고 false */

@@ -79,7 +79,7 @@ describe('Rest 목표 전에 끝난 세트', () => {
   });
 
   it.each([false, true])('대상이면 카드를 보이고 누른 값을 알린다(쪽 전환 %s)', (switchSide) => {
-    const on = show({ logIndex: 3 }, switchSide);
+    const on = show({ logIndex: 3, metTarget: false }, switchSide);
     expect(screen.getByText('목표보다 적게 끝났습니다. 어떻게 끝났습니까?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '실패 지점 도달' }));
     expect(on).toHaveBeenLastCalledWith(3, 'failure');
@@ -87,8 +87,18 @@ describe('Rest 목표 전에 끝난 세트', () => {
     expect(on).toHaveBeenLastCalledWith(3, 'stopped');
   });
 
+  it('목표를 채운 세트는 마지막 반복이 실패 지점이었는지 묻는다', () => {
+    const on = show({ logIndex: 2, metTarget: true });
+    expect(screen.getByText('마지막 반복에서 실패 지점에 도달했습니까?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '그냥 그만둠' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '아직 여유 있음' }));
+    expect(on).toHaveBeenLastCalledWith(2, 'stopped');
+    fireEvent.click(screen.getByRole('button', { name: '실패 지점 도달' }));
+    expect(on).toHaveBeenLastCalledWith(2, 'failure');
+  });
+
   it('고른 버튼만 눌린 상태로 보인다', () => {
-    show({ logIndex: 0, shortEnd: 'stopped' });
+    show({ logIndex: 0, metTarget: false, shortEnd: 'stopped' });
     expect(screen.getByRole('button', { name: '그냥 그만둠' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: '실패 지점 도달' })).toHaveAttribute('aria-pressed', 'false');
   });

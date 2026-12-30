@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { asksShortEnd, type ShortEnd, type WorkoutSession } from '@wom/core';
+import { asksShortEnd, metRepsTarget, type ShortEnd, type WorkoutSession } from '@wom/core';
 import type { Storage } from '../ports/storage';
 import { setTitle } from '../domain/format';
 import { retryText } from '../domain/messages';
@@ -25,7 +25,7 @@ export type SummaryProps = {
   reloadKey?: number;
 };
 
-/** 완료 화면: 아직 고르지 않은 목표 전 세트 카드, 요약 3칸, 자세 분석, 세트 기록 줄(목표 대비 실제, 쉰 시간), 홈으로 */
+/** 완료 화면: 아직 고르지 않은 실패 질문 세트 카드, 요약 3칸, 자세 분석, 세트 기록 줄(목표 대비 실제, 쉰 시간), 홈으로 */
 export function Summary({ session: ended, storage, onHome, mediaStore, analysisQueue, coachQueue, onPlay, reloadKey }: SummaryProps) {
   const [session, setSession] = useState(ended);
   // 화면을 열 때 아직 고르지 않은 세트(쉬는 시간이 없었거나 지나친 것). 고른 뒤에도 바꿀 수 있게 카드는 남긴다
@@ -51,7 +51,7 @@ export function Summary({ session: ended, storage, onHome, mediaStore, analysisQ
       </div>
       {asked.map((i) => {
         const l = session.sets[i]!;
-        return <ShortEndCard key={i} title={setTitle(l, l.setIndex)} value={l.shortEnd} onChoose={(v) => void choose(i, v)} />;
+        return <ShortEndCard key={i} title={setTitle(l, l.setIndex)} metTarget={metRepsTarget(l)} value={l.shortEnd} onChoose={(v) => void choose(i, v)} />;
       })}
       {error && (
         <p role="alert" className="error-text">

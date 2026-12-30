@@ -27,7 +27,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
  * 쉬는 시간 화면: 원형 막대(남은 비율)와 가운데 남은 초(올림, restTick마다 엔진이 알려 매초 갱신),
- * 방금 세트가 목표 전에 끝났으면 위에 어떻게 끝났는지 묻는 카드,
+ * 방금 세트가 실패 질문 대상이면 위에 실패 지점에서 끝났는지 묻는 카드,
  * 다음 세트와 그 운동의 사진(시작·끝, 못 읽으면 막대 그림)과 "올바른 자세 보기", 바로 시작, +30초(남은 시간 10분까지), 일시정지.
  */
 export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRest, onAdjustWeight, onShortEnd }: RestProps) {
@@ -50,7 +50,7 @@ export function Rest({ view, routine, onSkipRest, onPause, onResume, onExtendRes
   return (
     <section className="rest screen" aria-label={switching ? '반대쪽으로 바꾸기' : '쉬는 시간'}>
       <p className="label rest-label">{view.paused ? '일시정지' : switching ? '반대쪽' : '쉬는 시간'}</p>
-      {ask && <ShortEndCard value={ask.shortEnd} onChoose={(v) => onShortEnd(ask.logIndex, v)} />}
+      {ask && <ShortEndCard metTarget={ask.metTarget} value={ask.shortEnd} onChoose={(v) => onShortEnd(ask.logIndex, v)} />}
       {switching && (
         <div className="rest-switch">
           <p className="rest-switch-title">반대쪽으로 바꾸시길 바랍니다</p>

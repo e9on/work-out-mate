@@ -1430,15 +1430,15 @@ describe('WorkoutEngine: 목표 전에 끝난 세트의 shortEnd', () => {
     await e.start(video());
     expect(r.last.shortEndAsk).toBeNull();
     shortSet(r, e);
-    expect(r.last.shortEndAsk).toEqual({ logIndex: 0 });
+    expect(r.last.shortEndAsk).toEqual({ logIndex: 0, metTarget: false });
     e.setShortEnd(0, 'failure');
-    expect(r.last.shortEndAsk).toEqual({ logIndex: 0, shortEnd: 'failure' });
+    expect(r.last.shortEndAsk).toEqual({ logIndex: 0, metTarget: false, shortEnd: 'failure' });
     await flush();
     expect((await r.storage.getSession('s1'))!.sets[0]!.shortEnd).toBe('failure');
     e.dispose();
   });
 
-  it('대상이 아니면 저장하지 않는다', async () => {
+  it('목표를 채운 세트도 묻고(metTarget true), 없는 기록 번호는 저장하지 않는다', async () => {
     const storage = createMemoryStorage();
     const save = vi.spyOn(storage, 'saveSession');
     const r = makeRig([sq(2, 2, 30)], { storage });
@@ -1446,9 +1446,10 @@ describe('WorkoutEngine: 목표 전에 끝난 세트의 shortEnd', () => {
     r.attach(e);
     await e.start(video());
     r.doSet(2);
+    expect(r.last.shortEndAsk).toEqual({ logIndex: 0, metTarget: true });
     await flush();
     save.mockClear();
-    e.setShortEnd(0, 'failure');
+    e.setShortEnd(5, 'failure');
     await flush();
     expect(save).not.toHaveBeenCalled();
     e.dispose();

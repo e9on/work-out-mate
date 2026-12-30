@@ -779,7 +779,9 @@ describe('목표 전에 끝난 세트 카드', () => {
     await storage.saveSession(session);
     render(<Summary session={session} storage={storage} onHome={vi.fn()} />);
     expect(screen.getAllByText('목표보다 적게 끝났습니다. 어떻게 끝났습니까?')).toHaveLength(2);
-    expect(screen.queryByRole('group', { name: /1세트|3세트/ })).toBeNull();
+    // 목표를 채운 1세트도 묻는다(질문이 다르다). 이미 고른 3세트는 묻지 않는다
+    expect(within(card('1세트')).getByText('마지막 반복에서 실패 지점에 도달했습니까?')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /3세트/ })).toBeNull();
 
     fireEvent.click(within(card('2세트')).getByRole('button', { name: '실패 지점 도달' }));
     fireEvent.click(within(card('4세트')).getByRole('button', { name: '그냥 그만둠' }));

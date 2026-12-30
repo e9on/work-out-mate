@@ -1570,10 +1570,10 @@ describe('RoutineRunner: 목표 전에 끝난 세트의 shortEnd', () => {
     const d = runner([sq(2, 5, 10)], undefined, noIdle);
     expect(d.rr.restShortEnd()).toBeNull();
     shortSet(d, 'squat', 2);
-    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0 });
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: false });
     expect(d.rr.setShortEnd(0, 'stopped')).toBe(true);
     expect(d.rr.setShortEnd(0, 'failure')).toBe(true);
-    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, shortEnd: 'failure' });
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: false, shortEnd: 'failure' });
     expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
     d.tickUntilRestEnd();
     expect(d.rr.restShortEnd()).toBeNull();
@@ -1583,13 +1583,13 @@ describe('RoutineRunner: 목표 전에 끝난 세트의 shortEnd', () => {
     expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
   });
 
-  it('목표에 도달한 세트와 없는 번호는 바꾸지 않는다', () => {
+  it('목표를 채운 세트도 실패 지점 도달 여부를 묻고(metTarget true), 없는 번호는 바꾸지 않는다', () => {
     const d = runner([sq(2, 2, 10)], undefined, noIdle);
     d.doSet('squat', 2);
-    expect(d.rr.restShortEnd()).toBeNull();
-    expect(d.rr.setShortEnd(0, 'failure')).toBe(false);
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: true });
     expect(d.rr.setShortEnd(5, 'failure')).toBe(false);
-    expect(d.rr.sessionSoFar(d.t).sets[0]).not.toHaveProperty('shortEnd');
+    expect(d.rr.setShortEnd(0, 'failure')).toBe(true);
+    expect(d.rr.sessionSoFar(d.t).sets[0]!.shortEnd).toBe('failure');
   });
 
   it('반복 0이라 기록되지 않은 세트 뒤에는 앞 세트를 묻지 않는다', () => {
@@ -1606,6 +1606,6 @@ describe('RoutineRunner: 목표 전에 끝난 세트의 shortEnd', () => {
     const d = runner([curl(1, 3, 10)], undefined, noIdle);
     shortSet(d, 'curl', 2);
     expect(d.rr.snapshot(d.t).rest?.switchSide).toBe(true);
-    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0 });
+    expect(d.rr.restShortEnd()).toEqual({ logIndex: 0, metTarget: false });
   });
 });
