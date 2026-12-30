@@ -74,6 +74,17 @@ describe('pullup은 팔꿈치 각도로만 판별', () => {
 });
 
 describe('dumbbellBench', () => {
+  // 신호는 팔 뻗음(pressLift): 사진 위 손목 높이 / 팔 길이. buildPose flat은 elbow 170 → 약 99, 120 → 약 75, 85 → 약 46
+  it('바닥에서 조금 올렸다 다시 내린 것은 세지 않고, 맨 위까지 밀어 올렸을 때 1회로 센다', () => {
+    // 맨 위 → 바닥 → 반쯤(120) → 다시 바닥 → 맨 위
+    const vals = [...ready(170), ...lin(170, 85, 15), ...lin(85, 120, 10), ...lin(120, 85, 10), ...lin(85, 170, 15), ...Array(10).fill(170)];
+    const frames = series(vals, 'elbow', 33, FLAT);
+    const r = replay('dumbbellBench', frames);
+    expect(r.count).toBe(1);
+    // 반쯤 올린 120(약 75)에서는 세지 않고, 맨 위 가까이(baseline - 15 = 약 84 이상) 돌아온 마지막 올림에서 센다
+    const lastRiseStart = frames[30 + 15 + 10 + 10]!.t;
+    expect(r.reps[0]!.endT).toBeGreaterThan(lastRiseStart);
+  });
   it('한쪽 팔(왼쪽)이 안 보여도 보이는 팔로 1회를 세고 paused는 false', () => {
     const frames = series([...ready(170), ...oneRep(170, 85)], 'elbow', 33, { ...FLAT, hidden: [LM.L_ELBOW, LM.L_WRIST] });
     const r = replay('dumbbellBench', frames);

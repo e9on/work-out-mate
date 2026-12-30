@@ -98,6 +98,22 @@ export const R_CALF: Triple = [LM.R_KNEE, LM.R_ANKLE, LM.R_FOOT_INDEX];
 const L_BODY: Triple = [LM.L_SHOULDER, LM.L_HIP, LM.L_ANKLE];
 const R_BODY: Triple = [LM.R_SHOULDER, LM.R_HIP, LM.R_ANKLE];
 
+/**
+ * 누워서 미는 운동(벤치프레스)의 팔 뻗음: 손목이 어깨보다 위로 올라간 높이를 팔 길이(어깨→팔꿈치→손목, 사진 위)로 나눈 값 ×100.
+ * 팔을 위로 다 펴면 약 100, 덤벨이 가슴 옆에 오면 0 근처나 그 아래다. 어깨·손목이 더 잘 보이는 쪽 한 팔을 본다.
+ * 팔꿈치 각도는 바닥에서 덤벨이 팔꿈치를 가려 점이 튀어(2026-12-30 촬영, 바닥에서 60°→148°→60°) 한 번을 두 번으로 세거나 놓쳤다.
+ * 손목은 덤벨과 같이 움직여 잘 잡히고, 팔 길이로 나눠 카메라 거리와 상관없다.
+ */
+export function pressLift(f: PoseFrame): number | null {
+  const arm = vis(f, LM.R_SHOULDER) + vis(f, LM.R_WRIST) > vis(f, LM.L_SHOULDER) + vis(f, LM.L_WRIST) ? R_ARM : L_ARM;
+  const [s, e, w] = arm.map((i) => f.image[i]);
+  if (!s || !e || !w || Math.min(s.visibility ?? 0, w.visibility ?? 0) < MIN_VISIBILITY) return null;
+  const k = f.aspect ?? DEFAULT_IMAGE_ASPECT;
+  const len = Math.hypot((s.x - e.x) * k, s.y - e.y) + Math.hypot((e.x - w.x) * k, e.y - w.y);
+  if (!(len > 0)) return null;
+  return ((s.y - w.y) / len) * 100;
+}
+
 /** 양팔 평균. 한쪽만 보이면 그쪽, 둘 다 안 보이면 null. */
 export function meanVisibleArms(f: PoseFrame): number | null {
   const l = visibleEnough(f, L_ARM, MIN_VISIBILITY) ? angleOf(f, L_ARM) : null;
