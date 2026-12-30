@@ -59,6 +59,11 @@ export const LATERAL_RAISE = defineExercise({
     signal: (f) => meanVisible(f, L_RAISE, R_RAISE), ready: uprightReady,
     // 임시, 촬영으로 맞춤(운동 동작 범위 기준). 'low'는 준비 자세가 작은 각도다.
     // 레터럴 레이즈: 엉덩이-어깨-팔꿈치 각도. 내린 ~15° → 든 ~90°
-    adaptive: { restSide: 'low', depth: 40, rebound: 25, startDrop: 10, defaultBaseline: 15, minBaseline: 40, ...CALIBRATE, ...COMMON },
+    // depth 40→30, rebound 25→30: 2026-12-30 정면 촬영(영상 10회)에서 빠르게 든 두 번은 장면이 흐려질 만큼 빨라
+    // 두 팔 평균이 준비 자세(30°)보다 36°만 올라 바닥선(+40)에 못 닿았다. 또 빠르게 들 때 한 프레임씩 한 팔 관절점이
+    // 엉덩이 쪽으로 튀어(예: 왼팔 7°, 오른팔 65°) 평균이 25° 넘게 꺼졌고, 복귀폭 25면 이것을 내린 것으로 보고
+    // 0.5초가 안 된 반복으로 버렸다. 30/30으로 열 번을 다 세고, 12-22 정면 두 세트(11·12회)도 그대로다.
+    // 그 둘레(depth 26~34, rebound 30~33)에서 결과가 같았다. 세트 끝에 덤벨을 내려놓고 한 팔로 머리를 긁은 동작 1회는 여전히 센다.
+    adaptive: { restSide: 'low', depth: 30, rebound: 30, startDrop: 10, defaultBaseline: 15, minBaseline: 40, ...CALIBRATE, ...COMMON },
   } as const satisfies ExerciseDef,
 });
