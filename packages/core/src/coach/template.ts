@@ -21,9 +21,20 @@ function sentence(s: string): string {
   return period(t);
 }
 
-/** 결론을 문장으로 나눈다("…니다. " 경계). 마지막 문장이 권유, 앞 문장들은 사실(걸린 횟수·무게 바꿈·판정 못 함)이다. */
+/** 결론을 문장으로 나눈다("…니다. " 경계). */
 function conclusionSentences(c: string): string[] {
   return c.split(/(?<=니다)\.\s+/).map((x) => x.trim()).filter((x) => x.length > 0);
+}
+
+/**
+ * 결론을 사실 문장과 권유 이후로 가른다. 권유는 첫 "…바랍니다" 문장이고(없으면 마지막 문장), 그 앞은 사실(걸린 횟수·무게 바꿈·판정 못 함)이다.
+ * 실패 결론은 권유 뒤에 덧붙임(연속 실패·쉬는 시간 등)이 올 수 있어 권유부터 끝까지를 한 덩어리로 둔다. 다른 결론은 권유가 마지막 한 문장이다.
+ */
+function splitConclusion(c: string): { factLines: string[]; adviceLines: string[] } {
+  const parts = conclusionSentences(c);
+  const first = parts.findIndex((x) => x.endsWith('바랍니다'));
+  const at = first >= 0 ? first : Math.max(0, parts.length - 1);
+  return { factLines: parts.slice(0, at), adviceLines: parts.slice(at) };
 }
 
 /** "{주어}가 {A}에서 {B}로 줄었습니다/늘었습니다" 꼴(좋아진·나빠진 점 문장). 다른 꼴은 묶지 않는다. */
@@ -91,7 +102,7 @@ const restatesAdvice = (ev: string, advice: string): boolean => /기준|기본/.
 
 /**
  * 운동 뒤 코치 말(2026-12-29부터 LLM 없이 이것만 쓴다). CoachFacts의 문장을 이어 붙이고 숫자를 새로 만들지 않는다.
- * 순서: 첫 기록 머리 → 무게 바꿈 → 좋아진 점(묶음) → "다만" 나빠진 점(묶음) → 결론의 사실 문장 → 근거 한 문장 → 권유 → (첫 기록) 다음 비교 안내.
+ * 순서: 첫 기록 머리 → 무게 바꿈 → 좋아진 점(묶음) → "다만" 나빠진 점(묶음) → 결론의 사실 문장 → 근거 한 문장 → 권유(와 그 뒤 덧붙임) → (첫 기록) 다음 비교 안내.
  * 길이를 채우려고 문장을 더 붙이지 않는다.
  */
 export function renderTemplate(f: CoachFacts): string {
@@ -105,9 +116,8 @@ export function renderTemplate(f: CoachFacts): string {
     if (set?.includes('버틴 시간')) head.push(`오늘 ${f.운동} 기록은 ${set}입니다.`);
     else if (set) head.push(`오늘은 ${f.운동} ${set}를 했습니다.`);
   }
-  const parts = conclusionSentences(conclusion);
-  const factLines = parts.slice(0, -1);
-  const advice = parts.length > 0 ? parts[parts.length - 1]! : '';
+  const { factLines, adviceLines } = splitConclusion(conclusion);
+  const advice = adviceLines.join(' ');
   // 무게를 바꾼 사실이 먼저 와야 뒤의 변화가 그 결과로 읽힌다
   const isWeight = (x: string) => x.trim().startsWith('무게를');
   const all = [...f['좋아진 점'], ...f['나빠진 점'], ...factLines];
@@ -118,7 +128,7 @@ export function renderTemplate(f: CoachFacts): string {
   const facts = factLines.filter((x) => !isWeight(x)).map(sentence);
   // 관련 항목이 없는 결론(이어 가기)은 그 운동의 대표 근거가 결론과 상관없어 붙이지 않는다
   const evidence = f.kind === 'keepGoing' ? [] : f.근거.filter((e) => !restatesAdvice(e, advice)).slice(0, 1).map(sentence);
-  const tail = advice ? [sentence(advice)] : [];
+  const tail = adviceLines.map(sentence);
   const after = first ? [period(FILLER_FIRST)] : [];
   const build = (ev: string[]) => [...head, ...weight, ...good, ...bad, ...facts, ...ev, ...tail, ...after].join(' ');
   const text = build(evidence);

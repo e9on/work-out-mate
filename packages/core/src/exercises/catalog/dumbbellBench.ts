@@ -1,5 +1,5 @@
 // 운동 카탈로그 항목: dumbbellBench
-import { CALIBRATE, COMMON, IDLE_END_MS, lyingReady, meanVisibleArms } from '../signals';
+import { CALIBRATE, COMMON, IDLE_END_MS, lyingReady, pressLift } from '../signals';
 import { DUMBBELL_BENCH_SPEC } from '../../form/specs/dumbbellBench';
 import { FATIGUE_ADVICE } from './shared';
 import { defineExercise, type ExerciseDef } from './types';
@@ -75,7 +75,11 @@ export const DUMBBELL_BENCH = defineExercise({
   camera: { lying: true, benchMap: true, extraCheck: '원판이나 덤벨이 가까운 팔을 가리지 않게 휴대폰을 벤치보다 높이 두어 조금 내려다보게 하시길 바랍니다.' },
   tracker: {
     id: 'dumbbellBench', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: meanVisibleArms, ready: lyingReady,
-    adaptive: { restSide: 'high', depth: 40, rebound: 30, startDrop: 10, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },
+    // 신호는 팔 뻗음(pressLift, 다 편 팔 약 100). 2026-12-17·12-30 촬영: 맨 위 98~100(비스듬한 12/17 3-1은 70~77), 바닥 -90~+13(3-1은 45~50).
+    // minReturn: 맨 위 가까이 돌아와야 1회로 센다(밀어 올린 맨 위에서 셈). 바닥에서 조금 올렸다 다시 내린 것은 세지 않는다.
+    // pauseAfterMs 3000: 바닥에서 손목이 1.5초쯤 안 보여도(덤벨에 가림) 그 반복을 버리지 않는다.
+    // 영상으로 센 7세트 중 6세트가 같다. 12/17 3-1(비스듬히 찍은 바벨, 폭 25)만 10회를 8회로 센다.
+    signal: pressLift, ready: lyingReady,
+    adaptive: { restSide: 'high', depth: 30, rebound: 20, startDrop: 8, minReturn: 15, defaultBaseline: 95, minBaseline: 60, ...CALIBRATE, ...COMMON, pauseAfterMs: 3000 },
   } as const satisfies ExerciseDef,
 });

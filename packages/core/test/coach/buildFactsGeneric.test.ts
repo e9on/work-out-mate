@@ -126,11 +126,10 @@ describe('buildCoachFacts(판정 항목) — kind 10개', () => {
     expect(f.결론).toContain('엉덩이 높이를 그대로 유지하는 데');
     expect(f.mustTerms).toContain('엉덩이 높이');
   });
-  test('fatigue: 푸시업 반복 속도 저하 걸림', () => {
+  test('반복 속도 저하가 걸려도 피로 결론을 내지 않는다(2026-12-30)', () => {
     const f = buildCoachFacts(pushup({ depth: 0, fatigue: [1.6, 1] }), last(pushup({ depth: 0 })));
-    expect(f.kind).toBe('fatigue');
-    expect(f.결론).toContain('피로');
-    expect(f.mustTerms).toEqual(['피로']);
+    expect(f.kind).toBe('keepGoing');
+    expect(f.결론).not.toContain('피로');
     // info 항목은 좋아짐·나빠짐에 넣지 않는다
     expect(f['나빠진 점']).toEqual([]);
   });
@@ -542,7 +541,9 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
     expect(p.결론).not.toContain('무게');
     expect(p.근거.join(' ')).not.toContain('무게');
     expectTemplatePasses(p);
-    const w = buildCoachFacts(squat({ depth: 0 }), last(squat({ depth: 8 })));
+    // 바벨 스쿼트는 실패 가까이를 권하지 않으므로(2026-12-30 안전 안내) 고블릿 스쿼트로 본다
+    const goblet = { equipment: 'dumbbell' as const, label: '고블릿 스쿼트' };
+    const w = buildCoachFacts(squat({ depth: 0, ...goblet }), last(squat({ depth: 8, ...goblet })));
     expect(w.kind).toBe('allBetter');
     expect(w.결론).toContain('무게를 더하거나');
     // 버티기 문장은 그대로
@@ -558,12 +559,10 @@ describe('stillHit: 지난번과 같아도 오늘 기준에 걸린 항목이 있
     const p = plank();
     p.checks[1] = set('holdTime', '버틴 시간', 'info', 12, 1, '초', 3);
     expect(buildCoachFacts(p, last(p)).kind).toBe('keepGoing');
-    const f = buildCoachFacts(pushup({ depth: 0, fatigue: [1.6, 1] }), last(pushup({ depth: 0 })));
-    expect(f.kind).toBe('fatigue');
-    // 오늘 걸린 항목과 피로가 함께 있으면 걸린 항목을 먼저 말한다.
+    // 반복 속도 저하는 결론을 바꾸지 않는다(2026-12-30 피로 결론을 뺐다)
+    expect(buildCoachFacts(pushup({ depth: 0, fatigue: [1.6, 1] }), last(pushup({ depth: 0 }))).kind).toBe('keepGoing');
     expect(buildCoachFacts(pushup({ depth: 4, fatigue: [1.6, 1] }), last(pushup({ depth: 4 }))).kind).toBe('stillHit');
-    // 문턱 아래(20회 중 1회)는 피로 결론이 그대로 나온다
-    expect(buildCoachFacts(pushup({ depth: 1, fatigue: [1.6, 1] }), last(pushup({ depth: 1 }))).kind).toBe('fatigue');
+    expect(buildCoachFacts(pushup({ depth: 1, fatigue: [1.6, 1] }), last(pushup({ depth: 1 }))).kind).toBe('keepGoing');
   });
 
   test('버티기 운동의 perRep 항목은 세트 단위로 말한다', () => {

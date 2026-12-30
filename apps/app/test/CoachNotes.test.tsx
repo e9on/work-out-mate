@@ -131,7 +131,7 @@ describe('CoachNotes', () => {
     const store = createMemoryMediaStore();
     const storage = createMemoryStorage();
     await storage.saveSession(one());
-    const { unmount } = render(<Summary session={one()} onHome={() => undefined} mediaStore={store} />);
+    const { unmount } = render(<Summary session={one()} storage={createMemoryStorage()} onHome={() => undefined} mediaStore={store} />);
     expect(screen.queryByRole('region', { name: '코치' })).toBeNull();
     unmount();
     render(<SessionDetail storage={storage} sessionId="s1" onBack={() => undefined} mediaStore={store} />);
@@ -142,7 +142,7 @@ describe('CoachNotes', () => {
   it('coachQueue가 있으면 Summary에 코치 칸이 나온다', async () => {
     const store = createMemoryMediaStore();
     const { q } = fakeQueue();
-    render(<Summary session={one()} onHome={() => undefined} mediaStore={store} coachQueue={q} />);
+    render(<Summary session={one()} storage={createMemoryStorage()} onHome={() => undefined} mediaStore={store} coachQueue={q} />);
     expect(await screen.findByRole('region', { name: '코치' })).toBeInTheDocument();
   });
 });

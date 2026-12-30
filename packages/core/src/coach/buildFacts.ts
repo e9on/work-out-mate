@@ -8,6 +8,7 @@ import { resolveItem } from '../exercises/resolveItem';
 import { resolveVariant } from '../exercises/variant';
 import { eul, eunneun, iga, ro } from '../josa';
 import { evidenceFor, type EvidenceOpts } from './evidence';
+import { failureConclusion, summaryEquipment, type FailureConclusion } from './failureConclusion';
 import { coachHoldSubject, coachName, coachSubject, itemWords, type ItemWords } from './items';
 import { passes, isGraded, type Change } from './shared';
 import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from './types';
@@ -375,8 +376,8 @@ function cameraAdvice(s: ExerciseSummary): string {
 }
 
 /**
- * 앱이 "실패 지점까지 하지 않아야 합니다"라고 안내하는 운동·도구(바벨 벤치프레스, 오버헤드 트라이셉스 익스텐션)와
- * "처음에는 짧은 범위로" 안내하는 노르딕 컬(A7, 운동 파일의 coach.skipFailureAdvice). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
+ * 앱이 "실패 지점까지 하지 않아야 합니다"라고 안내하는 운동·도구(바벨 벤치프레스·바벨 스쿼트)와
+ * 운동 파일의 coach.skipFailureAdvice(노르딕 컬 A7, 오버헤드 트라이셉스 익스텐션). 이 운동에는 "실패 가까이까지 반복"을 권하지 않는다.
  */
 export function skipsFailureAdvice(exercise: ExerciseId, equipment: Equipment): boolean {
   if (ENTRY_BY_ID.get(exercise)?.coach.skipFailureAdvice) return true;
@@ -384,9 +385,8 @@ export function skipsFailureAdvice(exercise: ExerciseId, equipment: Equipment): 
 }
 
 function noFailureAdvice(s: ExerciseSummary): boolean {
-  if (!isExerciseId(s.exercise)) return false;
-  const eq = resolveItem({ exercise: s.exercise, equipment: s.equipment, weightKg: s.weightKg ?? undefined }).equipment;
-  return skipsFailureAdvice(s.exercise, eq);
+  const eq = summaryEquipment(s);
+  return eq !== null && isExerciseId(s.exercise) && skipsFailureAdvice(s.exercise, eq);
 }
 
 /**
@@ -424,6 +424,8 @@ type BaseCx = {
   /** 오늘 걸린 판정·안내 항목이 하나라도 있는가(문턱 아래 포함). 있으면 자세 칭찬 대신 중립 권유를 쓴다(수정 1회차 Important 2b). */
   anyHit: boolean;
   praiseBan: string[];
+  /** 오늘 실패 지점에 도달한 세트로 만든 실패 결론(없으면 null) */
+  failure: FailureConclusion | null;
   finish: (o: FinishOpts) => CoachFacts;
 };
 
@@ -459,6 +461,7 @@ function baseCx(today: ExerciseSummary, last: ExerciseSummary | null): BaseCx {
     posture: today.checks.some((x) => isGraded(x) && x.judged > 0),
     anyHit,
     praiseBan: anyHit ? POSTURE_PRAISE : [],
+    failure: failureConclusion(today),
     finish,
   };
 }
@@ -492,7 +495,21 @@ function firstRule({ today, last, ex, hold, act, posture, anyHit, praiseBan, fin
   });
 }
 
-const BASE_RULES: readonly ((cx: BaseCx) => CoachFacts | undefined)[] = [cameraRule, firstRule];
+/**
+ * 실패 결론(2026-12-30). 사용자가 세트 끝에 "실패 지점 도달"을 고른 세트가 있으면 낸다.
+ * 위험 운동은 촬영 결론 바로 뒤, 첫 기록은 첫 기록 결론 앞, 그 밖은 자세가 나빠진 결론들 뒤에 온다.
+ */
+function failureRule({ failure, finish }: BaseCx): CoachFacts | undefined {
+  if (!failure) return undefined;
+  return finish({
+    kind: 'failure', checkIds: failure.checkIds, 결론: failure.결론, better: [], worse: [],
+    mustTerms: ['실패'], forbidden: failure.forbidden, ev: { failure: failure.failureEvidence },
+  });
+}
+const riskyFailureRule = (cx: BaseCx) => (cx.failure?.risky ? failureRule(cx) : undefined);
+const firstRecordFailureRule = (cx: BaseCx) => (cx.last ? undefined : failureRule(cx));
+
+const BASE_RULES: readonly ((cx: BaseCx) => CoachFacts | undefined)[] = [cameraRule, riskyFailureRule, firstRecordFailureRule, firstRule];
 
 export function buildCoachFacts(today: ExerciseSummary, lastIn: ExerciseSummary | null): CoachFacts {
   // 방식이 다르면(친업과 오버그립 턱걸이) 지난번이 없는 것처럼 다룬다. 방식 칸 없는 옛 요약은 기본 방식이다
@@ -584,12 +601,9 @@ function lastCx(bcx: BaseCx, last: ExerciseSummary): LastCx {
 /** 버틴 시간 항목의 할 일 구절 "지난번처럼 {버틴 시간(합)} {N}초를 채우" */
 const holdFillAct = ({ today, last }: LastCx) => `지난번처럼 ${holdName(today, last)} ${fmt1(last.heldSec!)}초를 채우`;
 
-/**
- * 3 무게 올림(오늘·지난번 무게 모두 있음). 3a 비교 대상이 나빠졌으면 weightUpWorse,
- * 3b 자세 항목이 있고 나빠진 것이 없으면 stillHit·weightUpOk. 둘 다 아니면 undefined로 아래 규칙에 넘긴다.
- */
-function weightUpRule(cx: LastCx): CoachFacts | undefined {
-  const { act, anyHit, praiseBan, finish, c, better, worse, judgeItems, target, targetWorse, lk, tk, moved, repsShort, fix, stillHit } = cx;
+/** 3a 무게 올림(오늘·지난번 무게 모두 있음) 뒤 비교 대상이 나빠졌으면 weightUpWorse. 아니면 undefined로 아래 규칙에 넘긴다. */
+function weightUpWorseRule(cx: LastCx): CoachFacts | undefined {
+  const { act, finish, c, better, worse, judgeItems, targetWorse, lk, tk, moved } = cx;
   if (c.weight !== 'up') return undefined;
   const first = maxBy(targetWorse, (i) => i.delta);
   if (first) {
@@ -610,6 +624,16 @@ function weightUpRule(cx: LastCx): CoachFacts | undefined {
       better, worse: worseOut, mustTerms: [lk], forbidden: [`${tk}을 유지`, ...NO_MORE_UP],
     });
   }
+  return undefined;
+}
+
+/**
+ * 3b 무게 올림 뒤 자세 항목이 있고 나빠진 것이 없으면 stillHit·weightUpOk. 아니면 undefined로 아래 규칙에 넘긴다.
+ * 나빠진 항목이 없을 때만 맞으므로 판정·안내 나빠짐 규칙과 겹치지 않는다(실패 결론 뒤에 둔다).
+ */
+function weightUpOkRule(cx: LastCx): CoachFacts | undefined {
+  const { anyHit, praiseBan, finish, c, better, worse, target, tk, moved, repsShort, fix, stillHit } = cx;
+  if (c.weight !== 'up') return undefined;
   // 비교할 자세 항목이 있고 나빠진 항목이 없을 때만 "적응했다"고 말한다(R4). guide만 나빠졌으면 guideWorse로 간다.
   // 버틴 시간(Ruling 9)은 자세 항목이 아니므로 "적응했다"의 근거로 세지 않는다.
   if (!(c.items.some((i) => i.check.id !== HOLD_ID) && worse.length === 0)) return undefined;
@@ -700,19 +724,6 @@ function stillHitRule({ fix, stillHit, weightLead, better, weightPart }: LastCx)
   return fix ? stillHit(fix, weightLead, better, weightPart) : undefined;
 }
 
-/** 7 fatigue(info 항목이라 좋아짐·나빠짐에는 넣지 않는다). A12: 멈추라고 하지 않고, 1세트 기록에 "세트 사이"를 쓰지 않는다. */
-function fatigueRule({ today, praiseBan, finish, better, worse, weightLead }: LastCx): CoachFacts | undefined {
-  const fat = today.checks.find((x) => x.id === 'fatigue' && x.judged > 0 && x.hit > 0);
-  if (!fat) return undefined;
-  const next = today.repsPerSet.length > 1
-    ? '다음 운동은 세트 사이에 충분히 쉬고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다'
-    : '다음 운동은 충분히 쉰 뒤 시작하고, 자세가 무너지지 않는 선에서 횟수를 채우시길 바랍니다';
-  return finish({
-    kind: 'fatigue', checkIds: [fat.id], 결론: `${weightLead}세트 후반에 반복 속도가 떨어져 피로가 쌓인 것으로 보입니다. ${next}`,
-    better, worse, mustTerms: ['피로'], forbidden: ['멈추', ...praiseBan],
-  });
-}
-
 /** 8 allBetter(여기까지 왔으면 judge·guide 나빠짐도, 오늘 문턱을 넘게 걸린 항목도 없다). 무게를 내렸으면 "무게를 더하라"가 맞지 않아 keepGoing으로 간다(R4). */
 function allBetterRule({ today, hold, praiseBan, finish, c, better, worse, weightLead, repsShort }: LastCx): CoachFacts | undefined {
   if (!(better.length > 0 && worse.length === 0 && c.weight !== 'down')) return undefined;
@@ -735,8 +746,18 @@ function allBetterRule({ today, hold, praiseBan, finish, c, better, worse, weigh
   });
 }
 
-const LAST_RULES: readonly ((cx: LastCx) => CoachFacts | undefined)[] = [
-  weightUpRule, weightDownRule, judgeWorseRule, guideWorseRule, stillHitRule, fatigueRule, allBetterRule,
+type LastRule = (cx: LastCx) => CoachFacts | undefined;
+
+/** 실패보다 앞선 자세 결론: 실패 세트가 있으면 결론 앞에 실패 사실 문장 하나만 붙인다. */
+const withFailureFact = (rule: LastRule): LastRule => (cx) => {
+  const out = rule(cx);
+  return out && cx.failure ? { ...out, 결론: `${cx.failure.fact}. ${out.결론}` } : out;
+};
+
+// 반복 속도 저하로 내던 피로 결론(7)은 2026-12-30에 뺐다(실패 결론이 사용자가 고른 실패 지점으로 대신한다).
+const LAST_RULES: readonly LastRule[] = [
+  ...[weightUpWorseRule, weightDownRule, judgeWorseRule, guideWorseRule].map(withFailureFact),
+  failureRule, weightUpOkRule, stillHitRule, allBetterRule,
 ];
 
 /** 9 keepGoing(어느 규칙도 맞지 않을 때). A9: 앞 문장을 상태로 고른다. A13: 버티기·판정 없는 기록에 맞는 권유. */

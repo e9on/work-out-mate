@@ -12,7 +12,7 @@ export const OVERHEAD_TRICEPS_EXTENSION = defineExercise({
   category: 'arms',
   equipment: ['dumbbell'],
   singleDumbbell: true,
-  safety: { note: '덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.' },
+  safety: { note: '덤벨이 머리 뒤로 지나갑니다. 팔꿈치를 굽힐 때 덤벨을 천천히 내려야 합니다.' },
   guide: {
     setup: [
       { text: '팔을 머리 위로 올린 자세로 팔꿈치를 펴는 방식은 팔을 몸 옆에 둔 방식보다 삼두가 더 컸다는 연구와 차이가 없었다는 연구가 함께 있습니다.', checks: [], refs: ['pedrosa2026'] },
@@ -44,6 +44,8 @@ export const OVERHEAD_TRICEPS_EXTENSION = defineExercise({
       upperArmDrift: { action: '위팔을 머리 옆에 고정하', terms: ['위팔'] },
     },
     weightRanges: { dumbbell: { min: 6, max: 30, step: 2 } }, // 덤벨 하나를 두 손으로(T4 수정 1회차: 최대 30kg)
+    // 덤벨이 머리 뒤로 지나가는 운동이라 "실패 가까이까지 반복"을 권하지 않는다(실패 결론의 위험 운동은 아니다, 2026-12-30)
+    skipFailureAdvice: true,
   },
   tracker: {
     id: 'overheadTricepsExtension', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,

@@ -9,44 +9,43 @@ const VIDEO_BITS_PER_SECOND = 2_500_000;
  */
 export function createMediaRecorder(getStream: () => MediaStream | null, now: () => number): Recorder | null {
   if (typeof MediaRecorder === 'undefined') return null;
-  let rec: MediaRecorder | null = null;
-  let chunks: Blob[] = [];
-  let startedAt = 0;
-  let mimeType = '';
+  /**
+   * 녹화 하나의 상태. stop 뒤 onstop이 늦게 와도 다음 녹화가 바로 시작될 수 있어(개발판은 쉬는 시간 0초·건너뛰기 직후),
+   * 조각·시작 시각·형식을 녹화마다 따로 둔다
+   */
+  type Take = { r: MediaRecorder; chunks: Blob[]; startedAt: number; mimeType: string };
+  let take: Take | null = null;
 
   return {
     start() {
       try {
         const stream = getStream();
-        if (!stream || rec) return false;
+        if (!stream || take) return false;
         const picked = MIME_CANDIDATES.find((m) => MediaRecorder.isTypeSupported(m));
         const r = new MediaRecorder(stream, {
           ...(picked ? { mimeType: picked } : {}),
           videoBitsPerSecond: VIDEO_BITS_PER_SECOND,
         });
-        chunks = [];
-        mimeType = r.mimeType || picked || 'video/webm';
+        const t: Take = { r, chunks: [], startedAt: now(), mimeType: r.mimeType || picked || 'video/webm' };
         r.ondataavailable = (e) => {
-          if (e.data.size > 0) chunks.push(e.data);
+          if (e.data.size > 0) t.chunks.push(e.data);
         };
-        startedAt = now();
         r.start();
-        rec = r;
+        take = t;
         return true;
       } catch {
-        rec = null;
+        take = null;
         return false;
       }
     },
     stop() {
-      const r = rec;
-      rec = null;
-      if (!r) return Promise.resolve(null);
+      const t = take;
+      take = null;
+      if (!t) return Promise.resolve(null);
+      const { r } = t;
       return new Promise((resolve) => {
         r.onstop = () => {
-          const parts = chunks;
-          chunks = [];
-          resolve(parts.length > 0 ? { blob: new Blob(parts, { type: mimeType }), mimeType, startedAt } : null);
+          resolve(t.chunks.length > 0 ? { blob: new Blob(t.chunks, { type: t.mimeType }), mimeType: t.mimeType, startedAt: t.startedAt } : null);
         };
         r.onerror = () => resolve(null);
         try {

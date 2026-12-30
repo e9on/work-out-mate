@@ -99,7 +99,10 @@ export const FATIGUE_FACT = '반복 속도 저하는 세트 마지막 반복이 
 // 2026-12-29: 피로 결론에는 근거를 붙이지 않는다(FATIGUE_FACT는 값의 정의라 조언으로 읽히지 않았다).
 const KIND_COMMON: Partial<Record<ConclusionKind, string[]>> = {};
 
-/** evidenceFor 선택: failure = 모두 좋아짐에 "실패 가까이" 근거를 붙일지(무게를 드는 반복 운동이고 안전 안내가 막지 않을 때만, C1·A7). */
+/**
+ * evidenceFor 선택: failure = 모두 좋아짐·실패 결론에 "실패 가까이" 근거를 붙일지
+ * (모두 좋아짐은 무게를 드는 반복 운동이고 안전 안내가 막지 않을 때만, C1·A7. 실패 결론은 자세를 지킨 갈래이고 위험 운동이 아닐 때만).
+ */
 export type EvidenceOpts = { failure?: boolean };
 
 const MAX_CHECK_EVIDENCE = 2;
@@ -108,8 +111,8 @@ const MAX_CHECK_EVIDENCE = 2;
  * 결론 근거: 결론에 관련된 항목(checkIds 순서)의 근거 최대 2문장 + kind 공통 근거.
  * - 관련 항목이 있는데 근거가 없으면 다른 항목 근거를 가져오지 않고 kind 공통 근거만 쓴다(없으면 빈 목록).
  * - 촬영 권고(camera)는 연구 문장 대신 앱 사실 한 줄(CAMERA_FACT)만 쓴다(C3).
- * - 관련 항목이 없는 결론(keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다.
- * - 모두 좋아짐은 opts.failure일 때만 "실패 가까이" 근거를 더한다(맨몸·버티기·안전 안내 운동에는 붙이지 않는다, C1·A7).
+ * - 관련 항목이 없는 결론(keepGoing·걸린 항목 없는 first)만 그 운동의 1순위 근거(표의 첫 항목)를 쓴다. 실패 결론은 쓰지 않는다(결론과 상관없는 항목이라).
+ * - 모두 좋아짐·실패 결론은 opts.failure일 때만 "실패 가까이" 근거를 더한다(맨몸·버티기·안전 안내 운동에는 붙이지 않는다, C1·A7).
  * - equipment를 주면 그 도구의 문장(EVIDENCE_BY_CHECK_EQUIPMENT)이 같은 항목을 덮는다(순서는 그대로).
  * - 기본이 아닌 방식(variant)이면 그 방식의 문장(EVIDENCE_BY_VARIANT)이 같은 항목을 덮고, note가 있으면 맨 앞에 둔다.
  */
@@ -128,13 +131,13 @@ export function evidenceFor(
     if (s && !byCheck.includes(s)) byCheck.push(s);
     if (byCheck.length >= MAX_CHECK_EVIDENCE) break;
   }
-  if (checkIds.length === 0) {
+  if (checkIds.length === 0 && kind !== 'failure') {
     const primary = Object.values(table)[0] ?? EVIDENCE_NO_CHECK[exercise];
     if (primary) byCheck.push(primary);
   }
   const out = byVariant?.note ? [byVariant.note, ...byCheck] : [...byCheck];
   for (const s of KIND_COMMON[kind] ?? []) if (!out.includes(s)) out.push(s);
-  if (kind === 'allBetter' && opts.failure && !out.includes(EVIDENCE.failure)) out.push(EVIDENCE.failure);
+  if ((kind === 'allBetter' || kind === 'failure') && opts.failure && !out.includes(EVIDENCE.failure)) out.push(EVIDENCE.failure);
   return out;
 }
 

@@ -74,6 +74,17 @@ describe('pullup은 팔꿈치 각도로만 판별', () => {
 });
 
 describe('dumbbellBench', () => {
+  // 신호는 팔 뻗음(pressLift): 사진 위 손목 높이 / 팔 길이. buildPose flat은 elbow 170 → 약 99, 120 → 약 75, 85 → 약 46
+  it('바닥에서 조금 올렸다 다시 내린 것은 세지 않고, 맨 위까지 밀어 올렸을 때 1회로 센다', () => {
+    // 맨 위 → 바닥 → 반쯤(120) → 다시 바닥 → 맨 위
+    const vals = [...ready(170), ...lin(170, 85, 15), ...lin(85, 120, 10), ...lin(120, 85, 10), ...lin(85, 170, 15), ...Array(10).fill(170)];
+    const frames = series(vals, 'elbow', 33, FLAT);
+    const r = replay('dumbbellBench', frames);
+    expect(r.count).toBe(1);
+    // 반쯤 올린 120(약 75)에서는 세지 않고, 맨 위 가까이(baseline - 15 = 약 84 이상) 돌아온 마지막 올림에서 센다
+    const lastRiseStart = frames[30 + 15 + 10 + 10]!.t;
+    expect(r.reps[0]!.endT).toBeGreaterThan(lastRiseStart);
+  });
   it('한쪽 팔(왼쪽)이 안 보여도 보이는 팔로 1회를 세고 paused는 false', () => {
     const frames = series([...ready(170), ...oneRep(170, 85)], 'elbow', 33, { ...FLAT, hidden: [LM.L_ELBOW, LM.L_WRIST] });
     const r = replay('dumbbellBench', frames);
@@ -364,9 +375,18 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
 
   it('world는 수평인데 image는 세로로 서 있어도 lyingReady는 true', () => {
     const f = withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H);
-    expect(ready('pushup', f)).toBe(true);
     expect(ready('dumbbellBench', f)).toBe(true);
     expect(ready('squat', f)).toBe(false);
+  });
+
+  // 2026-12-30 촬영: 손잡이를 집으려 허리를 숙였을 때 푸시업 세트가 시작됐다
+  it('몸통만 수평이고 무릎이 서 있으면(허리 숙임) 푸시업 준비 자세가 아니다, 벤치는 그대로', () => {
+    const flatTorso = withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H);
+    // 다리를 펴고 숙임: 무릎이 엉덩이 바로 아래(어깨→무릎 선이 수평에서 약 63°)
+    const bentOver = { ...flatTorso, world: flatTorso.world.map((p, i) => (i === LM.L_KNEE || i === LM.R_KNEE ? { ...p, x: 0.25, y: 1.0, z: 0 } : p)) };
+    expect(ready('pushup', bentOver)).toBe(false);
+    expect(ready('dumbbellBench', bentOver)).toBe(true);
+    expect(ready('pushup', buildPose({ t: 0, torso: 'flat' }))).toBe(true);
   });
 
   it('world 수평 + 세로 화면처럼 image를 세로로 늘려 45°로 보여도 lyingReady는 true', () => {
@@ -374,7 +394,7 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
       withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H),
       'image', { x: 0.3, y: 0.3, z: 0 }, { x: 0.5, y: 0.5, z: 0 },
     );
-    expect(ready('pushup', f)).toBe(true);
+    expect(ready('dumbbellBench', f)).toBe(true);
   });
 
   it('world 50° 기울기를 image만 가로로 1.78배 늘려 약 29°로 보이게 해도 false', () => {
@@ -399,7 +419,7 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
 
   it('깊이(z) 방향으로 누운 몸통도 수평으로 본다', () => {
     const f = withTorso(buildPose({ t: 0 }), 'world', { x: 0, y: 0, z: -0.25 }, { x: 0, y: 0, z: 0.25 });
-    expect(ready('pushup', f)).toBe(true);
+    expect(ready('dumbbellBench', f)).toBe(true);
   });
 
   describe('한쪽만 보일 때는 같은 쪽 어깨·엉덩이끼리 짝짓는다', () => {
@@ -464,8 +484,17 @@ describe('TrackerState 판별 유니온과 진단(#4, #2)', () => {
     expect(s.diagnosis).toBe('ok');
   });
 
-  it('3초 타임아웃으로 보정되면 calibratedByDefault', () => {
+  it('3초 타임아웃 때 본 최고점이 준비 자세다우면(관측값 보정) ok', () => {
     const wobble = Array.from({ length: 140 }, (_, i) => (Math.floor(i / 6) % 2 === 0 ? 170 : 120));
+    const tr = createTracker('pushup');
+    let s = tr.state();
+    for (const f of series(wobble, 'elbow', 33, FLAT)) s = tr.push(f);
+    expect(s.kind === 'reps' && s.phase !== 'calibrating').toBe(true);
+    expect(s.diagnosis).toBe('ok');
+  });
+
+  it('3초 타임아웃 때 본 값이 모두 기준 하한(140°) 아래면 기본값 보정이라 calibratedByDefault', () => {
+    const wobble = Array.from({ length: 140 }, (_, i) => (Math.floor(i / 6) % 2 === 0 ? 130 : 100));
     const tr = createTracker('pushup');
     let s = tr.state();
     for (const f of series(wobble, 'elbow', 33, FLAT)) s = tr.push(f);
@@ -621,10 +650,13 @@ describe('운동 11종 추가', () => {
     ['latPulldown', T.elbow, 170, 70],
     ['tbarRow', T.elbow, 170, 80],
   ] as const)('%s: 3회(고정 임계값)', (id, tri, rest, bottom) => {
-    expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri)).count).toBe(3);
+    // buildPose는 허벅지가 세로인 선 몸이라 랫풀다운은 '일어섬'으로 보고 세지 않는다. 무릎을 가려 팔 각도만 보게 한다(일어섬은 latPulldownCount.test.ts)
+    const extra = id === 'latPulldown' ? { hidden: [LM.L_KNEE, LM.R_KNEE] } : {};
+    expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri, extra)).count).toBe(3);
   });
   it('oneArmLatPulldown: 팔꿈치 170→70 ×3 = 3회, 한쪽 팔만 보여도 팔을 위로 뻗으면 시작한다', () => {
-    expect(replay('oneArmLatPulldown', seriesOf([...oneRep(170, 70), ...oneRep(170, 70), ...oneRep(170, 70)], T.elbow)).count).toBe(3);
+    // 무릎을 가려 팔 각도만 본다(위 고정 임계값 시험과 같은 이유)
+    expect(replay('oneArmLatPulldown', seriesOf([...oneRep(170, 70), ...oneRep(170, 70), ...oneRep(170, 70)], T.elbow, { hidden: [LM.L_KNEE, LM.R_KNEE] })).count).toBe(3);
     const def = EXERCISES.oneArmLatPulldown;
     if (def.kind !== 'reps' || def.start !== 'pose') throw new Error('oneArmLatPulldown');
     const far = [LM.L_HIP, LM.R_HIP, LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
@@ -632,8 +664,9 @@ describe('운동 11종 추가', () => {
     expect(def.startPose!(buildPose({ t: 0, elbow: 170, hidden: far }))).toBe(false);
   });
   // 실제 세트(2026-12-22): 팔꿈치를 80~95°까지 당겼는데 운동 중 3D 각도는 84~104°로 나와 105° 문턱을 자주 못 넘었다
-  it('tbarRow: 당김이 115°까지만 나와도 3회', () => {
-    expect(replay('tbarRow', seriesOf([...oneRep(170, 115), ...oneRep(170, 115), ...oneRep(170, 115)], T.elbow)).count).toBe(3);
+  // 2026-12-30 촬영 2D: 내려 편 팔 156~159°, 당김 68~85°. 편 팔이 155°대여도 센다
+  it('tbarRow: 편 팔 155°·당김 105°여도 3회', () => {
+    expect(replay('tbarRow', seriesOf([...oneRep(155, 105), ...oneRep(155, 105), ...oneRep(155, 105)], T.elbow)).count).toBe(3);
   });
   // 실제 세트(2026-12-22): 앉은 기구에 엉덩이가 가려져 몸통 판정이 안 나와 시작조차 못 했다
   it('latPulldown 시작 자세: 엉덩이가 가려져도 팔을 위로 뻗어 바를 잡으면 시작한다', () => {
@@ -681,7 +714,8 @@ describe('새 운동 ② 세기', () => {
   });
 
   it('카프 레이즈는 발목 신호로 5회를 센다', () => {
-    const vals = [...ready(110), ...Array.from({ length: 5 }, () => oneRep(110, 140)).flat()];
+    // 2026-12-30 촬영 2D: 내린 88~95° → 든 115~122°
+    const vals = [...ready(92), ...Array.from({ length: 5 }, () => oneRep(92, 120)).flat()];
     const r = replay('calfRaise', seriesOf(vals, T2.ankle));
     expect(r.count).toBe(5);
     expect(EXERCISES.calfRaise.start).toBe('calibrate');

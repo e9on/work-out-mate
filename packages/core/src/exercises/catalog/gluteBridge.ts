@@ -1,7 +1,20 @@
 // 운동 카탈로그 항목: gluteBridge
-import { CALIBRATE, COMMON, IDLE_END_MS, L_HIPANGLE, R_HIPANGLE, betterSideAngle, lyingReady } from '../signals';
+import { CALIBRATE, COMMON, IDLE_END_MS, L_HIPANGLE, R_HIPANGLE, betterSideAngle, torsoTiltFromHorizontal } from '../signals';
 import { GLUTE_BRIDGE_SPEC } from '../../form/specs/gluteBridge';
+import type { PoseFrame } from '../../types';
 import { defineExercise, type ExerciseDef } from './types';
+
+/**
+ * 글루트 브리지 준비 자세: 등을 바닥에 붙이고 누움(몸통이 수평에서 25° 이내).
+ * 다른 누운 운동의 35°보다 좁다. 2026-12-30 촬영: 앉았다 눕는 도중(몸통 20~35°, 엉덩이 각 106~114°)이
+ * 0.7초 안정으로 보여 준비 자세로 잡혀 기준값이 109°(실제 누운 자세는 118~125°)가 되었고, 재무장선이
+ * 내린 자세보다 낮아져 10회 중 4회를 놓쳤다. 다 누운 뒤 쉬는 자세는 몸통 1~17°, 올린 자세는 30~35°였다.
+ */
+export const BRIDGE_READY_TORSO_DEG = 25;
+export function bridgeReady(f: PoseFrame): boolean | null {
+  const a = torsoTiltFromHorizontal(f);
+  return a === null ? null : a <= BRIDGE_READY_TORSO_DEG;
+}
 
 // 글루트 브리지: 바닥에 누운 자세가 준비 자세. 신호는 힙 쓰러스트와 같은 엉덩이 각
 export const GLUTE_BRIDGE = defineExercise({
@@ -45,9 +58,14 @@ export const GLUTE_BRIDGE = defineExercise({
   camera: { lying: true },
   tracker: {
     id: 'gluteBridge', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: lyingReady,
-    // 맨몸 작업 새 운동(2026-12-12), 임시, 촬영으로 맞춤.
-    // 글루트 브리지: 엉덩이 각, 내린 ~135° → 올린 ~175°. 'low'라 minBaseline은 상한
-    adaptive: { restSide: 'low', depth: 25, rebound: 15, startDrop: 8, defaultBaseline: 135, minBaseline: 155, ...CALIBRATE, ...COMMON },
+    // 신호는 그대로 엉덩이 각. 몸통이 선 프레임을 null로 버리면 서 있는 사람에게 '누우세요'(notReady) 대신
+    // '안 보임'(notVisible)이 나가서 거르지 않았다. 세트 끝에 일어나며 출렁인 각도(사진 그대로 최고 148°,
+    // 평활 뒤 ~140°)는 올린 자세 판정선(기준값 + 30)에 닿지 않아 세지 않는다(2026-12-30 촬영, 기준값 115°면 145°).
+    signal: (f) => betterSideAngle(f, L_HIPANGLE, R_HIPANGLE), ready: bridgeReady,
+    // 맨몸 작업 새 운동(2026-12-12), 촬영으로 맞춤. 'low'라 minBaseline은 상한
+    // 엉덩이 각: 2026-12-30 촬영(옆에서)으로 내린 118~125° → 올린 165~176°. 엉덩이를 바닥까지 다 내리지 않은
+    // 반복은 131~135°에서 다시 올라갔다. depth 30이면 재무장선(기준값 + 15)이 ~138°로 덜 내린 반복도 세고,
+    // 올린 자세 판정선(기준값 + 30) ~153°는 실제 올린 자세보다 10° 넘게 아래다(25면 재무장선 여유가 3°뿐이었다).
+    adaptive: { restSide: 'low', depth: 30, rebound: 15, startDrop: 8, defaultBaseline: 135, minBaseline: 155, ...CALIBRATE, ...COMMON },
   } as const satisfies ExerciseDef,
 });

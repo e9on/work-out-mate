@@ -128,7 +128,7 @@ Phase 0에서 갤럭시 S23 앱이 30fps로 동작하고, 횟수·시간을 실�
 
 ### 5.2 보정 실패 대응과 진단 (#2)
 - 보정이 타임아웃되면 고정 기본값 대신 **보정 구간에서 관측한 rest 쪽 최고점**(high면 최댓값)을 기준으로 쓴다. 단, 그 값이 minBaseline(정상 보정과 같은 하한)보다 낮으면 기본값을 쓴다. 관측값이 하나도 없을 때도 기본값이다. 노이즈 한 프레임이 기준이 될 수 있다는 한계는 있다.
-- 기준 출처는 `calibrationSource`: `'measured'`(정상 보정) / `'observed'`(타임아웃, 관측 최고점) / `'default'`(타임아웃, 기본값). observed와 default는 둘 다 진단에서 `calibratedByDefault`로 나온다.
+- 기준 출처는 `calibrationSource`: `'measured'`(정상 보정) / `'observed'`(타임아웃, 관측 최고점) / `'default'`(타임아웃, 기본값). 진단 `calibratedByDefault`는 default일 때만 나온다(2026-12-30 변경: observed는 실제 자세에서 본 값이라 안내하지 않는다).
 - 진단 우선순위: `notVisible` > `notReady` > `calibratedByDefault` > `ok`. 매달리기는 판정 관절이 안 보이면 notVisible, 아니면 ok다.
 - `diagnosis` 값의 뜻
   - `notVisible`: 판정 관절이 안 보임

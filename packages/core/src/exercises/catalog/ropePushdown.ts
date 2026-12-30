@@ -1,5 +1,5 @@
 // 운동 카탈로그 항목: ropePushdown
-import { COMMON, IDLE_END_MS, armAngle, uprightReady } from '../signals';
+import { COMMON, IDLE_END_MS, armImageAngle, uprightReady } from '../signals';
 import { ROPE_PUSHDOWN_SPEC } from '../../form/specs/ropePushdown';
 import { defineExercise, type ExerciseDef } from './types';
 
@@ -48,9 +48,9 @@ export const ROPE_PUSHDOWN = defineExercise({
   },
   tracker: {
     id: 'ropePushdown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
-    signal: armAngle, startPose: uprightReady,
-    // 2026-12-19 실제 세트(측면 촬영) 영상으로 맞춤: MediaPipe world 팔꿈치 각도는 끝까지 펴도 145~150°,
-    // 위로 돌아온 자세는 100~110°였다. turn 150·exit 105로는 10회 중 2회만 셌고, turn 140·exit 110이면 10회를 셌다.
-    rep: { restSide: 'low', enter: 115, turn: 140, exit: 110, ...COMMON },
+    // 옆에서 찍으니 사진 위 2D 각도로 센다(2026-12-30). 아래 기준은 2D 값이다: 끝까지 편 팔 155~166°, 위로 돌아온 팔 66~111°.
+    // turn 155: 150이면 세트 전 로프를 잡고 자리 잡는 동작을 1~2회로 셌다. 영상으로 센 횟수와 맞춰 고름(12/17·12/30 세 세트)
+    signal: armImageAngle, startPose: uprightReady,
+    rep: { restSide: 'low', enter: 120, turn: 155, exit: 110, ...COMMON },
   } as const satisfies ExerciseDef,
 });

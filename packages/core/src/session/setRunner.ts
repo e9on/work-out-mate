@@ -1,4 +1,5 @@
 import type { PoseFrame } from '../types';
+import { ApproachGuard } from './approachGuard';
 import type { RepEvent } from '../counter/repCounter';
 import { restSign } from '../counter/repEngine';
 import {
@@ -35,6 +36,10 @@ export type SetConfig = {
   hintAfterMs?: number;
   /** waitingReady에 들어간 뒤 이 시간(ms) 동안은 notReady hint를 내지 않는다. */
   notReadyGraceMs?: number;
+  /** 트래커에 프레임을 넣을 때마다 그 프레임을 알린다(개발용 기록: 같은 입력으로 세기를 다시 돌려 보기 위해) */
+  onTrackerFrame?: (f: PoseFrame) => void;
+  /** 세트 도중 트래커를 새로 만든 직후 알린다. 이전에 알린 프레임은 지금 트래커에 남아 있지 않다 */
+  onTrackerReset?: () => void;
 };
 
 export type SetPhase = 'waitingReady' | 'countdown' | 'active' | 'finished';
@@ -74,6 +79,8 @@ export class SetRunner {
   private readonly countdownMs: number;
   private readonly noStartMs: number;
   private readonly undoMs: number;
+  /** 세트를 마치고 폰으로 걸어오는 동작을 반복으로 세지 않게 거른다 */
+  private readonly approach = new ApproachGuard();
   private readonly idleEndMs: number;
 
   private tr: Tracker;
@@ -139,6 +146,11 @@ export class SetRunner {
     return this.res ? cloneSetResult(this.res) : null;
   }
 
+  /** 마지막으로 start한 시각(f.t·tick과 같은 시계). start 전에는 0 */
+  get startedT(): number {
+    return this.startT;
+  }
+
   get paused(): boolean {
     return this.pausedAt !== null;
   }
@@ -187,10 +199,11 @@ export class SetRunner {
     }
     if (ph === 'countdown') {
       // 카운트다운 중에도 트래커는 계속 돌린다(자세가 깨져도 진행, 반복은 start 기준점으로 걸러짐).
-      this.tr.push(f);
+      this.feedTracker(f);
       return out;
     }
-    const s = this.tr.push(f);
+    const s = this.feedTracker(f);
+    this.approach.onFrame(f);
     if (this.hints.hint(f.t, s.diagnosis, this.ph === 'waitingReady')) out.push({ type: 'hint', diagnosis: s.diagnosis as Exclude<Diagnosis, 'ok'> });
     if (ph === 'waitingReady') this.checkReady(f, s, out);
     else this.onActiveFrame(f.t, s, out);
@@ -233,7 +246,7 @@ export class SetRunner {
       this.breakGate.release();
       // 보정·시작 자세 판정을 처음부터 다시 한다. 일시정지 시간 때문에 보정이 타임아웃되어 기본값으로
       // 잡히거나, HoldTimer가 일시정지 전 시각부터 매달린 것으로 보는 일을 막는다.
-      this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
+      this.resetTracker();
     } else if (this.ph === 'active') {
       // active 중에는 트래커를 그대로 둔다(세던 반복·버틴 시간을 이어 간다). 그래서 반복 도중 일시정지했다가
       // resume 뒤 이어서 움직이면 그 반복이 확정될 수 있다.
@@ -269,6 +282,16 @@ export class SetRunner {
   }
 
   // ---- 내부 ----
+
+  private resetTracker(): void {
+    this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
+    this.cfg.onTrackerReset?.();
+  }
+
+  private feedTracker(f: PoseFrame): TrackerState {
+    this.cfg.onTrackerFrame?.(f);
+    return this.tr.push(f);
+  }
 
   /** 프레임과 상관없이 시각 t까지 시간에 따른 일을 처리한다. */
   private advance(t: number, out: SetEvent[]): void {
@@ -347,6 +370,7 @@ export class SetRunner {
     this.tr.discardPending?.();
     this.prevArmRepCount = s.kind === 'reps' ? s.armRepCount ?? 0 : 0;
     this.prevRep = s.kind === 'reps' ? s.lastRep : null;
+    this.approach.reset();
     this.reps = [];
     this.armReps = [];
     this.holdSecs = 0;
@@ -366,6 +390,8 @@ export class SetRunner {
       }
       if (!s.lastRep || s.lastRep === this.prevRep) return;
       this.prevRep = s.lastRep;
+      // 카메라로 다가오며 센 반복(세트 끝에 폰으로 걸어옴)은 버린다
+      if (!this.approach.acceptRep()) return;
       this.reps.push(s.lastRep);
       if (s.lastArmPair) {
         const idx = this.reps.length;
@@ -416,7 +442,7 @@ export class SetRunner {
    * 다시 시작하지 않도록, 준비 자세가 한 번 흐트러질 때까지 시작 판정을 막는다(10.1(c)).
    */
   private toWaitingReady(t: number): void {
-    this.tr = createTracker(this.cfg.exercise, this.cfg.variant);
+    this.resetTracker();
     this.ph = 'waitingReady';
     this.poseSince = null;
     this.reps = [];

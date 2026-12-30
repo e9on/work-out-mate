@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { checkAnswer } from '../../src/coach/checkAnswer';
 import { FABRICATION_REASONS, fabricationReasons, isCameraConclusion, isFatigueConclusion, type FactsInput } from '../../src/coach/fabrication';
-import { KINDS, coachTargets, makeInputRows, targetKey } from '../../src/coach/train/synth';
+import { SYNTH_KINDS, coachTargets, makeInputRows, targetKey } from '../../src/coach/train/synth';
 import { renderTemplate } from '../../src/coach/template';
 import type { CoachFacts, ConclusionKind } from '../../src/coach/types';
 import { forCheck } from './templateCheck';
@@ -84,7 +84,8 @@ describe('템플릿은 지어냄 검사를 모두 통과한다(모든 대상 × 
       }
     }
     expect(n).toBe(47 * 120);
-    expect([...kinds].sort()).toEqual([...KINDS].sort());
+    // 학습 입력은 피로(2026-12-30에 뺌)·실패(사용자가 고른 실패 지점에서만 나옴) 결론을 만들지 않는다
+    expect([...kinds].sort()).toEqual([...SYNTH_KINDS].sort());
     expect(bad).toEqual([]);
   });
 });

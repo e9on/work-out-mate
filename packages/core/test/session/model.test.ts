@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { normalizeWeightKg, type SetLog, type WorkoutSession } from '../../src/session/model';
+import { asksShortEnd, cloneSetResult, normalizeWeightKg, type SetLog, type WorkoutSession } from '../../src/session/model';
 
 const base: SetLog = {
   exercise: 'squat' as SetLog['exercise'],
@@ -48,5 +48,19 @@ describe('normalizeWeightKg', () => {
   });
   test('Infinity도 저장하지 않는다', () => {
     expect(normalizeWeightKg(Infinity)).toBeUndefined();
+  });
+});
+
+describe('asksShortEnd', () => {
+  test('반복을 1회 이상 한 반복 목표 세트는 목표를 채웠어도 묻는다', () => {
+    expect(asksShortEnd({ ...base, count: 9 })).toBe(true);
+    expect(asksShortEnd(base)).toBe(true);
+    expect(asksShortEnd({ ...base, count: 11 })).toBe(true);
+    expect(asksShortEnd({ ...base, count: 0 })).toBe(false);
+    expect(asksShortEnd({ ...base, target: { kind: 'seconds', seconds: 30 }, count: 0, heldMs: 5000 })).toBe(false);
+  });
+
+  test('복사해도 shortEnd가 남는다', () => {
+    expect(cloneSetResult({ ...base, shortEnd: 'failure' as const }).shortEnd).toBe('failure');
   });
 });

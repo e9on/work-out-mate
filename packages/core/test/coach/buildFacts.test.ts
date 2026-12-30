@@ -88,7 +88,8 @@ describe('buildCoachFacts — 스쿼트(옮긴 테스트)', () => {
   test('allBetter와 keepGoing 문장', () => {
     const a = buildCoachFacts(sum({ depth: [0, 36] }), prev({ depth: [6, 30] }));
     expect(a.kind).toBe('allBetter');
-    expect(a.결론).toBe('나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 더하거나 실패 가까이까지 반복해 보시길 바랍니다');
+    // 바벨 스쿼트는 2026-12-30부터 안전 안내가 실패 지점을 막아 실패 가까이를 권하지 않는다
+    expect(a.결론).toBe('나빠진 항목 없이 좋아졌습니다. 다음 운동은 무게를 조금 올리거나 횟수를 한두 번 늘려 보시길 바랍니다');
     const k = buildCoachFacts(sum(), prev());
     expect(k.kind).toBe('keepGoing');
     expect(k.결론).toBe('지난번과 비슷하게 운동했습니다. 다음 운동도 지금 자세를 그대로 이어 가시길 바랍니다');

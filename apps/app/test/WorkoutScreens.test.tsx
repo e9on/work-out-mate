@@ -5,6 +5,7 @@ import { REST_MAX_MS, type EngineView } from '../src/workout/engine';
 import { Workout } from '../src/screens/Workout';
 import { Rest } from '../src/screens/Rest';
 import { Summary } from '../src/screens/Summary';
+import { SetTable } from '../src/screens/SetTable';
 import { Placement } from '../src/screens/Placement';
 import { CameraErrorView } from '../src/screens/CameraErrorView';
 import { WorkoutFlow } from '../src/workout/WorkoutFlow';
@@ -50,6 +51,7 @@ function view(p: Partial<EngineView> = {}): EngineView {
     cameraError: null,
     ended: null,
     nextWeightKg: null,
+    shortEndAsk: null,
     ...p,
   };
 }
@@ -198,7 +200,7 @@ describe('Workout 화면', () => {
     expect(cb.onEndSet).toHaveBeenCalledTimes(1);
   });
 
-  it('건너뛰기는 skipExercise를 부른다', () => {
+  it('건너뛰기는 onSkip(세트 하나 건너뛰기)을 부른다', () => {
     const { cb } = renderWorkout(view());
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }));
     expect(cb.onSkip).toHaveBeenCalledTimes(1);
@@ -292,13 +294,13 @@ describe('Rest 화면', () => {
     });
 
   it('남은 초를 올림해 크게 보여 주고 다음 세트를 알려 준다', () => {
-    const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    const { container } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     expect(restSeconds(container)).toBe('36');
     expect(screen.getByText('맨몸 스쿼트 2세트 · 10회')).toBeInTheDocument();
   });
 
   it('"다음" 줄 아래에 다음 운동의 시작·끝 사진을 보여 준다(루틴의 도구를 따른다)', () => {
-    const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    const { container, rerender } = render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     const start = screen.getByRole('img', { name: '맨몸 스쿼트 시작 자세' });
     expect(start).toHaveAttribute('src', '/guide/squat-bodyweight-start.webp');
     expect(screen.getByRole('img', { name: '맨몸 스쿼트 끝 자세' })).toHaveAttribute('src', '/guide/squat-bodyweight-end.webp');
@@ -309,7 +311,7 @@ describe('Rest 화면', () => {
       id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
       exercises: [{ exercise: 'squat', equipment: 'barbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
     };
-    rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    rerender(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     expect(screen.getByRole('img', { name: '바벨 스쿼트 시작 자세' })).toHaveAttribute('src', '/guide/squat-barbell-start.webp');
   });
 
@@ -317,13 +319,13 @@ describe('Rest 화면', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'plank', target: { kind: 'seconds', seconds: 30 } } },
     });
-    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     expect(screen.getByRole('img', { name: '플랭크 버티는 자세' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /시작 자세/ })).toBeNull();
   });
 
   it('사진을 못 읽으면 막대 그림을 대신 보인다', () => {
-    render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    render(<Rest view={restView()} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     fireEvent.error(screen.getByRole('img', { name: '맨몸 스쿼트 시작 자세' }));
     expect(screen.getByRole('img', { name: '맨몸 스쿼트 동작 그림' })).toHaveAttribute('data-exercise', 'squat');
     expect(screen.queryByRole('img', { name: '맨몸 스쿼트 시작 자세' })).toBeNull();
@@ -334,7 +336,7 @@ describe('Rest 화면', () => {
       id: 'r', name: '루틴', order: 0, createdAt: 0, updatedAt: 0,
       exercises: [{ exercise: 'squat', equipment: 'dumbbell', sets: 3, target: { kind: 'reps', reps: 5 }, restSec: 90 }],
     };
-    render(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    render(<Rest view={restView()} routine={routine} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '올바른 자세 보기' }));
     const dlg = screen.getByRole('dialog', { name: '올바른 자세 보기' });
     expect(dlg).toHaveTextContent('고블릿 스쿼트');
@@ -346,7 +348,7 @@ describe('Rest 화면', () => {
     const v = restView({
       rest: { remainingMs: 1000, totalMs: 90000, next: { exerciseIndex: 1, setIndex: 0, exercise: 'deadHang', target: { kind: 'seconds', seconds: 30 } } },
     });
-    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    render(<Rest view={v} onSkipRest={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     expect(screen.getByText('매달리기 1세트 · 30초')).toBeInTheDocument();
   });
 
@@ -354,12 +356,12 @@ describe('Rest 화면', () => {
     const onSkipRest = vi.fn();
     const onPause = vi.fn();
     const onResume = vi.fn();
-    const r = render(<Rest view={restView()} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    const r = render(<Rest view={restView()} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
     expect(onSkipRest).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
     expect(onPause).toHaveBeenCalledTimes(1);
-    r.rerender(<Rest view={restView({ paused: true })} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} />);
+    r.rerender(<Rest view={restView({ paused: true })} onSkipRest={onSkipRest} onPause={onPause} onResume={onResume} onExtendRest={vi.fn()} onAdjustWeight={vi.fn()} onShortEnd={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '다시 시작' }));
     expect(onResume).toHaveBeenCalledTimes(1);
   });
@@ -368,7 +370,7 @@ describe('Rest 화면', () => {
 describe('Rest 화면: +30초와 원형 막대', () => {
   const rv = (remainingMs: number, totalMs: number) =>
     view({ phase: 'rest', set: null, rest: { remainingMs, totalMs, next: { exerciseIndex: 0, setIndex: 1, exercise: 'squat', target: { kind: 'reps', reps: 10 } } } });
-  const props = { onSkipRest: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onExtendRest: vi.fn(), onAdjustWeight: vi.fn() };
+  const props = { onSkipRest: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onExtendRest: vi.fn(), onAdjustWeight: vi.fn(), onShortEnd: vi.fn() };
 
   it('+30초를 누르면 onExtendRest가 불린다(aria-label은 30초 더 쉬기)', () => {
     const onExtendRest = vi.fn();
@@ -434,8 +436,9 @@ describe('Summary 화면', () => {
 
   it('요약 3칸(총 시간·총 반복·세트), 세트 기록 줄(목표 대비 실제, 쉰 시간), 홈으로', () => {
     const onHome = vi.fn();
-    render(<Summary session={session} onHome={onHome} />);
-    const stats = screen.getAllByRole('group').map((g) => g.textContent);
+    render(<Summary session={session} storage={createMemoryStorage()} onHome={onHome} />);
+    // 2세트(8/10회)에는 끝난 이유 카드도 group이라 빼고 본다
+    const stats = screen.getAllByRole('group').filter((g) => !g.classList.contains('short-end')).map((g) => g.textContent);
     expect(stats).toEqual(['5:03총 시간', '18총 반복', '3세트']);
     const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
     expect(rows).toEqual([
@@ -456,7 +459,7 @@ describe('Summary 화면', () => {
       findings: [{ index: 3, kind: 'heel', value: 0.4 }], notes: [], uncertain: [], frames: [], model: 'rtmpose-m-halpe26', analyzedAt: 1,
     });
     const onPlay = vi.fn();
-    render(<Summary session={session} onHome={vi.fn()} mediaStore={store} onPlay={onPlay} />);
+    render(<Summary session={session} storage={createMemoryStorage()} onHome={vi.fn()} mediaStore={store} onPlay={onPlay} />);
     fireEvent.click(await screen.findByRole('button', { name: '3번째 다시 보기' }));
     expect(onPlay).toHaveBeenCalledWith(key, 3);
   });
@@ -723,6 +726,25 @@ describe('WorkoutFlow: 화면 선택', () => {
     expect(screen.getByText('맨몸 스쿼트 2세트 · 5회')).toBeInTheDocument();
   });
 
+  it('세트 끝 → 쉬는 화면에서 고르면 저장되고, 마지막 세트는 요약 화면에서 묻는다', async () => {
+    const fw = makeFakeWorkout();
+    const storage = createMemoryStorage();
+    const r5: Routine = { ...squat2, exercises: [{ ...squat2.exercises[0]!, target: { kind: 'reps', reps: 5 } }] };
+    render(<WorkoutFlow routine={r5} storage={storage} onHome={vi.fn()} deps={fw.deps} />);
+    await flush();
+    act(() => fw.doSquatSet(2));
+    fireEvent.click(screen.getByRole('button', { name: '세트 끝' }));
+    fireEvent.click(screen.getByRole('button', { name: '실패 지점 도달' }));
+    expect(screen.getByRole('button', { name: '실패 지점 도달' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '바로 시작' }));
+    act(() => fw.doSquatSet(2));
+    fireEvent.click(screen.getByRole('button', { name: '세트 끝' }));
+    await flush();
+    fireEvent.click(within(screen.getByRole('group', { name: /2세트/ })).getByRole('button', { name: '그냥 그만둠' }));
+    await flush();
+    expect((await storage.getSession('s1'))!.sets.map((s) => s.shortEnd)).toEqual(['failure', 'stopped']);
+  });
+
   it('그만하기를 확인하면 Summary로 가고, 홈으로를 눌러야 onHome을 부른다', async () => {
     const fw = makeFakeWorkout();
     const onHome = vi.fn();
@@ -736,4 +758,60 @@ describe('WorkoutFlow: 화면 선택', () => {
     fireEvent.click(screen.getByRole('button', { name: '홈으로' }));
     expect(onHome).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('목표 전에 끝난 세트 카드', () => {
+  const log = (setIndex: number, count: number, extra: Partial<WorkoutSession['sets'][number]> = {}): WorkoutSession['sets'][number] => ({
+    exercise: 'squat', target: { kind: 'reps', reps: 10 }, count, heldMs: 0, negativeDescentMs: [], startT: 0, endT: 1,
+    endReason: 'button', exerciseIndex: 0, setIndex, restTakenMs: null, ...extra,
+  });
+  const session: WorkoutSession = {
+    id: 's1', routineId: 'r1', routineName: '아침 루틴', startedAt: 0, endedAt: 1000, completed: true,
+    sets: [log(0, 10), log(1, 8), log(2, 6, { shortEnd: 'failure' }), log(3, 4)],
+  };
+  const card = (name: string) => screen.getByRole('group', { name: new RegExp(name) });
+  const flush = () => act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
+  it('Summary: 아직 고르지 않은 대상 세트만 묻고, 고르면 저장된 세션을 고쳐 저장한다. 다시 눌러 바꾼다', async () => {
+    const storage = createMemoryStorage();
+    await storage.saveSession(session);
+    render(<Summary session={session} storage={storage} onHome={vi.fn()} />);
+    expect(screen.getAllByText('목표보다 적게 끝났습니다. 어떻게 끝났습니까?')).toHaveLength(2);
+    // 목표를 채운 1세트도 묻는다(질문이 다르다). 이미 고른 3세트는 묻지 않는다
+    expect(within(card('1세트')).getByText('마지막 반복에서 실패 지점에 도달했습니까?')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /3세트/ })).toBeNull();
+
+    fireEvent.click(within(card('2세트')).getByRole('button', { name: '실패 지점 도달' }));
+    fireEvent.click(within(card('4세트')).getByRole('button', { name: '그냥 그만둠' }));
+    await flush();
+    expect((await storage.getSession('s1'))!.sets.map((s) => s.shortEnd)).toEqual([undefined, 'failure', 'failure', 'stopped']);
+    // 고른 뒤에도 카드는 남는다
+    expect(within(card('2세트')).getByRole('button', { name: '실패 지점 도달' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('실패 지점');
+
+    fireEvent.click(within(card('2세트')).getByRole('button', { name: '그냥 그만둠' }));
+    await flush();
+    expect((await storage.getSession('s1'))!.sets[1]!.shortEnd).toBe('stopped');
+  });
+
+  it('Summary: 저장에 실패하면 알린다', async () => {
+    const storage = createMemoryStorage();
+    storage.saveSession = () => Promise.reject(new Error('가득 참'));
+    render(<Summary session={session} storage={storage} onHome={vi.fn()} />);
+    fireEvent.click(within(card('2세트')).getByRole('button', { name: '실패 지점 도달' }));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('저장하지 못했습니다. 다시 시도해 주시길 바랍니다.');
+  });
+
+  it('SetTable: shortEnd가 있으면 끝난 이유 칸에 대신 보인다', () => {
+    render(<SetTable sets={[log(0, 8, { shortEnd: 'failure' }), log(1, 8, { shortEnd: 'stopped' }), log(2, 8)]} />);
+    const rows = screen.getAllByRole('listitem').map((r) => r.textContent);
+    expect(rows[0]).toContain('실패 지점');
+    expect(rows[0]).not.toContain('세트 끝');
+    expect(rows[1]).toContain('그냥 그만둠');
+    expect(rows[2]).toContain('세트 끝');
+  });
+
 });

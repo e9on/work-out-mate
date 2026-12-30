@@ -1,8 +1,27 @@
 // 운동 카탈로그 항목: dumbbellCurl
-import { CALIBRATE, COMMON, IDLE_END_MS, armAngle, uprightReady } from '../signals';
+import { CALIBRATE, COMMON, IDLE_END_MS, MIN_VISIBILITY, imageAngleOf, uprightReady } from '../signals';
+import { LM, type PoseFrame } from '../../types';
+import { visibleEnough } from '../../pose/signal';
 import { DUMBBELL_CURL_SPEC } from '../../form/specs/curl';
 import { EVIDENCE } from '../../coach/evidenceText';
 import { defineExercise, type ExerciseDef } from './types';
+
+const L_CURL_ARM = [LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST] as const;
+const R_CURL_ARM = [LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST] as const;
+
+/**
+ * 컬 반복 신호: 보이는 두 팔 중 더 굽힌 팔의 사진 위 2D 팔꿈치 각도.
+ * 2026-12-30 정면 촬영(일반 방식으로 골라 놓고 양팔을 번갈아 6회)에서 두 팔 visibility가 둘 다 0.98 안팎이라
+ * '더 잘 보이는 팔'(armAngle)이 프레임마다 좌우를 오가며 왼팔 반복 둘을 놓쳤다. 더 굽힌 팔을 쓰면 번갈아 해도 팔마다 잡히고,
+ * 양팔을 같이 들 때·한 팔만 들 때도 움직이는 팔을 본다.
+ * world 각도는 정면에서 아래팔이 카메라 쪽으로 오는 깊이를 좁게 읽어 내린 팔 ~145°·든 팔 ~92°였고(한쪽 팔이 내려가기 전에
+ * 다른 팔이 올라가 두 팔 최솟값이 복귀선을 못 넘음), 2D는 내린 팔 160~179°·든 팔 20~60°로 영상과 맞아 2D를 쓴다.
+ */
+export function moreBentArmImageAngle(f: PoseFrame): number | null {
+  const l = visibleEnough(f, L_CURL_ARM, MIN_VISIBILITY) ? imageAngleOf(f, L_CURL_ARM) : null;
+  const r = visibleEnough(f, R_CURL_ARM, MIN_VISIBILITY) ? imageAngleOf(f, R_CURL_ARM) : null;
+  return l === null ? r : r === null ? l : Math.min(l, r);
+}
 
 // 서서 하는 운동은 준비 자세 보정 방식(런지·레이즈·컬·RDL·데드리프트), 플라이는 누운 자세.
 export const DUMBBELL_CURL = defineExercise({
@@ -56,7 +75,7 @@ export const DUMBBELL_CURL = defineExercise({
   },
   tracker: {
     id: 'dumbbellCurl', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
-    signal: armAngle, ready: uprightReady,
+    signal: moreBentArmImageAngle, ready: uprightReady,
     // 임시, 촬영으로 맞춤(운동 동작 범위 기준). 'low'는 준비 자세가 작은 각도다.
     // 컬: 팔꿈치 ~170° → ~50°
     adaptive: { restSide: 'high', depth: 70, rebound: 40, startDrop: 12, defaultBaseline: 165, minBaseline: 140, ...CALIBRATE, ...COMMON },

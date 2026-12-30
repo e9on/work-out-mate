@@ -79,14 +79,26 @@ export function buildPose(opts: PoseOpts): PoseFrame {
     // 어깨(11,12)는 왼쪽, 엉덩이(23,24)는 오른쪽에 같은 높이로.
     imagePts[11] = [0.3, 0.49]; imagePts[12] = [0.3, 0.51];
     imagePts[23] = [0.6, 0.49]; imagePts[24] = [0.6, 0.51];
+    // 사진 위 팔은 누워서 미는 모양: 팔뚝은 곧게 위로, 위팔은 수직에서 (180 - elbow)°만큼 기운다.
+    // 벤치 신호(pressLift, 손목 높이 / 팔 길이)가 elbow 170이면 약 99, 85면 약 46이 된다. world 팔은 그대로라 팔꿈치 각도 신호는 같다.
+    for (const i of [0, 1]) {
+      const sh = imagePts[11 + i]!, tilt = rad(180 - elbow);
+      const e: P = [sh[0] + UPPER * Math.sin(tilt), sh[1] - UPPER * Math.cos(tilt)];
+      const w: P = [e[0], e[1] - FORE];
+      imagePts[13 + i] = e; imagePts[15 + i] = w;
+      imagePts[17 + i] = add(w, [0, -0.01]); imagePts[19 + i] = add(w, [0.005, -0.015]); imagePts[21 + i] = add(w, [-0.005, -0.01]);
+    }
   }
   const worldPts = pts.map((p) => [...p] as P);
   if (torso === 'flat') {
     // world 몸통도 수평: 엉덩이를 어깨(y≈0.3) 높이로 옆에 둔다. 어깨는 그대로 둬 팔 각도를 보존한다.
     // 주의: 엉덩이만 옮겼으므로 flat 프레임의 world 무릎 각도는 비현실적이다(팔 각도·몸통 방향 시험 전용).
     worldPts[23] = [0.9, 0.3]; worldPts[24] = [0.9, 0.31];
+    // 무릎도 같은 높이로: 엎드림 판정(proneReady)은 어깨→무릎 선이 누워 있어야 한다
+    worldPts[25] = [1.3, 0.3]; worldPts[26] = [1.3, 0.31];
   }
-  return { t, image: make(imagePts), world: make(worldPts) };
+  // image 점을 world와 같은 정사각 좌표로 만들었으므로 화면 비율은 1이다(사진 위 2D 각도가 world x·y 각도와 같게)
+  return { t, image: make(imagePts), world: make(worldPts), aspect: 1 };
 }
 
 /** 각도 값 배열을 프레임 열로. key 각도만 values로 바꾸고 나머지는 extra를 따른다. */
@@ -138,5 +150,5 @@ export function buildSidePlank(t: number, sagDeg = 0, visibility = 1, opts: { kn
     // 정강이가 뒤로 접혀 발목·발이 무릎 뒤(world z)에 있다. 화면(image)에서는 무릎과 겹친다
     for (const j of [27, 28, 29, 30, 31, 32]) world[j] = { ...world[j]!, z: 0.3 };
   }
-  return { t, image: make(), world };
+  return { t, image: make(), world, aspect: 1 };
 }

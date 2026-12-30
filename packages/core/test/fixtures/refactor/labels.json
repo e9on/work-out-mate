@@ -3,7 +3,7 @@
   "squat/barbell/standard": {
    "exerciseLabel": "바벨 스쿼트",
    "weightFieldLabel": "무게(kg)",
-   "safetyNote": null,
+   "safetyNote": "안전 바를 설치하거나 보조자와 함께 해야 합니다. 혼자라면 실패 지점까지 하지 않아야 합니다.",
    "isUnilateral": false,
    "inV2CoachScope": true,
    "coachUsesLlm": true,
@@ -273,7 +273,7 @@
   "overheadTricepsExtension/dumbbell/standard": {
    "exerciseLabel": "덤벨 오버헤드 트라이셉스 익스텐션",
    "weightFieldLabel": "덤벨 무게(kg)",
-   "safetyNote": "덤벨이 머리 뒤로 지나갑니다. 실패 지점까지 하지 않아야 합니다.",
+   "safetyNote": "덤벨이 머리 뒤로 지나갑니다. 팔꿈치를 굽힐 때 덤벨을 천천히 내려야 합니다.",
    "isUnilateral": false,
    "inV2CoachScope": false,
    "coachUsesLlm": true,

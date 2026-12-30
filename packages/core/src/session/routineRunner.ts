@@ -2,7 +2,7 @@ import type { PoseFrame } from '../types';
 import type { ExerciseId, TrackerState } from '../exercises/runner';
 import { resolveItem } from '../exercises/resolveItem';
 import { SetRunner, type SetConfig, type SetEvent, type SetPhase } from './setRunner';
-import { cloneSetResult, type Routine, type SetLog, type SetResult, type SetSide, type Target, type WorkoutSession } from './model';
+import { asksShortEnd, cloneSetResult, metRepsTarget, type Routine, type SetLog, type SetResult, type SetSide, type ShortEnd, type Target, type WorkoutSession } from './model';
 
 /** 쉬는 시간 알림 규칙: 정수 초(올림) 중 10의 배수와 5·4·3·2·1만 restTick으로 낸다 */
 export function shouldTickRest(sec: number): boolean {
@@ -92,6 +92,9 @@ type Rest = {
 /** 쪽 전환 안내 기본 시간(초) */
 const SWITCH_SIDE_SEC = 5;
 
+/** 쉬는 시간을 0초(이하)로 둔 운동은 이만큼 쉰다. 세트가 실패 지점에서 끝났는지 물을 자리를 남긴다(2026-12-30) */
+export const ZERO_REST_SEC = 5;
+
 /** 남은 시간이 이 값 이하가 되면 nextUp을 낸다 */
 const NEXT_UP_MS = 20000;
 
@@ -159,6 +162,11 @@ export class RoutineRunner {
     return this.pausedAt !== null;
   }
 
+  /** 지금 세트가 start한 시각(f.t·tick과 같은 시계). start 전에는 0 */
+  get setStartT(): number {
+    return this.runner.startedT;
+  }
+
   push(f: PoseFrame): RoutineEvent[] {
     if (this.ph === 'done') return [];
     const out = this.takePending();
@@ -221,6 +229,23 @@ export class RoutineRunner {
     const j = this.nextExercise(this.pos.exerciseIndex);
     if (j === null) this.end(now, out);
     else this.startSet({ exerciseIndex: j, setIndex: 0 }, out);
+    return out;
+  }
+
+  /**
+   * 지금 세트 하나만 건너뛴다. 세트를 끝낸 것처럼 쉬는 시간(한쪽 운동의 왼쪽이면 쪽 전환 대기, 마지막 세트면 routineEnd)으로 간다.
+   * 반복이 있을 때만(count>0 또는 heldMs>0) 그만하기로 끝내 기록한다. 건너뛴 세트가 있으니 completed는 false.
+   * 세트 중이 아니면(쉬는 시간·끝) []. 일시정지 중이면 일시정지를 풀고 진행한다.
+   */
+  skipSet(t: number): RoutineEvent[] {
+    if (this.ph !== 'set') return [];
+    const out = this.takePending();
+    const now = Math.max(t, this.lastT);
+    this.interrupted = true;
+    this.stopSet(t, out);
+    this.pausedAt = null;
+    this.lastT = now;
+    this.afterSet(now, out);
     return out;
   }
 
@@ -330,6 +355,26 @@ export class RoutineRunner {
   sessionSoFar(t: number): WorkoutSession {
     if (this.final) return copySession(this.final);
     return this.makeSession(Math.max(t, this.lastT), false);
+  }
+
+  /**
+   * 쉬는 시간(쪽 전환 대기 포함)에 방금 끝난 세트가 실패 여부를 물을 세트면 그 기록 번호(sets 안 위치)와 고른 값.
+   * 그 밖(쉬는 시간이 아니거나, 방금 끝난 세트가 기록되지 않았거나, 대상이 아니면)에는 null
+   */
+  restShortEnd(): { logIndex: number; metTarget: boolean; shortEnd?: ShortEnd } | null {
+    if (this.ph !== 'rest') return null;
+    const logIndex = this.logs.length - 1;
+    const log = this.logs[logIndex];
+    if (!log || log.exerciseIndex !== this.pos.exerciseIndex || log.setIndex !== this.pos.setIndex || !asksShortEnd(log)) return null;
+    return { logIndex, metTarget: metRepsTarget(log), ...(log.shortEnd ? { shortEnd: log.shortEnd } : {}) };
+  }
+
+  /** logIndex번째 기록 세트에 실패 여부를 남긴다. 대상(asksShortEnd)이 아니면 아무것도 하지 않고 false */
+  setShortEnd(logIndex: number, shortEnd: ShortEnd): boolean {
+    const log = this.logs[logIndex];
+    if (!log || !asksShortEnd(log)) return false;
+    log.shortEnd = shortEnd;
+    return true;
   }
 
   // ---- 내부 ----
@@ -464,7 +509,7 @@ export class RoutineRunner {
   }
 
   /**
-   * 세트가 시각 t에 끝났다. 다음 세트가 있으면 그 세트 운동의 restSec만큼 쉰다(0이면 바로 다음 세트).
+   * 세트가 시각 t에 끝났다. 다음 세트가 있으면 그 세트 운동의 restSec만큼 쉰다(0초 이하면 ZERO_REST_SEC).
    * 한쪽 운동의 왼쪽 하위 세트 뒤에는 쉬는 시간 대신 쪽 전환 대기(switchSide)를 둔다.
    */
   private afterSet(t: number, out: RoutineEvent[]): void {
@@ -478,11 +523,8 @@ export class RoutineRunner {
       return;
     }
     // 같은 운동이면 그 운동의, 다음 운동이면 다음 운동의 restSec(둘 다 next 운동의 restSec)
-    const restSec = this.routine.exercises[next.exerciseIndex]!.restSec;
-    if (!(restSec > 0)) {
-      this.startSet(next, out);
-      return;
-    }
+    const raw = this.routine.exercises[next.exerciseIndex]!.restSec;
+    const restSec = raw > 0 ? raw : ZERO_REST_SEC;
     const ms = restSec * 1000;
     this.ph = 'rest';
     this.rest = this.makeRest(t, ms, next, false);

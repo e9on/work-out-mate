@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { buildCoachFacts } from '../../src/coach/buildFacts';
 import { coachName } from '../../src/coach/items';
 import { renderTemplate } from '../../src/coach/template';
-import type { CoachFacts, ConclusionKind, ExerciseSummary, SummaryCheck } from '../../src/coach/types';
+import type { CoachFacts, ConclusionKind, ExerciseSummary, FailedSet, SummaryCheck } from '../../src/coach/types';
 import { loadEvalCases } from './evalCases';
 import { templateReasons } from './templateCheck';
 
@@ -10,6 +10,8 @@ const per = (id: string, label: string, tier: SummaryCheck['tier'], hit: number,
   id, label, tier, kind: 'perRep', hit, judged, value: null, unit: '',
 });
 const fat = (value: number, hit: 0 | 1): SummaryCheck => ({ id: 'fatigue', label: '반복 속도 저하', tier: 'info', kind: 'set', hit, judged: 20, value, unit: '배' });
+/** 2세트에서 목표보다 하나 모자라게 끝낸 실패 세트 */
+const failedSet = (target: number): FailedSet => ({ setNo: 2, targetReps: target + 1, done: target, posture: 'kept', restShort: false });
 
 /**
  * 운동 5개. judge·guide 항목 이름은 각 운동 설정의 label을 쓴다.
@@ -43,7 +45,7 @@ const DEADLIFT_CASES: [ConclusionKind, ExerciseSummary, ExerciseSummary | null][
   ['weightDownBetter', deadliftSum({ w: 90, b: 0 }), deadliftSum({ date: '12/03', b: 8 })],
   ['guideWorse', deadliftSum({ a: 8 }), deadliftSum({ date: '12/03' })],
   ['stillHit', deadliftSum({ a: 4, b: 4 }), deadliftSum({ date: '12/03', a: 4, b: 4 })],
-  ['fatigue', deadliftSum({ a: 0, b: 0, f: [1.6, 1] }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
+  ['failure', { ...deadliftSum({ a: 0, b: 0, f: [1.6, 1] }), failedSets: [failedSet(5)], setsMetTarget: [true, false, true] }, deadliftSum({ date: '12/03', a: 0, b: 0 })],
   ['allBetter', deadliftSum({ a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 8 })],
   ['keepGoing', deadliftSum({ a: 0, b: 0 }), deadliftSum({ date: '12/03', a: 0, b: 0 })],
 ];
@@ -78,14 +80,16 @@ function pair(e: Ex, kind: ConclusionKind): [ExerciseSummary, ExerciseSummary | 
     case 'guideWorse': return [t({ g: 9, j: 0 }), l({ j: 0 })];
     // 오늘 judge·guide가 문턱(2회 이상·20% 이상)을 넘게 걸렸고 지난번과 같다.
     case 'stillHit': return [t({ j: 5, g: 5 }), l({ j: 5, g: 5 })];
-    // 아래 셋은 stillHit 뒤라서 오늘 걸린 judge·guide 항목이 없어야 한다.
-    case 'fatigue': return [t({ j: 0, g: 0, f: [1.6, 1] }), l({ j: 0, g: 0 })];
+    // 실패 결론은 오늘 걸린 항목(stillHit)보다 먼저다. 피로 결론은 2026-12-30부터 만들지 않는다.
+    case 'failure': return [{ ...t({ j: 5, g: 5, f: [1.6, 1] }), failedSets: [failedSet(10)], setsMetTarget: [true, false] }, l({ j: 5, g: 5 })];
+    case 'fatigue': throw new Error('피로 결론은 만들지 않는다');
+    // 아래 둘은 stillHit 뒤라서 오늘 걸린 judge·guide 항목이 없어야 한다.
     case 'allBetter': return [t({ j: 0, g: 0 }), l({ j: 0, g: 8 })];
     case 'keepGoing': return [t({ j: 0, g: 0 }), l({ j: 0, g: 0 })];
   }
 }
 
-const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'stillHit', 'fatigue', 'allBetter', 'keepGoing'];
+const KINDS: ConclusionKind[] = ['camera', 'first', 'weightUpWorse', 'weightUpOk', 'weightDownBetter', 'judgeWorse', 'guideWorse', 'stillHit', 'failure', 'allBetter', 'keepGoing'];
 
 /**
  * oldTone: 동결된 옛 평가 세트(eval_cases.jsonl)는 결론이 옛 말투("~십시오")라 템플릿이 그 결론을 옮기면
@@ -103,6 +107,8 @@ describe('renderTemplate — kind 11개 × 운동 5개', () => {
     for (const kind of KINDS) {
       // 맨몸 운동은 무게 비교 kind가 없다
       if (!e.weighted && kind.startsWith('weight')) continue;
+      // 버티기 운동에는 실패 세트가 없다
+      if (e.hold && kind === 'failure') continue;
       test(`${e.label} ${kind}`, () => {
         const [today, last] = pair(e, kind);
         const f = buildCoachFacts(today, last);

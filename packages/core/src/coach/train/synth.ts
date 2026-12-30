@@ -203,7 +203,7 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
   const at = <T>(xs: T[], i: number) => xs[Math.min(i, xs.length - 1)]!;
   if (spec.kind === 'hold') {
     const th = t.heldSec ?? 30;
-    // noDrop(allBetter·fatigue)이면 same이어도 오늘이 지난번보다 짧지 않게(지난번 = 오늘의 94~100%).
+    // noDrop(allBetter)이면 same이어도 오늘이 지난번보다 짧지 않게(지난번 = 오늘의 94~100%).
     const ratio = hold === 'same' ? (noDrop ? 0.94 + 0.06 * rng() : 0.94 + 0.12 * rng())
       : hold === 'better' ? 1 / (1.15 + 0.45 * rng()) : 1 / (0.5 + 0.35 * rng());
     let held = Math.max(10, Math.round(th * ratio));
@@ -226,17 +226,26 @@ function nearShape(spec: ExerciseSpec, t: Shape, rng: Rng, ctx: SynthCtx, hold: 
 /** 1세트 3~6회 모양의 비율(T2, E2). */
 const SHORT_SET_RATE = 0.15;
 /*
- * T2(E3): 예전에는 keepGoing·allBetter·fatigue·stillHit의 오늘 총 반복을 지난번의 ±15% 안에 두었다("비슷하게 했다"가 어긋나지 않게).
+ * T2(E3): 예전에는 keepGoing·allBetter·stillHit(그때는 피로 결론도)의 오늘 총 반복을 지난번의 ±15% 안에 두었다("비슷하게 했다"가 어긋나지 않게).
  * 이제 buildFacts가 반복 수가 20% 넘게 다르면 "오늘은 N세트 …회를 했습니다."로 말하므로 그 제한을 없앴다(반복 수가 크게 다른 사례도 배운다).
  */
 /**
- * 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·fatigue·allBetter·keepGoing). 이 결론을 만들 때는 오늘 걸림을 문턱 아래로 둔다.
+ * 오늘 문턱을 넘게 걸린 judge·guide 항목이 있으면 stillHit가 되는 결론(weightUpOk·allBetter·keepGoing). 이 결론을 만들 때는 오늘 걸림을 문턱 아래로 둔다.
  * 반복 운동의 반복별 항목은 1회까지 남긴다(문턱은 2회 이상·20% 이상, T2 A8). 판정 6회 이하에서 1회가 20% 이상이면 문턱을 넘어 stillHit가 되므로
  * synthPair가 다시 뽑는다(수정 1회차). 버티기와 세트 항목은 한 번만 걸려도 문턱을 넘으므로 0으로 둔다.
  * 1회 걸림이 남은 줄의 결론은 buildFacts가 자세 칭찬 대신 중립 권유("같은 방식으로 기록을 이어 가")로 쓴다(수정 1회차 Important 2b).
  * 지난번 값은 바꿈에 맞춘다: same은 지난번도 같은 수, better는 지난번만 많이 걸림.
  */
-const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['weightUpOk', 'fatigue', 'allBetter', 'keepGoing']);
+const NO_TODAY_HIT_KINDS = new Set<ConclusionKind>(['weightUpOk', 'allBetter', 'keepGoing']);
+
+/**
+ * 학습 입력이 만들지 않는 결론(2026-12-30). fatigue는 buildFacts가 더 내지 않고(저장된 옛 결론 호환으로 KINDS에 남는다),
+ * failure는 사용자가 세트 끝에 고른 실패 지점에서만 나온다(합성 요약에는 실패 세트가 없다).
+ */
+type SynthKind = Exclude<ConclusionKind, 'fatigue' | 'failure'>;
+const isSynthKind = (k: ConclusionKind): k is SynthKind => k !== 'fatigue' && k !== 'failure';
+/** 학습 입력이 만드는 결론(KINDS 순서). */
+export const SYNTH_KINDS: readonly SynthKind[] = KINDS.filter(isSynthKind);
 
 
 // ---- 결론 가능 여부 ----
@@ -247,7 +256,7 @@ function viewChecks(spec: ExerciseSpec, view: View): CheckSpec[] {
 }
 type ViewCtx = { cs: CheckSpec[]; hasGraded: boolean; wr: SynthCtx['wr'] };
 
-const VIEW_RULES: Record<ConclusionKind, (ctx: ViewCtx) => boolean> = {
+const VIEW_RULES: Record<SynthKind, (ctx: ViewCtx) => boolean> = {
   // T2(E4): 판정 항목이 없는 운동(카프 레이즈)에는 "판정하지 못했다"는 결론이 나오지 않는다(앱도 판정 못 한 반복을 세지 않는다).
   camera: (x) => x.hasGraded,
   first: () => true,
@@ -257,12 +266,12 @@ const VIEW_RULES: Record<ConclusionKind, (ctx: ViewCtx) => boolean> = {
   judgeWorse: (x) => x.cs.some((c) => c.tier === 'judge'),
   guideWorse: (x) => x.cs.some((c) => c.tier === 'guide'),
   stillHit: (x) => x.hasGraded,
-  fatigue: (x) => x.cs.some((c) => c.kind === 'fatigue'),
   allBetter: (x) => x.hasGraded,
   keepGoing: () => true,
 };
 
 function viewAllows(spec: ExerciseSpec, view: View, kind: ConclusionKind, ctx: SynthCtx): boolean {
+  if (!isSynthKind(kind)) return false;
   const cs = viewChecks(spec, view);
   return VIEW_RULES[kind]({ cs, hasGraded: cs.some(isGraded), wr: ctx.wr });
 }
@@ -370,7 +379,7 @@ const planFirst = (x: PlanGen): PlanOut => {
   return x;
 };
 
-const PLANS: Record<ConclusionKind, (x: PlanGen) => PlanOut> = {
+const PLANS: Record<SynthKind, (x: PlanGen) => PlanOut> = {
   camera: planFirst,
   first: planFirst,
   weightUpWorse: (x) => {
@@ -406,17 +415,12 @@ const PLANS: Record<ConclusionKind, (x: PlanGen) => PlanOut> = {
     else x.one(x.guides, 'worse');
     return x;
   },
-  fatigue: (x) => {
-    x.set(x.g, () => okChange(x.rng));
-    x.hold = okChange(x.rng);
-    x.fatigueHit = true;
-    return x;
-  },
   allBetter: (x) => {
     x.set(x.g, () => okChange(x.rng));
     x.hold = okChange(x.rng);
     if (x.isHold && x.rng() < 0.35) x.hold = 'better';
     else x.one(x.g, 'better');
+    // 피로 결론은 없앴지만(2026-12-30) 이 줄을 빼면 피로 정보 항목 값이 바뀌어 만든 줄과 고정 해시가 달라지므로 둔다.
     x.fatigueHit = false;
     return x;
   },
@@ -432,13 +436,14 @@ const PLANS: Record<ConclusionKind, (x: PlanGen) => PlanOut> = {
     x.set(x.g, () => 'same');
     x.hold = 'same';
     x.weight = x.rng() < 0.3 ? 'down' : 'same';
+    // allBetter와 같은 이유로 둔다(고정 해시 유지).
     x.fatigueHit = false;
     return x;
   },
 };
 
 /** kind가 나오도록 항목별 바꿈·무게·피로를 정한다(결론 우선순위는 buildFacts.ts). */
-function planFor(kind: ConclusionKind, checks: CheckSpec[], isHold: boolean, rng: Rng): Plan {
+function planFor(kind: SynthKind, checks: CheckSpec[], isHold: boolean, rng: Rng): Plan {
   const g = checks.filter(isGraded);
   const judges = g.filter((c) => c.tier === 'judge');
   const guides = g.filter((c) => c.tier === 'guide');
@@ -505,7 +510,7 @@ function summarize(
 
 function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind: ConclusionKind, ctx: SynthCtx) {
   const views = spec.views.filter((v) => viewAllows(spec, v.view, kind, ctx));
-  if (views.length === 0) return null;
+  if (views.length === 0 || !isSynthKind(kind)) return null;
   const view = pick(rng, views).view;
   const checks = viewChecks(spec, view);
   const dist = base && base.length > 0 ? pickWeighted(base, rng) : null;
@@ -513,7 +518,7 @@ function tryPair(spec: ExerciseSpec, base: ExerciseDist[] | null, rng: Rng, kind
   const w = weights(kind, plan.weight, rng, ctx);
 
   const ts = makeShape(spec, rng, ctx);
-  const noDrop = kind === 'allBetter' || kind === 'fatigue'; // 버틴 시간이 줄지 않아야 하는 결론
+  const noDrop = kind === 'allBetter'; // 버틴 시간이 줄지 않아야 하는 결론
   const ls = nearShape(spec, ts, rng, ctx, plan.hold, noDrop);
   // T2(E4): 판정 못 한 반복은 촬영 결론이 아니면 절반까지(앱 문턱 50% 초과가 촬영 결론이다). 판정 항목이 없는 운동은 0.
   const anyGraded = checks.some(isGraded);

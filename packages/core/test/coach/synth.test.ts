@@ -4,7 +4,7 @@ import { COACH_EXERCISE_NAMES, coachExerciseLabel } from '../../src/coach/names'
 import { equipmentsOf, resolveEquipment, weightFieldLabel } from '../../src/exercises/equipment';
 import { coachUserMessage } from '../../src/coach/prompt';
 import {
-  KINDS, WEIGHT_RANGES, factsKey, synthWeightRange, weightRange, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
+  KINDS, SYNTH_KINDS, WEIGHT_RANGES, factsKey, synthWeightRange, weightRange, feasibleKinds, makeInputRows, makeInputs, mulberry32, parseReview, pickEvalCases,
   synthPair, synthSummaries, toEvalCase, type ExerciseDist,
 } from '../../src/coach/train/synth';
 import { renderTemplate } from '../../src/coach/template';
@@ -210,13 +210,13 @@ describe('makeInputs', () => {
     expect(train.filter((r) => r.exercise !== 'pushup').every((r) => r.source === 'synthetic')).toBe(true);
   });
 
-  test('개수와 운동별 비율 상한 9%, kind 10개 모두', () => {
+  test('개수와 운동별 비율 상한 9%, 학습 입력 kind 모두', () => {
     expect(train.length).toBeGreaterThanOrEqual(690);
     const byEx = new Map<string, number>();
     for (const r of train) byEx.set(r.exercise, (byEx.get(r.exercise) ?? 0) + 1);
     expect(byEx.size).toBe(17);
     for (const n of byEx.values()) expect(n / train.length).toBeLessThanOrEqual(0.09);
-    expect(new Set(train.map((r) => r.kind))).toEqual(new Set(KINDS));
+    expect(new Set(train.map((r) => r.kind))).toEqual(new Set(SYNTH_KINDS));
   });
 
   test('kind가 고르다(가장 많은 kind ≤ 가장 적은 kind × 1.5)', () => {
@@ -263,10 +263,10 @@ describe('makeInputs', () => {
     }
   });
 
-  test('평가 세트 20개: kind 10개 모두, 운동 다양, run_eval 필드(id·input·must·forbidden)', () => {
+  test('평가 세트 20개: 학습 입력 kind 모두, 운동 다양, run_eval 필드(id·input·must·forbidden)', () => {
     const cases = pickEvalCases(evalRows, 20).map(toEvalCase);
     expect(cases).toHaveLength(20);
-    expect(new Set(cases.map((c) => c.kind))).toEqual(new Set(KINDS));
+    expect(new Set(cases.map((c) => c.kind))).toEqual(new Set(SYNTH_KINDS));
     expect(new Set(cases.map((c) => c.exercise)).size).toBeGreaterThanOrEqual(15);
     for (const c of cases) {
       expect(Object.keys(c.input)).toEqual(['운동', '오늘', '지난번', '좋아진 점', '나빠진 점', '결론', '근거']);

@@ -1,14 +1,19 @@
 import type { PoseFrame } from '../types';
-import { Ema } from '../pose/signal';
+import { SignalFilter } from '../pose/signal';
 import { RepCounter, type RepEvent } from '../counter/repCounter';
 import { AdaptiveRepCounter } from '../counter/adaptiveRepCounter';
 import { HoldTimer } from '../counter/holdTimer';
 import { AlternatingPairer } from '../counter/alternatingPairer';
 import type { SetSide } from '../session/model';
-import { EMA_ALPHA, EXERCISES, armAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
+import { EMA_ALPHA, EXERCISES, armImageAngleOf, exerciseDefFor, type AdaptiveRepExerciseDef, type ExerciseDef, type ExerciseId } from './definitions';
 import { isAlternatingTracker, type Variant } from './variant';
 
 export { EXERCISES, exerciseDefFor };
+
+/** 반복 세기 신호의 튐 자르기: 최근 SPIKE_WINDOW장 중앙값에서 SPIKE_MAX_JUMP(신호 단위, 대개 도)보다 벗어난 값만 버린다 */
+export const SPIKE_WINDOW = 3;
+export const SPIKE_MAX_JUMP = 15;
+
 export type { ExerciseId, StartMode, ExerciseDef, RepExerciseDef, FixedRepExerciseDef, AdaptiveRepExerciseDef, HoldExerciseDef } from './definitions';
 
 /** 지금 프레임이 왜 안 세어지는지 / 어떻게 보정됐는지. 우선순위는 notVisible > notReady > calibratedByDefault. */
@@ -79,13 +84,13 @@ export function createTracker(id: ExerciseId, variant?: Variant): Tracker {
   const fixed = def.mode === 'fixed' ? new RepCounter(def.rep) : null;
   const counter = adaptive ?? fixed;
   if (!counter) throw new Error(`알 수 없는 카운터 방식: ${id}`);
-  const ema = new Ema(EMA_ALPHA);
+  const ema = new SignalFilter(SPIKE_WINDOW, SPIKE_MAX_JUMP, EMA_ALPHA);
   let lastRep: RepEvent | null = null;
   let seen: 'visible' | 'notVisible' | 'notReady' = 'visible';
   const diagnose = (): Diagnosis => {
     if (seen !== 'visible') return seen;
     const src = adaptive?.calibrationSource;
-    return src === 'default' || src === 'observed' ? 'calibratedByDefault' : 'ok';
+    return src === 'default' ? 'calibratedByDefault' : 'ok';
   };
   const state = (): RepTrackerState => ({
     kind: 'reps',
@@ -119,7 +124,7 @@ const ARM_SIDES: readonly SetSide[] = ['right', 'left'];
  * 짝이 나와야 count·lastRep·lastArmPair가 바뀐다. 두 팔 상태는 한 상태로 합친다.
  */
 function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
-  const arms = ARM_SIDES.map((side) => ({ side, ema: new Ema(EMA_ALPHA), counter: new AdaptiveRepCounter(def.adaptive) }));
+  const arms = ARM_SIDES.map((side) => ({ side, ema: new SignalFilter(SPIKE_WINDOW, SPIKE_MAX_JUMP, EMA_ALPHA), counter: new AdaptiveRepCounter(def.adaptive) }));
   const pairer = new AlternatingPairer();
   let count = 0;
   let armRepCount = 0;
@@ -136,7 +141,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
   };
   const diagnose = (): Diagnosis => {
     if (seen !== 'visible') return seen;
-    return arms.some((a) => a.counter.calibrationSource === 'default' || a.counter.calibrationSource === 'observed')
+    return arms.some((a) => a.counter.calibrationSource === 'default')
       ? 'calibratedByDefault'
       : 'ok';
   };
@@ -153,7 +158,7 @@ function createAlternatingTracker(def: AdaptiveRepExerciseDef): Tracker {
       const ready = needReady ? def.ready(f) : true;
       let anyNull = false;
       for (const a of arms) {
-        const raw = armAngleOf(f, a.side);
+        const raw = armImageAngleOf(f, a.side);
         const safe = raw !== null && Number.isFinite(raw) ? raw : null;
         if (safe === null) anyNull = true;
         const ev = a.counter.update(f.t, a.ema.next(safe), a.counter.calibrated ? true : ready);

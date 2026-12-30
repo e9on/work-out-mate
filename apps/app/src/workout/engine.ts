@@ -1,4 +1,4 @@
-import { EXERCISES, isExerciseId, normalizeWeightKg, resolveItem, RoutineRunner, registerBuiltinSpecs, routineSetWeightKg, specFor, stepWeightKg, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type WorkoutSession } from '@wom/core';
+import { EXERCISES, isExerciseId, normalizeWeightKg, resolveItem, RoutineRunner, registerBuiltinSpecs, routineSetWeightKg, specFor, stepWeightKg, type PoseFrame, type Routine, type RoutineEvent, type RoutineSnapshot, type ShortEnd, type WorkoutSession } from '@wom/core';
 import { CameraError, type PoseSource } from '../ports/pose';
 import type { Speech } from '../ports/speech';
 import type { KeepAwake } from '../ports/keepAwake';
@@ -32,6 +32,8 @@ export type EngineView = RoutineSnapshot & {
   ended: WorkoutSession | null;
   /** 쉬는 시간(쪽 바꾸기 대기는 아님)이고 다음 세트 운동에 무게 칸이 있을 때 그 세트의 무게(kg). 그 밖에는 null */
   nextWeightKg: number | null;
+  /** 쉬는 시간(쪽 바꾸기 대기 포함)에 방금 끝난 세트가 목표 전에 끝났으면 그 기록 번호와 고른 값. 그 밖에는 null */
+  shortEndAsk: ReturnType<RoutineRunner['restShortEnd']>;
 };
 
 const captureWarn = (e: unknown): void => {
@@ -79,8 +81,10 @@ export class WorkoutEngine {
   private saving: Promise<void> = Promise.resolve();
   /** capture.beginSession을 불렀다 */
   private captureSessionBegun = false;
-  /** 운동 설정이 있는 운동의 세트가 capture에 열려 있다 */
-  private captureSetOpen = false;
+  /** capture에 열려 있는 세트(`${exerciseIndex}/${setIndex}`, 운동 설정이 있는 운동만). 없으면 null */
+  private captureOpenKey: string | null = null;
+  /** 개발용 기록: 이번 runner.push에서 트래커가 프레임을 받았다 */
+  private trackerFed = false;
 
   constructor(d: EngineDeps) {
     registerBuiltinSpecs(); // 멱등. 녹화할 운동(설정이 있는 운동)을 알아내는 데 쓴다
@@ -91,7 +95,14 @@ export class WorkoutEngine {
       sessionId: this.sessionId,
       toEpoch: (t) => t + d.epochOffset,
       // 세트는 목표 도달이나 세트 끝 버튼으로만 끝낸다(마지막 반복 뒤 멈춤으로 끝내지 않는다. 2026-11-24 실기기 확인 뒤 결정)
-      set: { idleEndMs: Infinity },
+      set: {
+        idleEndMs: Infinity,
+        // 개발용 관절 기록이 켜져 있을 때만 트래커 입력을 받는다
+        ...(d.capture?.tracing && {
+          onTrackerFrame: (f: PoseFrame) => this.captureTrackerFrame(f),
+          onTrackerReset: () => this.captureTrackerReset(),
+        }),
+      },
     });
   }
 
@@ -103,6 +114,7 @@ export class WorkoutEngine {
       cameraError: this.cameraError,
       ended: this.ended,
       nextWeightKg: this.nextWeightKg(),
+      shortEndAsk: this.runner.restShortEnd(),
     };
   }
 
@@ -112,6 +124,13 @@ export class WorkoutEngine {
     const w = this.nextWeightInfo();
     if (!w) return;
     this.weightOverrides.set(w.key, stepWeightKg(this.weightOverrides.get(w.key) ?? w.planned ?? 0, delta));
+    this.notify([]);
+  }
+
+  /** 목표 전에 끝난 세트에 사용자가 고른 것을 남기고 바로 저장한다. 대상이 아니면 아무 일도 없다 */
+  setShortEnd(logIndex: number, shortEnd: ShortEnd): void {
+    if (!this.canControl() || !this.runner.setShortEnd(logIndex, shortEnd)) return;
+    this.saveSoFar();
     this.notify([]);
   }
 
@@ -175,7 +194,7 @@ export class WorkoutEngine {
     }
     this.starting = false;
     if (this.gone()) {
-      // start를 기다리는 동안 dispose되거나 루틴이 끝났다(stop·마지막 skipExercise): 켜 둔 것을 끄고 루프는 시작하지 않는다.
+      // start를 기다리는 동안 dispose되거나 루틴이 끝났다(stop·마지막 skipSet): 켜 둔 것을 끄고 루프는 시작하지 않는다.
       this.d.pose.stop();
       void this.safeOff();
       return;
@@ -184,7 +203,11 @@ export class WorkoutEngine {
     this.beginCaptureSession();
     this.unsubFrame = this.d.pose.onFrame((f) => {
       this.captureFrame(f);
+      const at = this.d.capture?.tracing ? this.captureWaiting() : null;
+      this.trackerFed = false;
       const evs = this.runner.push(f);
+      // 트래커에 들어가지 않은 프레임도 남긴다(준비 자세를 왜 못 잡았는지 다시 돌려 보려고)
+      if (at && !this.trackerFed) this.captureTraceFrame(f, at, false);
       if (evs.length > 0) void this.handle(evs);
     });
     this.interval = this.d.setInterval(() => {
@@ -224,9 +247,10 @@ export class WorkoutEngine {
     void this.handle(this.runner.endSet(this.d.now()));
   }
 
-  skipExercise(): void {
+  /** 건너뛰기 버튼: 지금 세트 하나만 넘기고 쉬는 시간(마지막 세트면 루틴 끝)으로 간다 */
+  skipSet(): void {
     if (!this.canControl()) return;
-    void this.handle(this.runner.skipExercise(this.d.now()));
+    void this.handle(this.runner.skipSet(this.d.now()));
   }
 
   /** 루틴을 그만한다. routineEnd를 처리하고 저장이 끝날 때까지 기다린다 */
@@ -293,6 +317,7 @@ export class WorkoutEngine {
         end = e.session;
       }
     }
+    this.closeStaleCapture();
     if (texts.length > 0) this.say(texts.join(', '));
     if (end) {
       end = this.withWeights(end);
@@ -300,7 +325,7 @@ export class WorkoutEngine {
       if (end.sets.length > 0) this.save(end);
       this.teardown();
     } else if (saveMid) {
-      this.save(this.withWeights(this.runner.sessionSoFar(this.d.now())));
+      this.saveSoFar();
     }
     this.notify(evs);
     return this.saving;
@@ -320,7 +345,7 @@ export class WorkoutEngine {
   }
 
   private captureFrame(f: PoseFrame): void {
-    if (!this.captureSetOpen) return;
+    if (this.captureOpenKey === null) return;
     try {
       this.d.capture?.addFrame(f, f.t + this.d.epochOffset);
     } catch (e) {
@@ -328,33 +353,96 @@ export class WorkoutEngine {
     }
   }
 
+  /** 개발용 관절 기록: 반복 세기에 넣는 프레임을 지금 세트 번호와 함께 넘긴다 */
+  private captureTrackerFrame(f: PoseFrame): void {
+    this.trackerFed = true;
+    this.captureTraceFrame(f, this.runner.current, true);
+  }
+
+  private captureTraceFrame(f: PoseFrame, at: { exerciseIndex: number; setIndex: number }, fed: boolean): void {
+    try {
+      this.d.capture?.addTraceFrame(f, f.t + this.d.epochOffset, at.exerciseIndex, at.setIndex, fed);
+    } catch (e) {
+      captureWarn(e);
+    }
+  }
+
+  private captureTrackerReset(): void {
+    const { exerciseIndex, setIndex } = this.runner.current;
+    try {
+      this.d.capture?.resetTrace(exerciseIndex, setIndex, this.d.now() + this.d.epochOffset);
+    } catch (e) {
+      captureWarn(e);
+    }
+  }
+
+  /** 녹화할 운동(운동 설정이 있는 운동)인가 */
+  private recordable(exerciseIndex: number): boolean {
+    const re = this.d.routine.exercises[exerciseIndex];
+    return !!re && !!specFor(re.exercise, setEquipment(re), setVariant(re));
+  }
+
+  /**
+   * 개발용 관절 기록: 세트 중이면(준비 자세 기다리기 포함) 그 세트를 capture에 열어 녹화를 시작한다.
+   * 이 프레임의 세트 번호를 돌려준다. 세트 중이 아니거나 녹화하지 않는 운동이면 null
+   */
+  private captureWaiting(): { exerciseIndex: number; setIndex: number } | null {
+    if (this.runner.phase !== 'set') return null;
+    const at = this.runner.current;
+    const key = `${at.exerciseIndex}/${at.setIndex}`;
+    if (this.captureOpenKey === key) return at;
+    if (!this.recordable(at.exerciseIndex)) return null;
+    this.closeCaptureSet(true, true);
+    this.captureOpenKey = key;
+    try {
+      this.d.capture?.beginWaiting(at.exerciseIndex, at.setIndex);
+    } catch (e) {
+      captureWarn(e);
+    }
+    return at;
+  }
+
+  /**
+   * 열린 세트가 지금 세트가 아니면(쉬는 시간·건너뛰기·그만하기로 넘어감) 닫는다.
+   * 세트가 끝나면 finished에서 이미 닫으므로, 여기 남는 것은 준비 자세를 못 잡고 넘어간 개발용 기록뿐이다
+   */
+  private closeStaleCapture(): void {
+    if (this.captureOpenKey === null) return;
+    const { exerciseIndex, setIndex } = this.runner.current;
+    if (this.runner.phase === 'set' && this.captureOpenKey === `${exerciseIndex}/${setIndex}`) return;
+    this.closeCaptureSet(this.d.capture?.tracing === true, true);
+  }
+
   private captureEvent(e: RoutineEvent): void {
     const c = this.d.capture;
     if (!c || e.type !== 'set') return;
     if (e.event.type === 'start') {
       // 운동 설정이 있는 운동만 녹화한다
-      const re = this.d.routine.exercises[e.exerciseIndex];
-      if (!re || !specFor(re.exercise, setEquipment(re), setVariant(re))) return;
-      this.closeCaptureSet(false);
-      this.captureSetOpen = true;
+      if (!this.recordable(e.exerciseIndex)) return;
+      const key = `${e.exerciseIndex}/${e.setIndex}`;
+      // 같은 세트를 기다리는 동안부터 열어 두었으면(개발용 관절 기록) 닫지 않고 이어 간다
+      if (this.captureOpenKey !== key) this.closeCaptureSet(c.tracing, true);
+      this.captureOpenKey = key;
       try {
-        c.beginSet(e.exerciseIndex, e.setIndex);
+        c.beginSet(e.exerciseIndex, e.setIndex, this.runner.setStartT + this.d.epochOffset);
       } catch (err) {
         captureWarn(err);
       }
-    } else if (e.event.type === 'finished' && this.captureSetOpen) {
+    } else if (e.event.type === 'finished' && this.captureOpenKey !== null) {
       const r = e.event.result;
-      // 반복이 있거나(버티기는 반복 0) 버틴 시간이 있으면 저장한다
-      this.closeCaptureSet(r.count > 0 || r.heldMs > 0);
+      // 반복이 있거나(버티기는 반복 0) 버틴 시간이 있으면 세트가 기록되므로 저장한다.
+      // 개발용 기록 중에는 하나도 못 센 세트도 저장한다(놓친 반복이 찾으려는 것이다). 기록이 없으니 noSet
+      const logged = r.count > 0 || r.heldMs > 0;
+      this.closeCaptureSet(logged || c.tracing, !logged);
     }
   }
 
-  /** 열린 세트를 닫는다. keep=false면 저장하지 않는다 */
-  private closeCaptureSet(keep: boolean): void {
-    if (!this.captureSetOpen) return;
-    this.captureSetOpen = false;
+  /** 열린 세트를 닫는다. keep=false면 저장하지 않는다. noSet: 세트가 기록 없이 넘어갔다(finished 없이 닫음) */
+  private closeCaptureSet(keep: boolean, noSet = false): void {
+    if (this.captureOpenKey === null) return;
+    this.captureOpenKey = null;
     try {
-      void this.d.capture?.endSet(keep).catch(captureWarn);
+      void this.d.capture?.endSet(keep, noSet ? { noSet } : undefined).catch(captureWarn);
     } catch (e) {
       captureWarn(e);
     }
@@ -392,6 +480,11 @@ export class WorkoutEngine {
         };
       }),
     };
+  }
+
+  /** 지금까지 기록된 세트를 중간 저장한다 */
+  private saveSoFar(): void {
+    this.save(this.withWeights(this.runner.sessionSoFar(this.d.now())));
   }
 
   private save(s: WorkoutSession): void {

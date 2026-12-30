@@ -1,8 +1,16 @@
 import type { ExerciseId, FindingKind, FormFinding, KpFrame, RepItem, SetJudgement, SetNote, SquatRepMetrics, View } from '@wom/core';
+import type { TraceFrame } from './devTrace';
 
 export type SetKey = string; // `${sessionId}/${exerciseIndex}/${setIndex}`
 export const setKey = (sessionId: string, exerciseIndex: number, setIndex: number): SetKey =>
   `${sessionId}/${exerciseIndex}/${setIndex}`;
+
+/**
+ * 개발판에서만: 세트 기록이 없는 영상(준비 자세를 못 잡고 넘어간 세트 등)의 key 앞에 붙인다.
+ * `${sessionId}/`로 시작하지 않아 결과 화면·코치 기다리기·세션별 지우기에 잡히지 않고, 분석 대기열은 건너뛴다
+ */
+export const DEV_ONLY_KEY_PREFIX = 'dev:';
+export const isDevOnlyKey = (key: string): boolean => key.startsWith(DEV_ONLY_KEY_PREFIX);
 
 /** 세트 키에서 뒤의 두 숫자(운동 순번, 세트 순번) */
 export function parseSetKey(key: SetKey): [exerciseIndex: number, setIndex: number] {
@@ -29,6 +37,17 @@ export type SetVideo = {
   mimeType: string;
   blob: Blob;
   boxes: { t: number; box: Box }[];
+  /** 개발판에서만: 이 세트를 기다리는 동안부터 엔진에 들어온 모든 프레임(devTrace.ts, 상한 있음). 꺼져 있으면 필드가 없다 */
+  devFrames?: TraceFrame[];
+  /** 개발판에서만: 세트 start 이벤트의 시각(epoch ms). 다시 돌릴 때 여기부터 센다. 시작하지 않은 세트는 없다 */
+  devStartT?: number;
+  /** 개발판에서만: 트래커를 새로 만든 시각들(epoch ms). 다시 돌릴 때 이 시각 뒤 프레임부터 새 트래커에 넣는다 */
+  devResets?: number[];
+  /**
+   * 개발판에서만: 이 영상에 맞는 세트 기록이 없다(준비 자세를 못 잡았거나, 시작 뒤 반복 없이 준비로 돌아간 채 넘어감).
+   * key가 DEV_ONLY_KEY_PREFIX로 시작하고 분석하지 않는다
+   */
+  devNoSet?: true;
 };
 
 export type VideoClip = {
