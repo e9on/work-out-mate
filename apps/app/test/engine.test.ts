@@ -1024,7 +1024,8 @@ describe('WorkoutEngine: 세트 녹화(capture)', () => {
   }
 
   it('개발용 기록이 켜져 있으면 반복 0으로 끝난 세트도 저장한다(놓친 반복을 다시 돌려 보려고)', async () => {
-    expect(await endEmptySet(true)).toEqual([setKey('s1', 0, 0)]);
+    // 반복 0인 세트는 기록되지 않으므로 세트 기록 없는 개발용 영상(dev:)으로 저장한다
+    expect(await endEmptySet(true)).toEqual([`dev:${setKey('s1', 0, 0)}`]);
   });
 
   it('개발용 기록이 꺼져 있으면 반복 0으로 끝난 세트는 버린다', async () => {

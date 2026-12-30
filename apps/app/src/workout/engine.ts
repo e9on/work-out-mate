@@ -429,9 +429,10 @@ export class WorkoutEngine {
       }
     } else if (e.event.type === 'finished' && this.captureOpenKey !== null) {
       const r = e.event.result;
-      // 반복이 있거나(버티기는 반복 0) 버틴 시간이 있으면 저장한다.
-      // 개발용 기록 중에는 하나도 못 센 세트도 저장한다(놓친 반복이 찾으려는 것이다)
-      this.closeCaptureSet(r.count > 0 || r.heldMs > 0 || c.tracing);
+      // 반복이 있거나(버티기는 반복 0) 버틴 시간이 있으면 세트가 기록되므로 저장한다.
+      // 개발용 기록 중에는 하나도 못 센 세트도 저장한다(놓친 반복이 찾으려는 것이다). 기록이 없으니 noSet
+      const logged = r.count > 0 || r.heldMs > 0;
+      this.closeCaptureSet(logged || c.tracing, !logged);
     }
   }
 
