@@ -513,3 +513,26 @@ describe('AdaptiveRepCounter: 엎드려 쉰 것은 세지 않는다(minReturn·m
     expect(ev[0]!.backMs).toBeLessThan(3000);
   });
 });
+
+describe('보정 타임아웃 때 이미 내려가던 반복(바닥에서 시작)', () => {
+  /** 바닥(100)에서 잠깐 있다가 맨 위(168)로 밀어 올리고(준비 동작) 멈추지 않고 n회 반복한다. 반 동작 1.5초 */
+  const floorStart = (floorMs: number, n: number): Seq => {
+    const s = new Seq().hold(100, floorMs).ramp(100, 168, 1500);
+    for (let i = 0; i < n; i++) s.ramp(168, 100, 1500).ramp(100, 168, 1500);
+    return s.hold(168, 1000);
+  };
+
+  it('맨 위를 본 뒤 내려가는 중에 observed로 보정되면 그 반복도 센다', () => {
+    const c = new AdaptiveRepCounter(CFG);
+    run(c, floorStart(300, 4).frames);
+    expect(c.calibrationSource).toBe('observed');
+    expect(c.count).toBe(4);
+  });
+
+  it('바닥에서 오래 기다려 default로 보정되면 첫 밀어 올림(준비 동작)은 세지 않는다', () => {
+    const c = new AdaptiveRepCounter(CFG);
+    run(c, floorStart(3500, 3).frames);
+    expect(c.calibrationSource).toBe('default');
+    expect(c.count).toBe(3);
+  });
+});
