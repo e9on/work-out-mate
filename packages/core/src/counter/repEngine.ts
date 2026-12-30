@@ -47,6 +47,11 @@ export interface JudgeStrategy {
   ready(): boolean;
   /** 준비 전 프레임마다 호출. s가 null이면 가림 */
   calibrate(t: number, s: number | null, ready: boolean | null): void;
+  /**
+   * 보정이 끝난 프레임에서 한 번 부른다. 보정 중 실제로 본 시작 자세 쪽 최고점을 주면 껍데기가 그 값을 직전 최고점으로 이어 쓴다.
+   * 보정이 끝날 때 이미 내려가던 반복을 버리지 않고 센다. null이면(또는 없으면) 지금 값에서 새로 시작한다.
+   */
+  carriedPeak?(): number | null;
   /** rest → out: s가 이 선 아래로 */
   startLine(peak: number): number;
   /** out → turned: s ≤ 이 선 */
@@ -137,7 +142,15 @@ export class RepEngine {
 
     if (this.inner === 'calibrating') {
       st.calibrate(t, s, ready);
-      if (st.ready()) this.toRest(s, true);
+      if (st.ready()) {
+        this.toRest(s, true);
+        const carried = st.carriedPeak?.() ?? null;
+        if (carried !== null && carried > s) {
+          // 맨 위를 본 뒤 이미 내려가는 중: 그 최고점에서 이어 판정한다(다음 프레임부터 시작선과 비교)
+          this.peak = carried;
+          this.armed = true;
+        }
+      }
       return null;
     }
     if (longPause) {
