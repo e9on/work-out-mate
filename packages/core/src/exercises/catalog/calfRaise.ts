@@ -61,7 +61,7 @@ export const CALF_RAISE = defineExercise({
     },
     weightRanges: { dumbbell: { min: 8, max: 48, step: 4 } },
   },
-  camera: { lowCoach: '낮은 곳에', lowApp: '낮게', extraCheck: '계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.' },
+  camera: { lowCoach: '낮은 곳에', lowApp: '낮게', extraCheck: '휴대폰을 조금 멀리 두어 머리와 발뒤꿈치가 함께 화면에 들어오게 하시길 바랍니다. 계단 턱에서 하면 난간이나 벽을 잡으시길 바랍니다.' },
   tracker: {
     id: 'calfRaise', kind: 'reps', mode: 'adaptive', start: 'calibrate', idleEndMs: IDLE_END_MS,
     // 발목 각(무릎-발목-발끝)을 사진 위 2D로 센다. world 각도로는 오르내림이 13~16°뿐이라 0회였다(2026-12-30).

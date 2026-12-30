@@ -35,6 +35,7 @@ export const INCLINE_DUMBBELL_PRESS = defineExercise({
       { name: '승모근 윗부분', refs: ['luczak2013'] },
     ],
   },
+  camera: { extraCheck: '휴대폰을 벤치에서 멀리 두어 팔을 다 폈을 때 덤벨까지 화면에 들어오게 하시길 바랍니다.' },
   spec: INCLINE_DUMBBELL_PRESS_SPEC,
   coach: {
     // 기운 벤치에 앉아 등을 기댄다. '인클라인'만 두면 인클라인 푸시업 이름과 겹치므로 '인클라인 덤벨'로 둔다
