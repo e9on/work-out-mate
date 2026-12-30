@@ -364,9 +364,16 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
 
   it('world는 수평인데 image는 세로로 서 있어도 lyingReady는 true', () => {
     const f = withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H);
-    expect(ready('pushup', f)).toBe(true);
     expect(ready('dumbbellBench', f)).toBe(true);
     expect(ready('squat', f)).toBe(false);
+  });
+
+  // 2026-12-30 촬영: 손잡이를 집으려 허리를 숙였을 때 푸시업 세트가 시작됐다
+  it('몸통만 수평이고 무릎이 서 있으면(허리 숙임) 푸시업 준비 자세가 아니다, 벤치는 그대로', () => {
+    const bentOver = withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H);
+    expect(ready('pushup', bentOver)).toBe(false);
+    expect(ready('dumbbellBench', bentOver)).toBe(true);
+    expect(ready('pushup', buildPose({ t: 0, torso: 'flat' }))).toBe(true);
   });
 
   it('world 수평 + 세로 화면처럼 image를 세로로 늘려 45°로 보여도 lyingReady는 true', () => {
@@ -374,7 +381,7 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
       withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H),
       'image', { x: 0.3, y: 0.3, z: 0 }, { x: 0.5, y: 0.5, z: 0 },
     );
-    expect(ready('pushup', f)).toBe(true);
+    expect(ready('dumbbellBench', f)).toBe(true);
   });
 
   it('world 50° 기울기를 image만 가로로 1.78배 늘려 약 29°로 보이게 해도 false', () => {
@@ -399,7 +406,7 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
 
   it('깊이(z) 방향으로 누운 몸통도 수평으로 본다', () => {
     const f = withTorso(buildPose({ t: 0 }), 'world', { x: 0, y: 0, z: -0.25 }, { x: 0, y: 0, z: 0.25 });
-    expect(ready('pushup', f)).toBe(true);
+    expect(ready('dumbbellBench', f)).toBe(true);
   });
 
   describe('한쪽만 보일 때는 같은 쪽 어깨·엉덩이끼리 짝짓는다', () => {

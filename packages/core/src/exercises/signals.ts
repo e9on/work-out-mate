@@ -163,6 +163,26 @@ export function lyingReady(f: PoseFrame): boolean | null {
   return a === null ? null : a <= READY_TORSO_TOL_DEG;
 }
 
+/** 엎드림(푸시업)으로 볼 어깨→무릎 선의 수평 기울기 상한(world). 무릎 대고 하는 푸시업도 들어오게 넉넉히 */
+const PRONE_MAX_KNEE_LINE_DEG = 45;
+
+/**
+ * 엎드림(푸시업): 몸통이 수평에서 35° 이내이고, 어깨→무릎 선도 수평에서 45° 이내(world, 몸통 판정과 같은 방식).
+ * 몸통만 보면 서서 허리를 숙인 자세도 들어온다(2026-12-30 촬영: 손잡이를 집으려 숙였을 때 세트가 시작되어
+ * 걸어 다니는 팔 움직임을 반복으로 셌다). 숙인 자세는 무릎이 어깨 한참 아래에 있어 어깨→무릎 선이 서 있다.
+ */
+export function proneReady(f: PoseFrame): boolean | null {
+  const lying = lyingReady(f);
+  if (lying !== true) return lying;
+  const side = vis(f, LM.R_SHOULDER) + vis(f, LM.R_KNEE) > vis(f, LM.L_SHOULDER) + vis(f, LM.L_KNEE)
+    ? ([LM.R_SHOULDER, LM.R_KNEE] as const) : ([LM.L_SHOULDER, LM.L_KNEE] as const);
+  if (!visibleEnough(f, side, MIN_VISIBILITY)) return null;
+  const sh = f.world[side[0]], kn = f.world[side[1]];
+  if (!sh || !kn) return null;
+  const tilt = (Math.atan2(Math.abs(kn.y - sh.y), Math.hypot(kn.x - sh.x, kn.z - sh.z)) * 180) / Math.PI;
+  return Number.isFinite(tilt) ? tilt <= PRONE_MAX_KNEE_LINE_DEG : null;
+}
+
 /** 서 있음(스쿼트): 몸통이 수직에서 35° 이내 */
 export function uprightReady(f: PoseFrame): boolean | null {
   const a = torsoTiltFromHorizontal(f);
