@@ -1,5 +1,6 @@
 // 운동 카탈로그 항목: oneArmLatPulldown
-import { COMMON, IDLE_END_MS, armImageAngle, sideReachHolding } from '../signals';
+import { COMMON, IDLE_END_MS, sideReachHolding } from '../signals';
+import { seatedArmImageAngle } from './latPulldown';
 import { ONE_ARM_LAT_PULLDOWN_SPEC } from '../../form/specs/oneArmLatPulldown';
 import { defineExercise, type ExerciseDef } from './types';
 
@@ -45,7 +46,8 @@ export const ONE_ARM_LAT_PULLDOWN = defineExercise({
     id: 'oneArmLatPulldown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
     // 랫풀다운과 같이 사진 위 2D 각도로 센다(world로는 다 뻗은 팔이 150°를 못 넘어 시작하지 못한다, 2026-12-30 랫풀다운 촬영).
     // 임시, 원암 촬영으로 맞출 값: 랫풀다운 2D 범위(위로 뻗은 팔 163~178° → 당김 23~48°)
-    signal: armImageAngle, startPose: sideReachHolding,
+    // 랫풀다운처럼 손잡이를 잡은 채 일어서면 한 번 더 셀 수 있어 일어선 동안은 세지 않는다(원암 촬영으로는 아직 확인 못 함)
+    signal: seatedArmImageAngle, startPose: sideReachHolding,
     rep: { restSide: 'high', enter: 140, turn: 90, exit: 155, ...COMMON },
   } as const satisfies ExerciseDef,
 });

@@ -641,10 +641,13 @@ describe('운동 11종 추가', () => {
     ['latPulldown', T.elbow, 170, 70],
     ['tbarRow', T.elbow, 170, 80],
   ] as const)('%s: 3회(고정 임계값)', (id, tri, rest, bottom) => {
-    expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri)).count).toBe(3);
+    // buildPose는 허벅지가 세로인 선 몸이라 랫풀다운은 '일어섬'으로 보고 세지 않는다. 무릎을 가려 팔 각도만 보게 한다(일어섬은 latPulldownCount.test.ts)
+    const extra = id === 'latPulldown' ? { hidden: [LM.L_KNEE, LM.R_KNEE] } : {};
+    expect(replay(id, seriesOf([...oneRep(rest, bottom), ...oneRep(rest, bottom), ...oneRep(rest, bottom)], tri, extra)).count).toBe(3);
   });
   it('oneArmLatPulldown: 팔꿈치 170→70 ×3 = 3회, 한쪽 팔만 보여도 팔을 위로 뻗으면 시작한다', () => {
-    expect(replay('oneArmLatPulldown', seriesOf([...oneRep(170, 70), ...oneRep(170, 70), ...oneRep(170, 70)], T.elbow)).count).toBe(3);
+    // 무릎을 가려 팔 각도만 본다(위 고정 임계값 시험과 같은 이유)
+    expect(replay('oneArmLatPulldown', seriesOf([...oneRep(170, 70), ...oneRep(170, 70), ...oneRep(170, 70)], T.elbow, { hidden: [LM.L_KNEE, LM.R_KNEE] })).count).toBe(3);
     const def = EXERCISES.oneArmLatPulldown;
     if (def.kind !== 'reps' || def.start !== 'pose') throw new Error('oneArmLatPulldown');
     const far = [LM.L_HIP, LM.R_HIP, LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST];
