@@ -285,12 +285,12 @@
    "kind": "reps",
    "mode": "fixed",
    "rep": {
-    "enter": 125,
-    "exit": 120,
+    "enter": 120,
+    "exit": 110,
     "minRepMs": 500,
     "pauseAfterMs": 1500,
     "restSide": "low",
-    "turn": 150
+    "turn": 155
    },
    "signal": "[fn]",
    "start": "pose",
@@ -1955,12 +1955,12 @@
     "kind": "reps",
     "mode": "fixed",
     "rep": {
-     "enter": 125,
-     "exit": 120,
+     "enter": 120,
+     "exit": 110,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "low",
-     "turn": 150
+     "turn": 155
     },
     "signal": "[fn]",
     "start": "pose",
@@ -1972,12 +1972,12 @@
     "kind": "reps",
     "mode": "fixed",
     "rep": {
-     "enter": 125,
-     "exit": 120,
+     "enter": 120,
+     "exit": 110,
      "minRepMs": 500,
      "pauseAfterMs": 1500,
      "restSide": "low",
-     "turn": 150
+     "turn": 155
     },
     "signal": "[fn]",
     "start": "pose",

@@ -370,7 +370,9 @@ describe('몸통 기울기는 world 좌표 기준(#3)', () => {
 
   // 2026-12-30 촬영: 손잡이를 집으려 허리를 숙였을 때 푸시업 세트가 시작됐다
   it('몸통만 수평이고 무릎이 서 있으면(허리 숙임) 푸시업 준비 자세가 아니다, 벤치는 그대로', () => {
-    const bentOver = withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H);
+    const flatTorso = withTorso(buildPose({ t: 0 }), 'world', HORIZ_S, HORIZ_H);
+    // 다리를 펴고 숙임: 무릎이 엉덩이 바로 아래(어깨→무릎 선이 수평에서 약 63°)
+    const bentOver = { ...flatTorso, world: flatTorso.world.map((p, i) => (i === LM.L_KNEE || i === LM.R_KNEE ? { ...p, x: 0.25, y: 1.0, z: 0 } : p)) };
     expect(ready('pushup', bentOver)).toBe(false);
     expect(ready('dumbbellBench', bentOver)).toBe(true);
     expect(ready('pushup', buildPose({ t: 0, torso: 'flat' }))).toBe(true);

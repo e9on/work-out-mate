@@ -48,8 +48,9 @@ export const ROPE_PUSHDOWN = defineExercise({
   },
   tracker: {
     id: 'ropePushdown', kind: 'reps', mode: 'fixed', start: 'pose', idleEndMs: IDLE_END_MS,
-    // 옆에서 찍으니 사진 위 2D 각도로 센다(2026-12-30). 아래 기준은 2D 값이다: 끝까지 편 팔 155~166°, 위로 돌아온 팔 66~111°
+    // 옆에서 찍으니 사진 위 2D 각도로 센다(2026-12-30). 아래 기준은 2D 값이다: 끝까지 편 팔 155~166°, 위로 돌아온 팔 66~111°.
+    // turn 155: 150이면 세트 전 로프를 잡고 자리 잡는 동작을 1~2회로 셌다. 영상으로 센 횟수와 맞춰 고름(12/17·12/30 세 세트)
     signal: armImageAngle, startPose: uprightReady,
-    rep: { restSide: 'low', enter: 125, turn: 150, exit: 120, ...COMMON },
+    rep: { restSide: 'low', enter: 120, turn: 155, exit: 110, ...COMMON },
   } as const satisfies ExerciseDef,
 });
